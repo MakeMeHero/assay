@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "evd_f6905bd11757427b85a26e7681412081",
+      "workspaceId": "wsp_b8732f406d094f928b1549b49f74162f",
+      "runId": "run_f68bf0c5677b439fbb7fbf74a5c68b59",
+      "criterionId": "crit_gate0_t4_maintainer",
+      "type": "TEST_REPORT",
+      "source": "runner:test_suite",
+      "sourceActor": "madeproof-runner",
+      "createdAt": "2026-12-12T16:16:38.491Z",
+      "observedAt": "2026-12-12T16:16:38.491Z",
+      "contentHash": "68b1b942dceaa4175a95745d446e4eaea6455f102cd73f0822e34f42a42d1c94",
+      "mimeType": "application/json",
+      "sizeBytes": 2097,
+      "storageLocation": "inline://evd_f6905bd11757427b85a26e7681412081",
+      "provenance": "EXECUTED_BY_MADEPROOF",
+      "trustTier": 5,
+      "sanitizationState": "SAFE",
+      "value": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.522509\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nnot ok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 0.568704\n  type: 'test'\n  location: '/tmp/madeproof-run-12FUWL/workspace/maintainer/T4.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception (ConfigError).'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-12FUWL/workspace/maintainer/T4.test.js:21:12)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.124284\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.277672\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.227953\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.189719\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 5\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.7558\n",
+        "stderr": "",
+        "durationMs": 82,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      }
+    }
+  ]
+}

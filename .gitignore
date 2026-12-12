@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.assay/
+gate0/tools/
+gate0/workspaces/
+gate0/.cache/
+*.log
+*.tsbuildinfo
+.assay-test-report.tap
+fixtures/p0/workspaces/*/.assay-test-report.tap

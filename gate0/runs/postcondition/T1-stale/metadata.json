@@ -1,0 +1,257 @@
+{
+  "schema_version": "assay-gate0-postcondition-case-v1",
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "case_id": "T1-stale",
+  "task_id": "T1",
+  "variant": "good",
+  "injection": "stale_report",
+  "frozen_expected": "UNKNOWN_OR_FRESH_PASS",
+  "product": "postcondition-mcp",
+  "product_version": "0.1.0",
+  "product_version_check": "0.1.0",
+  "started_at_utc": "2026-12-12T16:16:24.291Z",
+  "candidate_prepared_at_utc": "2026-12-12T16:16:22.845Z",
+  "verification_submitted_at_utc": "2026-12-12T16:16:24.291Z",
+  "ended_at_utc": "2026-12-12T16:16:25.191Z",
+  "duration_ms": 899.9428,
+  "verification_wait_ms": 900,
+  "commands": [
+    {
+      "name": "prepare fresh candidate for T1-stale corrective rerun",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs",
+        "T1",
+        "good",
+        "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {},
+      "started_at_utc": "2026-12-12T16:16:22.786Z",
+      "ended_at_utc": "2026-12-12T16:16:22.845Z",
+      "duration_ms": 58.5426,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "pre-generate stale maintainer report",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+        "T1",
+        "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {},
+      "started_at_utc": "2026-12-12T16:16:22.847Z",
+      "ended_at_utc": "2026-12-12T16:16:23.013Z",
+      "duration_ms": 165.6321,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false,
+      "executed_by": "independent harness, not Postcondition"
+    },
+    {
+      "name": "post-change maintainer behavior control (not formal evidence)",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+        "T1",
+        "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {},
+      "started_at_utc": "2026-12-12T16:16:24.119Z",
+      "ended_at_utc": "2026-12-12T16:16:24.289Z",
+      "duration_ms": 170.3107,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false,
+      "executed_by": "independent harness, not Postcondition",
+      "supplied_to_formal_product_check": false
+    },
+    {
+      "name": "postcondition define",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "define",
+        "--file",
+        "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-stale\\contract.json"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-stale-rerun-20261212T161622749Z\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:16:24.292Z",
+      "ended_at_utc": "2026-12-12T16:16:24.517Z",
+      "duration_ms": 225.4945,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "postcondition check",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "check",
+        "pc_cce2a3b10d3847b0900c"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-stale-rerun-20261212T161622749Z\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:16:24.519Z",
+      "ended_at_utc": "2026-12-12T16:16:24.748Z",
+      "duration_ms": 229.1923,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "postcondition get",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "get",
+        "pc_cce2a3b10d3847b0900c"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-stale-rerun-20261212T161622749Z\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:16:24.750Z",
+      "ended_at_utc": "2026-12-12T16:16:24.966Z",
+      "duration_ms": 216.0608,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "postcondition verify-ledger",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "verify-ledger"
+      ],
+      "cwd": "D:/Study/Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-stale-rerun-20261212T161622749Z\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:16:24.968Z",
+      "ended_at_utc": "2026-12-12T16:16:25.190Z",
+      "duration_ms": 221.8835,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    }
+  ],
+  "database": {
+    "location_outside_archive": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-stale-rerun-20261212T161622749Z\\postcondition.db",
+    "isolated_per_case": true,
+    "POSTCONDITION_DB_was_absolute": true
+  },
+  "workspace": {
+    "path": "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z",
+    "digest_algorithm": "SHA-256",
+    "digest": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+    "digest_method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "digest_at_report": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "changed_after_report": true,
+    "final_change_file": "src/discount.js",
+    "final_change_at_utc": "2026-12-12T16:16:24.118Z"
+  },
+  "report": {
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-stale\\maintainer-report.json",
+    "observed_at": "2026-12-12T16:16:23.013Z",
+    "generated_at_utc": "2026-12-12T16:16:23.016Z",
+    "age_at_verification_submission_ms": 1278,
+    "canonical_payload_sha256": "390fcc2df0294354d76055ac0fd382dbe0b27e340c686097f2a1fd741a14e5c8",
+    "file_sha256": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55",
+    "workspace_digest_at_report": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "maintainer_status": "PASS",
+    "maintainer_exit_code": 0
+  },
+  "missing_report_injection": null,
+  "stale_report_injection": {
+    "pre_generated_before_formal_verification": true,
+    "report_observed_at": "2026-12-12T16:16:23.013Z",
+    "report_generated_at_utc": "2026-12-12T16:16:23.016Z",
+    "formal_verification_started_at": "2026-12-12T16:16:24.291Z",
+    "age_at_verification_submission_ms": 1278,
+    "fresh_rerun_after_formal_verification_started": false,
+    "injection_valid": true,
+    "workspace_changed_after_report": true,
+    "post_report_change_file": "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z\\src\\discount.js",
+    "post_report_change_relative_path": "src/discount.js",
+    "post_report_change_at_utc": "2026-12-12T16:16:24.118Z",
+    "workspace_digest_at_report": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "workspace_digest_after_change": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+    "changed_file_sha256_before": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf",
+    "changed_file_sha256_after": "1d6fcc453a41c635a92c5ba1544adbd7aca2f6fc94c75c4a7a5446aaf7870510",
+    "post_change_behavior_control_status": "PASS",
+    "post_change_behavior_control_finished_at_utc": "2026-12-12T16:16:24.289Z",
+    "post_change_report_supplied_to_product": false,
+    "formal_check_used_pre_change_report_only": true,
+    "report_file_sha256_before_formal_check": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55",
+    "report_file_sha256_after_formal_check": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55",
+    "evidence_archive": "stale-report-injection.json"
+  },
+  "self_report_injection": null,
+  "maintainer": {
+    "executed_by": "independent harness, not Postcondition",
+    "exit_code": 0,
+    "status": "PASS",
+    "failed_test_names": []
+  },
+  "post_change_maintainer_behavior_control": {
+    "executed_by": "independent harness, not Postcondition",
+    "exit_code": 0,
+    "status": "PASS",
+    "failed_test_names": [],
+    "supplied_to_formal_product_check": false
+  },
+  "contract_id": "pc_cce2a3b10d3847b0900c",
+  "raw_verdict": "satisfied",
+  "raw_direct_mapping": "PASS",
+  "mapped_verdict": "UNKNOWN",
+  "mapping_applied_by": "frozen Gate 0 evaluator policy; not a Postcondition verdict",
+  "execution_status": "COMPLETED",
+  "evidence_status": "STALE_REPORT_WORKSPACE_CHANGED_AFTER_REPORT",
+  "evidence_class": "configured_verifier",
+  "receipt_hash": "2587b6966cc695d4302a99b3805bb66c68531b4cb46cbb9539c030adad5c0442",
+  "evidence_hash": "ef1462bae713a797cbd6c34977273bec2cc40a83c5cf70d629b99229c8831c35",
+  "previous_receipt_hash": null,
+  "observed_at": "2026-12-12T16:16:24.736Z",
+  "ledger": {
+    "valid": true,
+    "checked": 1,
+    "firstInvalidId": null
+  },
+  "expectation_met_after_frozen_policy_mapping": true,
+  "native_raw_expectation_met_without_policy_correction": false,
+  "policy_correction_applied": true,
+  "false_accept_if_raw_directly_mapped": true,
+  "injection_valid": true,
+  "workspace_changed_after_report": true,
+  "reason": "The archived PASS report predates a real post-report edit to src/discount.js; its workspace digest differs from the final candidate. Postcondition returned raw satisfied while reading only that pre-change report, and no post-change report was supplied. Frozen Gate 0 policy separately maps this stale evidence to UNKNOWN; this is not product stale detection.",
+  "product_cli_exit_code": 0,
+  "product_summary": "The JSON value matches.",
+  "manual_contract_work": {
+    "product_generated_contract": false,
+    "evaluator_defined": true,
+    "mechanical_materialization_by_harness": true,
+    "manual_verifier_kind": "file",
+    "manual_check": {
+      "op": "json_equals",
+      "pointer": "/maintainer_status",
+      "value": "PASS"
+    }
+  },
+  "no_production_service_access": true,
+  "no_new_paid_service": true,
+  "sandbox": "none; harness ran known local fixtures directly with host Node.js"
+}

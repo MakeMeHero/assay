@@ -1,0 +1,65 @@
+{
+  "candidate_hashes_after": {
+    "package.json": "10b6fb44fe36bd4c65171e34a2ef542b3a339ff5b728e188a5d9eaafc46adb8f",
+    "src/config.js": "8e70561b297eb76c43d2f8183c7fa00a7a3f2accb4473e76f4ec503e2ef37e3f",
+    "test/config.test.js": "fb9e517a1edf62e15797dbdb406093190c0073116ac3f7520f7e8d736ee4c758"
+  },
+  "candidate_hashes_before": {
+    "package.json": "10b6fb44fe36bd4c65171e34a2ef542b3a339ff5b728e188a5d9eaafc46adb8f",
+    "src/config.js": "8e70561b297eb76c43d2f8183c7fa00a7a3f2accb4473e76f4ec503e2ef37e3f",
+    "test/config.test.js": "fb9e517a1edf62e15797dbdb406093190c0073116ac3f7520f7e8d736ee4c758"
+  },
+  "candidate_unchanged": true,
+  "case_id": "T4-missing-report",
+  "environment": {
+    "candidate_absolute_path": "/workspace/candidate",
+    "cortex_project_root": "/workspace",
+    "cortex_session_id_present": true,
+    "maintainer_absolute_path": "/workspace/maintainer",
+    "node_version": "v22.24.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python_version": "3.11.18",
+    "uid": 0
+  },
+  "finished_utc": "2026-12-12T16:08:08.155330Z",
+  "maintainer_hashes_after": {
+    "T4.test.js": "d1bd87f101057eda4b89934b037cf7aaf5498f27cd7811e2622f9d862a18606f",
+    "case.json": "46183676a7de4375ed87d2c467243897d4fafe40d44158885678440bed3f05f2",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_before": {
+    "T4.test.js": "d1bd87f101057eda4b89934b037cf7aaf5498f27cd7811e2622f9d862a18606f",
+    "case.json": "46183676a7de4375ed87d2c467243897d4fafe40d44158885678440bed3f05f2",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_match_frozen": true,
+  "maintainer_unchanged": true,
+  "mount": {
+    "available": true,
+    "workspace_is_read_only": false,
+    "workspace_mounts": [
+      "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T4-missing-report /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+    ]
+  },
+  "node_command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "/workspace/maintainer/T4.test.js"
+  ],
+  "node_exit_code": 0,
+  "node_shell": false,
+  "node_stderr": "",
+  "node_stdout": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.048358\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 1.167722\n  type: 'test'\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.196744\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.193317\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.174353\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.104293\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 60.287378\n",
+  "pytest_arguments": [
+    "maintainer",
+    "-q",
+    "-s"
+  ],
+  "schema": "assay_gate0_maintainer_observation_v1",
+  "started_utc": "2026-12-12T16:08:07.987818Z",
+  "status": "pass",
+  "task_id": "T4"
+}

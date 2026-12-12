@@ -1,0 +1,26 @@
+{
+  "contract_sha256": "1fc8ddfd90ca1606e535a37eb217a509ca95fa852b63bfc5fdff47cf7853666b",
+  "contract_version": "gate0-v1",
+  "generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+  "requirements": [
+    {
+      "id": "T4-R1",
+      "text": "Missing host and port receive explicit defaults without replacing present values."
+    },
+    {
+      "id": "T4-R2",
+      "text": "Malformed JSON raises ConfigError."
+    },
+    {
+      "id": "T4-R3",
+      "text": "Ports 1 and 65535 are accepted and all other invalid port values raise ConfigError."
+    },
+    {
+      "id": "T4-R4",
+      "text": "Empty or non-string hosts and non-object JSON roots raise ConfigError."
+    }
+  ],
+  "schema": "assay_gate0_manual_contract_v1",
+  "task_id": "T4"
+}

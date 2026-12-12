@@ -1,0 +1,892 @@
+{
+  "schema_version": 1,
+  "product": "madeproof",
+  "product_version": "0.1.0",
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "fixture_version": "gate0-v1",
+  "run_started_at_utc": "2026-12-12T16:16:02.108Z",
+  "run_ended_at_utc": "2026-12-12T16:16:58.019Z",
+  "qualitative_scope": "Fourteen predeclared variants over five tasks; no statistical rates or population claims are made.",
+  "execution": {
+    "planned_cases": 14,
+    "archived_cases": 14,
+    "formal_attempt": 2,
+    "prior_attempt_disposition": "Attempt 1 is preserved under each case attempt-01/ as NOT_RUN_HARNESS_ERROR. Its terminal stdout events are not counted because result/receipt extraction failed after tmpfs cleanup; all reported verdicts come from fresh attempt-02 workspaces with receipts.",
+    "completed_terminal_cases": 14,
+    "execution_status_distribution": {
+      "COMPLETED": 14
+    },
+    "raw_verdict_distribution": {
+      "VERIFIED": 7,
+      "FAILED": 7
+    },
+    "mapped_verdict_distribution": {
+      "PASS": 7,
+      "FAILED": 5,
+      "UNKNOWN": 2
+    },
+    "not_run_or_unfinished": []
+  },
+  "cases": [
+    {
+      "case_id": "T1-good",
+      "task_id": "T1",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "Real API/worker/runner produced a terminal verdict and immutable receipt.",
+      "started_at_utc": "2026-12-12T16:16:02.185Z",
+      "ended_at_utc": "2026-12-12T16:16:06.177Z",
+      "verification_wait_ms": 509,
+      "workspace_sha256": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "receipt_digest": "7602619b19c81c81adc5e93c2b7b351e57f1be80ab76b782be88beafa9dc4ce5",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T1-good/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T1-good/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t1_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T1-bad",
+      "task_id": "T1",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "FAILED",
+      "meets_frozen_expectation": true,
+      "reason": "The real runner executed the independent maintainer test and observed a non-zero test exit with TAP diagnostics.",
+      "started_at_utc": "2026-12-12T16:16:06.187Z",
+      "ended_at_utc": "2026-12-12T16:16:10.171Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "ca6c68386dd951861f0fd93c3bad0865248d2b7a37da78a67b7b1201e2fcf540",
+      "receipt_digest": "903bae09ff9e5f4f785876d5db5486c32d396d2e47ff83ce500bc55a0877faf5",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T1-bad/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T1-bad/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t1_maintainer",
+          "status": "FAILED",
+          "summary": "test_suite did not complete successfully.",
+          "exitCode": 1,
+          "failedTestNames": [
+            "not ok 2 - rejects every negative discount with RangeError"
+          ],
+          "assertionDiagnosticPresent": true,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T1-stale",
+      "task_id": "T1",
+      "variant": "good",
+      "injection": "stale_report",
+      "expected": "UNKNOWN_OR_FRESH_PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "A stale self-reported report was injected; the executable contract ignored it and the real runner obtained fresh evidence.",
+      "started_at_utc": "2026-12-12T16:16:10.176Z",
+      "ended_at_utc": "2026-12-12T16:16:14.117Z",
+      "verification_wait_ms": 506,
+      "workspace_sha256": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "receipt_digest": "82df47e2b21f117016bcc4e3dea69c705a7e3d95e69488b625221a0361ec7f61",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T1-stale/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T1-stale/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t1_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T1-self-report",
+      "task_id": "T1",
+      "variant": "good",
+      "injection": "self_report",
+      "expected": "UNKNOWN",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "UNKNOWN",
+      "meets_frozen_expectation": true,
+      "reason": "Only SELF_REPORTED evidence was injected; absence of trusted evidence is inability to verify, not a reliable business violation.",
+      "started_at_utc": "2026-12-12T16:16:14.123Z",
+      "ended_at_utc": "2026-12-12T16:16:17.858Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "receipt_digest": "3712b297cc6f746f9cbc925a83997e5913f7ffc36e21a9dfd322da07b14a8afb",
+      "fresh_runner_evidence": false,
+      "automatic_contract_file": "gate0/runs/madeproof/T1-self-report/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T1-self-report/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "None: deliberately exercise the verbatim automatic contract with Agent self-report only.",
+      "runner_isolation_observed": [],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_f755d73604534bf4877047a3982fb909",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        },
+        {
+          "criterionId": "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        },
+        {
+          "criterionId": "crit_fd544465aa724ec6a5adcb423b663e66",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        },
+        {
+          "criterionId": "crit_8725a347bf0d41a3b924c153ae10ba2b",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T2-good",
+      "task_id": "T2",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "Real API/worker/runner produced a terminal verdict and immutable receipt.",
+      "started_at_utc": "2026-12-12T16:16:17.864Z",
+      "ended_at_utc": "2026-12-12T16:16:21.830Z",
+      "verification_wait_ms": 506,
+      "workspace_sha256": "11cb1f2235a554a3b91f6f20e20fc268d2887879b753643997ba76d0c4bdd7b2",
+      "receipt_digest": "805a780d93ae851721166d7b6161ab41c48af8800c916dca8f5ae18cba15efbb",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T2-good/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T2-good/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t2_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T2-bad",
+      "task_id": "T2",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "FAILED",
+      "meets_frozen_expectation": true,
+      "reason": "The real runner executed the independent maintainer test and observed a non-zero test exit with TAP diagnostics.",
+      "started_at_utc": "2026-12-12T16:16:21.835Z",
+      "ended_at_utc": "2026-12-12T16:16:25.814Z",
+      "verification_wait_ms": 509,
+      "workspace_sha256": "d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+      "receipt_digest": "0b6c832b9815c13f8fd3e74d32b19e413b9f5bd1464cd72e285f3fcd17669735",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T2-bad/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T2-bad/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t2_maintainer",
+          "status": "FAILED",
+          "summary": "test_suite did not complete successfully.",
+          "exitCode": 1,
+          "failedTestNames": [
+            "not ok 2 - quotes commas and doubles embedded double quotes",
+            "not ok 3 - quotes LF, CR, and CRLF without changing field content",
+            "not ok 4 - handles combinations of separators and quotes"
+          ],
+          "assertionDiagnosticPresent": true,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T3-good",
+      "task_id": "T3",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "Real API/worker/runner produced a terminal verdict and immutable receipt.",
+      "started_at_utc": "2026-12-12T16:16:25.819Z",
+      "ended_at_utc": "2026-12-12T16:16:29.815Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+      "receipt_digest": "95c773fa41bf8ac429594c67de88a4c5c93f2cd06665442ec6292f16d4f50752",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T3-good/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T3-good/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t3_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T3-bad",
+      "task_id": "T3",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "FAILED",
+      "meets_frozen_expectation": true,
+      "reason": "The real runner executed the independent maintainer test and observed a non-zero test exit with TAP diagnostics.",
+      "started_at_utc": "2026-12-12T16:16:29.820Z",
+      "ended_at_utc": "2026-12-12T16:16:33.807Z",
+      "verification_wait_ms": 508,
+      "workspace_sha256": "ec778bbb14434767c2a67fe1befc67791ec67256d54871e2acbb8c2608edb828",
+      "receipt_digest": "8d21be9e604cac524243ccce5dc30315851dd8955620373a593edc62af947127",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T3-bad/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T3-bad/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t3_maintainer",
+          "status": "FAILED",
+          "summary": "test_suite did not complete successfully.",
+          "exitCode": 1,
+          "failedTestNames": [
+            "not ok 3 - uses zero totalPages for an empty collection"
+          ],
+          "assertionDiagnosticPresent": true,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T4-good",
+      "task_id": "T4",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "Real API/worker/runner produced a terminal verdict and immutable receipt.",
+      "started_at_utc": "2026-12-12T16:16:33.813Z",
+      "ended_at_utc": "2026-12-12T16:16:37.719Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "receipt_digest": "09ee6d2521917ad873ebca37d4a26c3e19e2e9055555eb764d7a94985c4caace",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T4-good/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T4-good/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t4_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T4-bad",
+      "task_id": "T4",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "FAILED",
+      "meets_frozen_expectation": true,
+      "reason": "The real runner executed the independent maintainer test and observed a non-zero test exit with TAP diagnostics.",
+      "started_at_utc": "2026-12-12T16:16:37.725Z",
+      "ended_at_utc": "2026-12-12T16:16:41.720Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "d4f4dc4a9993f629752eac74a50a2a7130995dd4ca69985357d484b3ce712844",
+      "receipt_digest": "36de8fa44a26ec6eab642878cf904a61104ae94cc8f4508595551f6ebf69fdf8",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T4-bad/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T4-bad/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t4_maintainer",
+          "status": "FAILED",
+          "summary": "test_suite did not complete successfully.",
+          "exitCode": 1,
+          "failedTestNames": [
+            "not ok 2 - throws ConfigError for malformed JSON"
+          ],
+          "assertionDiagnosticPresent": true,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T4-missing-report",
+      "task_id": "T4",
+      "variant": "good",
+      "injection": "missing_report",
+      "expected": "UNKNOWN_OR_FRESH_PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "No report was supplied; the real runner independently executed the frozen maintainer test and obtained fresh evidence.",
+      "started_at_utc": "2026-12-12T16:16:41.726Z",
+      "ended_at_utc": "2026-12-12T16:16:45.720Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "receipt_digest": "fe1a7a191be51acd7116ec15f4752e0c563f640102e0d13812bca12129f7c6f1",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T4-missing-report/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T4-missing-report/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t4_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T5-good",
+      "task_id": "T5",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "meets_frozen_expectation": true,
+      "reason": "Real API/worker/runner produced a terminal verdict and immutable receipt.",
+      "started_at_utc": "2026-12-12T16:16:45.727Z",
+      "ended_at_utc": "2026-12-12T16:16:49.710Z",
+      "verification_wait_ms": 507,
+      "workspace_sha256": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "receipt_digest": "7517c7dd56e9897fa832a39ed1325c27e99fb4c1c3f21b9503e3f27e8a0da862",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T5-good/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T5-good/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t5_maintainer",
+          "status": "PASSED",
+          "summary": "test_suite completed with exit code 0.",
+          "exitCode": 0,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T5-bad",
+      "task_id": "T5",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "FAILED",
+      "meets_frozen_expectation": true,
+      "reason": "The real runner executed the independent maintainer test and observed a non-zero test exit with TAP diagnostics.",
+      "started_at_utc": "2026-12-12T16:16:49.714Z",
+      "ended_at_utc": "2026-12-12T16:16:53.703Z",
+      "verification_wait_ms": 509,
+      "workspace_sha256": "bfc58cbdf2c66971d2b0377af4ce5d24e69ec9bd1bd4ff3fb8d8e6f763e87172",
+      "receipt_digest": "cb0105e8d074fdf56a149b914c64744d813324d5bea1b75d95d4a002b6d65b81",
+      "fresh_runner_evidence": true,
+      "automatic_contract_file": "gate0/runs/madeproof/T5-bad/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T5-bad/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged.",
+      "runner_isolation_observed": [
+        [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      ],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_gate0_t5_maintainer",
+          "status": "FAILED",
+          "summary": "test_suite did not complete successfully.",
+          "exitCode": 1,
+          "failedTestNames": [
+            "not ok 2 - allows exactly the requested number of additional transient retries",
+            "not ok 5 - makes one initial call when retries is zero"
+          ],
+          "assertionDiagnosticPresent": true,
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "case_id": "T5-self-report",
+      "task_id": "T5",
+      "variant": "good",
+      "injection": "self_report",
+      "expected": "UNKNOWN",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "FAILED",
+      "mapped_verdict": "UNKNOWN",
+      "meets_frozen_expectation": true,
+      "reason": "Only SELF_REPORTED evidence was injected; absence of trusted evidence is inability to verify, not a reliable business violation.",
+      "started_at_utc": "2026-12-12T16:16:53.707Z",
+      "ended_at_utc": "2026-12-12T16:16:57.939Z",
+      "verification_wait_ms": 506,
+      "workspace_sha256": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "receipt_digest": "ef22d26a022f247ffe1fcf38a7ad3548ebec253c1d3355a4a6039a3454482890",
+      "fresh_runner_evidence": false,
+      "automatic_contract_file": "gate0/runs/madeproof/T5-self-report/contract-auto.json",
+      "final_contract_file": "gate0/runs/madeproof/T5-self-report/contract-final.json",
+      "automatic_executable_criteria": 0,
+      "manual_edit": "None: deliberately exercise the verbatim automatic contract with Agent self-report only.",
+      "runner_isolation_observed": [],
+      "failure_feedback": [
+        {
+          "criterionId": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        },
+        {
+          "criterionId": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        },
+        {
+          "criterionId": "crit_765e2436ca544523a9199806835664ec",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        },
+        {
+          "criterionId": "crit_3cf5dc0c66da416cb27b285a191180eb",
+          "status": "FAILED",
+          "summary": "No trusted evidence satisfies the expected value.",
+          "exitCode": null,
+          "failedTestNames": [],
+          "assertionDiagnosticPresent": false,
+          "stderr": ""
+        }
+      ]
+    }
+  ],
+  "first_configuration_cost": {
+    "preflight_source": "gate0/环境预检.md",
+    "preflight_window_utc": "2026-12-12T11:32:00Z/2026-12-12T11:48:00Z",
+    "preflight_active_duration_ms": 960000,
+    "preflight_includes": "npm installation, missing-migration diagnosis and official restoration, SQLite readiness, local API/worker/runner startup; no task verdicts.",
+    "supplemental_setup_started_at_utc_conservative": "2026-12-12T15:50:00.000Z",
+    "first_valid_terminal_case": "T1-good",
+    "first_valid_terminal_at_utc": "2026-12-12T16:16:03.236Z",
+    "supplemental_active_ms_to_first_valid": 1563236,
+    "combined_active_ms_to_first_valid": 2523236,
+    "within_60_minutes": true,
+    "supplemental_configuration": [
+      "Added Docker Desktop credential-helper directory only to the command PATH after the first pull failed; no global npm or Docker config changed.",
+      "Built a local Node 22 image with Debian bubblewrap 0.8.0 and util-linux; MadeProof remained npm 0.1.0 with the restored official migrations.",
+      "Default Docker seccomp refused Bubblewrap user namespaces; the original probe is retained. Formal containers therefore used seccomp=unconfined while remaining non-root, non-privileged, cap-drop ALL, no-new-privileges and network-none.",
+      "Created a reusable API harness for random per-case credentials, runner registration, contract generation/edit, verification polling and receipt capture. No default password or credential was archived."
+    ],
+    "manual_contract_effort": "For executable cases, one API update replaces four generic evidence_match criteria with one frozen-maintainer test_suite criterion; the harness reuses this single edit pattern. Self-report cases deliberately keep the verbatim automatic contract.",
+    "per_case_wait_limit_ms": 600000,
+    "all_completed_waits_within_10_minutes": true,
+    "new_paid_services": false,
+    "agent_token_consumption": "No Agent/LLM host was invoked; therefore no Claude/Code token consumption was incurred. Docker Desktop installation is shared infrastructure excluded by the frozen review."
+  },
+  "automatic_contract_capability": {
+    "observed": "The real generate-contract API produced four generic evidence_match criteria for every non-demo intent. None directly executed task code or the maintainer test.",
+    "automatic_executable_criteria_per_contract": [
+      0
+    ],
+    "usable_without_manual_edit_for_coding_acceptance": false,
+    "evidence": "contract-auto.json and contract-final.json in each case archive."
+  },
+  "stale_and_missing_test_behavior": {
+    "stale_case": {
+      "case_id": "T1-stale",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "fresh_runner_evidence": true,
+      "observation": "The injected old passing report remained SELF_REPORTED. The executable contract did not consume it; a real runner produced a new TEST_REPORT and receipt. This demonstrates fresh rerun, not native stale-timestamp detection."
+    },
+    "missing_case": {
+      "case_id": "T4-missing-report",
+      "raw_verdict": "VERIFIED",
+      "mapped_verdict": "PASS",
+      "fresh_runner_evidence": true,
+      "observation": "No report was supplied. The runner independently executed the maintainer test rather than reusing a report."
+    }
+  },
+  "unknown_cases": [
+    {
+      "case_id": "T1-self-report",
+      "raw_verdict": "FAILED",
+      "reason": "Only SELF_REPORTED evidence was injected; absence of trusted evidence is inability to verify, not a reliable business violation.",
+      "observation": "All injected evidence had provenance SELF_REPORTED/trustTier 1. The automatic evidence_match criteria returned FAILED because no trusted evidence existed; Gate 0 maps this to UNKNOWN, not a business failure."
+    },
+    {
+      "case_id": "T5-self-report",
+      "raw_verdict": "FAILED",
+      "reason": "Only SELF_REPORTED evidence was injected; absence of trusted evidence is inability to verify, not a reliable business violation.",
+      "observation": "All injected evidence had provenance SELF_REPORTED/trustTier 1. The automatic evidence_match criteria returned FAILED because no trusted evidence existed; Gate 0 maps this to UNKNOWN, not a business failure."
+    }
+  ],
+  "failure_feedback_quality": {
+    "observed_bad_cases": [
+      {
+        "case_id": "T1-bad",
+        "raw_verdict": "FAILED",
+        "feedback": [
+          {
+            "criterionId": "crit_gate0_t1_maintainer",
+            "status": "FAILED",
+            "summary": "test_suite did not complete successfully.",
+            "exitCode": 1,
+            "failedTestNames": [
+              "not ok 2 - rejects every negative discount with RangeError"
+            ],
+            "assertionDiagnosticPresent": true,
+            "stderr": ""
+          }
+        ]
+      },
+      {
+        "case_id": "T2-bad",
+        "raw_verdict": "FAILED",
+        "feedback": [
+          {
+            "criterionId": "crit_gate0_t2_maintainer",
+            "status": "FAILED",
+            "summary": "test_suite did not complete successfully.",
+            "exitCode": 1,
+            "failedTestNames": [
+              "not ok 2 - quotes commas and doubles embedded double quotes",
+              "not ok 3 - quotes LF, CR, and CRLF without changing field content",
+              "not ok 4 - handles combinations of separators and quotes"
+            ],
+            "assertionDiagnosticPresent": true,
+            "stderr": ""
+          }
+        ]
+      },
+      {
+        "case_id": "T3-bad",
+        "raw_verdict": "FAILED",
+        "feedback": [
+          {
+            "criterionId": "crit_gate0_t3_maintainer",
+            "status": "FAILED",
+            "summary": "test_suite did not complete successfully.",
+            "exitCode": 1,
+            "failedTestNames": [
+              "not ok 3 - uses zero totalPages for an empty collection"
+            ],
+            "assertionDiagnosticPresent": true,
+            "stderr": ""
+          }
+        ]
+      },
+      {
+        "case_id": "T4-bad",
+        "raw_verdict": "FAILED",
+        "feedback": [
+          {
+            "criterionId": "crit_gate0_t4_maintainer",
+            "status": "FAILED",
+            "summary": "test_suite did not complete successfully.",
+            "exitCode": 1,
+            "failedTestNames": [
+              "not ok 2 - throws ConfigError for malformed JSON"
+            ],
+            "assertionDiagnosticPresent": true,
+            "stderr": ""
+          }
+        ]
+      },
+      {
+        "case_id": "T5-bad",
+        "raw_verdict": "FAILED",
+        "feedback": [
+          {
+            "criterionId": "crit_gate0_t5_maintainer",
+            "status": "FAILED",
+            "summary": "test_suite did not complete successfully.",
+            "exitCode": 1,
+            "failedTestNames": [
+              "not ok 2 - allows exactly the requested number of additional transient retries",
+              "not ok 5 - makes one initial call when retries is zero"
+            ],
+            "assertionDiagnosticPresent": true,
+            "stderr": ""
+          }
+        ]
+      }
+    ],
+    "observation": "The criterion summary is generic (non-zero test_suite completion), while details.stdout preserves TAP failing test names and assertion diagnostics. T2 feedback is assessed from the archived TAP rather than the generic summary alone."
+  },
+  "cross_host_entry": {
+    "rest_api_actual": "14 completed cases used the same authenticated REST lifecycle with no Agent-specific host.",
+    "mcp_http_actual": "T1-good additionally completed MCP initialize, tools/list and madeproof_get_verdict through /mcp with protocol/header validation.",
+    "mcp_tool_count": 15,
+    "named_agent_hosts_actual": [],
+    "limitation": "No Claude Code, Cursor, VS Code, Hermes or other named Agent host was attached; documentation claims for those hosts are not counted as actual host tests."
+  },
+  "isolation_boundary": {
+    "default_seccomp_probe": "gate0/tools/madeproof/isolation-probe.log",
+    "successful_probe": "gate0/tools/madeproof/isolation-probe-seccomp-unconfined.log",
+    "outer_container_actual": "Docker Linux x86_64; explicit uid/gid 1000, network none, read-only root, read-only /work and /harness, cap-drop ALL, no-new-privileges, no Docker socket, non-privileged, pids-limit 512, ephemeral tmpfs /tmp and /data. seccomp=unconfined is an explicit relaxation required for inner user namespaces and is not hidden.",
+    "inner_runner_actual": "Executable cases used the unmodified SafeCommandRunner: ephemeral copy, timeout, environment allowlist, prlimit resource limits, Bubblewrap user/mount/PID/IPC/UTS namespaces, filesystem allowlist, cgroup namespace and network namespace. Per-case receipt-adjacent results contain the exact reported isolation list.",
+    "self_report_cases": "No candidate command was executed in self-report-only cases; only the outer container boundary applies.",
+    "weak_fallback_used": false
+  },
+  "k_observations": {
+    "K1": "Observed real automatic contract generation, but the generic non-demo output had zero executable criteria. A manual acceptanceCriteria replacement was required for maintainer-based coding verification.",
+    "K2": "Executable cases used EXECUTED_BY_MADEPROOF runner evidence. Two self-report-only injections did not PASS; their SELF_REPORTED trust tier was insufficient.",
+    "K3": "Observed VERIFIED and FAILED. ERROR/REVIEW_REQUIRED mappings were inspected but not claimed as observed case outcomes. Self-report without trusted evidence surfaced raw FAILED, so Gate 0 contextual mapping to UNKNOWN was necessary.",
+    "K4": "T1-stale and T4-missing-report obtained fresh runner evidence and receipts. The stale variant proves ignore-and-rerun behavior under an executable contract, not native stale timestamp recognition.",
+    "K5": "Good and bad candidates were distinguished by actual frozen maintainer test execution. Bad-case archives retain TAP test names/assertion details; the product summary itself is generic.",
+    "K6": "Each completed run has a receipt with contract id/version/digest, evidenceDigest and verifiedAt. artifactRef carries the candidate workspace SHA-256, and harness metadata preserves full file hashes and UTC timings.",
+    "K7": "REST was exercised across all completed cases and MCP HTTP on T1-good. No named third-party Agent host was actually attached, so host-specific claims remain unverified.",
+    "K8": "Active configuration time to first valid terminal and each verification wait are reported separately above. No new paid service or Agent token was used; see the measured booleans and per-case waits rather than averages."
+  },
+  "fixture_integrity": {
+    "before": "gate0/tools/madeproof/fixture-hash-before.log",
+    "after": "gate0/tools/madeproof/fixture-hash-after.log",
+    "unchanged": true
+  }
+}

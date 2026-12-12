@@ -1,0 +1,52 @@
+spec_version: "0.1.0"
+pack_id: invalid-side-effect
+revision: 1
+task_id: invalid-side-effect
+task_goal: "test provider without side_effect declaration must be rejected"
+contract_id: invalid-side-effect-contract
+goal_revision: 1
+scope:
+  include: ["test/**"]
+  exclude: []
+criteria:
+  - id: c-test
+    description: "test check must declare TEST_SIDE_EFFECTS"
+    required: true
+    check_ids: [check-test]
+invariants: []
+checks:
+  - id: check-test
+    criterion_id: c-test
+    provider: test
+    params:
+      profile: known-profile
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 30
+    side_effect: NONE
+    required: true
+providers:
+  test:
+    profiles:
+      known-profile:
+        command: node
+        args: ["--test"]
+        env: {}
+        timeout_seconds: 10
+        allow_network: false
+        report:
+          format: tap
+          path: report.tap
+          required: false
+evidence_policy:
+  max_payload_bytes: 65536
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: null
+status: draft
+approved_by: null
+approved_at: null

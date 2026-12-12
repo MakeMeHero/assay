@@ -1,0 +1,14 @@
+{
+  "created": [
+    "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-bad\\tests\\invariants",
+    "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-bad\\.cortex",
+    "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-bad\\cortex.toml",
+    "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-bad\\tests\\invariants\\example_invariant_test.py",
+    "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-bad\\.cortex\\cortex.db"
+  ],
+  "ok": true,
+  "overwritten": [],
+  "root": "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-bad",
+  "runtime_profile": null,
+  "skipped": []
+}

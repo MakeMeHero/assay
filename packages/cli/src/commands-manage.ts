@@ -1,0 +1,278 @@
+import path from 'node:path';
+import { computePackDigest, type RunMode, type TaskState, type VerdictState } from '@assay/core';
+import { createDefaultProviders } from '@assay/providers';
+import { EvidenceStore, Verifier } from '@assay/runtime';
+import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
+import { StorageError, Store } from '@assay/storage';
+import { loadConfig, writeDefaultConfig, ConfigError, type ResolvedConfig } from './config.js';
+import { requireFlag, UsageError, type ParsedArgs } from './args.js';
+import { describeConfig, printIssues, resolveWorkspace } from './support.js';
+
+export function verdictExit(verdict: VerdictState): number {
+  if (verdict === 'PASS') return 0;
+  if (verdict === 'FAILED') return 1;
+  return 2;
+}
+
+export async function commandInit(cwd: string): Promise<number> {
+  const config = writeDefaultConfig(cwd);
+  process.stdout.write(`Initialized Assay project.\n${describeConfig(config)}\n`);
+  process.stdout.write('\nNext:\n  assay doctor\n  assay pack lint <pack.yaml>\n');
+  return 0;
+}
+
+export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<number> {
+  let config: ResolvedConfig | null = null;
+  let configError: string | null = null;
+  try {
+    config = loadConfig(cwd);
+  } catch (error) {
+    configError = error instanceof ConfigError ? error.message : String(error);
+  }
+
+  process.stdout.write(`Assay doctor\n  node:     ${process.version}\n  platform: ${process.platform}/${process.arch}\n`);
+  if (config) process.stdout.write(`${describeConfig(config)}\n`);
+  else process.stdout.write(`  config:   FAIL (${configError ?? 'not found'})\n`);
+
+  let databaseOk = false;
+  if (config) {
+    try {
+      const store = new Store(config.database);
+      const integrity = store.db.pragma('integrity_check', { simple: true });
+      databaseOk = integrity === 'ok';
+      store.close();
+      process.stdout.write(`  database: ${databaseOk ? 'ok' : String(integrity)}\n`);
+    } catch (error) {
+      process.stdout.write(`  database: FAIL (${(error as Error).message})\n`);
+    }
+  }
+
+  const providers = createDefaultProviders();
+  const rows: Array<{ name: string; available: boolean; details: string }> = [];
+  for (const [name, provider] of providers) {
+    const health = await provider.health();
+    rows.push({ name, available: health.available, details: health.details });
+  }
+  process.stdout.write('\nProviders:\n');
+  for (const row of rows) {
+    process.stdout.write(`  ${row.available ? 'ok  ' : 'FAIL'} ${row.name.padEnd(6)} ${row.details}\n`);
+  }
+
+  if (parsed.booleans.has('verbose')) {
+    process.stdout.write('\nCapabilities:\n');
+    for (const [name, provider] of providers) {
+      process.stdout.write(`${name}: ${JSON.stringify(provider.capabilities(), null, 2)}\n`);
+    }
+  } else {
+    process.stdout.write('\nRun "assay doctor --verbose" for provider capabilities.\n');
+  }
+
+  const allAvailable = rows.every((row) => row.available);
+  return config && databaseOk && allAvailable ? 0 : 3;
+}
+
+async function lintWorkspace(cwd: string, parsed: ParsedArgs): Promise<{
+  config: ResolvedConfig | null;
+  workspace: string;
+  roots: string[];
+}> {
+  let config: ResolvedConfig | null = null;
+  try {
+    config = loadConfig(cwd);
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error;
+    config = null;
+  }
+  const roots = config?.workspaceRoots ?? [cwd];
+  const workspace = await resolveWorkspace(parsed.flags.get('workspace') ?? '.', cwd, roots);
+  return { config, workspace, roots };
+}
+
+export async function commandPackLint(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const packPath = path.resolve(cwd, parsed.positionals[0] ?? '');
+  if (!parsed.positionals[0]) throw new UsageError('usage: assay pack lint <pack.yaml> [--workspace <dir>]');
+  const { workspace, roots } = await lintWorkspace(cwd, parsed);
+  const pack = loadPackFile(packPath);
+  const providers = createDefaultProviders();
+  const issues: SchemaIssue[] = [];
+
+  for (const [index, check] of pack.checks.entries()) {
+    const provider = providers.get(check.provider);
+    if (!provider) {
+      issues.push({
+        path: `/checks/${index}/provider`,
+        message: `unknown provider: ${check.provider}`,
+        keyword: 'provider',
+      });
+      continue;
+    }
+    const lintContext = {
+      workspace,
+      allowed_roots: roots,
+      pack,
+      pack_dir: path.dirname(packPath),
+    };
+    try {
+      await provider.validate(check, lintContext);
+    } catch (error) {
+      issues.push({
+        path: `/checks/${index}/params`,
+        message: (error as Error).message,
+        keyword: 'providerValidation',
+      });
+    }
+  }
+
+  if (issues.length > 0) {
+    process.stderr.write(`Pack lint failed: ${packPath}\n`);
+    printIssues(issues);
+    return 3;
+  }
+
+  const computed = computePackDigest(pack);
+  process.stdout.write(`Pack lint OK: ${pack.pack_id}@${pack.revision}\n`);
+  process.stdout.write(`  spec_version: ${pack.spec_version}\n`);
+  process.stdout.write(`  checks:       ${pack.checks.length} (${pack.checks.filter((check) => check.required).length} required)\n`);
+  process.stdout.write(`  status:       ${pack.status}\n`);
+  process.stdout.write(`  computed:     ${computed}\n`);
+  process.stdout.write(`  declared:     ${pack.digest ?? '<none>'}\n`);
+  if (pack.status !== 'frozen') {
+    process.stdout.write('  note:         pack is not frozen and cannot run until approved and frozen\n');
+  }
+  return 0;
+}
+
+function prepareTaskState(store: Store, taskId: string, mode: RunMode): void {
+  if (mode === 'audit') return;
+  let task = store.getTask(taskId);
+  if (!task) throw new StorageError('TASK_NOT_FOUND', `Unknown task: ${taskId}`);
+  if (task.state === 'DRAFT') task = store.transitionTask(taskId, 'ACTIVE');
+  if (task.state === 'ACTIVE' || task.state === 'REMEDIATING' || task.state === 'NEEDS_REVIEW') {
+    task = store.transitionTask(taskId, 'COMPLETION_REQUESTED');
+  }
+  if (task.state !== 'COMPLETION_REQUESTED') {
+    throw new StorageError(
+      'TASK_NOT_RUNNABLE',
+      `Task ${taskId} is ${task.state}; a closed task requires a new goal revision and Pack`,
+    );
+  }
+  store.transitionTask(taskId, 'VERIFYING');
+}
+
+function finalTaskState(verdict: VerdictState): TaskState {
+  if (verdict === 'PASS') return 'VERIFIED_CLOSED';
+  if (verdict === 'FAILED') return 'REMEDIATING';
+  return 'NEEDS_REVIEW';
+}
+
+export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const packArgument = requireFlag(parsed, 'pack');
+  const workspaceArgument = requireFlag(parsed, 'workspace');
+  const packPath = path.resolve(cwd, packArgument);
+  const config = loadConfig(cwd);
+  const workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
+  const store = new Store(config.database);
+
+  let pack;
+  try {
+    pack = loadPackFile(packPath, { requireFrozen: true });
+  } catch (error) {
+    if (error instanceof PackIntegrityError) {
+      store.audit('assay-cli', error.code, packPath, { message: error.message });
+    }
+    store.close();
+    throw error;
+  }
+
+  try {
+    const mode = (parsed.flags.get('mode') ?? pack.policy.mode) as RunMode;
+    if (mode !== 'audit' && mode !== 'enforce') {
+      throw new UsageError(`--mode must be audit or enforce, got: ${mode}`);
+    }
+
+    const task = store.ensureTaskForPack(pack, config.workspaceRoots, 'assay-cli');
+    store.ensureContractForPack(pack);
+    store.registerPack(pack, 'assay-cli');
+
+    const evidenceStore = new EvidenceStore(config.evidenceDir, [workspace], pack.evidence_policy.max_payload_bytes);
+    await evidenceStore.init();
+    let runId: string;
+    try {
+      prepareTaskState(store, task.task_id, mode);
+      runId = store.createRun(pack, mode);
+    } catch (error) {
+      const current = store.getTask(task.task_id);
+      if (mode === 'enforce' && current?.state === 'VERIFYING') {
+        store.transitionTask(task.task_id, 'NEEDS_REVIEW');
+      }
+      throw error;
+    }
+    store.audit('assay-cli', 'RUN_STARTED', runId, {
+      pack_id: pack.pack_id,
+      pack_revision: pack.revision,
+      pack_digest: pack.digest,
+      mode,
+    });
+
+    const verifier = new Verifier({
+      pack,
+      workspace,
+      allowedRoots: config.workspaceRoots,
+      packDir: path.dirname(packPath),
+      runId,
+      evidenceStore,
+      providers: createDefaultProviders(),
+    });
+
+    try {
+      const outcome = await verifier.run();
+      const persist = store.db.transaction(() => {
+        for (const item of outcome.outcomes) {
+          for (const evidence of item.evidence) store.insertEvidence(evidence);
+          store.insertResult(item.record);
+          for (const evidence of item.evidence) {
+            store.linkResultEvidence(runId, item.check.id, evidence.evidence_id, 'supporting');
+          }
+        }
+        store.saveVerdict(outcome.verdict);
+        store.finishRun(runId);
+        if (mode === 'enforce') {
+          store.transitionTask(task.task_id, finalTaskState(outcome.verdict.verdict));
+        }
+      });
+      persist();
+      store.audit('assay-cli', 'RUN_COMPLETED', runId, {
+        verdict: outcome.verdict.verdict,
+        evidence_count: outcome.verdict.evidence_scope.evidence_ids.length,
+      });
+
+      process.stdout.write(`run_id:  ${runId}\n`);
+      process.stdout.write(`verdict: ${outcome.verdict.verdict}\n`);
+      process.stdout.write(`pack:    ${pack.pack_id}@${pack.revision} (${pack.digest})\n`);
+      process.stdout.write(
+        `coverage: ${outcome.verdict.coverage.passed} passed, ${outcome.verdict.coverage.failed} failed, ` +
+          `${outcome.verdict.coverage.unknown} unknown of ${outcome.verdict.coverage.total_checks} checks\n`,
+      );
+      if (outcome.verdict.coverage.optional_unknown_checks.length > 0) {
+        process.stdout.write(`optional unknown: ${outcome.verdict.coverage.optional_unknown_checks.join(', ')}\n`);
+      }
+      if (outcome.verdict.coverage.uncovered_criteria.length > 0) {
+        process.stdout.write(`uncovered criteria: ${outcome.verdict.coverage.uncovered_criteria.join(', ')}\n`);
+      }
+      process.stdout.write(`evidence: ${config.evidenceDir}\n`);
+      return verdictExit(outcome.verdict.verdict);
+    } catch (error) {
+      store.finishRun(runId);
+      store.audit('assay-cli', 'RUN_FAILED', runId, { message: (error as Error).message });
+      if (mode === 'enforce') {
+        const current = store.getTask(task.task_id);
+        if (current?.state === 'VERIFYING') {
+          store.transitionTask(task.task_id, 'NEEDS_REVIEW');
+        }
+      }
+      throw error;
+    }
+  } finally {
+    store.close();
+  }
+}

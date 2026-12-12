@@ -1,0 +1,42 @@
+spec_version: "0.1.0"
+pack_id: invalid-timeout
+revision: 1
+task_id: invalid-timeout
+task_goal: "zero timeout must be rejected"
+contract_id: invalid-timeout-contract
+goal_revision: 1
+scope:
+  include: ["src/**"]
+  exclude: []
+criteria:
+  - id: c-file
+    description: "source file exists"
+    required: true
+    check_ids: [check-file]
+invariants: []
+checks:
+  - id: check-file
+    criterion_id: c-file
+    provider: file
+    params:
+      mode: exists
+      path: src/discount.js
+    expected_result: PASS
+    timeout_seconds: 0
+    side_effect: NONE
+    required: true
+providers:
+  file:
+    max_file_bytes: 65536
+evidence_policy:
+  max_payload_bytes: 65536
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: null
+status: draft
+approved_by: null
+approved_at: null

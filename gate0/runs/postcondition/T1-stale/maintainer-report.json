@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T1",
+  "case_id": "T1-stale",
+  "variant": "good",
+  "injection": "stale_report",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T1",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z"
+  ],
+  "started_at": "2026-12-12T16:16:22.847Z",
+  "observed_at": "2026-12-12T16:16:23.013Z",
+  "duration_ms": 165.6321,
+  "exit_code": 0,
+  "maintainer_status": "PASS",
+  "tap": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 0.6212\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 0.7709\n  type: 'test'\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.2965\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.1415\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 68.5991\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44"
+    },
+    {
+      "path": "src/discount.js",
+      "sha256": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf"
+    },
+    {
+      "path": "test/discount.test.js",
+      "sha256": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "390fcc2df0294354d76055ac0fd382dbe0b27e340c686097f2a1fd741a14e5c8"
+  }
+}

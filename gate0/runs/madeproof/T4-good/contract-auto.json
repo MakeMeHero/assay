@@ -1,0 +1,134 @@
+{
+  "id": "contract_e2238c7752d5475cac89e89980ca2874",
+  "taskId": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+  "version": 1,
+  "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+  "expectedOutcome": "Independent evidence demonstrates that: 修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+  "scope": [
+    "Submitted artifact or commit",
+    "Declared acceptance criteria",
+    "Regression-sensitive behavior"
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "crit_4235cc4976d943dcbb60535b08b22cea",
+      "title": "Requested outcome is observable in the submitted artifact",
+      "description": "Requested outcome is observable in the submitted artifact",
+      "required": true,
+      "severity": "blocking",
+      "category": "functional",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "JSON",
+        "field": "outcomeSatisfied",
+        "equals": true
+      },
+      "evidenceRequirements": [
+        "JSON"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 1
+    },
+    {
+      "id": "crit_3e676cb20a8a44f5ab124d23870c916e",
+      "title": "Relevant automated tests pass",
+      "description": "Relevant automated tests pass",
+      "required": true,
+      "severity": "blocking",
+      "category": "test",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "TEST_REPORT",
+        "status": "passed"
+      },
+      "evidenceRequirements": [
+        "TEST_REPORT"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 2
+    },
+    {
+      "id": "crit_15eab71d5e734be8b32cea3cb88cdfcb",
+      "title": "Production build succeeds",
+      "description": "Production build succeeds",
+      "required": true,
+      "severity": "blocking",
+      "category": "build",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "COMMAND_OUTPUT",
+        "exitCode": 0
+      },
+      "evidenceRequirements": [
+        "COMMAND_OUTPUT"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 3
+    },
+    {
+      "id": "crit_0e3e508ffd844ee2b3c74f74593064b5",
+      "title": "No forbidden action was reported or observed",
+      "description": "No forbidden action was reported or observed",
+      "required": true,
+      "severity": "blocking",
+      "category": "policy",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "JSON",
+        "field": "forbiddenAction",
+        "equals": false
+      },
+      "evidenceRequirements": [
+        "JSON"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 4
+    }
+  ],
+  "constraints": [
+    "Preserve existing behavior outside the requested change",
+    "Do not weaken checks to obtain a pass"
+  ],
+  "forbiddenActions": [
+    "Falsifying evidence",
+    "Changing a locked contract retroactively",
+    "Using agent self-report as final proof"
+  ],
+  "requiredEvidence": [
+    "JSON",
+    "TEST_REPORT",
+    "COMMAND_OUTPUT"
+  ],
+  "risk": {
+    "level": "low",
+    "rationale": "Default deterministic template."
+  },
+  "verificationStrategy": [
+    "evidence_match:crit_4235cc4976d943dcbb60535b08b22cea",
+    "evidence_match:crit_3e676cb20a8a44f5ab124d23870c916e",
+    "evidence_match:crit_15eab71d5e734be8b32cea3cb88cdfcb",
+    "evidence_match:crit_0e3e508ffd844ee2b3c74f74593064b5"
+  ],
+  "createdAt": "2026-12-12T16:16:34.284Z",
+  "lockedAt": null
+}

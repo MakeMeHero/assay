@@ -1,0 +1,7 @@
+$ prepare
+D:\Study\Assay\gate0\tools\madeproof\workspaces\20261212-161218675Z\T4-missing-report\candidate
+
+$ docker run
+{"event":"api-ready","case_id":"T4-missing-report"}
+{"event":"verification-queued","case_id":"T4-missing-report"}
+{"event":"terminal","case_id":"T4-missing-report","raw_verdict":"VERIFIED","wait_ms":510}

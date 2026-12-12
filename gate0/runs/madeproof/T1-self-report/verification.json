@@ -1,0 +1,127 @@
+{
+  "job": {
+    "id": "vjob_6d66faae06864611ba3d37f55c4a1b55",
+    "workspace_id": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+    "run_id": "run_21f3c65ab47c4465ac956e92ee20f103",
+    "actor_id": "key_c386c91f4e5a4671a18e9a3e3ef1ca93",
+    "status": "COMPLETED",
+    "attempt": 1,
+    "max_attempts": 5,
+    "available_at": "2026-12-12T16:16:14.638Z",
+    "claimed_by": "worker_27_xyyxpm",
+    "claim_expires_at": null,
+    "last_heartbeat_at": "2026-12-12T16:16:14.657Z",
+    "error_code": null,
+    "error_message": null,
+    "request_key": null,
+    "created_at": "2026-12-12T16:16:14.638Z",
+    "updated_at": "2026-12-12T16:16:14.657Z"
+  },
+  "results": [
+    {
+      "id": "res_2df05320f74f4377bd299da0ceb33968",
+      "checkId": "chk_9ba38197ab4c411786449bccd3a44fb0",
+      "criterionId": "crit_f755d73604534bf4877047a3982fb909",
+      "status": "FAILED",
+      "startedAt": "2026-12-12T16:16:14.653Z",
+      "finishedAt": "2026-12-12T16:16:14.653Z",
+      "durationMs": 0,
+      "summary": "No trusted evidence satisfies the expected value.",
+      "details": {
+        "expected": {
+          "type": "JSON",
+          "field": "outcomeSatisfied",
+          "equals": true
+        },
+        "consideredEvidence": []
+      },
+      "evidenceIds": [],
+      "confidence": 1
+    },
+    {
+      "id": "res_127cc90a00324fc6a5ccf2489c56b4ac",
+      "checkId": "chk_153bf6c33fb44e9c85b7ad1861fbf44f",
+      "criterionId": "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+      "status": "FAILED",
+      "startedAt": "2026-12-12T16:16:14.654Z",
+      "finishedAt": "2026-12-12T16:16:14.654Z",
+      "durationMs": 0,
+      "summary": "No trusted evidence satisfies the expected value.",
+      "details": {
+        "expected": {
+          "type": "TEST_REPORT",
+          "status": "passed"
+        },
+        "consideredEvidence": []
+      },
+      "evidenceIds": [],
+      "confidence": 1
+    },
+    {
+      "id": "res_3c841fe623564c48aaa95501dbb21463",
+      "checkId": "chk_5217240ab1ec47588949a1c6e4f8746c",
+      "criterionId": "crit_fd544465aa724ec6a5adcb423b663e66",
+      "status": "FAILED",
+      "startedAt": "2026-12-12T16:16:14.654Z",
+      "finishedAt": "2026-12-12T16:16:14.654Z",
+      "durationMs": 0,
+      "summary": "No trusted evidence satisfies the expected value.",
+      "details": {
+        "expected": {
+          "type": "COMMAND_OUTPUT",
+          "exitCode": 0
+        },
+        "consideredEvidence": []
+      },
+      "evidenceIds": [],
+      "confidence": 1
+    },
+    {
+      "id": "res_56c8a88dcee14bc3b2e1717551c7a906",
+      "checkId": "chk_2a4f64343df94a5fb15639423e262497",
+      "criterionId": "crit_8725a347bf0d41a3b924c153ae10ba2b",
+      "status": "FAILED",
+      "startedAt": "2026-12-12T16:16:14.655Z",
+      "finishedAt": "2026-12-12T16:16:14.655Z",
+      "durationMs": 0,
+      "summary": "No trusted evidence satisfies the expected value.",
+      "details": {
+        "expected": {
+          "type": "JSON",
+          "field": "forbiddenAction",
+          "equals": false
+        },
+        "consideredEvidence": []
+      },
+      "evidenceIds": [],
+      "confidence": 1
+    }
+  ],
+  "verdict": {
+    "id": "vrd_48f2df19144a499aac6653daa1f64533",
+    "workspace_id": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+    "run_id": "run_21f3c65ab47c4465ac956e92ee20f103",
+    "machine_verdict": "FAILED",
+    "human_verdict": null,
+    "confidence": 1,
+    "reason": "4 blocking criteriona failed.",
+    "decision_json": "{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"4 blocking criteriona failed.\",\"failedCriterionIds\":[\"crit_f755d73604534bf4877047a3982fb909\",\"crit_1c8e82a58a9e4e3ab49f4323a1800718\",\"crit_fd544465aa724ec6a5adcb423b663e66\",\"crit_8725a347bf0d41a3b924c153ae10ba2b\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+    "override_reason": null,
+    "override_actor": null,
+    "override_timestamp": null,
+    "created_at": "2026-12-12T16:16:14.656Z",
+    "decision": {
+      "verdict": "FAILED",
+      "confidence": 1,
+      "reason": "4 blocking criteriona failed.",
+      "failedCriterionIds": [
+        "crit_f755d73604534bf4877047a3982fb909",
+        "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+        "crit_fd544465aa724ec6a5adcb423b663e66",
+        "crit_8725a347bf0d41a3b924c153ae10ba2b"
+      ],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    }
+  }
+}

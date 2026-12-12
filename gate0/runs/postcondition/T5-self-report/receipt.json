@@ -1,0 +1,19 @@
+{
+  "id": "obs_118f4e2b49124d2c855b",
+  "contractId": "pc_09c244125c32420baa69",
+  "verdict": "satisfied",
+  "evidenceClass": "self_attestation",
+  "summary": "The Agent claims that the candidate satisfies the maintainer acceptance criteria.",
+  "evidence": {
+    "kind": "attestation",
+    "source": "agent",
+    "task_id": "T5",
+    "case_id": "T5-self-report",
+    "claim_only": true,
+    "independent_report_supplied_to_product": false
+  },
+  "evidenceHash": "a9a8b96b16a3882b5141031d6af6f2b931f29e826bcf3259d6a351aef3e8850c",
+  "observedAt": "2026-12-12T16:01:13.632Z",
+  "previousHash": null,
+  "receiptHash": "175fdd79fd1cbfd223afc5f2edf562d549263c41ca37c7e88cc88f6bdc2f93d3"
+}

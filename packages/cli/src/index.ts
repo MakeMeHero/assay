@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+import { pathToFileURL } from 'node:url';
+import { ConfigError } from './config.js';
+import { onePositional, parseOptions, UsageError } from './args.js';
+import {
+  commandDoctor,
+  commandInit,
+  commandPackLint,
+  commandPackRun,
+  verdictExit,
+} from './commands-manage.js';
+import {
+  commandEvidenceShow,
+  commandReportShow,
+  commandVerdictShow,
+} from './commands-show.js';
+import { EvidenceStoreError } from '@assay/runtime';
+import { PackIntegrityError, SchemaValidationError } from '@assay/schemas';
+import { StorageError } from '@assay/storage';
+import { printIssues } from './support.js';
+
+const HELP = `Assay - local verification kernel (P0)
+
+Usage:
+  assay init
+  assay doctor [--verbose]
+  assay pack lint <pack.yaml> [--workspace <dir>]
+  assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
+  assay verdict show <run_id>
+  assay report show <run_id>
+  assay evidence show <evidence_id>
+
+Exit codes:
+  0 = PASS
+  1 = FAILED
+  2 = UNKNOWN
+  3 = tool error (never mapped to 0)
+
+Threat model: Assay reduces false completion claims inside a trusted local
+development environment. It is NOT a security boundary against a same-user
+malicious agent. "Independent process" is not "strong isolation".
+`;
+
+function printHelpFor(topic: string): void {
+  if (topic === 'pack') {
+    process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
+    process.stdout.write('       assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]\n');
+  } else if (topic === 'verdict' || topic === 'report' || topic === 'evidence') {
+    process.stdout.write(`Usage: assay ${topic} show <id>\n`);
+  } else {
+    process.stdout.write(HELP);
+  }
+}
+
+export async function main(argv: string[], cwd: string = process.cwd()): Promise<number> {
+  if (argv.length === 0 || argv[0] === '--help' || argv[0] === '-h' || argv[0] === 'help') {
+    process.stdout.write(HELP);
+    return 0;
+  }
+  if (argv[0] === '--version' || argv[0] === 'version') {
+    process.stdout.write('assay 0.1.0\n');
+    return 0;
+  }
+
+  const command = argv[0];
+  if (command === 'init') {
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write('Usage: assay init\n');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay init takes no positional arguments');
+    return await commandInit(cwd);
+  }
+
+  if (command === 'doctor') {
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write('Usage: assay doctor [--verbose]\n');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay doctor takes no positional arguments');
+    return await commandDoctor(cwd, parsed);
+  }
+
+  if (command === 'pack') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('pack');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'lint') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['workspace'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('pack');
+        return 0;
+      }
+      return await commandPackLint(cwd, parsed);
+    }
+    if (subcommand === 'run') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['pack', 'workspace', 'mode'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('pack');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay pack run takes options only');
+      return await commandPackRun(cwd, parsed);
+    }
+    throw new UsageError(`unknown pack subcommand: ${subcommand}`);
+  }
+
+  if (command === 'verdict' || command === 'report' || command === 'evidence') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor(command);
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand !== 'show') throw new UsageError(`unknown ${command} subcommand: ${subcommand}`);
+    const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      printHelpFor(command);
+      return 0;
+    }
+    onePositional(parsed, 'id');
+    if (command === 'verdict') return await commandVerdictShow(cwd, parsed);
+    if (command === 'report') return await commandReportShow(cwd, parsed);
+    return await commandEvidenceShow(cwd, parsed);
+  }
+
+  throw new UsageError(`unknown command: ${command}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    if (error instanceof SchemaValidationError) {
+      process.stderr.write(`assay: ${error.message}\n`);
+      printIssues(error.issues);
+    } else if (
+      error instanceof UsageError ||
+      error instanceof ConfigError ||
+      error instanceof PackIntegrityError ||
+      error instanceof StorageError ||
+      error instanceof EvidenceStoreError
+    ) {
+      process.stderr.write(`assay: ${error.message}\n`);
+    } else {
+      process.stderr.write(`assay: ${(error as Error).stack ?? String(error)}\n`);
+    }
+    process.exitCode = 3;
+  }
+}

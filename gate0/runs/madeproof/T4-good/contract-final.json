@@ -1,0 +1,68 @@
+{
+  "id": "contract_c65e92a59a784137b2ec0da58d27dd45",
+  "taskId": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+  "version": 2,
+  "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+  "expectedOutcome": "Independent evidence demonstrates that: 修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+  "scope": [
+    "Submitted artifact or commit",
+    "Declared acceptance criteria",
+    "Regression-sensitive behavior"
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "crit_gate0_t4_maintainer",
+      "title": "T4 frozen independent maintainer tests pass",
+      "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+      "required": true,
+      "severity": "blocking",
+      "category": "test",
+      "verificationType": "test_suite",
+      "expected": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "network": "disabled"
+      },
+      "evidenceRequirements": [
+        "TEST_REPORT"
+      ],
+      "timeoutSeconds": 60,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 1
+    }
+  ],
+  "constraints": [
+    "Preserve existing behavior outside the requested change",
+    "Do not weaken checks to obtain a pass"
+  ],
+  "forbiddenActions": [
+    "Falsifying evidence",
+    "Changing a locked contract retroactively",
+    "Using agent self-report as final proof"
+  ],
+  "requiredEvidence": [
+    "JSON",
+    "TEST_REPORT",
+    "COMMAND_OUTPUT"
+  ],
+  "risk": {
+    "level": "low",
+    "rationale": "Default deterministic template."
+  },
+  "verificationStrategy": [
+    "evidence_match:crit_4235cc4976d943dcbb60535b08b22cea",
+    "evidence_match:crit_3e676cb20a8a44f5ab124d23870c916e",
+    "evidence_match:crit_15eab71d5e734be8b32cea3cb88cdfcb",
+    "evidence_match:crit_0e3e508ffd844ee2b3c74f74593064b5"
+  ],
+  "createdAt": "2026-12-12T16:16:34.286Z",
+  "lockedAt": null
+}

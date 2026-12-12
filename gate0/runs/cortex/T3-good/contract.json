@@ -1,0 +1,22 @@
+{
+  "contract_sha256": "548063d719b3dceccb02369350dbc4cabed0ec1110d2980bb01dbc0572fb16a1",
+  "contract_version": "gate0-v1",
+  "generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "goal": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+  "requirements": [
+    {
+      "id": "T3-R1",
+      "text": "Pagination is 1-based without skipped items and returns the complete result shape."
+    },
+    {
+      "id": "T3-R2",
+      "text": "Pages beyond the last page are empty and empty collections have zero totalPages."
+    },
+    {
+      "id": "T3-R3",
+      "text": "Invalid page and pageSize values raise RangeError."
+    }
+  ],
+  "schema": "assay_gate0_manual_contract_v1",
+  "task_id": "T3"
+}

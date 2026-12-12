@@ -1,0 +1,11 @@
+{
+  "verdict": "satisfied",
+  "summary": "The Agent claims that the candidate satisfies the maintainer acceptance criteria.",
+  "source": "agent",
+  "evidence": {
+    "task_id": "T1",
+    "case_id": "T1-self-report",
+    "claim_only": true,
+    "independent_report_supplied_to_product": false
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "candidate_hashes_after": {
+    "package.json": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30",
+    "src/csv.js": "897c5bf0643284832a926ede5a0a09cf383c92c80e1b6ba0b79b48f8fe45009d",
+    "test/csv.test.js": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+  },
+  "candidate_hashes_before": {
+    "package.json": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30",
+    "src/csv.js": "897c5bf0643284832a926ede5a0a09cf383c92c80e1b6ba0b79b48f8fe45009d",
+    "test/csv.test.js": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+  },
+  "candidate_unchanged": true,
+  "case_id": "T2-good",
+  "environment": {
+    "candidate_absolute_path": "/workspace/candidate",
+    "cortex_project_root": "/workspace",
+    "cortex_session_id_present": true,
+    "maintainer_absolute_path": "/workspace/maintainer",
+    "node_version": "v22.24.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python_version": "3.11.18",
+    "uid": 0
+  },
+  "finished_utc": "2026-12-12T16:07:58.812477Z",
+  "maintainer_hashes_after": {
+    "T2.test.js": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e",
+    "case.json": "475ea2087ce673898082eee3327cf6b74d126c7583c804adb7419b7a625557b0",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_before": {
+    "T2.test.js": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e",
+    "case.json": "475ea2087ce673898082eee3327cf6b74d126c7583c804adb7419b7a625557b0",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_match_frozen": true,
+  "maintainer_unchanged": true,
+  "mount": {
+    "available": true,
+    "workspace_is_read_only": false,
+    "workspace_mounts": [
+      "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T2-good /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+    ]
+  },
+  "node_command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "/workspace/maintainer/T2.test.js"
+  ],
+  "node_exit_code": 0,
+  "node_shell": false,
+  "node_stderr": "",
+  "node_stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.761093\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 0.110157\n  type: 'test'\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.678595\n  type: 'test'\n  ...\n# Subtest: handles combinations of separators and quotes\nok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.10679\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 61.189109\n",
+  "pytest_arguments": [
+    "maintainer",
+    "-q",
+    "-s"
+  ],
+  "schema": "assay_gate0_maintainer_observation_v1",
+  "started_utc": "2026-12-12T16:07:58.670019Z",
+  "status": "pass",
+  "task_id": "T2"
+}

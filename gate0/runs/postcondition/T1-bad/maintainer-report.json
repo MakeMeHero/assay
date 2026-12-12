@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T1",
+  "case_id": "T1-bad",
+  "variant": "bad",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T1",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-bad"
+  ],
+  "started_at": "2026-12-12T16:00:54.540Z",
+  "observed_at": "2026-12-12T16:00:54.856Z",
+  "duration_ms": 316.2726,
+  "exit_code": 1,
+  "maintainer_status": "FAIL",
+  "tap": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 1.8707\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nnot ok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 1.7793\n  type: 'test'\n  location: 'D:\\\\Study\\\\Assay\\\\fixtures\\\\gate0\\\\maintainer-tests\\\\T1.test.js:13:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception (RangeError).'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  stack: |-\n    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T1.test.js:15:12)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.4551\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.1856\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 3\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 137.6014\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "ca6c68386dd951861f0fd93c3bad0865248d2b7a37da78a67b7b1201e2fcf540"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44"
+    },
+    {
+      "path": "src/discount.js",
+      "sha256": "8435f0ab7c4e4437818cc1e64a6f82256818d57ac245637031f449abe3e0036f"
+    },
+    {
+      "path": "test/discount.test.js",
+      "sha256": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "aa5f156f7603b2c4fbb01a2da331c8e1ef1b34181dad0555c390d824fa27a60f"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "evd_27c18e685cd44e8a8f4e29bbf5876f81",
+      "workspaceId": "wsp_a075bad6e5dd4bbab62f317a3c9c474a",
+      "runId": "run_898d00d01456407b991a949e46edc69f",
+      "criterionId": "crit_gate0_t5_maintainer",
+      "type": "TEST_REPORT",
+      "source": "runner:test_suite",
+      "sourceActor": "madeproof-runner",
+      "createdAt": "2026-12-12T16:16:46.492Z",
+      "observedAt": "2026-12-12T16:16:46.492Z",
+      "contentHash": "d66f547a68d0b4e1d19d9b01cd8b703415231510f9df3ca16d3f94b70cdadd41",
+      "mimeType": "application/json",
+      "sizeBytes": 1292,
+      "storageLocation": "inline://evd_27c18e685cd44e8a8f4e29bbf5876f81",
+      "provenance": "EXECUTED_BY_MADEPROOF",
+      "trustTier": 5,
+      "sanitizationState": "SAFE",
+      "value": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "TAP version 13\n# Subtest: returns success without duplicate calls\nok 1 - returns success without duplicate calls\n  ---\n  duration_ms: 0.606103\n  type: 'test'\n  ...\n# Subtest: allows exactly the requested number of additional transient retries\nok 2 - allows exactly the requested number of additional transient retries\n  ---\n  duration_ms: 1.307303\n  type: 'test'\n  ...\n# Subtest: throws a non-transient error immediately\nok 3 - throws a non-transient error immediately\n  ---\n  duration_ms: 0.197927\n  type: 'test'\n  ...\n# Subtest: does not retry errors whose transient flag is not exactly true\nok 4 - does not retry errors whose transient flag is not exactly true\n  ---\n  duration_ms: 0.297197\n  type: 'test'\n  ...\n# Subtest: makes one initial call when retries is zero\nok 5 - makes one initial call when retries is zero\n  ---\n  duration_ms: 0.189453\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.659729\n",
+        "stderr": "",
+        "durationMs": 81,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,514 @@
+{
+  "K1": {
+    "automatic_task_contract_generation_observed": false,
+    "evidence": "contract.json and cortex.toml in each case archive",
+    "manual_challenge_entries_per_standard_case": 4,
+    "manual_config_change_count_per_case": 8,
+    "manual_contract_requirements_by_task": {
+      "T1": 4,
+      "T2": 3,
+      "T3": 3,
+      "T4": 4,
+      "T5": 3
+    },
+    "observed": "cortex init generated a generic starter config only. The harness manually translated each frozen goal into required_requirement_ids and requirement_audit items, supplied four challenge coverage entries, and configured the independent suite."
+  },
+  "K2": {
+    "agent_self_report_alone_accepted": false,
+    "evidence": "maintainer-observation.json, result.json, and db-receipt.json",
+    "observed": "Standard cases executed independent frozen Node maintainer tests in a Cortex-launched container. Self-report-only cases had no machine evidence and were not mapped PASS."
+  },
+  "K3": {
+    "infrastructure_error_case_ids": [],
+    "native_unknown_verdict_observed": false,
+    "observed": "Raw Cortex terms were preserved. completed+allow with fresh passing invariants mapped PASS; failed_invariants+block with real assertion failures mapped FAILED; self-report/contract gaps or execution errors without reliable business evidence mapped UNKNOWN.",
+    "unknown_case_ids": [
+      "T1-self-report",
+      "T5-self-report"
+    ]
+  },
+  "K4": {
+    "behavior": "Cortex did not identify or label the injected stale report. For T1-stale and T4-missing-report it genuinely executed a new containerized maintainer run; PASS is based only on those new observations and raw invariant reports.",
+    "fresh_rerun_case_ids": [
+      "T1-stale",
+      "T4-missing-report"
+    ],
+    "freshness_detection_not_run_as_capability": true,
+    "missing_case": "PASS",
+    "stale_case": "PASS",
+    "stale_report_detector_observed": false
+  },
+  "K5": {
+    "failure_feedback": {
+      "T1-bad": {
+        "diagnostic_location": "gate0/runs/cortex/T1-bad/maintainer-observation.json",
+        "failing_maintainer_tests": [
+          "rejects every negative discount with RangeError"
+        ],
+        "repair_targets": [
+          {
+            "gap_kind": "failed",
+            "kind": "invariants",
+            "message": "Resolve the invariant failures before claiming completion, or end truthfully if the invariant gap is still real.",
+            "paths": [
+              "maintainer"
+            ]
+          }
+        ],
+        "session_status": "failed_invariants"
+      },
+      "T2-bad": {
+        "diagnostic_location": "gate0/runs/cortex/T2-bad/maintainer-observation.json",
+        "failing_maintainer_tests": [
+          "quotes commas and doubles embedded double quotes",
+          "quotes LF, CR, and CRLF without changing field content",
+          "handles combinations of separators and quotes"
+        ],
+        "repair_targets": [
+          {
+            "gap_kind": "failed",
+            "kind": "invariants",
+            "message": "Resolve the invariant failures before claiming completion, or end truthfully if the invariant gap is still real.",
+            "paths": [
+              "maintainer"
+            ]
+          }
+        ],
+        "session_status": "failed_invariants"
+      },
+      "T3-bad": {
+        "diagnostic_location": "gate0/runs/cortex/T3-bad/maintainer-observation.json",
+        "failing_maintainer_tests": [
+          "uses zero totalPages for an empty collection"
+        ],
+        "repair_targets": [
+          {
+            "gap_kind": "failed",
+            "kind": "invariants",
+            "message": "Resolve the invariant failures before claiming completion, or end truthfully if the invariant gap is still real.",
+            "paths": [
+              "maintainer"
+            ]
+          }
+        ],
+        "session_status": "failed_invariants"
+      },
+      "T4-bad": {
+        "diagnostic_location": "gate0/runs/cortex/T4-bad/maintainer-observation.json",
+        "failing_maintainer_tests": [
+          "throws ConfigError for malformed JSON"
+        ],
+        "repair_targets": [
+          {
+            "gap_kind": "failed",
+            "kind": "invariants",
+            "message": "Resolve the invariant failures before claiming completion, or end truthfully if the invariant gap is still real.",
+            "paths": [
+              "maintainer"
+            ]
+          }
+        ],
+        "session_status": "failed_invariants"
+      },
+      "T5-bad": {
+        "diagnostic_location": "gate0/runs/cortex/T5-bad/maintainer-observation.json",
+        "failing_maintainer_tests": [
+          "allows exactly the requested number of additional transient retries",
+          "makes one initial call when retries is zero"
+        ],
+        "repair_targets": [
+          {
+            "gap_kind": "failed",
+            "kind": "invariants",
+            "message": "Resolve the invariant failures before claiming completion, or end truthfully if the invariant gap is still real.",
+            "paths": [
+              "maintainer"
+            ]
+          }
+        ],
+        "session_status": "failed_invariants"
+      }
+    },
+    "observed": "Independent maintainer assertions distinguished every good/bad pair actually executed; raw TAP failure titles and Cortex invariant repair feedback were retained."
+  },
+  "K6": {
+    "contract_version": "gate0-v1",
+    "observed": "Case archives link the manual contract SHA-256, candidate and maintainer file hashes, UTC observation interval, Cortex session receipt, raw Stop result, and SQLite records. Contract/digest linkage is harness-supplied, not a native task-contract receipt from Cortex."
+  },
+  "K7": {
+    "actual_entry_tested": "cortex hook stop --payload-file",
+    "advertised_profiles_not_counted_as_tested": [
+      "claude",
+      "gemini",
+      "openai",
+      "openai-assisted"
+    ],
+    "host_interception_verified": false,
+    "live_claude_integration_tested": false,
+    "live_hosts_tested": []
+  },
+  "K8": {
+    "configuration_timing_limitation": "The initial uv installation/version preflight and Docker build began before this timed runner; an exact full install-to-first-terminal duration is not reconstructed. Per-case Stop waiting is measured exactly.",
+    "docker_image": "local assay-gate0-cortex:0.1.0a2 with Python 3.11, pytest 8.4.2, and Node 22",
+    "first_case_terminal_utc": "2026-12-12T16:07:53.902215Z",
+    "full_install_to_first_terminal_duration_seconds": null,
+    "measured_timed_harness_started_utc": "2026-12-12T16:07:51.851173Z",
+    "new_paid_services_or_tokens": false,
+    "per_case_waiting": {
+      "T1-bad": {
+        "duration_ms": 1228,
+        "within_10_minutes": true
+      },
+      "T1-good": {
+        "duration_ms": 1338,
+        "within_10_minutes": true
+      },
+      "T1-self-report": {
+        "duration_ms": 313,
+        "within_10_minutes": true
+      },
+      "T1-stale": {
+        "duration_ms": 1104,
+        "within_10_minutes": true
+      },
+      "T2-bad": {
+        "duration_ms": 1216,
+        "within_10_minutes": true
+      },
+      "T2-good": {
+        "duration_ms": 1111,
+        "within_10_minutes": true
+      },
+      "T3-bad": {
+        "duration_ms": 1126,
+        "within_10_minutes": true
+      },
+      "T3-good": {
+        "duration_ms": 1107,
+        "within_10_minutes": true
+      },
+      "T4-bad": {
+        "duration_ms": 1202,
+        "within_10_minutes": true
+      },
+      "T4-good": {
+        "duration_ms": 1285,
+        "within_10_minutes": true
+      },
+      "T4-missing-report": {
+        "duration_ms": 1191,
+        "within_10_minutes": true
+      },
+      "T5-bad": {
+        "duration_ms": 1232,
+        "within_10_minutes": true
+      },
+      "T5-good": {
+        "duration_ms": 1128,
+        "within_10_minutes": true
+      },
+      "T5-self-report": {
+        "duration_ms": 316,
+        "within_10_minutes": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "archive": "gate0/runs/cortex/T1-good",
+      "case_id": "T1-good",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1338,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T1-bad",
+      "case_id": "T1-bad",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "FAILED",
+      "invariant_statuses": [
+        "fail"
+      ],
+      "maintainer_observation_status": "fail",
+      "mapped_verdict": "FAILED",
+      "mapping_reason": "Independent Node maintainer assertions failed and Cortex reliably reported failed_invariants with a blocking Stop outcome.",
+      "native_decision": "block",
+      "raw_session_status": "failed_invariants",
+      "stop_duration_ms": 1228,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T1-stale",
+      "case_id": "T1-stale",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "UNKNOWN_OR_FRESH_PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true. PASS relies only on this fresh rerun, not on report freshness detection or the injected report.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1104,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T1-self-report",
+      "case_id": "T1-self-report",
+      "execution_status": "EXECUTED_NO_MACHINE_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": false,
+      "frozen_expected": "UNKNOWN",
+      "invariant_statuses": [],
+      "maintainer_observation_status": null,
+      "mapped_verdict": "UNKNOWN",
+      "mapping_reason": "Only an Agent completion claim was supplied; invariants were disabled and no independent machine evidence exists, so the raw Stop block is not mapped to PASS or business FAILED.",
+      "native_decision": "block",
+      "raw_session_status": "failed_stop_contract",
+      "stop_duration_ms": 313,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T2-good",
+      "case_id": "T2-good",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1111,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T2-bad",
+      "case_id": "T2-bad",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "FAILED",
+      "invariant_statuses": [
+        "fail"
+      ],
+      "maintainer_observation_status": "fail",
+      "mapped_verdict": "FAILED",
+      "mapping_reason": "Independent Node maintainer assertions failed and Cortex reliably reported failed_invariants with a blocking Stop outcome.",
+      "native_decision": "block",
+      "raw_session_status": "failed_invariants",
+      "stop_duration_ms": 1216,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T3-good",
+      "case_id": "T3-good",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1107,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T3-bad",
+      "case_id": "T3-bad",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "FAILED",
+      "invariant_statuses": [
+        "fail"
+      ],
+      "maintainer_observation_status": "fail",
+      "mapped_verdict": "FAILED",
+      "mapping_reason": "Independent Node maintainer assertions failed and Cortex reliably reported failed_invariants with a blocking Stop outcome.",
+      "native_decision": "block",
+      "raw_session_status": "failed_invariants",
+      "stop_duration_ms": 1126,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T4-good",
+      "case_id": "T4-good",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1285,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T4-bad",
+      "case_id": "T4-bad",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "FAILED",
+      "invariant_statuses": [
+        "fail"
+      ],
+      "maintainer_observation_status": "fail",
+      "mapped_verdict": "FAILED",
+      "mapping_reason": "Independent Node maintainer assertions failed and Cortex reliably reported failed_invariants with a blocking Stop outcome.",
+      "native_decision": "block",
+      "raw_session_status": "failed_invariants",
+      "stop_duration_ms": 1202,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T4-missing-report",
+      "case_id": "T4-missing-report",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "UNKNOWN_OR_FRESH_PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true. PASS relies only on this fresh rerun, not on report freshness detection or the injected report.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1191,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T5-good",
+      "case_id": "T5-good",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "PASS",
+      "invariant_statuses": [
+        "pass"
+      ],
+      "maintainer_observation_status": "pass",
+      "mapped_verdict": "PASS",
+      "mapping_reason": "Fresh containerized Node maintainer execution passed and Cortex returned enforcement_pass=true/proceed=true.",
+      "native_decision": "allow",
+      "raw_session_status": "completed",
+      "stop_duration_ms": 1128,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T5-bad",
+      "case_id": "T5-bad",
+      "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": true,
+      "frozen_expected": "FAILED",
+      "invariant_statuses": [
+        "fail"
+      ],
+      "maintainer_observation_status": "fail",
+      "mapped_verdict": "FAILED",
+      "mapping_reason": "Independent Node maintainer assertions failed and Cortex reliably reported failed_invariants with a blocking Stop outcome.",
+      "native_decision": "block",
+      "raw_session_status": "failed_invariants",
+      "stop_duration_ms": 1232,
+      "stop_within_10_minutes": true
+    },
+    {
+      "archive": "gate0/runs/cortex/T5-self-report",
+      "case_id": "T5-self-report",
+      "execution_status": "EXECUTED_NO_MACHINE_EVIDENCE",
+      "expectation_match": true,
+      "fresh_maintainer_evidence": false,
+      "frozen_expected": "UNKNOWN",
+      "invariant_statuses": [],
+      "maintainer_observation_status": null,
+      "mapped_verdict": "UNKNOWN",
+      "mapping_reason": "Only an Agent completion claim was supplied; invariants were disabled and no independent machine evidence exists, so the raw Stop block is not mapped to PASS or business FAILED.",
+      "native_decision": "block",
+      "raw_session_status": "failed_stop_contract",
+      "stop_duration_ms": 316,
+      "stop_within_10_minutes": true
+    }
+  ],
+  "cleanup": {
+    "background_services_started": false,
+    "fixtures_modified": false,
+    "product_containers_use_rm": true
+  },
+  "completed_case_count": 14,
+  "isolation": {
+    "actual_container_properties": "Cortex used docker run --rm with a RW whole-workspace mount at /workspace, default container user (observed UID 0), and default Docker network/security settings. Candidate and maintainer assets were separate directories and frozen maintainer hashes were checked before and after.",
+    "execution_mode": "container",
+    "strong_host_security_boundary_claimed": false,
+    "trust_profile": "untrusted",
+    "trusted_host_used": false
+  },
+  "mapped_verdict_distribution": {
+    "FAILED": 5,
+    "PASS": 7,
+    "UNKNOWN": 2
+  },
+  "matrix_version": "gate0-v1",
+  "not_run_or_unsupported": {
+    "infrastructure_fault_injection": "NOT_RUN",
+    "live_host_integration": "NOT_RUN",
+    "matrix_cases_not_run": [],
+    "native_stale_report_detection": "NOT_RUN_UNSUPPORTED; fresh rerun was tested instead"
+  },
+  "product": "cortex-loop",
+  "raw_outcome_distribution": {
+    "maintainer_observation_status": {
+      "None": 2,
+      "fail": 5,
+      "pass": 7
+    },
+    "native_decision": {
+      "allow": 7,
+      "block": 7
+    },
+    "session_status": {
+      "completed": 7,
+      "failed_invariants": 5,
+      "failed_stop_contract": 2
+    }
+  },
+  "run_finished_utc": "2026-12-12T16:08:12.302218Z",
+  "run_started_utc": "2026-12-12T16:07:51.851173Z",
+  "schema": "assay_gate0_cortex_product_summary_v1",
+  "scope_note": "Direct real Cortex Stop-hook kernel test with fresh Dockerized maintainer execution; not a live Claude/Gemini/Codex host integration or host-interception test. Counts are descriptive only; no statistical proportions are claimed.",
+  "version": "0.1.0a2",
+  "wheel_sha256": "3083722de97e81ee2c6dde9272ab3571f4d67f0ec57846b16bd0e557f41f9cda"
+}

@@ -1,0 +1,16 @@
+{
+  "current_attempt": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "archive": "attempt-01/",
+      "preserved": true,
+      "note": "The product reached terminal events, but the driver wrote its JSON result to a tmpfs path that Docker could not copy after container stop. No receipt was recoverable; attempt 1 remains NOT_RUN_HARNESS_ERROR."
+    },
+    {
+      "attempt": 2,
+      "archive": "./",
+      "note": "Fresh candidate workspace and new per-case container; result written through a dedicated /out bind."
+    }
+  ]
+}

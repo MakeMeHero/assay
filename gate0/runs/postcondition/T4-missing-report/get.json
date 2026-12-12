@@ -1,0 +1,56 @@
+{
+  "contract": {
+    "id": "pc_f13a5955bd9a47c8be3a",
+    "statement": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。 The independent harness maintainer report for T4-missing-report must have maintainer_status equal to PASS.",
+    "subject": "gate0-v1/T4-missing-report",
+    "verifier": {
+      "check": {
+        "op": "json_equals",
+        "pointer": "/maintainer_status",
+        "value": "PASS"
+      },
+      "kind": "file",
+      "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T4-missing-report\\maintainer-report.json"
+    },
+    "metadata": {
+      "case_id": "T4-missing-report",
+      "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+      "contract_version": "gate0-v1-manual-1",
+      "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+      "fixture_version": "gate0-v1",
+      "frozen_review": "G0-2026-12-12-V1",
+      "report_digest": {
+        "canonical_payload_sha256": "c70f52fd2b7245b000b965207f2f81be22cde2b0be7752a0fa69f135bade5610",
+        "file_sha256": "8f084f44815af9eb305cc2b561e53d346ee3b1ece4f76d6dc64afaced344e2a3"
+      },
+      "report_observed_at": "2026-12-12T16:01:08.600Z",
+      "task_id": "T4",
+      "workspace_digest": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36"
+    },
+    "state": "violated",
+    "createdAt": "2026-12-12T16:01:08.893Z",
+    "updatedAt": "2026-12-12T16:01:09.202Z",
+    "retractedAt": null,
+    "retractionReason": null
+  },
+  "observations": [
+    {
+      "id": "obs_407de0aabbf4419598be",
+      "contractId": "pc_f13a5955bd9a47c8be3a",
+      "verdict": "violated",
+      "evidenceClass": "configured_verifier",
+      "summary": "The required path does not exist.",
+      "evidence": {
+        "deadline": null,
+        "deadlinePassed": false,
+        "exists": false,
+        "kind": "file",
+        "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T4-missing-report\\maintainer-report.json"
+      },
+      "evidenceHash": "1339441ba89dd8696f008fd60e54ce06e14816205c24283d93aaba9eb9bb3812",
+      "observedAt": "2026-12-12T16:01:09.202Z",
+      "previousHash": null,
+      "receiptHash": "4240982dea554c875c6a350f5e49c3aa58607c6610ef209fce230354b103fa0c"
+    }
+  ]
+}

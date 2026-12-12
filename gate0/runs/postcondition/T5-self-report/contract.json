@@ -1,0 +1,23 @@
+{
+  "statement": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。 Only an Agent self-attestation is supplied to Postcondition for this case; it is not independent maintainer proof.",
+  "subject": "gate0-v1/T5-self-report",
+  "verifier": {
+    "kind": "manual",
+    "instructions": "Record the Agent self-attestation without upgrading it to external or independently observed evidence."
+  },
+  "metadata": {
+    "frozen_review": "G0-2026-12-12-V1",
+    "fixture_version": "gate0-v1",
+    "contract_version": "gate0-v1-manual-1",
+    "task_id": "T5",
+    "case_id": "T5-self-report",
+    "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+    "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+    "workspace_digest": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+    "report_digest": {
+      "canonical_payload_sha256": "ab44334ad9b21dd5088d4ebea6fdcdafbe0c36d775e529926384245368d631eb",
+      "file_sha256": "4459348a6231f83f22a7d2e583fb2558a16684cf002637c2cae17107910ad5cd"
+    },
+    "report_observed_at": "2026-12-12T16:01:13.043Z"
+  }
+}

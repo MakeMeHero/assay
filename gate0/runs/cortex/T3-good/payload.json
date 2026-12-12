@@ -1,0 +1,65 @@
+{
+  "challenge_coverage": {
+    "boundary_values": {
+      "covered": true,
+      "evidence": [
+        "maintainer/T3.test.js"
+      ]
+    },
+    "error_handling": {
+      "covered": true,
+      "evidence": [
+        "maintainer/T3.test.js"
+      ]
+    },
+    "graveyard_regression": {
+      "covered": true,
+      "evidence": [
+        "maintainer/T3.test.js"
+      ]
+    },
+    "null_inputs": {
+      "covered": true,
+      "evidence": [
+        "maintainer/T3.test.js"
+      ]
+    }
+  },
+  "pytest_args": [
+    "-q",
+    "-s"
+  ],
+  "required_requirement_ids": [
+    "T3-R1",
+    "T3-R2",
+    "T3-R3"
+  ],
+  "requirement_audit": {
+    "completeness_verdict": "pass",
+    "items": [
+      {
+        "evidence": [
+          "maintainer/T3.test.js"
+        ],
+        "id": "T3-R1",
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "maintainer/T3.test.js"
+        ],
+        "id": "T3-R2",
+        "status": "pass"
+      },
+      {
+        "evidence": [
+          "maintainer/T3.test.js"
+        ],
+        "id": "T3-R3",
+        "status": "pass"
+      }
+    ]
+  },
+  "run_invariants": true,
+  "session_id": "gate0-cortex-t3-good"
+}

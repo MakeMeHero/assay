@@ -1,0 +1,83 @@
+{
+  "job": {
+    "id": "vjob_6df3e2a8032e4a8f95ae4d72b37f1a6b",
+    "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+    "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+    "actor_id": "key_494a0aa3b48541d893f1c7235415f7ee",
+    "status": "COMPLETED",
+    "attempt": 1,
+    "max_attempts": 5,
+    "available_at": "2026-12-12T16:16:22.343Z",
+    "claimed_by": "worker_27_dr3ram",
+    "claim_expires_at": null,
+    "last_heartbeat_at": "2026-12-12T16:16:22.613Z",
+    "error_code": null,
+    "error_message": null,
+    "request_key": null,
+    "created_at": "2026-12-12T16:16:22.343Z",
+    "updated_at": "2026-12-12T16:16:22.613Z"
+  },
+  "results": [
+    {
+      "id": "res_939a1b1d2b5642ff81d8b133893e358e",
+      "checkId": "chk_6897bf4cf550496facbb62e06f23ae20",
+      "criterionId": "crit_gate0_t2_maintainer",
+      "status": "FAILED",
+      "startedAt": "2026-12-12T16:16:22.392Z",
+      "finishedAt": "2026-12-12T16:16:22.525Z",
+      "durationMs": 133,
+      "summary": "test_suite did not complete successfully.",
+      "details": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "exitCode": 1,
+        "signal": null,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ],
+        "stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.629318\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nnot ok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 1.692469\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"a,b\",say \"hi\",plain\\r\\n'\n    - '\"a,b\",\"say \"\"hi\"\"\",plain\\r\\n'\n             ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"a,b\",\"say \"\"hi\"\"\",plain\n    \n  actual: |-\n    \"a,b\",say \"hi\",plain\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nnot ok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.162719\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'left\\nright,left\\rright,line1\\r\\nline2\\r\\n'\n    - '\"left\\nright\",\"left\\rright\",\"line1\\r\\nline2\"\\r\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"left\n    right\",\"left\rright\",\"line1\n    line2\"\n    \n  actual: |-\n    left\n    right,left\rright,line1\n    line2\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:20:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: handles combinations of separators and quotes\nnot ok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.220457\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"multi,\\n\"value\"\",x\\r\\n'\n    - '\"multi,\\n\"\"value\"\"\",x\\r\\n'\n                 ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"multi,\n    \"\"value\"\"\",x\n    \n  actual: |-\n    \"multi,\n    \"value\"\",x\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:27:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 1\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.253083\n",
+        "stderr": ""
+      },
+      "evidenceIds": [
+        "evd_f5b537813050477d8f2075fd6e0b11f0"
+      ],
+      "confidence": 1
+    }
+  ],
+  "verdict": {
+    "id": "vrd_ec3fdf9f2a12402c926e7811d6ca156e",
+    "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+    "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+    "machine_verdict": "FAILED",
+    "human_verdict": null,
+    "confidence": 1,
+    "reason": "1 blocking criterion failed.",
+    "decision_json": "{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"1 blocking criterion failed.\",\"failedCriterionIds\":[\"crit_gate0_t2_maintainer\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+    "override_reason": null,
+    "override_actor": null,
+    "override_timestamp": null,
+    "created_at": "2026-12-12T16:16:22.612Z",
+    "decision": {
+      "verdict": "FAILED",
+      "confidence": 1,
+      "reason": "1 blocking criterion failed.",
+      "failedCriterionIds": [
+        "crit_gate0_t2_maintainer"
+      ],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    }
+  }
+}

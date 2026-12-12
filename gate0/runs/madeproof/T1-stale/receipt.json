@@ -1,0 +1,73 @@
+{
+  "id": "rcp_d5ac090e30284e7c9eae063486228586",
+  "workspace_id": "wsp_b543902239404d519ad6fb46916e3371",
+  "run_id": "run_199739ac66db4489ab0f43f8b552278b",
+  "receipt_version": 1,
+  "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_6b6f51c5b7b04596bc2f7376fdf318d0\",\"title\":\"T1-stale: frozen maintainer acceptance\",\"projectId\":\"prj_1dedfbf37042490d8c800f08c6ba9e02\"},\"contract\":{\"id\":\"contract_f57e1e92a3754364aa97ce661ddb25a6\",\"version\":2,\"digest\":\"cfa0e9d5321dd4014052fb10dd61f3bb251bcaf25195ec41761576fc7ec5ef1f\"},\"run\":{\"id\":\"run_199739ac66db4489ab0f43f8b552278b\",\"attempt\":1,\"artifactRef\":\"sha256:3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c\",\"metadata\":{\"gate0CaseId\":\"T1-stale\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"stale_report\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:10.650Z\",\"verifiedAt\":\"2026-12-12T16:16:10.930Z\"},\"criteria\":[{\"id\":\"crit_gate0_t1_maintainer\",\"title\":\"T1 frozen independent maintainer tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"PASSED\",\"confidence\":1,\"evidenceIds\":[\"evd_51832afe26ee4eb289421a67368a579c\"]}],\"evidenceDigest\":\"a9b03c6be0c89542d45f86d763a53bd7c3733ff37788fda2d993df1a1f3182cc\",\"verdict\":{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"VERIFIED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+  "digest": "82df47e2b21f117016bcc4e3dea69c705a7e3d95e69488b625221a0361ec7f61",
+  "signature": null,
+  "signing_key_id": null,
+  "created_at": "2026-12-12T16:16:10.930Z",
+  "receipt": {
+    "schemaVersion": 1,
+    "product": "MADEPROOF",
+    "task": {
+      "id": "tsk_6b6f51c5b7b04596bc2f7376fdf318d0",
+      "title": "T1-stale: frozen maintainer acceptance",
+      "projectId": "prj_1dedfbf37042490d8c800f08c6ba9e02"
+    },
+    "contract": {
+      "id": "contract_f57e1e92a3754364aa97ce661ddb25a6",
+      "version": 2,
+      "digest": "cfa0e9d5321dd4014052fb10dd61f3bb251bcaf25195ec41761576fc7ec5ef1f"
+    },
+    "run": {
+      "id": "run_199739ac66db4489ab0f43f8b552278b",
+      "attempt": 1,
+      "artifactRef": "sha256:3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "metadata": {
+        "gate0CaseId": "T1-stale",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "stale_report"
+      }
+    },
+    "timestamps": {
+      "runCreatedAt": "2026-12-12T16:16:10.650Z",
+      "verifiedAt": "2026-12-12T16:16:10.930Z"
+    },
+    "criteria": [
+      {
+        "id": "crit_gate0_t1_maintainer",
+        "title": "T1 frozen independent maintainer tests pass",
+        "required": true,
+        "severity": "blocking",
+        "result": "PASSED",
+        "confidence": 1,
+        "evidenceIds": [
+          "evd_51832afe26ee4eb289421a67368a579c"
+        ]
+      }
+    ],
+    "evidenceDigest": "a9b03c6be0c89542d45f86d763a53bd7c3733ff37788fda2d993df1a1f3182cc",
+    "verdict": {
+      "verdict": "VERIFIED",
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "failedCriterionIds": [],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    },
+    "machineVerdict": "VERIFIED",
+    "humanVerdict": null,
+    "verifier": {
+      "engine": "madeproof-distributed-worker",
+      "version": "0.1.0"
+    },
+    "cost": {
+      "currency": "USD",
+      "amount": 0,
+      "semanticProviderCalls": 0
+    }
+  }
+}

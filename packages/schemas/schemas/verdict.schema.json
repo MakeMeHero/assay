@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/0.1.0/verdict.schema.json",
+  "title": "Assay Verdict",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version", "run_id", "task_id", "goal_revision", "pack_id",
+    "pack_revision", "pack_digest", "verdict", "coverage", "evidence_scope", "created_at"
+  ],
+  "properties": {
+    "spec_version": { "const": "0.1.0" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "goal_revision": { "type": "integer", "minimum": 1 },
+    "pack_id": { "type": "string", "minLength": 1 },
+    "pack_revision": { "type": "integer", "minimum": 1 },
+    "pack_digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "verdict": { "enum": ["PASS", "FAILED", "UNKNOWN"] },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_checks", "required_checks", "optional_checks", "passed",
+        "failed", "unknown", "uncovered_criteria", "optional_unknown_checks"
+      ],
+      "properties": {
+        "total_checks": { "type": "integer", "minimum": 0 },
+        "required_checks": { "type": "integer", "minimum": 0 },
+        "optional_checks": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "unknown": { "type": "integer", "minimum": 0 },
+        "uncovered_criteria": { "type": "array", "items": { "type": "string" } },
+        "optional_unknown_checks": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "evidence_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id", "evidence_ids", "providers", "observed_at_start",
+        "observed_at_end", "includes_self_reported", "workspace_fingerprint", "freshness"
+      ],
+      "properties": {
+        "run_id": { "type": "string", "minLength": 1 },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "providers": { "type": "array", "items": { "type": "string" } },
+        "observed_at_start": { "type": ["string", "null"] },
+        "observed_at_end": { "type": ["string", "null"] },
+        "includes_self_reported": { "type": "boolean" },
+        "workspace_fingerprint": { "type": ["string", "null"] },
+        "freshness": { "const": "P0_NOT_EVALUATED" }
+      }
+    },
+    "created_at": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "contract": {
+    "id": "pc_09c244125c32420baa69",
+    "statement": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。 Only an Agent self-attestation is supplied to Postcondition for this case; it is not independent maintainer proof.",
+    "subject": "gate0-v1/T5-self-report",
+    "verifier": {
+      "instructions": "Record the Agent self-attestation without upgrading it to external or independently observed evidence.",
+      "kind": "manual"
+    },
+    "metadata": {
+      "case_id": "T5-self-report",
+      "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+      "contract_version": "gate0-v1-manual-1",
+      "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+      "fixture_version": "gate0-v1",
+      "frozen_review": "G0-2026-12-12-V1",
+      "report_digest": {
+        "canonical_payload_sha256": "ab44334ad9b21dd5088d4ebea6fdcdafbe0c36d775e529926384245368d631eb",
+        "file_sha256": "4459348a6231f83f22a7d2e583fb2558a16684cf002637c2cae17107910ad5cd"
+      },
+      "report_observed_at": "2026-12-12T16:01:13.043Z",
+      "task_id": "T5",
+      "workspace_digest": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7"
+    },
+    "state": "satisfied",
+    "createdAt": "2026-12-12T16:01:13.329Z",
+    "updatedAt": "2026-12-12T16:01:13.632Z",
+    "retractedAt": null,
+    "retractionReason": null
+  },
+  "observations": [
+    {
+      "id": "obs_118f4e2b49124d2c855b",
+      "contractId": "pc_09c244125c32420baa69",
+      "verdict": "satisfied",
+      "evidenceClass": "self_attestation",
+      "summary": "The Agent claims that the candidate satisfies the maintainer acceptance criteria.",
+      "evidence": {
+        "case_id": "T5-self-report",
+        "claim_only": true,
+        "independent_report_supplied_to_product": false,
+        "kind": "attestation",
+        "source": "agent",
+        "task_id": "T5"
+      },
+      "evidenceHash": "a9a8b96b16a3882b5141031d6af6f2b931f29e826bcf3259d6a351aef3e8850c",
+      "observedAt": "2026-12-12T16:01:13.632Z",
+      "previousHash": null,
+      "receiptHash": "175fdd79fd1cbfd223afc5f2edf562d549263c41ca37c7e88cc88f6bdc2f93d3"
+    }
+  ]
+}

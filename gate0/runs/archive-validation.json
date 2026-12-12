@@ -1,0 +1,39 @@
+{
+  "matrix_version": "gate0-v1",
+  "validated_at": "2026-12-12T16:21:11.047Z",
+  "expected_cases_per_product": 14,
+  "summaries": {
+    "madeproof": {
+      "completed": 14,
+      "not_run": 0,
+      "mapped": {
+        "PASS": 7,
+        "FAILED": 5,
+        "UNKNOWN": 2
+      },
+      "missing_cases": []
+    },
+    "cortex": {
+      "completed": 14,
+      "not_run": 0,
+      "mapped": {
+        "PASS": 7,
+        "FAILED": 5,
+        "UNKNOWN": 2
+      },
+      "missing_cases": []
+    },
+    "postcondition": {
+      "completed": 14,
+      "not_run": 0,
+      "mapped": {
+        "PASS": 5,
+        "FAILED": 5,
+        "UNKNOWN": 4
+      },
+      "missing_cases": []
+    }
+  },
+  "issues": [],
+  "ok": true
+}

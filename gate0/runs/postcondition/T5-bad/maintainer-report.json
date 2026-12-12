@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T5",
+  "case_id": "T5-bad",
+  "variant": "bad",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T5",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T5-bad"
+  ],
+  "started_at": "2026-12-12T16:01:11.323Z",
+  "observed_at": "2026-12-12T16:01:11.582Z",
+  "duration_ms": 258.5892,
+  "exit_code": 1,
+  "maintainer_status": "FAIL",
+  "tap": "TAP version 13\n# Subtest: returns success without duplicate calls\nok 1 - returns success without duplicate calls\n  ---\n  duration_ms: 0.984\n  type: 'test'\n  ...\n# Subtest: allows exactly the requested number of additional transient retries\nnot ok 2 - allows exactly the requested number of additional transient retries\n  ---\n  duration_ms: 1.3868\n  type: 'test'\n  location: 'D:\\\\Study\\\\Assay\\\\fixtures\\\\gate0\\\\maintainer-tests\\\\T5.test.js:17:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2 !== 3\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 3\n  actual: 2\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T5.test.js:32:10)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: throws a non-transient error immediately\nok 3 - throws a non-transient error immediately\n  ---\n  duration_ms: 0.1765\n  type: 'test'\n  ...\n# Subtest: does not retry errors whose transient flag is not exactly true\nok 4 - does not retry errors whose transient flag is not exactly true\n  ---\n  duration_ms: 0.275\n  type: 'test'\n  ...\n# Subtest: makes one initial call when retries is zero\nnot ok 5 - makes one initial call when retries is zero\n  ---\n  duration_ms: 0.9252\n  type: 'test'\n  location: 'D:\\\\Study\\\\Assay\\\\fixtures\\\\gate0\\\\maintainer-tests\\\\T5.test.js:67:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + undefined\n    - Error: no retries left\n    -     at TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T5.test.js:68:26)\n    -     at Test.runInAsyncScope (node:async_hooks:214:14)\n    -     at Test.run (node:internal/test_runner/test:1047:25)\n    -     at Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    -     at Test.postRun (node:internal/test_runner/test:1173:19)\n    -     at Test.run (node:internal/test_runner/test:1101:12)\n    -     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    -   transient: true\n    - }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  error: 'no retries left'\n  stack: |-\n    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T5.test.js:68:26)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  operator: 'strictEqual'\n  stack: |-\n    Object.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T5.test.js:78:14)\n    expectedException (node:assert:576:17)\n    expectsError (node:assert:701:21)\n    Function.rejects (node:assert:767:3)\n    async TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T5.test.js:72:3)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 3\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 100.6737\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "bfc58cbdf2c66971d2b0377af4ce5d24e69ec9bd1bd4ff3fb8d8e6f763e87172"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "6b6b7ba4064794c28a96676ecc994dd9d2e361246cc39a5bdfb5c987a8f63a6f"
+    },
+    {
+      "path": "src/retry.js",
+      "sha256": "700db59fc9ce92126b776b87ee514223f38797ad442cdf4275602372fc693bd3"
+    },
+    {
+      "path": "test/retry.test.js",
+      "sha256": "bcf8ee9b2e3024e757862700c7d6860bcbcb51f99991fe0c950d9fa31320ccd9"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "42428ea8f229e6dab0ef946dfe27007fd412abc1767c84bf73da380939ca0e58"
+  }
+}

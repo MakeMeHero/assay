@@ -1,0 +1,11 @@
+{
+  "name": "gate0-t1-negative-discount",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.22.1"
+  }
+}

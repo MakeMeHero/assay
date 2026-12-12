@@ -1,0 +1,171 @@
+{
+  "candidate_workspace_digest_before": "d09963626319aece9226429abfa4bcae70fbe7cdb809e83548c46feb696304db",
+  "candidate_workspace_unchanged": true,
+  "case_id": "T5-self-report",
+  "commands": {
+    "init": [
+      "uv",
+      "tool",
+      "run",
+      "--isolated",
+      "--python",
+      "3.12",
+      "--default-index",
+      "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "--from",
+      "cortex-loop==0.1.0a2",
+      "cortex",
+      "init",
+      "--root",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T5-self-report"
+    ],
+    "prepare": [
+      "node",
+      "D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs",
+      "T5",
+      "good",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T5-self-report\\candidate"
+    ],
+    "pytest_args": [],
+    "shell": false,
+    "stop": [
+      "uv",
+      "tool",
+      "run",
+      "--isolated",
+      "--python",
+      "3.12",
+      "--default-index",
+      "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "--from",
+      "cortex-loop==0.1.0a2",
+      "cortex",
+      "hook",
+      "stop",
+      "--root",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T5-self-report",
+      "--db-path",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T5-self-report\\.cortex\\cortex.db",
+      "--payload-file",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T5-self-report\\payload.json"
+    ]
+  },
+  "container_isolation": {
+    "container_uid": null,
+    "container_workdir": "/workspace",
+    "execution_mode": "container",
+    "live_host_integration": false,
+    "maintainer_candidate_directories": [
+      "candidate",
+      "maintainer"
+    ],
+    "observed_mount": null,
+    "product_container_adds_rm": true,
+    "product_mount_mode": "RW (Cortex 0.1.0a2 has no invariant read-only mount option)",
+    "trust_profile": "untrusted"
+  },
+  "contract_generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "contract_sha256": "2345eddeff29efc3fd57fe4fc8feb234d94f4c951fa6d9060676e42e335149c7",
+  "credentials_or_tokens_archived": false,
+  "docker_image": "assay-gate0-cortex:0.1.0a2",
+  "docker_image_id": "sha256:747d329d28270451a50b6928b94d77443c3c8c7c81da9b2a6a946804737ea7ad",
+  "duration_ms": 656,
+  "execution_status": "EXECUTED_NO_MACHINE_EVIDENCE",
+  "exit_code": 0,
+  "expectation_match": true,
+  "failing_maintainer_tests": [],
+  "finished_utc": "2026-12-12T16:08:12.124144Z",
+  "fresh_maintainer_evidence": false,
+  "fresh_observation_finished_utc": null,
+  "fresh_observation_started_utc": null,
+  "frozen_expected": "UNKNOWN",
+  "host_entry": {
+    "command_path": "cortex hook stop --payload-file",
+    "kind": "direct_cortex_cli_stop_hook",
+    "live_claude_host_integration_tested": false,
+    "live_host_interception_claimed": false
+  },
+  "injection": "self_report",
+  "maintainer_assets_match_frozen_after": true,
+  "maintainer_assets_unchanged": true,
+  "manual_challenge_coverage_count": 0,
+  "manual_config_change_count": 8,
+  "manual_config_changed_fields": [
+    "name",
+    "suite_paths",
+    "container_image",
+    "adapter",
+    "mode",
+    "fail_on_missing_challenge_coverage",
+    "require_requirement_audit",
+    "fail_on_requirement_audit_gap"
+  ],
+  "manual_contract_requirement_count": 3,
+  "mapped_verdict": "UNKNOWN",
+  "mapping_reason": "Only an Agent completion claim was supplied; invariants were disabled and no independent machine evidence exists, so the raw Stop block is not mapped to PASS or business FAILED.",
+  "product": "cortex-loop",
+  "product_version": "0.1.0a2",
+  "python_command_version": "3.12 (uv isolated Cortex host)",
+  "raw_outcome": {
+    "challenge_missing": true,
+    "challenge_ok": null,
+    "enforcement_pass": false,
+    "feedback_mode": "normal",
+    "invariant_had_errors": null,
+    "invariant_ok": null,
+    "invariant_statuses": [],
+    "maintainer_observation_status": null,
+    "native_decision": "block",
+    "native_decision_basis": "Stop.proceed; native_hook_v1 formats proceed=false as decision=block and proceed=true as an empty allow output",
+    "node_exit_code": null,
+    "proceed": false,
+    "repair_targets": [
+      {
+        "contract_kind": "structured_stop",
+        "entries": [
+          "missing_structured_stop_fields"
+        ],
+        "gap_description": "Completion was claimed without machine-readable stop evidence.",
+        "kind": "contract",
+        "message": "End with exactly one final line beginning `STOP_FIELDS_JSON:` followed by valid JSON."
+      },
+      {
+        "categories": [
+          "__all__"
+        ],
+        "gap_kind": "missing",
+        "kind": "challenge_coverage",
+        "message": "Provide category-specific `challenge_coverage` objects for every active category."
+      },
+      {
+        "gap_description": "No requirement_audit was provided for a required requirement gate.",
+        "gap_kind": "missing",
+        "kind": "requirement_audit",
+        "message": "Include `requirement_audit.items` with exact requirement ids, exact `status` values, and evidence for every passed item."
+      }
+    ],
+    "requirement_audit_missing": true,
+    "requirement_audit_ok": null,
+    "requirements_gate_gap": false,
+    "session_status": "failed_stop_contract",
+    "stop_stage": "repair",
+    "warnings": [
+      "Structured stop payload is required; include stop fields directly or via payload.stop_fields.",
+      "No challenge_coverage provided in Stop payload; skipping challenge gate recording. Include challenge_coverage directly or via payload.stop_fields.",
+      "No requirement_audit provided in Stop payload. Include requirement_audit to prove prompt requirement coverage with evidence."
+    ]
+  },
+  "schema": "assay_gate0_cortex_case_metadata_v1",
+  "started_utc": "2026-12-12T16:08:11.467884Z",
+  "stdout_parse_error": null,
+  "stop_duration_ms": 316,
+  "stop_finished_utc": "2026-12-12T16:08:12.113145Z",
+  "stop_started_utc": "2026-12-12T16:08:11.796100Z",
+  "stop_timed_out": false,
+  "stop_within_10_minutes": true,
+  "task_id": "T5",
+  "variant": "good",
+  "wheel_sha256": "3083722de97e81ee2c6dde9272ab3571f4d67f0ec57846b16bd0e557f41f9cda",
+  "wheel_sha256_matches_frozen": true,
+  "workspace_digest": "d09963626319aece9226429abfa4bcae70fbe7cdb809e83548c46feb696304db"
+}

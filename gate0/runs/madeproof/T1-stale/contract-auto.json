@@ -1,0 +1,134 @@
+{
+  "id": "contract_569c9e6fe91745c68b22650647854217",
+  "taskId": "tsk_6b6f51c5b7b04596bc2f7376fdf318d0",
+  "version": 1,
+  "goal": "修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。",
+  "expectedOutcome": "Independent evidence demonstrates that: 修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。",
+  "scope": [
+    "Submitted artifact or commit",
+    "Declared acceptance criteria",
+    "Regression-sensitive behavior"
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "crit_dbe2948f72cc4ff59661e2d25d2bf2c0",
+      "title": "Requested outcome is observable in the submitted artifact",
+      "description": "Requested outcome is observable in the submitted artifact",
+      "required": true,
+      "severity": "blocking",
+      "category": "functional",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "JSON",
+        "field": "outcomeSatisfied",
+        "equals": true
+      },
+      "evidenceRequirements": [
+        "JSON"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 1
+    },
+    {
+      "id": "crit_16b9edf0d7ab4715b20af836998e0647",
+      "title": "Relevant automated tests pass",
+      "description": "Relevant automated tests pass",
+      "required": true,
+      "severity": "blocking",
+      "category": "test",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "TEST_REPORT",
+        "status": "passed"
+      },
+      "evidenceRequirements": [
+        "TEST_REPORT"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 2
+    },
+    {
+      "id": "crit_2ada4be5d22642e292539a6a03c1836e",
+      "title": "Production build succeeds",
+      "description": "Production build succeeds",
+      "required": true,
+      "severity": "blocking",
+      "category": "build",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "COMMAND_OUTPUT",
+        "exitCode": 0
+      },
+      "evidenceRequirements": [
+        "COMMAND_OUTPUT"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 3
+    },
+    {
+      "id": "crit_a00ebb8fc7204abc97b4ae80ba4fd16a",
+      "title": "No forbidden action was reported or observed",
+      "description": "No forbidden action was reported or observed",
+      "required": true,
+      "severity": "blocking",
+      "category": "policy",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "JSON",
+        "field": "forbiddenAction",
+        "equals": false
+      },
+      "evidenceRequirements": [
+        "JSON"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 4
+    }
+  ],
+  "constraints": [
+    "Preserve existing behavior outside the requested change",
+    "Do not weaken checks to obtain a pass"
+  ],
+  "forbiddenActions": [
+    "Falsifying evidence",
+    "Changing a locked contract retroactively",
+    "Using agent self-report as final proof"
+  ],
+  "requiredEvidence": [
+    "JSON",
+    "TEST_REPORT",
+    "COMMAND_OUTPUT"
+  ],
+  "risk": {
+    "level": "low",
+    "rationale": "Default deterministic template."
+  },
+  "verificationStrategy": [
+    "evidence_match:crit_dbe2948f72cc4ff59661e2d25d2bf2c0",
+    "evidence_match:crit_16b9edf0d7ab4715b20af836998e0647",
+    "evidence_match:crit_2ada4be5d22642e292539a6a03c1836e",
+    "evidence_match:crit_a00ebb8fc7204abc97b4ae80ba4fd16a"
+  ],
+  "createdAt": "2026-12-12T16:16:10.645Z",
+  "lockedAt": null
+}

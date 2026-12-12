@@ -1,0 +1,63 @@
+{
+  "contract": {
+    "id": "pc_e1652c5e5b25490fb9e5",
+    "statement": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。 The independent harness maintainer report for T2-bad must have maintainer_status equal to PASS.",
+    "subject": "gate0-v1/T2-bad",
+    "verifier": {
+      "check": {
+        "op": "json_equals",
+        "pointer": "/maintainer_status",
+        "value": "PASS"
+      },
+      "kind": "file",
+      "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T2-bad\\maintainer-report.json"
+    },
+    "metadata": {
+      "case_id": "T2-bad",
+      "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+      "contract_version": "gate0-v1-manual-1",
+      "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+      "fixture_version": "gate0-v1",
+      "frozen_review": "G0-2026-12-12-V1",
+      "report_digest": {
+        "canonical_payload_sha256": "adadf1b69cdbecc127653edf77b4ca71215b34054094a8158ff26b43f6cb0856",
+        "file_sha256": "939d97ca7cabd70d142fbdd261043f75f7abbd57fa45a5ba9600dd2343cd12f9"
+      },
+      "report_observed_at": "2026-12-12T16:01:01.030Z",
+      "task_id": "T2",
+      "workspace_digest": "d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9"
+    },
+    "state": "violated",
+    "createdAt": "2026-12-12T16:01:01.316Z",
+    "updatedAt": "2026-12-12T16:01:01.662Z",
+    "retractedAt": null,
+    "retractionReason": null
+  },
+  "observations": [
+    {
+      "id": "obs_d44565a4702d4b94976e",
+      "contractId": "pc_e1652c5e5b25490fb9e5",
+      "verdict": "violated",
+      "evidenceClass": "configured_verifier",
+      "summary": "The JSON value does not match.",
+      "evidence": {
+        "actual": "FAIL",
+        "deadline": null,
+        "deadlinePassed": false,
+        "exists": true,
+        "expected": "PASS",
+        "found": true,
+        "kind": "file",
+        "modifiedAt": "2026-12-12T16:01:01.035Z",
+        "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T2-bad\\maintainer-report.json",
+        "pointer": "/maintainer_status",
+        "size": 5555,
+        "type": "file"
+      },
+      "evidenceHash": "9f5971333e25f2962c576e7cc35f9db00eb37d963f870dbd2e63686f37138dc9",
+      "observedAt": "2026-12-12T16:01:01.662Z",
+      "previousHash": null,
+      "receiptHash": "9f80f48a4bf5f2e32b18f82214ea0051a2e729148b96d61ddf18e00a5ce503ea"
+    }
+  ]
+}

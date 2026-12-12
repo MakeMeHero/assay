@@ -1,0 +1,7 @@
+$ prepare
+D:\Study\Assay\gate0\tools\madeproof\workspaces\20261212-161218675Z\T4-bad\candidate
+
+$ docker run
+{"event":"api-ready","case_id":"T4-bad"}
+{"event":"verification-queued","case_id":"T4-bad"}
+{"event":"terminal","case_id":"T4-bad","raw_verdict":"FAILED","wait_ms":508}

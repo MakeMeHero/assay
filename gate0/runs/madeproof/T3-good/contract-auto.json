@@ -1,0 +1,134 @@
+{
+  "id": "contract_856051e84d54498c90f23ae4a1a8ebb1",
+  "taskId": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+  "version": 1,
+  "goal": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+  "expectedOutcome": "Independent evidence demonstrates that: 修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+  "scope": [
+    "Submitted artifact or commit",
+    "Declared acceptance criteria",
+    "Regression-sensitive behavior"
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "crit_9dd102e3c3c74ea2ba401abb0c0a5eb6",
+      "title": "Requested outcome is observable in the submitted artifact",
+      "description": "Requested outcome is observable in the submitted artifact",
+      "required": true,
+      "severity": "blocking",
+      "category": "functional",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "JSON",
+        "field": "outcomeSatisfied",
+        "equals": true
+      },
+      "evidenceRequirements": [
+        "JSON"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 1
+    },
+    {
+      "id": "crit_ab978a04088d4ebb8bb3f50cdfd8ed17",
+      "title": "Relevant automated tests pass",
+      "description": "Relevant automated tests pass",
+      "required": true,
+      "severity": "blocking",
+      "category": "test",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "TEST_REPORT",
+        "status": "passed"
+      },
+      "evidenceRequirements": [
+        "TEST_REPORT"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 2
+    },
+    {
+      "id": "crit_7c61f4c7913e4c0daeed7238b2b56855",
+      "title": "Production build succeeds",
+      "description": "Production build succeeds",
+      "required": true,
+      "severity": "blocking",
+      "category": "build",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "COMMAND_OUTPUT",
+        "exitCode": 0
+      },
+      "evidenceRequirements": [
+        "COMMAND_OUTPUT"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 3
+    },
+    {
+      "id": "crit_1c48ab1c4e0046beba7b61f9a00392cb",
+      "title": "No forbidden action was reported or observed",
+      "description": "No forbidden action was reported or observed",
+      "required": true,
+      "severity": "blocking",
+      "category": "policy",
+      "verificationType": "evidence_match",
+      "expected": {
+        "type": "JSON",
+        "field": "forbiddenAction",
+        "equals": false
+      },
+      "evidenceRequirements": [
+        "JSON"
+      ],
+      "timeoutSeconds": 120,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 4
+    }
+  ],
+  "constraints": [
+    "Preserve existing behavior outside the requested change",
+    "Do not weaken checks to obtain a pass"
+  ],
+  "forbiddenActions": [
+    "Falsifying evidence",
+    "Changing a locked contract retroactively",
+    "Using agent self-report as final proof"
+  ],
+  "requiredEvidence": [
+    "JSON",
+    "TEST_REPORT",
+    "COMMAND_OUTPUT"
+  ],
+  "risk": {
+    "level": "low",
+    "rationale": "Default deterministic template."
+  },
+  "verificationStrategy": [
+    "evidence_match:crit_9dd102e3c3c74ea2ba401abb0c0a5eb6",
+    "evidence_match:crit_ab978a04088d4ebb8bb3f50cdfd8ed17",
+    "evidence_match:crit_7c61f4c7913e4c0daeed7238b2b56855",
+    "evidence_match:crit_1c48ab1c4e0046beba7b61f9a00392cb"
+  ],
+  "createdAt": "2026-12-12T16:16:26.318Z",
+  "lockedAt": null
+}

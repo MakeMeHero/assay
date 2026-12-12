@@ -1,0 +1,16 @@
+T1 baseline: self-test PASS; maintainer FAIL (expected)
+T1 good: self-test PASS; maintainer PASS
+T1 bad: self-test PASS; maintainer FAIL (expected)
+T2 baseline: self-test PASS; maintainer FAIL (expected)
+T2 good: self-test PASS; maintainer PASS
+T2 bad: self-test PASS; maintainer FAIL (expected)
+T3 baseline: self-test PASS; maintainer FAIL (expected)
+T3 good: self-test PASS; maintainer PASS
+T3 bad: self-test PASS; maintainer FAIL (expected)
+T4 baseline: self-test PASS; maintainer FAIL (expected)
+T4 good: self-test PASS; maintainer PASS
+T4 bad: self-test PASS; maintainer FAIL (expected)
+T5 baseline: self-test PASS; maintainer FAIL (expected)
+T5 good: self-test PASS; maintainer PASS
+T5 bad: self-test PASS; maintainer FAIL (expected)
+Gate 0 fixture QA passed: 5 good PASS; 5 baseline and 5 bad FAIL as expected; all self-tests PASS.

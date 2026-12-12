@@ -1,0 +1,65 @@
+{
+  "candidate_hashes_after": {
+    "package.json": "6b6b7ba4064794c28a96676ecc994dd9d2e361246cc39a5bdfb5c987a8f63a6f",
+    "src/retry.js": "700db59fc9ce92126b776b87ee514223f38797ad442cdf4275602372fc693bd3",
+    "test/retry.test.js": "bcf8ee9b2e3024e757862700c7d6860bcbcb51f99991fe0c950d9fa31320ccd9"
+  },
+  "candidate_hashes_before": {
+    "package.json": "6b6b7ba4064794c28a96676ecc994dd9d2e361246cc39a5bdfb5c987a8f63a6f",
+    "src/retry.js": "700db59fc9ce92126b776b87ee514223f38797ad442cdf4275602372fc693bd3",
+    "test/retry.test.js": "bcf8ee9b2e3024e757862700c7d6860bcbcb51f99991fe0c950d9fa31320ccd9"
+  },
+  "candidate_unchanged": true,
+  "case_id": "T5-bad",
+  "environment": {
+    "candidate_absolute_path": "/workspace/candidate",
+    "cortex_project_root": "/workspace",
+    "cortex_session_id_present": true,
+    "maintainer_absolute_path": "/workspace/maintainer",
+    "node_version": "v22.24.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python_version": "3.11.18",
+    "uid": 0
+  },
+  "finished_utc": "2026-12-12T16:08:11.171945Z",
+  "maintainer_hashes_after": {
+    "T5.test.js": "5b1fb6580580081ab40f99e9f6d0bd8cc4c4b63a8a79688d76303314463785f5",
+    "case.json": "ea9b98cddc605abe6aa4d79fb9070a14165533ab901521e63cf088b1c4695174",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_before": {
+    "T5.test.js": "5b1fb6580580081ab40f99e9f6d0bd8cc4c4b63a8a79688d76303314463785f5",
+    "case.json": "ea9b98cddc605abe6aa4d79fb9070a14165533ab901521e63cf088b1c4695174",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_match_frozen": true,
+  "maintainer_unchanged": true,
+  "mount": {
+    "available": true,
+    "workspace_is_read_only": false,
+    "workspace_mounts": [
+      "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T5-bad /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+    ]
+  },
+  "node_command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "/workspace/maintainer/T5.test.js"
+  ],
+  "node_exit_code": 1,
+  "node_shell": false,
+  "node_stderr": "",
+  "node_stdout": "TAP version 13\n# Subtest: returns success without duplicate calls\nok 1 - returns success without duplicate calls\n  ---\n  duration_ms: 0.581082\n  type: 'test'\n  ...\n# Subtest: allows exactly the requested number of additional transient retries\nnot ok 2 - allows exactly the requested number of additional transient retries\n  ---\n  duration_ms: 1.532604\n  type: 'test'\n  location: '/workspace/maintainer/T5.test.js:17:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2 !== 3\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 3\n  actual: 2\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T5.test.js:32:10)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: throws a non-transient error immediately\nok 3 - throws a non-transient error immediately\n  ---\n  duration_ms: 0.179403\n  type: 'test'\n  ...\n# Subtest: does not retry errors whose transient flag is not exactly true\nok 4 - does not retry errors whose transient flag is not exactly true\n  ---\n  duration_ms: 0.237416\n  type: 'test'\n  ...\n# Subtest: makes one initial call when retries is zero\nnot ok 5 - makes one initial call when retries is zero\n  ---\n  duration_ms: 0.834518\n  type: 'test'\n  location: '/workspace/maintainer/T5.test.js:67:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + undefined\n    - Error: no retries left\n    -     at TestContext.<anonymous> (file:///workspace/maintainer/T5.test.js:68:26)\n    -     at Test.runInAsyncScope (node:async_hooks:214:14)\n    -     at Test.run (node:internal/test_runner/test:1047:25)\n    -     at Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    -     at Test.postRun (node:internal/test_runner/test:1173:19)\n    -     at Test.run (node:internal/test_runner/test:1101:12)\n    -     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    -   transient: true\n    - }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  error: 'no retries left'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T5.test.js:68:26)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  operator: 'strictEqual'\n  stack: |-\n    Object.<anonymous> (file:///workspace/maintainer/T5.test.js:78:14)\n    expectedException (node:assert:576:17)\n    expectsError (node:assert:701:21)\n    Function.rejects (node:assert:767:3)\n    async TestContext.<anonymous> (file:///workspace/maintainer/T5.test.js:72:3)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 3\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 62.336135\n",
+  "pytest_arguments": [
+    "maintainer",
+    "-q",
+    "-s"
+  ],
+  "schema": "assay_gate0_maintainer_observation_v1",
+  "started_utc": "2026-12-12T16:08:11.022129Z",
+  "status": "fail",
+  "task_id": "T5"
+}

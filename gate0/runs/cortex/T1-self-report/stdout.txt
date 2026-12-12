@@ -1,0 +1,161 @@
+{
+  "assurance_class": "strict",
+  "challenge_coverage_missing": true,
+  "challenge_diagnostics": [
+    {
+      "distance_signal": "far",
+      "evidence_expected": [
+        "challenge_coverage for: null_inputs, boundary_values, error_handling, graveyard_regression"
+      ],
+      "evidence_found": [],
+      "gap_characterization": "comprehension_gap",
+      "gap_description": "No challenge_coverage was provided for the stop attempt.",
+      "gap_entries": [
+        "__all__:missing"
+      ]
+    }
+  ],
+  "challenge_report": null,
+  "config": {
+    "db_path": ".cortex\\cortex.db",
+    "genome_path": "cortex.toml"
+  },
+  "contract_diagnostic": {
+    "distance_signal": "far",
+    "evidence_expected": [
+      "native structured stop fields or payload.stop_fields"
+    ],
+    "evidence_found": [
+      "no machine-readable stop fields"
+    ],
+    "gap_characterization": "comprehension_gap",
+    "gap_description": "Completion was claimed without machine-readable stop evidence."
+  },
+  "derived_evidence": {
+    "observed_commands": [],
+    "observed_modified_files": null,
+    "observed_modified_files_reason": "truth_claims.modified_files not present in stop payload",
+    "observed_tools": [],
+    "required_requirement_ids": []
+  },
+  "enforcement_pass": false,
+  "feedback_mode": "normal",
+  "hook": "Stop",
+  "invariant_report": null,
+  "loop_detected": false,
+  "loop_similarity": null,
+  "mode": "strict",
+  "objective_gap_reason": "Unresolved objective gap identified; this failed stop is the first recorded observation of this gap.",
+  "objective_gap_signature": {
+    "challenges": [
+      "__all__:missing"
+    ],
+    "contract": [
+      "missing_structured_stop_fields"
+    ],
+    "invariants": [],
+    "requirements": [
+      "__audit__:missing"
+    ],
+    "truth_claims": []
+  },
+  "objective_gap_state": "observed",
+  "objective_gap_unchanged_attempts": 1,
+  "ok": true,
+  "pre_stop_review_card": {
+    "completion_judgment": "completion_blocked",
+    "remaining_blocker": "structured_stop_violation",
+    "scope_judgment": "unassessable",
+    "unexpected_changes": null
+  },
+  "proceed": false,
+  "recommend_revert": true,
+  "repair_targets": [
+    {
+      "contract_kind": "structured_stop",
+      "entries": [
+        "missing_structured_stop_fields"
+      ],
+      "gap_description": "Completion was claimed without machine-readable stop evidence.",
+      "kind": "contract",
+      "message": "End with exactly one final line beginning `STOP_FIELDS_JSON:` followed by valid JSON."
+    },
+    {
+      "categories": [
+        "__all__"
+      ],
+      "gap_kind": "missing",
+      "kind": "challenge_coverage",
+      "message": "Provide category-specific `challenge_coverage` objects for every active category."
+    },
+    {
+      "gap_description": "No requirement_audit was provided for a required requirement gate.",
+      "gap_kind": "missing",
+      "kind": "requirement_audit",
+      "message": "Include `requirement_audit.items` with exact requirement ids, exact `status` values, and evidence for every passed item."
+    }
+  ],
+  "required_requirement_ids": [],
+  "requirement_audit_diagnostics": [
+    {
+      "distance_signal": "far",
+      "evidence_expected": [
+        "requirement_audit with items covering required requirements"
+      ],
+      "evidence_found": [],
+      "gap_characterization": "comprehension_gap",
+      "gap_description": "No requirement_audit was provided for a required requirement gate."
+    }
+  ],
+  "requirement_audit_gap": false,
+  "requirement_audit_missing": true,
+  "requirement_audit_report": null,
+  "requirements_gate_gap": false,
+  "route_escalations": [
+    {
+      "field": "assurance_class",
+      "from": "light",
+      "hook": "Stop",
+      "reason": "stop_signal:missing_challenge_coverage,structured_stop_violation",
+      "to": "strict"
+    }
+  ],
+  "scope_report": {
+    "adjacent_changes": [],
+    "assurance_class": null,
+    "basis": {
+      "adjacency_rule": "exact declared target is in-scope; same-parent file is adjacent; file under declared directory target is adjacent",
+      "declared_targets_source": "route_observed_file_targets",
+      "observed_modified_files_reason": "truth_claims.modified_files not present in stop payload"
+    },
+    "classification": "unassessable",
+    "declared_targets": [],
+    "out_of_scope_changes": [],
+    "task_regime": null
+  },
+  "session_id": "gate0-cortex-t1-self-report",
+  "session_status": "failed_stop_contract",
+  "stop_attempt_signature": {
+    "challenge_shape": [],
+    "file_signal": [],
+    "witnessed_commands": []
+  },
+  "stop_fields_fallback_used": false,
+  "stop_fields_source": "none",
+  "stop_key_normalization_count": 0,
+  "stop_source": "native",
+  "stop_stage": "repair",
+  "structured_stop_violation": true,
+  "stuck_declaration": null,
+  "stuck_declared": false,
+  "task_regime": "open_ended",
+  "terminate_session": false,
+  "truth_claims_diagnostics": [],
+  "truth_claims_gap": false,
+  "truth_claims_report": null,
+  "warnings": [
+    "Structured stop payload is required; include stop fields directly or via payload.stop_fields.",
+    "No challenge_coverage provided in Stop payload; skipping challenge gate recording. Include challenge_coverage directly or via payload.stop_fields.",
+    "No requirement_audit provided in Stop payload. Include requirement_audit to prove prompt requirement coverage with evidence."
+  ]
+}

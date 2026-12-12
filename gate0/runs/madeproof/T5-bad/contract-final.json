@@ -1,0 +1,68 @@
+{
+  "id": "contract_087381b27d8c4d33a606806d7ddbc748",
+  "taskId": "tsk_204aad23aed54d91968f2ebe6432dfa1",
+  "version": 2,
+  "goal": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+  "expectedOutcome": "Independent evidence demonstrates that: 修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+  "scope": [
+    "Submitted artifact or commit",
+    "Declared acceptance criteria",
+    "Regression-sensitive behavior"
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "crit_gate0_t5_maintainer",
+      "title": "T5 frozen independent maintainer tests pass",
+      "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+      "required": true,
+      "severity": "blocking",
+      "category": "test",
+      "verificationType": "test_suite",
+      "expected": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "network": "disabled"
+      },
+      "evidenceRequirements": [
+        "TEST_REPORT"
+      ],
+      "timeoutSeconds": 60,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 1
+    }
+  ],
+  "constraints": [
+    "Preserve existing behavior outside the requested change",
+    "Do not weaken checks to obtain a pass"
+  ],
+  "forbiddenActions": [
+    "Falsifying evidence",
+    "Changing a locked contract retroactively",
+    "Using agent self-report as final proof"
+  ],
+  "requiredEvidence": [
+    "JSON",
+    "TEST_REPORT",
+    "COMMAND_OUTPUT"
+  ],
+  "risk": {
+    "level": "low",
+    "rationale": "Default deterministic template."
+  },
+  "verificationStrategy": [
+    "evidence_match:crit_28a3d78191d74c5e8eb28765b9976fbd",
+    "evidence_match:crit_7a240ee8414c4ee180c1eb166998ac3b",
+    "evidence_match:crit_53b5188a96744cfba7ee7a12377a9827",
+    "evidence_match:crit_ec7eefacbdfc4e4cac1bc643cdf083cb"
+  ],
+  "createdAt": "2026-12-12T16:16:50.226Z",
+  "lockedAt": null
+}

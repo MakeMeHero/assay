@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "evd_28e25713b85b44c9b0cc1f78912e5ea6",
+      "workspaceId": "wsp_f9fa11ae00c54aa9a49fa0830376c61a",
+      "runId": "run_750e41e25bc84f8d9fd5e808f8c4f578",
+      "criterionId": "crit_gate0_t1_maintainer",
+      "type": "TEST_REPORT",
+      "source": "runner:test_suite",
+      "sourceActor": "madeproof-runner",
+      "createdAt": "2026-12-12T16:16:03.001Z",
+      "observedAt": "2026-12-12T16:16:03.001Z",
+      "contentHash": "b6c36c9f8d0ea89be792a0b7bad28908fec1fb8b2f5ec385677957865c6c8eb3",
+      "mimeType": "application/json",
+      "sizeBytes": 1089,
+      "storageLocation": "inline://evd_28e25713b85b44c9b0cc1f78912e5ea6",
+      "provenance": "EXECUTED_BY_MADEPROOF",
+      "trustTier": 5,
+      "sanitizationState": "SAFE",
+      "value": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 0.519658\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 1.155173\n  type: 'test'\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.202008\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.113814\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.339738\n",
+        "stderr": "",
+        "durationMs": 83,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      }
+    }
+  ]
+}

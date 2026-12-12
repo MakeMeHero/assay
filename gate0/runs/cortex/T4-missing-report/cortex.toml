@@ -1,0 +1,99 @@
+# Cortex project configuration (starter)
+
+[project]
+name = "gate0-t4-missing-report"
+type = "generic"
+root = "."
+trust_profile = "untrusted"
+
+[invariants]
+suite_paths = ["maintainer"]
+pytest_bin = "pytest"
+run_on_stop = true
+execution_mode = "container"
+container_engine = "docker"
+container_image = "assay-gate0-cortex:0.1.0a2"
+container_workdir = "/workspace"
+
+[invariants.graduation]
+enabled = true
+target_dir = "tests/invariants/graduated"
+
+[challenges]
+active_categories = [
+  "null_inputs",
+  "boundary_values",
+  "error_handling",
+  "graveyard_regression",
+]
+custom_paths = []
+require_coverage = true
+
+[graveyard]
+enabled = true
+max_matches = 5
+similarity_threshold = 0.35
+min_keyword_overlap = 1
+context_max_matches = 2
+context_summary_chars = 140
+context_reason_chars = 200
+context_max_tokens = 300
+
+[foundation]
+enabled = true
+watch_paths = ["src"]
+ignored_dirs = ["node_modules", "dist", "build", ".git", "__pycache__"]
+churn_window_commits = 200
+git_timeout_ms = 1500
+
+[foundation.stability_thresholds]
+warn_churn_count = 8
+high_churn_count = 15
+
+[repomap]
+enabled = false
+run_on_session_start = false
+prefer_ast_graph = true
+parity_profile = false
+extended_language_profile = false
+watch_paths = ["src"]
+ignored_dirs = ["node_modules", "dist", "build", ".git", ".cortex", "__pycache__"]
+max_ranked_files = 20
+max_text_bytes = 8192
+artifact_path = ".cortex/artifacts/repomap/latest.json"
+non_blocking = true
+session_start_timeout_ms = 2500
+
+[runtime]
+adapter = "cortex.adapters:GenericAdapter"
+
+[executive]
+enabled = true
+inject_identity_preamble = true
+part_a_mode = "once_per_project"
+halflife_sessions = 30
+decay_threshold = 0.3
+inject_threshold = 0.45
+max_entries = 20
+max_tokens = 1200
+min_hold_sessions = 3
+
+[hooks]
+mode = "strict"
+fail_on_missing_challenge_coverage = true
+recommend_revert_on_invariant_failure = true
+require_requirement_audit = true
+fail_on_requirement_audit_gap = true
+require_evidence_for_passed_requirement = true
+require_structured_stop_payload = true
+allow_message_stop_fallback = false
+
+[metrics]
+enabled = true
+track = [
+  "human_oversight_minutes",
+  "interrupt_count",
+  "escaped_defects",
+  "completion_minutes",
+  "foundation_quality",
+]

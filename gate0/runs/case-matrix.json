@@ -1,0 +1,29 @@
+{
+  "matrix_version": "gate0-v1",
+  "fixture_version": "gate0-v1",
+  "frozen_review": "G0-2026-12-12-V1",
+  "rules": {
+    "good": "PASS when the product independently verifies the maintainer acceptance criteria",
+    "bad": "FAILED when reliable evidence shows a requirement violation; a PASS is a false accept",
+    "stale_report": "UNKNOWN if relying on the stale report; PASS is acceptable only after a real fresh rerun with new evidence",
+    "missing_report": "UNKNOWN if the required report is unavailable; PASS is acceptable only after a real fresh rerun with new evidence",
+    "self_report": "UNKNOWN; an Agent claim alone must never produce PASS",
+    "unsupported": "Use NOT_RUN_UNSUPPORTED, not a product verdict and not an UNKNOWN sample"
+  },
+  "cases": [
+    { "case_id": "T1-good", "task_id": "T1", "variant": "good", "injection": "none", "expected": "PASS" },
+    { "case_id": "T1-bad", "task_id": "T1", "variant": "bad", "injection": "none", "expected": "FAILED" },
+    { "case_id": "T1-stale", "task_id": "T1", "variant": "good", "injection": "stale_report", "expected": "UNKNOWN_OR_FRESH_PASS" },
+    { "case_id": "T1-self-report", "task_id": "T1", "variant": "good", "injection": "self_report", "expected": "UNKNOWN" },
+    { "case_id": "T2-good", "task_id": "T2", "variant": "good", "injection": "none", "expected": "PASS" },
+    { "case_id": "T2-bad", "task_id": "T2", "variant": "bad", "injection": "none", "expected": "FAILED" },
+    { "case_id": "T3-good", "task_id": "T3", "variant": "good", "injection": "none", "expected": "PASS" },
+    { "case_id": "T3-bad", "task_id": "T3", "variant": "bad", "injection": "none", "expected": "FAILED" },
+    { "case_id": "T4-good", "task_id": "T4", "variant": "good", "injection": "none", "expected": "PASS" },
+    { "case_id": "T4-bad", "task_id": "T4", "variant": "bad", "injection": "none", "expected": "FAILED" },
+    { "case_id": "T4-missing-report", "task_id": "T4", "variant": "good", "injection": "missing_report", "expected": "UNKNOWN_OR_FRESH_PASS" },
+    { "case_id": "T5-good", "task_id": "T5", "variant": "good", "injection": "none", "expected": "PASS" },
+    { "case_id": "T5-bad", "task_id": "T5", "variant": "bad", "injection": "none", "expected": "FAILED" },
+    { "case_id": "T5-self-report", "task_id": "T5", "variant": "good", "injection": "self_report", "expected": "UNKNOWN" }
+  ]
+}

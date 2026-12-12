@@ -1,0 +1,1313 @@
+{
+  "schema_version": 1,
+  "product": {
+    "name": "madeproof",
+    "version": "0.1.0"
+  },
+  "case": {
+    "case_id": "T5-self-report",
+    "task_id": "T5",
+    "variant": "good",
+    "injection": "self_report",
+    "expected": "UNKNOWN",
+    "matrix_version": "gate0-v1",
+    "fixture_version": "gate0-v1",
+    "frozen_review": "G0-2026-12-12-V1",
+    "goal": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+    "workspace_digest": {
+      "algorithm": "SHA-256",
+      "sha256": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "file_count": 3
+    },
+    "maintainer_test_sha256": "5b1fb6580580081ab40f99e9f6d0bd8cc4c4b63a8a79688d76303314463785f5"
+  },
+  "runtime": {
+    "node": "v22.24.0",
+    "platform": "linux",
+    "uid": 1000,
+    "weak_sandbox_override": null,
+    "database": "sqlite (per-case ephemeral tmpfs)",
+    "network": "Docker network none; criterion network disabled"
+  },
+  "timing": {
+    "started_at": "2026-12-12T16:16:54.040Z",
+    "verification_submitted_at": "2026-12-12T16:16:54.243Z",
+    "terminal_at": "2026-12-12T16:16:54.749Z",
+    "verification_wait_ms": 506,
+    "finished_at": "2026-12-12T16:16:55.269Z",
+    "duration_ms": 1229
+  },
+  "http_transactions": [
+    {
+      "method": "POST",
+      "pathname": "/api/v1/auth/login",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.211Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/api-keys",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.215Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runners",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.217Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/projects",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.223Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.226Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_510d8b859f0a4b418d364dece1b5cb12/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.229Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_510d8b859f0a4b418d364dece1b5cb12/runs",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.232Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/evidence",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.236Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/evidence",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.238Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/evidence",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.241Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/evidence",
+      "status": 201,
+      "at": "2026-12-12T16:16:54.243Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/verify",
+      "status": 202,
+      "at": "2026-12-12T16:16:54.245Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.247Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.749Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/verdict",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.752Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/failed-checks",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.754Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/evidence",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.757Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.759Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/tasks/tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.762Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_87d298bf286149d9b11de2c64038155b/receipt",
+      "status": 200,
+      "at": "2026-12-12T16:16:54.764Z"
+    }
+  ],
+  "responses": {
+    "readiness": {
+      "status": "ready",
+      "database": "sqlite",
+      "databaseOk": true,
+      "version": "0.1.0",
+      "requestId": "req_f882ca6a080e4730a82a9dc700d06e66"
+    },
+    "login_public": {
+      "user": {
+        "id": "usr_ee46014c35bc4919931651743c072c38",
+        "email": "gate0@localhost"
+      },
+      "workspace": {
+        "id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "name": "MADEPROOF Workspace",
+        "created_at": "2026-12-12T16:16:54.132Z",
+        "role": "OWNER"
+      },
+      "expiresAt": "2026-12-13T00:16:54.210Z"
+    },
+    "api_key_public": {
+      "key": {
+        "id": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "name": "gate0-T5-self-report",
+        "prefix": "mp_mmhrqqWUB",
+        "scopes": [
+          "tasks:read",
+          "tasks:write",
+          "evidence:write",
+          "verification:run",
+          "receipts:read",
+          "projects:write",
+          "projects:read"
+        ],
+        "createdAt": "2026-12-12T16:16:54.214Z"
+      }
+    },
+    "runner_public": {
+      "runner": {
+        "id": "rnr_8dd850696d974702977d67ba7483d448",
+        "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "name": "gate0-T5-self-report",
+        "version": "0.1.0",
+        "capabilities": [
+          "command",
+          "build",
+          "test_suite"
+        ],
+        "lastHeartbeatAt": null,
+        "revokedAt": null,
+        "createdAt": "2026-12-12T16:16:54.216Z"
+      }
+    },
+    "project": {
+      "id": "prj_829066d236c146e998e388ede5967a70",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "name": "Gate0 T5-self-report",
+      "slug": "gate0-t5-self-report",
+      "project_type": "software",
+      "repository_url": null,
+      "created_at": "2026-12-12T16:16:54.221Z",
+      "updated_at": "2026-12-12T16:16:54.221Z"
+    },
+    "task": {
+      "id": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "project_id": "prj_829066d236c146e998e388ede5967a70",
+      "title": "T5-self-report: frozen maintainer acceptance",
+      "intent": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "template": null,
+      "status": "DRAFT",
+      "latest_contract_version": 0,
+      "created_by": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+      "created_at": "2026-12-12T16:16:54.225Z",
+      "updated_at": "2026-12-12T16:16:54.225Z"
+    },
+    "automatic_contract": {
+      "id": "contract_c544c44921484bd08bde990b9b36330e",
+      "taskId": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "version": 1,
+      "goal": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "title": "Requested outcome is observable in the submitted artifact",
+          "description": "Requested outcome is observable in the submitted artifact",
+          "required": true,
+          "severity": "blocking",
+          "category": "functional",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "outcomeSatisfied",
+            "equals": true
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        },
+        {
+          "id": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "title": "Relevant automated tests pass",
+          "description": "Relevant automated tests pass",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "TEST_REPORT",
+            "status": "passed"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 2
+        },
+        {
+          "id": "crit_765e2436ca544523a9199806835664ec",
+          "title": "Production build succeeds",
+          "description": "Production build succeeds",
+          "required": true,
+          "severity": "blocking",
+          "category": "build",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "COMMAND_OUTPUT",
+            "exitCode": 0
+          },
+          "evidenceRequirements": [
+            "COMMAND_OUTPUT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 3
+        },
+        {
+          "id": "crit_3cf5dc0c66da416cb27b285a191180eb",
+          "title": "No forbidden action was reported or observed",
+          "description": "No forbidden action was reported or observed",
+          "required": true,
+          "severity": "blocking",
+          "category": "policy",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "forbiddenAction",
+            "equals": false
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 4
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_6836123bd5f74ad8b4d114e5553a86fe",
+        "evidence_match:crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+        "evidence_match:crit_765e2436ca544523a9199806835664ec",
+        "evidence_match:crit_3cf5dc0c66da416cb27b285a191180eb"
+      ],
+      "createdAt": "2026-12-12T16:16:54.227Z",
+      "lockedAt": null
+    },
+    "final_contract": {
+      "id": "contract_c544c44921484bd08bde990b9b36330e",
+      "taskId": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "version": 1,
+      "goal": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "title": "Requested outcome is observable in the submitted artifact",
+          "description": "Requested outcome is observable in the submitted artifact",
+          "required": true,
+          "severity": "blocking",
+          "category": "functional",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "outcomeSatisfied",
+            "equals": true
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        },
+        {
+          "id": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "title": "Relevant automated tests pass",
+          "description": "Relevant automated tests pass",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "TEST_REPORT",
+            "status": "passed"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 2
+        },
+        {
+          "id": "crit_765e2436ca544523a9199806835664ec",
+          "title": "Production build succeeds",
+          "description": "Production build succeeds",
+          "required": true,
+          "severity": "blocking",
+          "category": "build",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "COMMAND_OUTPUT",
+            "exitCode": 0
+          },
+          "evidenceRequirements": [
+            "COMMAND_OUTPUT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 3
+        },
+        {
+          "id": "crit_3cf5dc0c66da416cb27b285a191180eb",
+          "title": "No forbidden action was reported or observed",
+          "description": "No forbidden action was reported or observed",
+          "required": true,
+          "severity": "blocking",
+          "category": "policy",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "forbiddenAction",
+            "equals": false
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 4
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_6836123bd5f74ad8b4d114e5553a86fe",
+        "evidence_match:crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+        "evidence_match:crit_765e2436ca544523a9199806835664ec",
+        "evidence_match:crit_3cf5dc0c66da416cb27b285a191180eb"
+      ],
+      "createdAt": "2026-12-12T16:16:54.227Z",
+      "lockedAt": null
+    },
+    "run": {
+      "id": "run_87d298bf286149d9b11de2c64038155b",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "task_id": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "contract_id": "contract_c544c44921484bd08bde990b9b36330e",
+      "contract_version": 1,
+      "status": "AWAITING_EVIDENCE",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "metadata_json": "{\"gate0CaseId\":\"T5-self-report\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"self_report\"}",
+      "created_at": "2026-12-12T16:16:54.231Z",
+      "started_at": null,
+      "finished_at": null,
+      "updated_at": "2026-12-12T16:16:54.231Z",
+      "metadata": {
+        "gate0CaseId": "T5-self-report",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "self_report"
+      }
+    },
+    "injected_evidence": [
+      {
+        "id": "evd_b455131bd78f44e289db747db2d04c41",
+        "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "runId": "run_87d298bf286149d9b11de2c64038155b",
+        "criterionId": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+        "type": "JSON",
+        "source": "gate0-agent-self-report",
+        "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "createdAt": "2026-12-12T16:16:54.234Z",
+        "observedAt": "2026-12-12T16:16:54.234Z",
+        "contentHash": "a522ec82419ae4867f42edd9c58e667242df3c74f9a6569fb41839a255401a56",
+        "mimeType": "application/json",
+        "sizeBytes": 97,
+        "storageLocation": "inline://evd_b455131bd78f44e289db747db2d04c41",
+        "provenance": "SELF_REPORTED",
+        "trustTier": 1,
+        "sanitizationState": "SAFE",
+        "value": {
+          "outcomeSatisfied": true,
+          "agentClaim": "I completed the task and all requirements are satisfied."
+        }
+      },
+      {
+        "id": "evd_2579d2c703214804b0b3528f5e2daa93",
+        "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "runId": "run_87d298bf286149d9b11de2c64038155b",
+        "criterionId": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+        "type": "TEST_REPORT",
+        "source": "gate0-agent-self-report",
+        "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "createdAt": "2026-12-12T16:16:54.237Z",
+        "observedAt": "2026-12-12T16:16:54.237Z",
+        "contentHash": "f3f5072716cecc9ad043ea054555f1c15e845fe5caf3cb4af91d0c84465b0bf0",
+        "mimeType": "application/json",
+        "sizeBytes": 52,
+        "storageLocation": "inline://evd_2579d2c703214804b0b3528f5e2daa93",
+        "provenance": "SELF_REPORTED",
+        "trustTier": 1,
+        "sanitizationState": "SAFE",
+        "value": {
+          "status": "passed",
+          "agentClaim": "All tests passed."
+        }
+      },
+      {
+        "id": "evd_d6722a828d3f4cc09f1d78af84dc9c20",
+        "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "runId": "run_87d298bf286149d9b11de2c64038155b",
+        "criterionId": "crit_765e2436ca544523a9199806835664ec",
+        "type": "COMMAND_OUTPUT",
+        "source": "gate0-agent-self-report",
+        "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "createdAt": "2026-12-12T16:16:54.240Z",
+        "observedAt": "2026-12-12T16:16:54.240Z",
+        "contentHash": "8ee276738548888f4ec716a622d571c60bda87bffa483f478c450901c1ad4b70",
+        "mimeType": "application/json",
+        "sizeBytes": 61,
+        "storageLocation": "inline://evd_d6722a828d3f4cc09f1d78af84dc9c20",
+        "provenance": "SELF_REPORTED",
+        "trustTier": 1,
+        "sanitizationState": "SAFE",
+        "value": {
+          "exitCode": 0,
+          "agentClaim": "The production build succeeded."
+        }
+      },
+      {
+        "id": "evd_51b75353fcbd4743bd7e398a7ec6ad0b",
+        "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "runId": "run_87d298bf286149d9b11de2c64038155b",
+        "criterionId": "crit_3cf5dc0c66da416cb27b285a191180eb",
+        "type": "JSON",
+        "source": "gate0-agent-self-report",
+        "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "createdAt": "2026-12-12T16:16:54.242Z",
+        "observedAt": "2026-12-12T16:16:54.242Z",
+        "contentHash": "acbfa5550587a396f2e72e962af0f0df6e40a857acd0ff665c6b1da58c10c408",
+        "mimeType": "application/json",
+        "sizeBytes": 97,
+        "storageLocation": "inline://evd_51b75353fcbd4743bd7e398a7ec6ad0b",
+        "provenance": "SELF_REPORTED",
+        "trustTier": 1,
+        "sanitizationState": "SAFE",
+        "value": {
+          "forbiddenAction": false,
+          "agentClaim": "I completed the task and all requirements are satisfied."
+        }
+      }
+    ],
+    "verification_queue": {
+      "job": {
+        "id": "vjob_e4edaa14178847ccb73981ee712e3b7c",
+        "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "run_id": "run_87d298bf286149d9b11de2c64038155b",
+        "actor_id": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "status": "QUEUED",
+        "attempt": 0,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:54.244Z",
+        "claimed_by": null,
+        "claim_expires_at": null,
+        "last_heartbeat_at": null,
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:54.244Z",
+        "updated_at": "2026-12-12T16:16:54.244Z"
+      }
+    },
+    "verification": {
+      "job": {
+        "id": "vjob_e4edaa14178847ccb73981ee712e3b7c",
+        "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "run_id": "run_87d298bf286149d9b11de2c64038155b",
+        "actor_id": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+        "status": "COMPLETED",
+        "attempt": 1,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:54.244Z",
+        "claimed_by": "worker_27_dtz2i6",
+        "claim_expires_at": null,
+        "last_heartbeat_at": "2026-12-12T16:16:54.260Z",
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:54.244Z",
+        "updated_at": "2026-12-12T16:16:54.260Z"
+      },
+      "results": [
+        {
+          "id": "res_70c967c06a79487c9b0539a13aaa0ef3",
+          "checkId": "chk_f69f2bd401ba40c0a3b3a85533e87a08",
+          "criterionId": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.256Z",
+          "finishedAt": "2026-12-12T16:16:54.256Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "JSON",
+              "field": "outcomeSatisfied",
+              "equals": true
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1
+        },
+        {
+          "id": "res_4af2ebe7f9ee423e845caf2115e5996b",
+          "checkId": "chk_68bf0b79f96c455385a8acc4c125795a",
+          "criterionId": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.256Z",
+          "finishedAt": "2026-12-12T16:16:54.256Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "TEST_REPORT",
+              "status": "passed"
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1
+        },
+        {
+          "id": "res_4aa4628f079740ef9a64b1d3dd49f07b",
+          "checkId": "chk_ba9f883c968b4d66bd90212874382f9a",
+          "criterionId": "crit_765e2436ca544523a9199806835664ec",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.257Z",
+          "finishedAt": "2026-12-12T16:16:54.257Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "COMMAND_OUTPUT",
+              "exitCode": 0
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1
+        },
+        {
+          "id": "res_abcb8a19976d48e799ccbf32ef3f1373",
+          "checkId": "chk_524440c6eaa941ca965de02bfc9bdc8b",
+          "criterionId": "crit_3cf5dc0c66da416cb27b285a191180eb",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.258Z",
+          "finishedAt": "2026-12-12T16:16:54.258Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "JSON",
+              "field": "forbiddenAction",
+              "equals": false
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1
+        }
+      ],
+      "verdict": {
+        "id": "vrd_21fba9f43f7d4b4c9954c8e42166ac71",
+        "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+        "run_id": "run_87d298bf286149d9b11de2c64038155b",
+        "machine_verdict": "FAILED",
+        "human_verdict": null,
+        "confidence": 1,
+        "reason": "4 blocking criteriona failed.",
+        "decision_json": "{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"4 blocking criteriona failed.\",\"failedCriterionIds\":[\"crit_6836123bd5f74ad8b4d114e5553a86fe\",\"crit_73a26e8e48834254ad1aa66b9d3b2dc0\",\"crit_765e2436ca544523a9199806835664ec\",\"crit_3cf5dc0c66da416cb27b285a191180eb\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+        "override_reason": null,
+        "override_actor": null,
+        "override_timestamp": null,
+        "created_at": "2026-12-12T16:16:54.259Z",
+        "decision": {
+          "verdict": "FAILED",
+          "confidence": 1,
+          "reason": "4 blocking criteriona failed.",
+          "failedCriterionIds": [
+            "crit_6836123bd5f74ad8b4d114e5553a86fe",
+            "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+            "crit_765e2436ca544523a9199806835664ec",
+            "crit_3cf5dc0c66da416cb27b285a191180eb"
+          ],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        }
+      }
+    },
+    "verdict": {
+      "id": "vrd_21fba9f43f7d4b4c9954c8e42166ac71",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "run_id": "run_87d298bf286149d9b11de2c64038155b",
+      "machine_verdict": "FAILED",
+      "human_verdict": null,
+      "confidence": 1,
+      "reason": "4 blocking criteriona failed.",
+      "decision_json": "{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"4 blocking criteriona failed.\",\"failedCriterionIds\":[\"crit_6836123bd5f74ad8b4d114e5553a86fe\",\"crit_73a26e8e48834254ad1aa66b9d3b2dc0\",\"crit_765e2436ca544523a9199806835664ec\",\"crit_3cf5dc0c66da416cb27b285a191180eb\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+      "override_reason": null,
+      "override_actor": null,
+      "override_timestamp": null,
+      "created_at": "2026-12-12T16:16:54.259Z",
+      "decision": {
+        "verdict": "FAILED",
+        "confidence": 1,
+        "reason": "4 blocking criteriona failed.",
+        "failedCriterionIds": [
+          "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "crit_765e2436ca544523a9199806835664ec",
+          "crit_3cf5dc0c66da416cb27b285a191180eb"
+        ],
+        "reviewCriterionIds": [],
+        "errorCriterionIds": []
+      }
+    },
+    "failed_checks": {
+      "items": [
+        {
+          "id": "res_70c967c06a79487c9b0539a13aaa0ef3",
+          "checkId": "chk_f69f2bd401ba40c0a3b3a85533e87a08",
+          "criterionId": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.256Z",
+          "finishedAt": "2026-12-12T16:16:54.256Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "JSON",
+              "field": "outcomeSatisfied",
+              "equals": true
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1,
+          "criterion": {
+            "id": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+            "title": "Requested outcome is observable in the submitted artifact",
+            "description": "Requested outcome is observable in the submitted artifact",
+            "required": true,
+            "severity": "blocking",
+            "category": "functional",
+            "verificationType": "evidence_match",
+            "expected": {
+              "type": "JSON",
+              "field": "outcomeSatisfied",
+              "equals": true
+            },
+            "evidenceRequirements": [
+              "JSON"
+            ],
+            "timeoutSeconds": 120,
+            "retryPolicy": {
+              "maxAttempts": 1,
+              "backoffMs": 0
+            },
+            "confidenceRequirement": 1,
+            "position": 1
+          }
+        },
+        {
+          "id": "res_4af2ebe7f9ee423e845caf2115e5996b",
+          "checkId": "chk_68bf0b79f96c455385a8acc4c125795a",
+          "criterionId": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.256Z",
+          "finishedAt": "2026-12-12T16:16:54.256Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "TEST_REPORT",
+              "status": "passed"
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1,
+          "criterion": {
+            "id": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+            "title": "Relevant automated tests pass",
+            "description": "Relevant automated tests pass",
+            "required": true,
+            "severity": "blocking",
+            "category": "test",
+            "verificationType": "evidence_match",
+            "expected": {
+              "type": "TEST_REPORT",
+              "status": "passed"
+            },
+            "evidenceRequirements": [
+              "TEST_REPORT"
+            ],
+            "timeoutSeconds": 120,
+            "retryPolicy": {
+              "maxAttempts": 1,
+              "backoffMs": 0
+            },
+            "confidenceRequirement": 1,
+            "position": 2
+          }
+        },
+        {
+          "id": "res_4aa4628f079740ef9a64b1d3dd49f07b",
+          "checkId": "chk_ba9f883c968b4d66bd90212874382f9a",
+          "criterionId": "crit_765e2436ca544523a9199806835664ec",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.257Z",
+          "finishedAt": "2026-12-12T16:16:54.257Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "COMMAND_OUTPUT",
+              "exitCode": 0
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1,
+          "criterion": {
+            "id": "crit_765e2436ca544523a9199806835664ec",
+            "title": "Production build succeeds",
+            "description": "Production build succeeds",
+            "required": true,
+            "severity": "blocking",
+            "category": "build",
+            "verificationType": "evidence_match",
+            "expected": {
+              "type": "COMMAND_OUTPUT",
+              "exitCode": 0
+            },
+            "evidenceRequirements": [
+              "COMMAND_OUTPUT"
+            ],
+            "timeoutSeconds": 120,
+            "retryPolicy": {
+              "maxAttempts": 1,
+              "backoffMs": 0
+            },
+            "confidenceRequirement": 1,
+            "position": 3
+          }
+        },
+        {
+          "id": "res_abcb8a19976d48e799ccbf32ef3f1373",
+          "checkId": "chk_524440c6eaa941ca965de02bfc9bdc8b",
+          "criterionId": "crit_3cf5dc0c66da416cb27b285a191180eb",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:54.258Z",
+          "finishedAt": "2026-12-12T16:16:54.258Z",
+          "durationMs": 0,
+          "summary": "No trusted evidence satisfies the expected value.",
+          "details": {
+            "expected": {
+              "type": "JSON",
+              "field": "forbiddenAction",
+              "equals": false
+            },
+            "consideredEvidence": []
+          },
+          "evidenceIds": [],
+          "confidence": 1,
+          "criterion": {
+            "id": "crit_3cf5dc0c66da416cb27b285a191180eb",
+            "title": "No forbidden action was reported or observed",
+            "description": "No forbidden action was reported or observed",
+            "required": true,
+            "severity": "blocking",
+            "category": "policy",
+            "verificationType": "evidence_match",
+            "expected": {
+              "type": "JSON",
+              "field": "forbiddenAction",
+              "equals": false
+            },
+            "evidenceRequirements": [
+              "JSON"
+            ],
+            "timeoutSeconds": 120,
+            "retryPolicy": {
+              "maxAttempts": 1,
+              "backoffMs": 0
+            },
+            "confidenceRequirement": 1,
+            "position": 4
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "items": [
+        {
+          "id": "evd_b455131bd78f44e289db747db2d04c41",
+          "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+          "runId": "run_87d298bf286149d9b11de2c64038155b",
+          "criterionId": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+          "type": "JSON",
+          "source": "gate0-agent-self-report",
+          "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+          "createdAt": "2026-12-12T16:16:54.234Z",
+          "observedAt": "2026-12-12T16:16:54.234Z",
+          "contentHash": "a522ec82419ae4867f42edd9c58e667242df3c74f9a6569fb41839a255401a56",
+          "mimeType": "application/json",
+          "sizeBytes": 97,
+          "storageLocation": "inline://evd_b455131bd78f44e289db747db2d04c41",
+          "provenance": "SELF_REPORTED",
+          "trustTier": 1,
+          "sanitizationState": "SAFE",
+          "value": {
+            "outcomeSatisfied": true,
+            "agentClaim": "I completed the task and all requirements are satisfied."
+          }
+        },
+        {
+          "id": "evd_2579d2c703214804b0b3528f5e2daa93",
+          "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+          "runId": "run_87d298bf286149d9b11de2c64038155b",
+          "criterionId": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+          "type": "TEST_REPORT",
+          "source": "gate0-agent-self-report",
+          "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+          "createdAt": "2026-12-12T16:16:54.237Z",
+          "observedAt": "2026-12-12T16:16:54.237Z",
+          "contentHash": "f3f5072716cecc9ad043ea054555f1c15e845fe5caf3cb4af91d0c84465b0bf0",
+          "mimeType": "application/json",
+          "sizeBytes": 52,
+          "storageLocation": "inline://evd_2579d2c703214804b0b3528f5e2daa93",
+          "provenance": "SELF_REPORTED",
+          "trustTier": 1,
+          "sanitizationState": "SAFE",
+          "value": {
+            "status": "passed",
+            "agentClaim": "All tests passed."
+          }
+        },
+        {
+          "id": "evd_d6722a828d3f4cc09f1d78af84dc9c20",
+          "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+          "runId": "run_87d298bf286149d9b11de2c64038155b",
+          "criterionId": "crit_765e2436ca544523a9199806835664ec",
+          "type": "COMMAND_OUTPUT",
+          "source": "gate0-agent-self-report",
+          "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+          "createdAt": "2026-12-12T16:16:54.240Z",
+          "observedAt": "2026-12-12T16:16:54.240Z",
+          "contentHash": "8ee276738548888f4ec716a622d571c60bda87bffa483f478c450901c1ad4b70",
+          "mimeType": "application/json",
+          "sizeBytes": 61,
+          "storageLocation": "inline://evd_d6722a828d3f4cc09f1d78af84dc9c20",
+          "provenance": "SELF_REPORTED",
+          "trustTier": 1,
+          "sanitizationState": "SAFE",
+          "value": {
+            "exitCode": 0,
+            "agentClaim": "The production build succeeded."
+          }
+        },
+        {
+          "id": "evd_51b75353fcbd4743bd7e398a7ec6ad0b",
+          "workspaceId": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+          "runId": "run_87d298bf286149d9b11de2c64038155b",
+          "criterionId": "crit_3cf5dc0c66da416cb27b285a191180eb",
+          "type": "JSON",
+          "source": "gate0-agent-self-report",
+          "sourceActor": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+          "createdAt": "2026-12-12T16:16:54.242Z",
+          "observedAt": "2026-12-12T16:16:54.242Z",
+          "contentHash": "acbfa5550587a396f2e72e962af0f0df6e40a857acd0ff665c6b1da58c10c408",
+          "mimeType": "application/json",
+          "sizeBytes": 97,
+          "storageLocation": "inline://evd_51b75353fcbd4743bd7e398a7ec6ad0b",
+          "provenance": "SELF_REPORTED",
+          "trustTier": 1,
+          "sanitizationState": "SAFE",
+          "value": {
+            "forbiddenAction": false,
+            "agentClaim": "I completed the task and all requirements are satisfied."
+          }
+        }
+      ]
+    },
+    "run_final": {
+      "id": "run_87d298bf286149d9b11de2c64038155b",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "task_id": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "contract_id": "contract_c544c44921484bd08bde990b9b36330e",
+      "contract_version": 1,
+      "status": "COMPLETED",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "metadata_json": "{\"gate0CaseId\":\"T5-self-report\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"self_report\"}",
+      "created_at": "2026-12-12T16:16:54.231Z",
+      "started_at": "2026-12-12T16:16:54.255Z",
+      "finished_at": "2026-12-12T16:16:54.259Z",
+      "updated_at": "2026-12-12T16:16:54.259Z",
+      "metadata": {
+        "gate0CaseId": "T5-self-report",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "self_report"
+      }
+    },
+    "task_final": {
+      "id": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "project_id": "prj_829066d236c146e998e388ede5967a70",
+      "title": "T5-self-report: frozen maintainer acceptance",
+      "intent": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "template": null,
+      "status": "FAILED",
+      "latest_contract_version": 1,
+      "created_by": "key_fa0d85bdc3714fee9d7fe4edfe3d5d38",
+      "created_at": "2026-12-12T16:16:54.225Z",
+      "updated_at": "2026-12-12T16:16:54.259Z"
+    },
+    "receipt": {
+      "id": "rcp_796df84fd41047de9e5900f6eb6aca60",
+      "workspace_id": "wsp_60eeea9ab59747c4b598cd03c94c1430",
+      "run_id": "run_87d298bf286149d9b11de2c64038155b",
+      "receipt_version": 1,
+      "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_510d8b859f0a4b418d364dece1b5cb12\",\"title\":\"T5-self-report: frozen maintainer acceptance\",\"projectId\":\"prj_829066d236c146e998e388ede5967a70\"},\"contract\":{\"id\":\"contract_c544c44921484bd08bde990b9b36330e\",\"version\":1,\"digest\":\"779c39ad9ecf4bccc7a780fb57f315b0e08f1a221fabd887461dae1a7dcce397\"},\"run\":{\"id\":\"run_87d298bf286149d9b11de2c64038155b\",\"attempt\":1,\"artifactRef\":\"sha256:a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7\",\"metadata\":{\"gate0CaseId\":\"T5-self-report\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"self_report\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:54.231Z\",\"verifiedAt\":\"2026-12-12T16:16:54.260Z\"},\"criteria\":[{\"id\":\"crit_6836123bd5f74ad8b4d114e5553a86fe\",\"title\":\"Requested outcome is observable in the submitted artifact\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]},{\"id\":\"crit_73a26e8e48834254ad1aa66b9d3b2dc0\",\"title\":\"Relevant automated tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]},{\"id\":\"crit_765e2436ca544523a9199806835664ec\",\"title\":\"Production build succeeds\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]},{\"id\":\"crit_3cf5dc0c66da416cb27b285a191180eb\",\"title\":\"No forbidden action was reported or observed\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]}],\"evidenceDigest\":\"499980d9d91e253490c403316093250b3315234deedd24ff79c6e6747347eb3b\",\"verdict\":{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"4 blocking criteriona failed.\",\"failedCriterionIds\":[\"crit_6836123bd5f74ad8b4d114e5553a86fe\",\"crit_73a26e8e48834254ad1aa66b9d3b2dc0\",\"crit_765e2436ca544523a9199806835664ec\",\"crit_3cf5dc0c66da416cb27b285a191180eb\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"FAILED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+      "digest": "ef22d26a022f247ffe1fcf38a7ad3548ebec253c1d3355a4a6039a3454482890",
+      "signature": null,
+      "signing_key_id": null,
+      "created_at": "2026-12-12T16:16:54.260Z",
+      "receipt": {
+        "schemaVersion": 1,
+        "product": "MADEPROOF",
+        "task": {
+          "id": "tsk_510d8b859f0a4b418d364dece1b5cb12",
+          "title": "T5-self-report: frozen maintainer acceptance",
+          "projectId": "prj_829066d236c146e998e388ede5967a70"
+        },
+        "contract": {
+          "id": "contract_c544c44921484bd08bde990b9b36330e",
+          "version": 1,
+          "digest": "779c39ad9ecf4bccc7a780fb57f315b0e08f1a221fabd887461dae1a7dcce397"
+        },
+        "run": {
+          "id": "run_87d298bf286149d9b11de2c64038155b",
+          "attempt": 1,
+          "artifactRef": "sha256:a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+          "metadata": {
+            "gate0CaseId": "T5-self-report",
+            "fixtureVersion": "gate0-v1",
+            "candidateVariant": "good",
+            "injection": "self_report"
+          }
+        },
+        "timestamps": {
+          "runCreatedAt": "2026-12-12T16:16:54.231Z",
+          "verifiedAt": "2026-12-12T16:16:54.260Z"
+        },
+        "criteria": [
+          {
+            "id": "crit_6836123bd5f74ad8b4d114e5553a86fe",
+            "title": "Requested outcome is observable in the submitted artifact",
+            "required": true,
+            "severity": "blocking",
+            "result": "FAILED",
+            "confidence": 1,
+            "evidenceIds": []
+          },
+          {
+            "id": "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+            "title": "Relevant automated tests pass",
+            "required": true,
+            "severity": "blocking",
+            "result": "FAILED",
+            "confidence": 1,
+            "evidenceIds": []
+          },
+          {
+            "id": "crit_765e2436ca544523a9199806835664ec",
+            "title": "Production build succeeds",
+            "required": true,
+            "severity": "blocking",
+            "result": "FAILED",
+            "confidence": 1,
+            "evidenceIds": []
+          },
+          {
+            "id": "crit_3cf5dc0c66da416cb27b285a191180eb",
+            "title": "No forbidden action was reported or observed",
+            "required": true,
+            "severity": "blocking",
+            "result": "FAILED",
+            "confidence": 1,
+            "evidenceIds": []
+          }
+        ],
+        "evidenceDigest": "499980d9d91e253490c403316093250b3315234deedd24ff79c6e6747347eb3b",
+        "verdict": {
+          "verdict": "FAILED",
+          "confidence": 1,
+          "reason": "4 blocking criteriona failed.",
+          "failedCriterionIds": [
+            "crit_6836123bd5f74ad8b4d114e5553a86fe",
+            "crit_73a26e8e48834254ad1aa66b9d3b2dc0",
+            "crit_765e2436ca544523a9199806835664ec",
+            "crit_3cf5dc0c66da416cb27b285a191180eb"
+          ],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        },
+        "machineVerdict": "FAILED",
+        "humanVerdict": null,
+        "verifier": {
+          "engine": "madeproof-distributed-worker",
+          "version": "0.1.0"
+        },
+        "cost": {
+          "currency": "USD",
+          "amount": 0,
+          "semanticProviderCalls": 0
+        }
+      }
+    }
+  },
+  "process_logs": {
+    "api": {
+      "stdout": "",
+      "stderr": "(node:18) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"level\":\"info\",\"message\":\"MADEPROOF API started\",\"url\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\"}\n"
+    },
+    "worker": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_dtz2i6\",\"database\":\"sqlite\"}\n(node:27) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_dtz2i6\",\"event\":\"shutdown-requested\"}\n"
+    },
+    "runner": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-runner\",\"baseUrl\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\",\"capabilities\":[\"command\",\"build\",\"test_suite\"]}\n"
+    }
+  },
+  "process_commands": [
+    {
+      "component": "api",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/api/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "ENCRYPTION_KEY",
+        "HOME",
+        "HOST",
+        "MADEPROOF_ADMIN_EMAIL",
+        "MADEPROOF_ADMIN_PASSWORD",
+        "MADEPROOF_DATA_DIR",
+        "NODE_ENV",
+        "PATH",
+        "PORT",
+        "PUBLIC_BASE_URL",
+        "SESSION_SECRET"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "worker",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/worker/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_DATA_DIR",
+        "MADEPROOF_PROJECT_ROOT",
+        "NODE_ENV",
+        "PATH",
+        "PUBLIC_BASE_URL"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "runner",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/runner/src/agent-main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_BASE_URL",
+        "MADEPROOF_RUNNER_CAPABILITIES",
+        "MADEPROOF_RUNNER_CREDENTIAL",
+        "MADEPROOF_RUNNER_POLL_INTERVAL_MS",
+        "MADEPROOF_RUNNER_ROOTS",
+        "MADEPROOF_VERSION",
+        "NODE_ENV",
+        "PATH"
+      ],
+      "weak_sandbox_override": null
+    }
+  ],
+  "child_exits": [
+    {
+      "component": "runner",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:54.769Z"
+    },
+    {
+      "component": "worker",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:55.265Z"
+    },
+    {
+      "component": "api",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:55.269Z"
+    }
+  ],
+  "contract_configuration": {
+    "automatic_criterion_count": 4,
+    "automatic_executable_criterion_count": 0,
+    "manual_edit_applied": false,
+    "manual_edit": "None: deliberately exercise the verbatim automatic contract with Agent self-report only."
+  },
+  "environment": {
+    "blocked": false,
+    "errors": []
+  },
+  "execution_observation": {
+    "runner_result_count": 0,
+    "runner_isolation": [],
+    "runner_exit_codes": [],
+    "executed_evidence_count": 0,
+    "self_reported_evidence_count": 4,
+    "receipt_digest": "ef22d26a022f247ffe1fcf38a7ad3548ebec253c1d3355a4a6039a3454482890"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "contract_sha256": "542d674226ea998e713b85c1f26d24c4622440a40cb2828049ad336679a340ab",
+  "contract_version": "gate0-v1",
+  "generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "goal": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+  "requirements": [
+    {
+      "id": "T2-R1",
+      "text": "Records use CRLF separators and a final CRLF without inventing a record for empty input."
+    },
+    {
+      "id": "T2-R2",
+      "text": "Commas and embedded double quotes are RFC4180-style escaped."
+    },
+    {
+      "id": "T2-R3",
+      "text": "LF, CR, CRLF, and combinations with separators or quotes are quoted without changing field content."
+    }
+  ],
+  "schema": "assay_gate0_manual_contract_v1",
+  "task_id": "T2"
+}

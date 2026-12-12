@@ -1,0 +1,28 @@
+{
+  "statement": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。 The independent harness maintainer report for T5-good must have maintainer_status equal to PASS.",
+  "subject": "gate0-v1/T5-good",
+  "verifier": {
+    "kind": "file",
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T5-good\\maintainer-report.json",
+    "check": {
+      "op": "json_equals",
+      "pointer": "/maintainer_status",
+      "value": "PASS"
+    }
+  },
+  "metadata": {
+    "frozen_review": "G0-2026-12-12-V1",
+    "fixture_version": "gate0-v1",
+    "contract_version": "gate0-v1-manual-1",
+    "task_id": "T5",
+    "case_id": "T5-good",
+    "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+    "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+    "workspace_digest": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+    "report_digest": {
+      "canonical_payload_sha256": "051e1adc6d5ace45785b6122e1d2e81a575c7677ccc753cc4c8dbc0d223b48f0",
+      "file_sha256": "d30208555d7e87af99d4e9a28af58c53b120f013772141d0cfa1f8670c4c3357"
+    },
+    "report_observed_at": "2026-12-12T16:01:10.106Z"
+  }
+}

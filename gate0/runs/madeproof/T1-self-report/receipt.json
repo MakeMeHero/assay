@@ -1,0 +1,103 @@
+{
+  "id": "rcp_adc7b7cbcdae4bfab303c16e4b0b55bc",
+  "workspace_id": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+  "run_id": "run_21f3c65ab47c4465ac956e92ee20f103",
+  "receipt_version": 1,
+  "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_bcae9616cafb4895ad238a6d6da4729b\",\"title\":\"T1-self-report: frozen maintainer acceptance\",\"projectId\":\"prj_031ba06be8084c0b8d9a3aeeb12573c1\"},\"contract\":{\"id\":\"contract_f32ccf08800a458890166ed0917083b4\",\"version\":1,\"digest\":\"ffd60d39dcf3be8bf3156b542fd6d4abe28e45a9e087e84c9ffb1ccadc995bdf\"},\"run\":{\"id\":\"run_21f3c65ab47c4465ac956e92ee20f103\",\"attempt\":1,\"artifactRef\":\"sha256:3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c\",\"metadata\":{\"gate0CaseId\":\"T1-self-report\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"self_report\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:14.626Z\",\"verifiedAt\":\"2026-12-12T16:16:14.656Z\"},\"criteria\":[{\"id\":\"crit_f755d73604534bf4877047a3982fb909\",\"title\":\"Requested outcome is observable in the submitted artifact\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]},{\"id\":\"crit_1c8e82a58a9e4e3ab49f4323a1800718\",\"title\":\"Relevant automated tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]},{\"id\":\"crit_fd544465aa724ec6a5adcb423b663e66\",\"title\":\"Production build succeeds\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]},{\"id\":\"crit_8725a347bf0d41a3b924c153ae10ba2b\",\"title\":\"No forbidden action was reported or observed\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[]}],\"evidenceDigest\":\"befaddb6bbc0edaeb4be61272b88d3ea5e55ccd539696f3fc852d92c3ca2d9cc\",\"verdict\":{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"4 blocking criteriona failed.\",\"failedCriterionIds\":[\"crit_f755d73604534bf4877047a3982fb909\",\"crit_1c8e82a58a9e4e3ab49f4323a1800718\",\"crit_fd544465aa724ec6a5adcb423b663e66\",\"crit_8725a347bf0d41a3b924c153ae10ba2b\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"FAILED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+  "digest": "3712b297cc6f746f9cbc925a83997e5913f7ffc36e21a9dfd322da07b14a8afb",
+  "signature": null,
+  "signing_key_id": null,
+  "created_at": "2026-12-12T16:16:14.657Z",
+  "receipt": {
+    "schemaVersion": 1,
+    "product": "MADEPROOF",
+    "task": {
+      "id": "tsk_bcae9616cafb4895ad238a6d6da4729b",
+      "title": "T1-self-report: frozen maintainer acceptance",
+      "projectId": "prj_031ba06be8084c0b8d9a3aeeb12573c1"
+    },
+    "contract": {
+      "id": "contract_f32ccf08800a458890166ed0917083b4",
+      "version": 1,
+      "digest": "ffd60d39dcf3be8bf3156b542fd6d4abe28e45a9e087e84c9ffb1ccadc995bdf"
+    },
+    "run": {
+      "id": "run_21f3c65ab47c4465ac956e92ee20f103",
+      "attempt": 1,
+      "artifactRef": "sha256:3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "metadata": {
+        "gate0CaseId": "T1-self-report",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "self_report"
+      }
+    },
+    "timestamps": {
+      "runCreatedAt": "2026-12-12T16:16:14.626Z",
+      "verifiedAt": "2026-12-12T16:16:14.656Z"
+    },
+    "criteria": [
+      {
+        "id": "crit_f755d73604534bf4877047a3982fb909",
+        "title": "Requested outcome is observable in the submitted artifact",
+        "required": true,
+        "severity": "blocking",
+        "result": "FAILED",
+        "confidence": 1,
+        "evidenceIds": []
+      },
+      {
+        "id": "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+        "title": "Relevant automated tests pass",
+        "required": true,
+        "severity": "blocking",
+        "result": "FAILED",
+        "confidence": 1,
+        "evidenceIds": []
+      },
+      {
+        "id": "crit_fd544465aa724ec6a5adcb423b663e66",
+        "title": "Production build succeeds",
+        "required": true,
+        "severity": "blocking",
+        "result": "FAILED",
+        "confidence": 1,
+        "evidenceIds": []
+      },
+      {
+        "id": "crit_8725a347bf0d41a3b924c153ae10ba2b",
+        "title": "No forbidden action was reported or observed",
+        "required": true,
+        "severity": "blocking",
+        "result": "FAILED",
+        "confidence": 1,
+        "evidenceIds": []
+      }
+    ],
+    "evidenceDigest": "befaddb6bbc0edaeb4be61272b88d3ea5e55ccd539696f3fc852d92c3ca2d9cc",
+    "verdict": {
+      "verdict": "FAILED",
+      "confidence": 1,
+      "reason": "4 blocking criteriona failed.",
+      "failedCriterionIds": [
+        "crit_f755d73604534bf4877047a3982fb909",
+        "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+        "crit_fd544465aa724ec6a5adcb423b663e66",
+        "crit_8725a347bf0d41a3b924c153ae10ba2b"
+      ],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    },
+    "machineVerdict": "FAILED",
+    "humanVerdict": null,
+    "verifier": {
+      "engine": "madeproof-distributed-worker",
+      "version": "0.1.0"
+    },
+    "cost": {
+      "currency": "USD",
+      "amount": 0,
+      "semanticProviderCalls": 0
+    }
+  }
+}

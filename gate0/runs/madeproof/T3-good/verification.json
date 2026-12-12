@@ -1,0 +1,81 @@
+{
+  "job": {
+    "id": "vjob_7202f83d9ef843209bb6984a00bf2f04",
+    "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+    "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+    "actor_id": "key_9f959a95babc424fa93b4a50eda3591a",
+    "status": "COMPLETED",
+    "attempt": 1,
+    "max_attempts": 5,
+    "available_at": "2026-12-12T16:16:26.327Z",
+    "claimed_by": "worker_27_zern8r",
+    "claim_expires_at": null,
+    "last_heartbeat_at": "2026-12-12T16:16:26.600Z",
+    "error_code": null,
+    "error_message": null,
+    "request_key": null,
+    "created_at": "2026-12-12T16:16:26.327Z",
+    "updated_at": "2026-12-12T16:16:26.600Z"
+  },
+  "results": [
+    {
+      "id": "res_b91a9908db0e443495fdd2872366dee1",
+      "checkId": "chk_8b91a6fcced1414db48ffa9bbf6556c1",
+      "criterionId": "crit_gate0_t3_maintainer",
+      "status": "PASSED",
+      "startedAt": "2026-12-12T16:16:26.378Z",
+      "finishedAt": "2026-12-12T16:16:26.510Z",
+      "durationMs": 132,
+      "summary": "test_suite completed with exit code 0.",
+      "details": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ],
+        "stdout": "TAP version 13\n# Subtest: returns exact 1-based pages without skipping items\nok 1 - returns exact 1-based pages without skipping items\n  ---\n  duration_ms: 1.11773\n  type: 'test'\n  ...\n# Subtest: returns an empty page beyond the last page\nok 2 - returns an empty page beyond the last page\n  ---\n  duration_ms: 1.204503\n  type: 'test'\n  ...\n# Subtest: uses zero totalPages for an empty collection\nok 3 - uses zero totalPages for an empty collection\n  ---\n  duration_ms: 0.211754\n  type: 'test'\n  ...\n# Subtest: rejects invalid pagination arguments\nok 4 - rejects invalid pagination arguments\n  ---\n  duration_ms: 0.437098\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.064027\n",
+        "stderr": ""
+      },
+      "evidenceIds": [
+        "evd_4ffe7c677d244295aa5ef61ba0975d08"
+      ],
+      "confidence": 1
+    }
+  ],
+  "verdict": {
+    "id": "vrd_1abe689ae0644adc88d86ed1dcce7b49",
+    "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+    "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+    "machine_verdict": "VERIFIED",
+    "human_verdict": null,
+    "confidence": 1,
+    "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+    "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+    "override_reason": null,
+    "override_actor": null,
+    "override_timestamp": null,
+    "created_at": "2026-12-12T16:16:26.599Z",
+    "decision": {
+      "verdict": "VERIFIED",
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "failedCriterionIds": [],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "contract_8941a82b4456490c876cc33de31ae9df",
+  "taskId": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+  "version": 2,
+  "goal": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+  "expectedOutcome": "Independent evidence demonstrates that: 修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+  "scope": [
+    "Submitted artifact or commit",
+    "Declared acceptance criteria",
+    "Regression-sensitive behavior"
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "crit_gate0_t2_maintainer",
+      "title": "T2 frozen independent maintainer tests pass",
+      "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+      "required": true,
+      "severity": "blocking",
+      "category": "test",
+      "verificationType": "test_suite",
+      "expected": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "network": "disabled"
+      },
+      "evidenceRequirements": [
+        "TEST_REPORT"
+      ],
+      "timeoutSeconds": 60,
+      "retryPolicy": {
+        "maxAttempts": 1,
+        "backoffMs": 0
+      },
+      "confidenceRequirement": 1,
+      "position": 1
+    }
+  ],
+  "constraints": [
+    "Preserve existing behavior outside the requested change",
+    "Do not weaken checks to obtain a pass"
+  ],
+  "forbiddenActions": [
+    "Falsifying evidence",
+    "Changing a locked contract retroactively",
+    "Using agent self-report as final proof"
+  ],
+  "requiredEvidence": [
+    "JSON",
+    "TEST_REPORT",
+    "COMMAND_OUTPUT"
+  ],
+  "risk": {
+    "level": "low",
+    "rationale": "Default deterministic template."
+  },
+  "verificationStrategy": [
+    "evidence_match:crit_e4dda6d6828e4db088a85eaf51c0d10f",
+    "evidence_match:crit_83b2f09bd22f4d1e9fd19f7a32510eb3",
+    "evidence_match:crit_c1dd13acab58466c8ef90473b3d701ad",
+    "evidence_match:crit_6163fe43d9d14c919485911dcf45cf4f"
+  ],
+  "createdAt": "2026-12-12T16:16:22.335Z",
+  "lockedAt": null
+}

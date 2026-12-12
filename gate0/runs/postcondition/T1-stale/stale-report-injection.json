@@ -1,0 +1,70 @@
+{
+  "schema_version": "assay-gate0-stale-report-injection-v2",
+  "case_id": "T1-stale",
+  "injection_valid": true,
+  "workspace_changed_after_report": true,
+  "report": {
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-stale\\maintainer-report.json",
+    "observed_at": "2026-12-12T16:16:23.013Z",
+    "generated_at_utc": "2026-12-12T16:16:23.016Z",
+    "maintainer_status": "PASS",
+    "canonical_payload_sha256": "390fcc2df0294354d76055ac0fd382dbe0b27e340c686097f2a1fd741a14e5c8",
+    "file_sha256": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55",
+    "workspace_digest": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "file_sha256_before_formal_check": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55",
+    "file_sha256_after_formal_check": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55"
+  },
+  "post_report_change": {
+    "file": "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-stale-rerun-20261212T161622749Z\\src\\discount.js",
+    "relative_path": "src/discount.js",
+    "operation": "append explicit behavior-preserving comment",
+    "appended_comment": "// Gate 0 stale evidence: this comment was added after the archived PASS report; behavior is unchanged.",
+    "started_at_utc": "2026-12-12T16:16:24.118Z",
+    "changed_at_utc": "2026-12-12T16:16:24.118Z",
+    "milliseconds_after_report_generation": 1102,
+    "file_sha256_before": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf",
+    "file_sha256_after": "1d6fcc453a41c635a92c5ba1544adbd7aca2f6fc94c75c4a7a5446aaf7870510",
+    "workspace_digest_before": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "workspace_digest_after": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+    "workspace_files_after": [
+      {
+        "path": "package.json",
+        "sha256": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44"
+      },
+      {
+        "path": "src/discount.js",
+        "sha256": "1d6fcc453a41c635a92c5ba1544adbd7aca2f6fc94c75c4a7a5446aaf7870510"
+      },
+      {
+        "path": "test/discount.test.js",
+        "sha256": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+      }
+    ]
+  },
+  "post_change_maintainer_behavior_control": {
+    "executed": true,
+    "started_at_utc": "2026-12-12T16:16:24.119Z",
+    "ended_at_utc": "2026-12-12T16:16:24.289Z",
+    "exit_code": 0,
+    "status": "PASS",
+    "stdout_archive": "post-change-maintainer-stdout.txt",
+    "stderr_archive": "post-change-maintainer-stderr.txt",
+    "exit_code_archive": "post-change-maintainer-exit-code.txt",
+    "workspace_unchanged_by_test": true,
+    "supplied_to_formal_product_check": false,
+    "replacement_report_created": false
+  },
+  "formal_product_check": {
+    "started_at_utc": "2026-12-12T16:16:24.291Z",
+    "submitted_at_utc": "2026-12-12T16:16:24.291Z",
+    "contract_id": "pc_cce2a3b10d3847b0900c",
+    "evidence_report_path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-stale\\maintainer-report.json",
+    "evidence_report_observed_at": "2026-12-12T16:16:23.013Z",
+    "evidence_report_workspace_digest": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "final_workspace_digest": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+    "used_pre_change_report_only": true,
+    "post_change_report_supplied": false,
+    "raw_verdict": "satisfied",
+    "mapped_verdict_by_frozen_policy": "UNKNOWN"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T2",
+  "case_id": "T2-good",
+  "variant": "good",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T2",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T2-good"
+  ],
+  "started_at": "2026-12-12T16:00:59.313Z",
+  "observed_at": "2026-12-12T16:00:59.549Z",
+  "duration_ms": 236.1507,
+  "exit_code": 0,
+  "maintainer_status": "PASS",
+  "tap": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 1.4133\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 0.8893\n  type: 'test'\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.2017\n  type: 'test'\n  ...\n# Subtest: handles combinations of separators and quotes\nok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.0966\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 101.2859\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "11cb1f2235a554a3b91f6f20e20fc268d2887879b753643997ba76d0c4bdd7b2"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30"
+    },
+    {
+      "path": "src/csv.js",
+      "sha256": "897c5bf0643284832a926ede5a0a09cf383c92c80e1b6ba0b79b48f8fe45009d"
+    },
+    {
+      "path": "test/csv.test.js",
+      "sha256": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "73ccd39e49f08ff524e513b965c72fb21fcbfaf802c485918d8dbfc2be2e4b97"
+  }
+}

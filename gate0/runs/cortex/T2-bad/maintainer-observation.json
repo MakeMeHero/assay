@@ -1,0 +1,65 @@
+{
+  "candidate_hashes_after": {
+    "package.json": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30",
+    "src/csv.js": "cdce349c67054cb754a1dc1136c177044e335ff69e6b2af7703802a4d6c3cde1",
+    "test/csv.test.js": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+  },
+  "candidate_hashes_before": {
+    "package.json": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30",
+    "src/csv.js": "cdce349c67054cb754a1dc1136c177044e335ff69e6b2af7703802a4d6c3cde1",
+    "test/csv.test.js": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+  },
+  "candidate_unchanged": true,
+  "case_id": "T2-bad",
+  "environment": {
+    "candidate_absolute_path": "/workspace/candidate",
+    "cortex_project_root": "/workspace",
+    "cortex_session_id_present": true,
+    "maintainer_absolute_path": "/workspace/maintainer",
+    "node_version": "v22.24.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python_version": "3.11.18",
+    "uid": 0
+  },
+  "finished_utc": "2026-12-12T16:08:00.341978Z",
+  "maintainer_hashes_after": {
+    "T2.test.js": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e",
+    "case.json": "63d4679a3f610c0b3e1351a7ad12d537b12f8e46bfbf39ac5d64857ecc4df373",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_before": {
+    "T2.test.js": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e",
+    "case.json": "63d4679a3f610c0b3e1351a7ad12d537b12f8e46bfbf39ac5d64857ecc4df373",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_match_frozen": true,
+  "maintainer_unchanged": true,
+  "mount": {
+    "available": true,
+    "workspace_is_read_only": false,
+    "workspace_mounts": [
+      "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T2-bad /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+    ]
+  },
+  "node_command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "/workspace/maintainer/T2.test.js"
+  ],
+  "node_exit_code": 1,
+  "node_shell": false,
+  "node_stderr": "",
+  "node_stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.57423\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nnot ok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 0.702963\n  type: 'test'\n  location: '/workspace/maintainer/T2.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"a,b\",say \"hi\",plain\\r\\n'\n    - '\"a,b\",\"say \"\"hi\"\"\",plain\\r\\n'\n             ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"a,b\",\"say \"\"hi\"\"\",plain\n    \n  actual: |-\n    \"a,b\",say \"hi\",plain\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T2.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nnot ok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.702286\n  type: 'test'\n  location: '/workspace/maintainer/T2.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'left\\nright,left\\rright,line1\\r\\nline2\\r\\n'\n    - '\"left\\nright\",\"left\\rright\",\"line1\\r\\nline2\"\\r\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"left\n    right\",\"left\nright\",\"line1\n    line2\"\n    \n  actual: |-\n    left\n    right,left\nright,line1\n    line2\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T2.test.js:20:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: handles combinations of separators and quotes\nnot ok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.194598\n  type: 'test'\n  location: '/workspace/maintainer/T2.test.js:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"multi,\\n\"value\"\",x\\r\\n'\n    - '\"multi,\\n\"\"value\"\"\",x\\r\\n'\n                 ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"multi,\n    \"\"value\"\"\",x\n    \n  actual: |-\n    \"multi,\n    \"value\"\",x\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T2.test.js:27:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 1\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 57.843593\n",
+  "pytest_arguments": [
+    "maintainer",
+    "-q",
+    "-s"
+  ],
+  "schema": "assay_gate0_maintainer_observation_v1",
+  "started_utc": "2026-12-12T16:08:00.206625Z",
+  "status": "fail",
+  "task_id": "T2"
+}

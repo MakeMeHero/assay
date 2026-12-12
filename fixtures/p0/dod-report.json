@@ -1,0 +1,169 @@
+{
+  "ok": true,
+  "fixture_version": "p0-v1",
+  "generated_at": "2026-12-12T17:22:12.782Z",
+  "environment": {
+    "node": "v22.22.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "summary": {
+    "steps": 11,
+    "passed": 11,
+    "failed": 0,
+    "platform_scope": "win32 executed in this run; the full P0 DoD requires Windows, macOS and Linux runs"
+  },
+  "automated_injections": [
+    {
+      "id": "provider-crash",
+      "test": "packages/runtime/test/runtime.test.ts",
+      "expected": "UNKNOWN + PROVIDER_ERROR"
+    },
+    {
+      "id": "missing-evidence",
+      "test": "packages/runtime/test/runtime.test.ts",
+      "expected": "UNKNOWN + NOT_RUN"
+    },
+    {
+      "id": "self-report-only",
+      "test": "packages/runtime/test/runtime.test.ts",
+      "expected": "UNKNOWN"
+    },
+    {
+      "id": "http-timeout",
+      "test": "packages/providers/test/http-provider.test.ts",
+      "expected": "UNKNOWN + TIMED_OUT"
+    },
+    {
+      "id": "stale-test-report",
+      "test": "packages/providers/test/test-provider.test.ts",
+      "expected": "UNKNOWN + NOT_RUN (coarse mtime demo only)"
+    },
+    {
+      "id": "process-tree-kill",
+      "test": "packages/providers/test/process-tree.test.ts",
+      "expected": "grandchild terminated"
+    }
+  ],
+  "steps": [
+    {
+      "id": "init",
+      "ok": true,
+      "detail": {
+        "exit": 0
+      }
+    },
+    {
+      "id": "lint-valid-and-invalid-packs",
+      "ok": true,
+      "detail": {
+        "valid": "packs/discount.yaml",
+        "invalid": [
+          "invalid-packs/bad-version.yaml",
+          "invalid-packs/bad-timeout.yaml",
+          "invalid-packs/unknown-check.yaml",
+          "invalid-packs/unknown-profile.yaml",
+          "invalid-packs/test-side-effect.yaml",
+          "invalid-packs/path-escape.yaml",
+          "invalid-packs/missing-required.yaml"
+        ]
+      }
+    },
+    {
+      "id": "failed-verdict",
+      "ok": true,
+      "detail": {
+        "run_id": "run_52c16bb3d1734ed38bd297ab44b2d686",
+        "verdict": "FAILED",
+        "check_result": "FAIL",
+        "execution_status": "COMPLETED"
+      }
+    },
+    {
+      "id": "pass-verdict-and-evidence",
+      "ok": true,
+      "detail": {
+        "run_id": "run_6eb41cc1ac1a43899da0a1e5828fe82d",
+        "verdict": "PASS",
+        "task_state": "VERIFIED_CLOSED",
+        "evidence_count": 2,
+        "freshness": "P0_NOT_EVALUATED",
+        "workspace_fingerprint": null
+      }
+    },
+    {
+      "id": "tampered-pack-rejected",
+      "ok": true,
+      "detail": {
+        "exit": 3,
+        "audit": "PACK_DIGEST_MISMATCH"
+      }
+    },
+    {
+      "id": "goal-invalidation",
+      "ok": true,
+      "detail": {
+        "exit": 3,
+        "audit": "TASK_GOAL_MISMATCH",
+        "old_verdict_goal_revision": 1,
+        "task_goal_revision": 2
+      }
+    },
+    {
+      "id": "timeout-unknown",
+      "ok": true,
+      "detail": {
+        "run_id": "run_8755170a77fc46cdac6a4e918334328a",
+        "verdict": "UNKNOWN",
+        "execution_status": "TIMED_OUT"
+      }
+    },
+    {
+      "id": "permission-denied-unknown",
+      "ok": true,
+      "detail": {
+        "run_id": "run_3995691d1a924509822975f10a6e36e3",
+        "verdict": "UNKNOWN",
+        "execution_status": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "frozen-pack-digests",
+      "ok": true,
+      "detail": {
+        "packs": [
+          {
+            "pack_id": "p0-discount",
+            "digest": "sha256:3043a229a02b41b4bb2747f8635818b815395fd0486f4c0f3f604ddaa0dfb570"
+          },
+          {
+            "pack_id": "p0-timeout",
+            "digest": "sha256:00d835bf4a5626113a98be003bcc78d0d13f7559d29c246ab588f06dd2f76e37"
+          },
+          {
+            "pack_id": "p0-permission",
+            "digest": "sha256:639b19905f8f2abfe8ceb84f11b1cbe885e0d655d1e98edde25e44a7b2a3856b"
+          }
+        ]
+      }
+    },
+    {
+      "id": "evidence-digest-tamper-detected",
+      "ok": true,
+      "detail": {
+        "evidence_id": "ev_6547b9d91fdd43e2b55f685e28ff8f4b",
+        "exit": 3,
+        "audit": "EVIDENCE_DIGEST_MISMATCH"
+      }
+    },
+    {
+      "id": "tool-errors-never-zero",
+      "ok": true,
+      "detail": {
+        "missing_run_exit": 3,
+        "unknown_command_exit": 3
+      }
+    }
+  ],
+  "fixture_aggregate_digest": "sha256:b31a19e2f62ae4cf62434954a1edfd2f0f334972159f6bda6ac923955b0f384f"
+}

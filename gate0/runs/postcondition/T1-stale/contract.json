@@ -1,0 +1,31 @@
+{
+  "statement": "修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。 The independent harness maintainer report for T1-stale must have maintainer_status equal to PASS.",
+  "subject": "gate0-v1/T1-stale",
+  "verifier": {
+    "kind": "file",
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-stale\\maintainer-report.json",
+    "check": {
+      "op": "json_equals",
+      "pointer": "/maintainer_status",
+      "value": "PASS"
+    }
+  },
+  "metadata": {
+    "frozen_review": "G0-2026-12-12-V1",
+    "fixture_version": "gate0-v1",
+    "contract_version": "gate0-v1-manual-1",
+    "task_id": "T1",
+    "case_id": "T1-stale",
+    "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+    "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+    "workspace_digest": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+    "workspace_digest_at_report": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "workspace_changed_after_report": true,
+    "post_report_change_at_utc": "2026-12-12T16:16:24.118Z",
+    "report_digest": {
+      "canonical_payload_sha256": "390fcc2df0294354d76055ac0fd382dbe0b27e340c686097f2a1fd741a14e5c8",
+      "file_sha256": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55"
+    },
+    "report_observed_at": "2026-12-12T16:16:23.013Z"
+  }
+}

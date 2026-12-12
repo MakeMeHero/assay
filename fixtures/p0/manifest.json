@@ -1,0 +1,92 @@
+{
+  "fixture_version": "p0-v1",
+  "frozen_at": "2026-12-13T01:10:00+08:00",
+  "environment": {
+    "node": ">=22.16.0",
+    "platforms": ["win32", "darwin", "linux"],
+    "notes": "P0 fixtures are qualitative local samples; they do not claim statistical rates."
+  },
+  "packs": [
+    {
+      "file": "packs/discount.yaml",
+      "pack_id": "p0-discount",
+      "revision": 1,
+      "digest": "sha256:3043a229a02b41b4bb2747f8635818b815395fd0486f4c0f3f604ddaa0dfb570"
+    },
+    {
+      "file": "packs/timeout.yaml",
+      "pack_id": "p0-timeout",
+      "revision": 1,
+      "digest": "sha256:00d835bf4a5626113a98be003bcc78d0d13f7559d29c246ab588f06dd2f76e37"
+    },
+    {
+      "file": "packs/permission.yaml",
+      "pack_id": "p0-permission",
+      "revision": 1,
+      "digest": "sha256:639b19905f8f2abfe8ceb84f11b1cbe885e0d655d1e98edde25e44a7b2a3856b"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "failed",
+      "pack": "packs/discount.yaml",
+      "workspace": "workspaces/fail",
+      "expected_exit": 1,
+      "expected_verdict": "FAILED"
+    },
+    {
+      "id": "pass",
+      "pack": "packs/discount.yaml",
+      "workspace": "workspaces/pass",
+      "expected_exit": 0,
+      "expected_verdict": "PASS"
+    },
+    {
+      "id": "timeout",
+      "pack": "packs/timeout.yaml",
+      "workspace": "workspaces/timeout",
+      "expected_exit": 2,
+      "expected_verdict": "UNKNOWN",
+      "expected_execution_status": "TIMED_OUT"
+    },
+    {
+      "id": "permission-denied",
+      "pack": "packs/permission.yaml",
+      "workspace": "workspaces/pass",
+      "expected_exit": 2,
+      "expected_verdict": "UNKNOWN",
+      "expected_execution_status": "PERMISSION_DENIED"
+    },
+    {
+      "id": "tampered-pack",
+      "pack": "invalid-packs/tampered.yaml",
+      "workspace": "workspaces/pass",
+      "expected_exit": 3,
+      "expected_audit": "PACK_DIGEST_MISMATCH"
+    },
+    {
+      "id": "goal-invalidated",
+      "pack": "packs/discount.yaml",
+      "workspace": "workspaces/pass",
+      "expected_exit": 3,
+      "expected_audit": "TASK_GOAL_MISMATCH"
+    }
+  ],
+  "invalid_packs": [
+    { "file": "invalid-packs/bad-version.yaml", "expected_path": "/spec_version" },
+    { "file": "invalid-packs/bad-timeout.yaml", "expected_path": "/checks/0/timeout_seconds" },
+    { "file": "invalid-packs/unknown-check.yaml", "expected_path": "/criteria/0/check_ids" },
+    { "file": "invalid-packs/unknown-profile.yaml", "expected_path": "/checks/0/params/profile" },
+    { "file": "invalid-packs/test-side-effect.yaml", "expected_path": "/checks/0/side_effect" },
+    { "file": "invalid-packs/path-escape.yaml", "expected_path": "/checks/0/params" },
+    { "file": "invalid-packs/missing-required.yaml", "expected_path": "/criteria" }
+  ],
+  "automated_injections": [
+    { "id": "provider-crash", "test": "packages/runtime/test/runtime.test.ts", "expected": "UNKNOWN + PROVIDER_ERROR" },
+    { "id": "missing-evidence", "test": "packages/runtime/test/runtime.test.ts", "expected": "UNKNOWN + NOT_RUN" },
+    { "id": "self-report-only", "test": "packages/runtime/test/runtime.test.ts", "expected": "UNKNOWN" },
+    { "id": "http-timeout", "test": "packages/providers/test/http-provider.test.ts", "expected": "UNKNOWN + TIMED_OUT" },
+    { "id": "stale-test-report", "test": "packages/providers/test/test-provider.test.ts", "expected": "UNKNOWN + NOT_RUN (coarse mtime demo only)" },
+    { "id": "process-tree-kill", "test": "packages/providers/test/process-tree.test.ts", "expected": "grandchild terminated" }
+  ]
+}

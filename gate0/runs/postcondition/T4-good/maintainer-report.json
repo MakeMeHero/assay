@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T4",
+  "case_id": "T4-good",
+  "variant": "good",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T4",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T4-good"
+  ],
+  "started_at": "2026-12-12T16:01:05.392Z",
+  "observed_at": "2026-12-12T16:01:05.607Z",
+  "duration_ms": 214.9374,
+  "exit_code": 0,
+  "maintainer_status": "PASS",
+  "tap": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.8819\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 0.4063\n  type: 'test'\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.1683\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.3109\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.2583\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.1638\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 94.5205\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "10b6fb44fe36bd4c65171e34a2ef542b3a339ff5b728e188a5d9eaafc46adb8f"
+    },
+    {
+      "path": "src/config.js",
+      "sha256": "8e70561b297eb76c43d2f8183c7fa00a7a3f2accb4473e76f4ec503e2ef37e3f"
+    },
+    {
+      "path": "test/config.test.js",
+      "sha256": "fb9e517a1edf62e15797dbdb406093190c0073116ac3f7520f7e8d736ee4c758"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "7c3fa7c046efc465da75d8a32b55b5eb5da03f5a23999e175a430d7f72c4cf0e"
+  }
+}

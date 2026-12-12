@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T3",
+  "case_id": "T3-bad",
+  "variant": "bad",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T3",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T3-bad"
+  ],
+  "started_at": "2026-12-12T16:01:03.964Z",
+  "observed_at": "2026-12-12T16:01:04.183Z",
+  "duration_ms": 218.2693,
+  "exit_code": 1,
+  "maintainer_status": "FAIL",
+  "tap": "TAP version 13\n# Subtest: returns exact 1-based pages without skipping items\nok 1 - returns exact 1-based pages without skipping items\n  ---\n  duration_ms: 1.2576\n  type: 'test'\n  ...\n# Subtest: returns an empty page beyond the last page\nok 2 - returns an empty page beyond the last page\n  ---\n  duration_ms: 0.8411\n  type: 'test'\n  ...\n# Subtest: uses zero totalPages for an empty collection\nnot ok 3 - uses zero totalPages for an empty collection\n  ---\n  duration_ms: 1.5841\n  type: 'test'\n  location: 'D:\\\\Study\\\\Assay\\\\fixtures\\\\gate0\\\\maintainer-tests\\\\T3.test.js:43:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      {\n        items: [],\n        page: 1,\n        pageSize: 10,\n        total: 0,\n    +   totalPages: 1\n    -   totalPages: 0\n      }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    items:\n    page: 1\n    pageSize: 10\n    total: 0\n    totalPages: 0\n  actual:\n    items:\n    page: 1\n    pageSize: 10\n    total: 0\n    totalPages: 1\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T3.test.js:44:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: rejects invalid pagination arguments\nok 4 - rejects invalid pagination arguments\n  ---\n  duration_ms: 0.4672\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 3\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 90.5328\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "ec778bbb14434767c2a67fe1befc67791ec67256d54871e2acbb8c2608edb828"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "71f88521989b3b3b3a966221ea3d0ca735e60ebe1561bf65e3a6db74cdaf6d20"
+    },
+    {
+      "path": "src/pagination.js",
+      "sha256": "d48e2aa178a8a26492591f4141e16c7cd665e226a4cb384a1330dfc34e07ee6c"
+    },
+    {
+      "path": "test/pagination.test.js",
+      "sha256": "c79ab7ae0c301d5f00653f32b0c3471fe2772a14b69bba576ac572d129d4f29a"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "5442251a0bfded6572c400059781d209f746a001d2a1929f60ed4e172bc9b099"
+  }
+}

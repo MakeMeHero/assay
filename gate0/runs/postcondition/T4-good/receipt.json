@@ -1,0 +1,25 @@
+{
+  "id": "obs_6d988619496844bfbf4f",
+  "contractId": "pc_9f9fd3e52e8740779ead",
+  "verdict": "satisfied",
+  "evidenceClass": "configured_verifier",
+  "summary": "The JSON value matches.",
+  "evidence": {
+    "kind": "file",
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T4-good\\maintainer-report.json",
+    "exists": true,
+    "type": "file",
+    "size": 2746,
+    "modifiedAt": "2026-12-12T16:01:05.611Z",
+    "pointer": "/maintainer_status",
+    "found": true,
+    "actual": "PASS",
+    "expected": "PASS",
+    "deadline": null,
+    "deadlinePassed": false
+  },
+  "evidenceHash": "9e70073b9977e3f0950a9a1d4ee792c74ae23d7894b99a120a9935182875b5c7",
+  "observedAt": "2026-12-12T16:01:06.157Z",
+  "previousHash": null,
+  "receiptHash": "16d8ecbd08369264a99ce9e051845a8bab9053b9be048e727794261388245cde"
+}

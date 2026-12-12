@@ -1,0 +1,170 @@
+{
+  "candidate_workspace_digest_before": "f8eae417a336c329cb6ad76ecffcaf2d3f3136d08a54aab5a6863f1c1dda78db",
+  "candidate_workspace_unchanged": true,
+  "case_id": "T2-bad",
+  "commands": {
+    "init": [
+      "uv",
+      "tool",
+      "run",
+      "--isolated",
+      "--python",
+      "3.12",
+      "--default-index",
+      "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "--from",
+      "cortex-loop==0.1.0a2",
+      "cortex",
+      "init",
+      "--root",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T2-bad"
+    ],
+    "prepare": [
+      "node",
+      "D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs",
+      "T2",
+      "bad",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T2-bad\\candidate"
+    ],
+    "pytest_args": [
+      "-q",
+      "-s"
+    ],
+    "shell": false,
+    "stop": [
+      "uv",
+      "tool",
+      "run",
+      "--isolated",
+      "--python",
+      "3.12",
+      "--default-index",
+      "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "--from",
+      "cortex-loop==0.1.0a2",
+      "cortex",
+      "hook",
+      "stop",
+      "--root",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T2-bad",
+      "--db-path",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T2-bad\\.cortex\\cortex.db",
+      "--payload-file",
+      "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T2-bad\\payload.json"
+    ]
+  },
+  "container_isolation": {
+    "container_uid": 0,
+    "container_workdir": "/workspace",
+    "execution_mode": "container",
+    "live_host_integration": false,
+    "maintainer_candidate_directories": [
+      "candidate",
+      "maintainer"
+    ],
+    "observed_mount": {
+      "available": true,
+      "workspace_is_read_only": false,
+      "workspace_mounts": [
+        "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T2-bad /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+      ]
+    },
+    "product_container_adds_rm": true,
+    "product_mount_mode": "RW (Cortex 0.1.0a2 has no invariant read-only mount option)",
+    "trust_profile": "untrusted"
+  },
+  "contract_generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "contract_sha256": "542d674226ea998e713b85c1f26d24c4622440a40cb2828049ad336679a340ab",
+  "credentials_or_tokens_archived": false,
+  "docker_image": "assay-gate0-cortex:0.1.0a2",
+  "docker_image_id": "sha256:747d329d28270451a50b6928b94d77443c3c8c7c81da9b2a6a946804737ea7ad",
+  "duration_ms": 1593,
+  "execution_status": "EXECUTED_WITH_FRESH_EVIDENCE",
+  "exit_code": 0,
+  "expectation_match": true,
+  "failing_maintainer_tests": [
+    "quotes commas and doubles embedded double quotes",
+    "quotes LF, CR, and CRLF without changing field content",
+    "handles combinations of separators and quotes"
+  ],
+  "finished_utc": "2026-12-12T16:08:00.670507Z",
+  "fresh_maintainer_evidence": true,
+  "fresh_observation_finished_utc": "2026-12-12T16:08:00.341978Z",
+  "fresh_observation_started_utc": "2026-12-12T16:08:00.206625Z",
+  "frozen_expected": "FAILED",
+  "host_entry": {
+    "command_path": "cortex hook stop --payload-file",
+    "kind": "direct_cortex_cli_stop_hook",
+    "live_claude_host_integration_tested": false,
+    "live_host_interception_claimed": false
+  },
+  "injection": "none",
+  "maintainer_assets_match_frozen_after": true,
+  "maintainer_assets_unchanged": true,
+  "manual_challenge_coverage_count": 4,
+  "manual_config_change_count": 8,
+  "manual_config_changed_fields": [
+    "name",
+    "suite_paths",
+    "container_image",
+    "adapter",
+    "mode",
+    "fail_on_missing_challenge_coverage",
+    "require_requirement_audit",
+    "fail_on_requirement_audit_gap"
+  ],
+  "manual_contract_requirement_count": 3,
+  "mapped_verdict": "FAILED",
+  "mapping_reason": "Independent Node maintainer assertions failed and Cortex reliably reported failed_invariants with a blocking Stop outcome.",
+  "product": "cortex-loop",
+  "product_version": "0.1.0a2",
+  "python_command_version": "3.12 (uv isolated Cortex host)",
+  "raw_outcome": {
+    "challenge_missing": false,
+    "challenge_ok": true,
+    "enforcement_pass": false,
+    "feedback_mode": "normal",
+    "invariant_had_errors": false,
+    "invariant_ok": false,
+    "invariant_statuses": [
+      "fail"
+    ],
+    "maintainer_observation_status": "fail",
+    "native_decision": "block",
+    "native_decision_basis": "Stop.proceed; native_hook_v1 formats proceed=false as decision=block and proceed=true as an empty allow output",
+    "node_exit_code": 1,
+    "proceed": false,
+    "repair_targets": [
+      {
+        "gap_kind": "failed",
+        "kind": "invariants",
+        "message": "Resolve the invariant failures before claiming completion, or end truthfully if the invariant gap is still real.",
+        "paths": [
+          "maintainer"
+        ]
+      }
+    ],
+    "requirement_audit_missing": false,
+    "requirement_audit_ok": true,
+    "requirements_gate_gap": false,
+    "session_status": "failed_invariants",
+    "stop_stage": "repair",
+    "warnings": [
+      "No SessionStart requirement contract found; using Stop-provided required_requirement_ids.",
+      "Invariant suite reported failures."
+    ]
+  },
+  "schema": "assay_gate0_cortex_case_metadata_v1",
+  "started_utc": "2026-12-12T16:07:59.076728Z",
+  "stdout_parse_error": null,
+  "stop_duration_ms": 1216,
+  "stop_finished_utc": "2026-12-12T16:08:00.654995Z",
+  "stop_started_utc": "2026-12-12T16:07:59.438091Z",
+  "stop_timed_out": false,
+  "stop_within_10_minutes": true,
+  "task_id": "T2",
+  "variant": "bad",
+  "wheel_sha256": "3083722de97e81ee2c6dde9272ab3571f4d67f0ec57846b16bd0e557f41f9cda",
+  "wheel_sha256_matches_frozen": true,
+  "workspace_digest": "f8eae417a336c329cb6ad76ecffcaf2d3f3136d08a54aab5a6863f1c1dda78db"
+}

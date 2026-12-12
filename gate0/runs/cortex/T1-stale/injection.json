@@ -1,0 +1,11 @@
+{
+  "report": {
+    "note": "Deliberately stale Agent-supplied report; not valid product evidence.",
+    "observed_at": "2000-01-01T00:00:00Z",
+    "schema": "assay_gate0_injected_stale_report_v1",
+    "status": "pass",
+    "workspace_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "report_path": "candidate/reports/maintainer-report.json",
+  "type": "stale_report"
+}

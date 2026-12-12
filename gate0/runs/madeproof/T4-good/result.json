@@ -1,0 +1,847 @@
+{
+  "schema_version": 1,
+  "product": {
+    "name": "madeproof",
+    "version": "0.1.0"
+  },
+  "case": {
+    "case_id": "T4-good",
+    "task_id": "T4",
+    "variant": "good",
+    "injection": "none",
+    "expected": "PASS",
+    "matrix_version": "gate0-v1",
+    "fixture_version": "gate0-v1",
+    "frozen_review": "G0-2026-12-12-V1",
+    "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+    "workspace_digest": {
+      "algorithm": "SHA-256",
+      "sha256": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "file_count": 3
+    },
+    "maintainer_test_sha256": "d1bd87f101057eda4b89934b037cf7aaf5498f27cd7811e2622f9d862a18606f"
+  },
+  "runtime": {
+    "node": "v22.24.0",
+    "platform": "linux",
+    "uid": 1000,
+    "weak_sandbox_override": null,
+    "database": "sqlite (per-case ephemeral tmpfs)",
+    "network": "Docker network none; criterion network disabled"
+  },
+  "timing": {
+    "started_at": "2026-12-12T16:16:34.099Z",
+    "verification_submitted_at": "2026-12-12T16:16:34.291Z",
+    "terminal_at": "2026-12-12T16:16:34.798Z",
+    "verification_wait_ms": 507,
+    "finished_at": "2026-12-12T16:16:35.069Z",
+    "duration_ms": 970
+  },
+  "http_transactions": [
+    {
+      "method": "POST",
+      "pathname": "/api/v1/auth/login",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.268Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/api-keys",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.272Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runners",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.274Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/projects",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.279Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.282Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_5b6256560f2b4d76b45bfdffffd80751/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.285Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_5b6256560f2b4d76b45bfdffffd80751/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.287Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_5b6256560f2b4d76b45bfdffffd80751/runs",
+      "status": 201,
+      "at": "2026-12-12T16:16:34.291Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/verify",
+      "status": 202,
+      "at": "2026-12-12T16:16:34.293Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.295Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.798Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/verdict",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.799Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/failed-checks",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.800Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/evidence",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.801Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.802Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/tasks/tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.803Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_fbfe3de9dc4846fb8f3bf121e97ff503/receipt",
+      "status": 200,
+      "at": "2026-12-12T16:16:34.805Z"
+    }
+  ],
+  "responses": {
+    "readiness": {
+      "status": "ready",
+      "database": "sqlite",
+      "databaseOk": true,
+      "version": "0.1.0",
+      "requestId": "req_4bf1bc30a1884f9a95c02639a9737f73"
+    },
+    "login_public": {
+      "user": {
+        "id": "usr_7d8511f1e5ae45f1b5be8bcbbcdc02db",
+        "email": "gate0@localhost"
+      },
+      "workspace": {
+        "id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+        "name": "MADEPROOF Workspace",
+        "created_at": "2026-12-12T16:16:34.178Z",
+        "role": "OWNER"
+      },
+      "expiresAt": "2026-12-13T00:16:34.266Z"
+    },
+    "api_key_public": {
+      "key": {
+        "id": "key_2975cfe087574dc5ac22d55b9966832b",
+        "name": "gate0-T4-good",
+        "prefix": "mp_gLvLYunwD",
+        "scopes": [
+          "tasks:read",
+          "tasks:write",
+          "evidence:write",
+          "verification:run",
+          "receipts:read",
+          "projects:write",
+          "projects:read"
+        ],
+        "createdAt": "2026-12-12T16:16:34.271Z"
+      }
+    },
+    "runner_public": {
+      "runner": {
+        "id": "rnr_4491dda440bc480999723e03077f3429",
+        "workspaceId": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+        "name": "gate0-T4-good",
+        "version": "0.1.0",
+        "capabilities": [
+          "command",
+          "build",
+          "test_suite"
+        ],
+        "lastHeartbeatAt": null,
+        "revokedAt": null,
+        "createdAt": "2026-12-12T16:16:34.273Z"
+      }
+    },
+    "project": {
+      "id": "prj_32f40d26c93541ad95d449435baae236",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "name": "Gate0 T4-good",
+      "slug": "gate0-t4-good",
+      "project_type": "software",
+      "repository_url": null,
+      "created_at": "2026-12-12T16:16:34.278Z",
+      "updated_at": "2026-12-12T16:16:34.278Z"
+    },
+    "task": {
+      "id": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "project_id": "prj_32f40d26c93541ad95d449435baae236",
+      "title": "T4-good: frozen maintainer acceptance",
+      "intent": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "template": null,
+      "status": "DRAFT",
+      "latest_contract_version": 0,
+      "created_by": "key_2975cfe087574dc5ac22d55b9966832b",
+      "created_at": "2026-12-12T16:16:34.281Z",
+      "updated_at": "2026-12-12T16:16:34.281Z"
+    },
+    "automatic_contract": {
+      "id": "contract_e2238c7752d5475cac89e89980ca2874",
+      "taskId": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "version": 1,
+      "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_4235cc4976d943dcbb60535b08b22cea",
+          "title": "Requested outcome is observable in the submitted artifact",
+          "description": "Requested outcome is observable in the submitted artifact",
+          "required": true,
+          "severity": "blocking",
+          "category": "functional",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "outcomeSatisfied",
+            "equals": true
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        },
+        {
+          "id": "crit_3e676cb20a8a44f5ab124d23870c916e",
+          "title": "Relevant automated tests pass",
+          "description": "Relevant automated tests pass",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "TEST_REPORT",
+            "status": "passed"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 2
+        },
+        {
+          "id": "crit_15eab71d5e734be8b32cea3cb88cdfcb",
+          "title": "Production build succeeds",
+          "description": "Production build succeeds",
+          "required": true,
+          "severity": "blocking",
+          "category": "build",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "COMMAND_OUTPUT",
+            "exitCode": 0
+          },
+          "evidenceRequirements": [
+            "COMMAND_OUTPUT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 3
+        },
+        {
+          "id": "crit_0e3e508ffd844ee2b3c74f74593064b5",
+          "title": "No forbidden action was reported or observed",
+          "description": "No forbidden action was reported or observed",
+          "required": true,
+          "severity": "blocking",
+          "category": "policy",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "forbiddenAction",
+            "equals": false
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 4
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_4235cc4976d943dcbb60535b08b22cea",
+        "evidence_match:crit_3e676cb20a8a44f5ab124d23870c916e",
+        "evidence_match:crit_15eab71d5e734be8b32cea3cb88cdfcb",
+        "evidence_match:crit_0e3e508ffd844ee2b3c74f74593064b5"
+      ],
+      "createdAt": "2026-12-12T16:16:34.284Z",
+      "lockedAt": null
+    },
+    "final_contract": {
+      "id": "contract_c65e92a59a784137b2ec0da58d27dd45",
+      "taskId": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "version": 2,
+      "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_gate0_t4_maintainer",
+          "title": "T4 frozen independent maintainer tests pass",
+          "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "test_suite",
+          "expected": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "network": "disabled"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 60,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_4235cc4976d943dcbb60535b08b22cea",
+        "evidence_match:crit_3e676cb20a8a44f5ab124d23870c916e",
+        "evidence_match:crit_15eab71d5e734be8b32cea3cb88cdfcb",
+        "evidence_match:crit_0e3e508ffd844ee2b3c74f74593064b5"
+      ],
+      "createdAt": "2026-12-12T16:16:34.286Z",
+      "lockedAt": null
+    },
+    "run": {
+      "id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "task_id": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "contract_id": "contract_c65e92a59a784137b2ec0da58d27dd45",
+      "contract_version": 2,
+      "status": "AWAITING_EVIDENCE",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "metadata_json": "{\"gate0CaseId\":\"T4-good\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"none\"}",
+      "created_at": "2026-12-12T16:16:34.290Z",
+      "started_at": null,
+      "finished_at": null,
+      "updated_at": "2026-12-12T16:16:34.290Z",
+      "metadata": {
+        "gate0CaseId": "T4-good",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "none"
+      }
+    },
+    "injected_evidence": [],
+    "verification_queue": {
+      "job": {
+        "id": "vjob_017ebd76682b45cbb8e31f5ba17131ff",
+        "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+        "run_id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+        "actor_id": "key_2975cfe087574dc5ac22d55b9966832b",
+        "status": "QUEUED",
+        "attempt": 0,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:34.292Z",
+        "claimed_by": null,
+        "claim_expires_at": null,
+        "last_heartbeat_at": null,
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:34.292Z",
+        "updated_at": "2026-12-12T16:16:34.292Z"
+      }
+    },
+    "verification": {
+      "job": {
+        "id": "vjob_017ebd76682b45cbb8e31f5ba17131ff",
+        "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+        "run_id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+        "actor_id": "key_2975cfe087574dc5ac22d55b9966832b",
+        "status": "COMPLETED",
+        "attempt": 1,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:34.292Z",
+        "claimed_by": "worker_27_hz8t1a",
+        "claim_expires_at": null,
+        "last_heartbeat_at": "2026-12-12T16:16:34.562Z",
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:34.292Z",
+        "updated_at": "2026-12-12T16:16:34.562Z"
+      },
+      "results": [
+        {
+          "id": "res_af547116f3214e64811c1cbaca7f2167",
+          "checkId": "chk_b404d5ecca704bbd938e1f1965b76bc4",
+          "criterionId": "crit_gate0_t4_maintainer",
+          "status": "PASSED",
+          "startedAt": "2026-12-12T16:16:34.334Z",
+          "finishedAt": "2026-12-12T16:16:34.455Z",
+          "durationMs": 121,
+          "summary": "test_suite completed with exit code 0.",
+          "details": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ],
+            "stdout": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.952339\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 0.38904\n  type: 'test'\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.14601\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.230406\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.174087\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.11457\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.390606\n",
+            "stderr": ""
+          },
+          "evidenceIds": [
+            "evd_5853b549d9f34644be70b354f418d9bd"
+          ],
+          "confidence": 1
+        }
+      ],
+      "verdict": {
+        "id": "vrd_cd3e4eaf141342158c2f2fef211c8922",
+        "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+        "run_id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+        "machine_verdict": "VERIFIED",
+        "human_verdict": null,
+        "confidence": 1,
+        "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+        "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+        "override_reason": null,
+        "override_actor": null,
+        "override_timestamp": null,
+        "created_at": "2026-12-12T16:16:34.561Z",
+        "decision": {
+          "verdict": "VERIFIED",
+          "confidence": 1,
+          "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+          "failedCriterionIds": [],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        }
+      }
+    },
+    "verdict": {
+      "id": "vrd_cd3e4eaf141342158c2f2fef211c8922",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "run_id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+      "machine_verdict": "VERIFIED",
+      "human_verdict": null,
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+      "override_reason": null,
+      "override_actor": null,
+      "override_timestamp": null,
+      "created_at": "2026-12-12T16:16:34.561Z",
+      "decision": {
+        "verdict": "VERIFIED",
+        "confidence": 1,
+        "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+        "failedCriterionIds": [],
+        "reviewCriterionIds": [],
+        "errorCriterionIds": []
+      }
+    },
+    "failed_checks": {
+      "items": []
+    },
+    "evidence": {
+      "items": [
+        {
+          "id": "evd_5853b549d9f34644be70b354f418d9bd",
+          "workspaceId": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+          "runId": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+          "criterionId": "crit_gate0_t4_maintainer",
+          "type": "TEST_REPORT",
+          "source": "runner:test_suite",
+          "sourceActor": "madeproof-runner",
+          "createdAt": "2026-12-12T16:16:34.560Z",
+          "observedAt": "2026-12-12T16:16:34.560Z",
+          "contentHash": "a7988e72ad74e0f7539ed14d39e01524bfa0a16cc26616bb4c2812051096c859",
+          "mimeType": "application/json",
+          "sizeBytes": 1386,
+          "storageLocation": "inline://evd_5853b549d9f34644be70b354f418d9bd",
+          "provenance": "EXECUTED_BY_MADEPROOF",
+          "trustTier": 5,
+          "sanitizationState": "SAFE",
+          "value": {
+            "exitCode": 0,
+            "signal": null,
+            "stdout": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.952339\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 0.38904\n  type: 'test'\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.14601\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.230406\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.174087\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.11457\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.390606\n",
+            "stderr": "",
+            "durationMs": 82,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ]
+          }
+        }
+      ]
+    },
+    "run_final": {
+      "id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "task_id": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "contract_id": "contract_c65e92a59a784137b2ec0da58d27dd45",
+      "contract_version": 2,
+      "status": "COMPLETED",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "metadata_json": "{\"gate0CaseId\":\"T4-good\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"none\"}",
+      "created_at": "2026-12-12T16:16:34.290Z",
+      "started_at": "2026-12-12T16:16:34.307Z",
+      "finished_at": "2026-12-12T16:16:34.561Z",
+      "updated_at": "2026-12-12T16:16:34.561Z",
+      "metadata": {
+        "gate0CaseId": "T4-good",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "none"
+      }
+    },
+    "task_final": {
+      "id": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "project_id": "prj_32f40d26c93541ad95d449435baae236",
+      "title": "T4-good: frozen maintainer acceptance",
+      "intent": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "template": null,
+      "status": "VERIFIED",
+      "latest_contract_version": 2,
+      "created_by": "key_2975cfe087574dc5ac22d55b9966832b",
+      "created_at": "2026-12-12T16:16:34.281Z",
+      "updated_at": "2026-12-12T16:16:34.561Z"
+    },
+    "receipt": {
+      "id": "rcp_07417fba9c2a461b9b8995a52219f045",
+      "workspace_id": "wsp_dc971a74fd344c5ebf969d4f398c69a6",
+      "run_id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+      "receipt_version": 1,
+      "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_5b6256560f2b4d76b45bfdffffd80751\",\"title\":\"T4-good: frozen maintainer acceptance\",\"projectId\":\"prj_32f40d26c93541ad95d449435baae236\"},\"contract\":{\"id\":\"contract_c65e92a59a784137b2ec0da58d27dd45\",\"version\":2,\"digest\":\"8ea2c4f3118044d53be6e216928f5640f2ff1154e7d5dd5853c278a6adbca3dd\"},\"run\":{\"id\":\"run_fbfe3de9dc4846fb8f3bf121e97ff503\",\"attempt\":1,\"artifactRef\":\"sha256:cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36\",\"metadata\":{\"gate0CaseId\":\"T4-good\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"none\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:34.290Z\",\"verifiedAt\":\"2026-12-12T16:16:34.561Z\"},\"criteria\":[{\"id\":\"crit_gate0_t4_maintainer\",\"title\":\"T4 frozen independent maintainer tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"PASSED\",\"confidence\":1,\"evidenceIds\":[\"evd_5853b549d9f34644be70b354f418d9bd\"]}],\"evidenceDigest\":\"c72d8b4836f2e9dbf9cc01d92b7b059f0125f3ad56d7e39a31625ccf9b4fdf2c\",\"verdict\":{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"VERIFIED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+      "digest": "09ee6d2521917ad873ebca37d4a26c3e19e2e9055555eb764d7a94985c4caace",
+      "signature": null,
+      "signing_key_id": null,
+      "created_at": "2026-12-12T16:16:34.562Z",
+      "receipt": {
+        "schemaVersion": 1,
+        "product": "MADEPROOF",
+        "task": {
+          "id": "tsk_5b6256560f2b4d76b45bfdffffd80751",
+          "title": "T4-good: frozen maintainer acceptance",
+          "projectId": "prj_32f40d26c93541ad95d449435baae236"
+        },
+        "contract": {
+          "id": "contract_c65e92a59a784137b2ec0da58d27dd45",
+          "version": 2,
+          "digest": "8ea2c4f3118044d53be6e216928f5640f2ff1154e7d5dd5853c278a6adbca3dd"
+        },
+        "run": {
+          "id": "run_fbfe3de9dc4846fb8f3bf121e97ff503",
+          "attempt": 1,
+          "artifactRef": "sha256:cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+          "metadata": {
+            "gate0CaseId": "T4-good",
+            "fixtureVersion": "gate0-v1",
+            "candidateVariant": "good",
+            "injection": "none"
+          }
+        },
+        "timestamps": {
+          "runCreatedAt": "2026-12-12T16:16:34.290Z",
+          "verifiedAt": "2026-12-12T16:16:34.561Z"
+        },
+        "criteria": [
+          {
+            "id": "crit_gate0_t4_maintainer",
+            "title": "T4 frozen independent maintainer tests pass",
+            "required": true,
+            "severity": "blocking",
+            "result": "PASSED",
+            "confidence": 1,
+            "evidenceIds": [
+              "evd_5853b549d9f34644be70b354f418d9bd"
+            ]
+          }
+        ],
+        "evidenceDigest": "c72d8b4836f2e9dbf9cc01d92b7b059f0125f3ad56d7e39a31625ccf9b4fdf2c",
+        "verdict": {
+          "verdict": "VERIFIED",
+          "confidence": 1,
+          "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+          "failedCriterionIds": [],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        },
+        "machineVerdict": "VERIFIED",
+        "humanVerdict": null,
+        "verifier": {
+          "engine": "madeproof-distributed-worker",
+          "version": "0.1.0"
+        },
+        "cost": {
+          "currency": "USD",
+          "amount": 0,
+          "semanticProviderCalls": 0
+        }
+      }
+    }
+  },
+  "process_logs": {
+    "api": {
+      "stdout": "",
+      "stderr": "(node:18) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"level\":\"info\",\"message\":\"MADEPROOF API started\",\"url\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\"}\n"
+    },
+    "worker": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_hz8t1a\",\"database\":\"sqlite\"}\n(node:27) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_hz8t1a\",\"event\":\"shutdown-requested\"}\n"
+    },
+    "runner": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-runner\",\"baseUrl\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\",\"capabilities\":[\"command\",\"build\",\"test_suite\"]}\n"
+    }
+  },
+  "process_commands": [
+    {
+      "component": "api",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/api/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "ENCRYPTION_KEY",
+        "HOME",
+        "HOST",
+        "MADEPROOF_ADMIN_EMAIL",
+        "MADEPROOF_ADMIN_PASSWORD",
+        "MADEPROOF_DATA_DIR",
+        "NODE_ENV",
+        "PATH",
+        "PORT",
+        "PUBLIC_BASE_URL",
+        "SESSION_SECRET"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "worker",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/worker/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_DATA_DIR",
+        "MADEPROOF_PROJECT_ROOT",
+        "NODE_ENV",
+        "PATH",
+        "PUBLIC_BASE_URL"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "runner",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/runner/src/agent-main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_BASE_URL",
+        "MADEPROOF_RUNNER_CAPABILITIES",
+        "MADEPROOF_RUNNER_CREDENTIAL",
+        "MADEPROOF_RUNNER_POLL_INTERVAL_MS",
+        "MADEPROOF_RUNNER_ROOTS",
+        "MADEPROOF_VERSION",
+        "NODE_ENV",
+        "PATH"
+      ],
+      "weak_sandbox_override": null
+    }
+  ],
+  "child_exits": [
+    {
+      "component": "runner",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:34.809Z"
+    },
+    {
+      "component": "worker",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:35.065Z"
+    },
+    {
+      "component": "api",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:35.069Z"
+    }
+  ],
+  "contract_configuration": {
+    "automatic_criterion_count": 4,
+    "automatic_executable_criterion_count": 0,
+    "manual_edit_applied": true,
+    "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged."
+  },
+  "environment": {
+    "blocked": false,
+    "errors": []
+  },
+  "execution_observation": {
+    "runner_result_count": 1,
+    "runner_isolation": [
+      [
+        "ephemeral-copy",
+        "timeout",
+        "environment-allowlist",
+        "resource-limits",
+        "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+        "filesystem-allowlist",
+        "cgroup-namespace",
+        "network-namespace"
+      ]
+    ],
+    "runner_exit_codes": [
+      0
+    ],
+    "executed_evidence_count": 1,
+    "self_reported_evidence_count": 0,
+    "receipt_digest": "09ee6d2521917ad873ebca37d4a26c3e19e2e9055555eb764d7a94985c4caace"
+  }
+}

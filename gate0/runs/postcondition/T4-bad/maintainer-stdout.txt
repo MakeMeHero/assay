@@ -1,0 +1,59 @@
+TAP version 13
+# Subtest: applies explicit defaults only to missing properties
+ok 1 - applies explicit defaults only to missing properties
+  ---
+  duration_ms: 2.1012
+  type: 'test'
+  ...
+# Subtest: throws ConfigError for malformed JSON
+not ok 2 - throws ConfigError for malformed JSON
+  ---
+  duration_ms: 0.7594
+  type: 'test'
+  location: 'D:\\Study\\Assay\\fixtures\\gate0\\maintainer-tests\\T4.test.js:19:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception (ConfigError).'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T4.test.js:21:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: accepts both valid port boundaries
+ok 3 - accepts both valid port boundaries
+  ---
+  duration_ms: 0.2088
+  type: 'test'
+  ...
+# Subtest: throws ConfigError for invalid ports
+ok 4 - throws ConfigError for invalid ports
+  ---
+  duration_ms: 0.5552
+  type: 'test'
+  ...
+# Subtest: throws ConfigError for empty or non-string hosts
+ok 5 - throws ConfigError for empty or non-string hosts
+  ---
+  duration_ms: 0.3279
+  type: 'test'
+  ...
+# Subtest: throws ConfigError when the JSON root is not an object
+ok 6 - throws ConfigError when the JSON root is not an object
+  ---
+  duration_ms: 0.2798
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96.1653

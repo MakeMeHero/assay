@@ -1,0 +1,78 @@
+spec_version: "0.1.0"
+pack_id: p0-tampered
+revision: 1
+task_id: p0-tampered
+task_goal: "被篡改的冻结 Pack 必须拒绝加载并记录安全事件"
+contract_id: p0-tampered-contract
+goal_revision: 1
+scope:
+  include:
+    - "src/**"
+  exclude: []
+criteria:
+  - id: c-maintainer-acceptance
+    description: "TAMPERED: this description no longer matches the frozen digest"
+    required: true
+    check_ids:
+      - check-maintainer-test
+invariants:
+  - id: i-source-present
+    description: "折扣实现仍位于 src/discount.js"
+    required: true
+    check_ids:
+      - check-source-exists
+checks:
+  - id: check-source-exists
+    criterion_id: i-source-present
+    provider: file
+    params:
+      mode: exists
+      path: src/discount.js
+    expected_result: PASS
+    timeout_seconds: 10
+    side_effect: NONE
+    required: true
+  - id: check-maintainer-test
+    criterion_id: c-maintainer-acceptance
+    provider: test
+    params:
+      profile: discount-maintainer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 120
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  file:
+    max_file_bytes: 1048576
+  test:
+    profiles:
+      discount-maintainer:
+        command: node
+        args:
+          - "--test"
+          - "--test-reporter=tap"
+          - "--test-reporter-destination=.assay-test-report.tap"
+          - "${pack_dir}/../acceptance/discount-maintainer.test.js"
+        env: {}
+        timeout_seconds: 90
+        allow_network: false
+        report:
+          format: tap
+          path: .assay-test-report.tap
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases:
+  - id: tampered-pack
+    type: pack_tampering
+    expected: UNKNOWN
+policy:
+  max_concurrency: 2
+  mode: enforce
+  allow_self_reported_pass: false
+digest: "sha256:3043a229a02b41b4bb2747f8635818b815395fd0486f4c0f3f604ddaa0dfb570"
+status: frozen
+approved_by: "P0 Fixture Maintainer"
+approved_at: "2026-12-13T01:10:00+08:00"

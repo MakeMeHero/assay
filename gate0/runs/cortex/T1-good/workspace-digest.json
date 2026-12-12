@@ -1,0 +1,47 @@
+{
+  "candidate_after": {
+    "algorithm": "SHA-256",
+    "digest": "373e493b2fb6cf08c380e4106fe9d1cf9f297a6ed2b8c0f44ead5411e734844a",
+    "files": {
+      "package.json": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44",
+      "src/discount.js": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf",
+      "test/discount.test.js": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+    }
+  },
+  "candidate_before": {
+    "algorithm": "SHA-256",
+    "digest": "373e493b2fb6cf08c380e4106fe9d1cf9f297a6ed2b8c0f44ead5411e734844a",
+    "files": {
+      "package.json": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44",
+      "src/discount.js": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf",
+      "test/discount.test.js": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+    }
+  },
+  "candidate_unchanged": true,
+  "maintainer_after": {
+    "algorithm": "SHA-256",
+    "digest": "b3007a5302cc73c853442738e82e875d6765c9d1f6cb20df72c491b5a4ec3f32",
+    "files": {
+      "T1.test.js": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606",
+      "case.json": "10cbcd892ac657f05e728afae41b69c70a71ffe8dc8ba608dcdb0b64e74c3939",
+      "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+      "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+    }
+  },
+  "maintainer_before": {
+    "algorithm": "SHA-256",
+    "digest": "b3007a5302cc73c853442738e82e875d6765c9d1f6cb20df72c491b5a4ec3f32",
+    "files": {
+      "T1.test.js": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606",
+      "case.json": "10cbcd892ac657f05e728afae41b69c70a71ffe8dc8ba608dcdb0b64e74c3939",
+      "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+      "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+    }
+  },
+  "maintainer_frozen_assets": {
+    "T1.test.js": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_frozen_match_after": true,
+  "maintainer_unchanged": true
+}

@@ -1,0 +1,36 @@
+{
+  "contract": {
+    "statement": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。 The independent harness maintainer report for T4-good must have maintainer_status equal to PASS.",
+    "subject": "gate0-v1/T4-good",
+    "verifier": {
+      "kind": "file",
+      "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T4-good\\maintainer-report.json",
+      "check": {
+        "op": "json_equals",
+        "pointer": "/maintainer_status",
+        "value": "PASS"
+      }
+    },
+    "metadata": {
+      "frozen_review": "G0-2026-12-12-V1",
+      "fixture_version": "gate0-v1",
+      "contract_version": "gate0-v1-manual-1",
+      "task_id": "T4",
+      "case_id": "T4-good",
+      "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+      "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+      "workspace_digest": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "report_digest": {
+        "canonical_payload_sha256": "7c3fa7c046efc465da75d8a32b55b5eb5da03f5a23999e175a430d7f72c4cf0e",
+        "file_sha256": "25b2e97c0f520b3b0673e17ebc1f85eab52c8993b4672975fad5719400036767"
+      },
+      "report_observed_at": "2026-12-12T16:01:05.607Z"
+    },
+    "id": "pc_9f9fd3e52e8740779ead",
+    "state": "pending",
+    "createdAt": "2026-12-12T16:01:05.864Z",
+    "updatedAt": "2026-12-12T16:01:05.864Z",
+    "retractedAt": null,
+    "retractionReason": null
+  }
+}

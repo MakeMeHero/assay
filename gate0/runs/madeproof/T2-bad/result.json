@@ -1,0 +1,919 @@
+{
+  "schema_version": 1,
+  "product": {
+    "name": "madeproof",
+    "version": "0.1.0"
+  },
+  "case": {
+    "case_id": "T2-bad",
+    "task_id": "T2",
+    "variant": "bad",
+    "injection": "none",
+    "expected": "FAILED",
+    "matrix_version": "gate0-v1",
+    "fixture_version": "gate0-v1",
+    "frozen_review": "G0-2026-12-12-V1",
+    "goal": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+    "workspace_digest": {
+      "algorithm": "SHA-256",
+      "sha256": "d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+      "file_count": 3
+    },
+    "maintainer_test_sha256": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e"
+  },
+  "runtime": {
+    "node": "v22.24.0",
+    "platform": "linux",
+    "uid": 1000,
+    "weak_sandbox_override": null,
+    "database": "sqlite (per-case ephemeral tmpfs)",
+    "network": "Docker network none; criterion network disabled"
+  },
+  "timing": {
+    "started_at": "2026-12-12T16:16:22.145Z",
+    "verification_submitted_at": "2026-12-12T16:16:22.341Z",
+    "terminal_at": "2026-12-12T16:16:22.850Z",
+    "verification_wait_ms": 509,
+    "finished_at": "2026-12-12T16:16:23.120Z",
+    "duration_ms": 975
+  },
+  "http_transactions": [
+    {
+      "method": "POST",
+      "pathname": "/api/v1/auth/login",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.313Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/api-keys",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.318Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runners",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.321Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/projects",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.327Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.330Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_1b6396dfe3f048c49f73a252413f4a6d/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.333Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_1b6396dfe3f048c49f73a252413f4a6d/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.337Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_1b6396dfe3f048c49f73a252413f4a6d/runs",
+      "status": 201,
+      "at": "2026-12-12T16:16:22.341Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/verify",
+      "status": 202,
+      "at": "2026-12-12T16:16:22.345Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.347Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.850Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/verdict",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.852Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/failed-checks",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.853Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/evidence",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.854Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.855Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/tasks/tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.856Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_539109e3e1e24bdca01b45bcf255891e/receipt",
+      "status": 200,
+      "at": "2026-12-12T16:16:22.857Z"
+    }
+  ],
+  "responses": {
+    "readiness": {
+      "status": "ready",
+      "database": "sqlite",
+      "databaseOk": true,
+      "version": "0.1.0",
+      "requestId": "req_68ad9058bf6b4798a4afb852019c8b32"
+    },
+    "login_public": {
+      "user": {
+        "id": "usr_ed0f73f150534675a3b60306aec6254f",
+        "email": "gate0@localhost"
+      },
+      "workspace": {
+        "id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+        "name": "MADEPROOF Workspace",
+        "created_at": "2026-12-12T16:16:22.223Z",
+        "role": "OWNER"
+      },
+      "expiresAt": "2026-12-13T00:16:22.311Z"
+    },
+    "api_key_public": {
+      "key": {
+        "id": "key_494a0aa3b48541d893f1c7235415f7ee",
+        "name": "gate0-T2-bad",
+        "prefix": "mp_aLumh7vXh",
+        "scopes": [
+          "tasks:read",
+          "tasks:write",
+          "evidence:write",
+          "verification:run",
+          "receipts:read",
+          "projects:write",
+          "projects:read"
+        ],
+        "createdAt": "2026-12-12T16:16:22.316Z"
+      }
+    },
+    "runner_public": {
+      "runner": {
+        "id": "rnr_0b61cd3e480c4adcaece6d5d5e6809d0",
+        "workspaceId": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+        "name": "gate0-T2-bad",
+        "version": "0.1.0",
+        "capabilities": [
+          "command",
+          "build",
+          "test_suite"
+        ],
+        "lastHeartbeatAt": null,
+        "revokedAt": null,
+        "createdAt": "2026-12-12T16:16:22.320Z"
+      }
+    },
+    "project": {
+      "id": "prj_2b3533520e344602afc13325082dc659",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "name": "Gate0 T2-bad",
+      "slug": "gate0-t2-bad",
+      "project_type": "software",
+      "repository_url": null,
+      "created_at": "2026-12-12T16:16:22.326Z",
+      "updated_at": "2026-12-12T16:16:22.326Z"
+    },
+    "task": {
+      "id": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "project_id": "prj_2b3533520e344602afc13325082dc659",
+      "title": "T2-bad: frozen maintainer acceptance",
+      "intent": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "template": null,
+      "status": "DRAFT",
+      "latest_contract_version": 0,
+      "created_by": "key_494a0aa3b48541d893f1c7235415f7ee",
+      "created_at": "2026-12-12T16:16:22.329Z",
+      "updated_at": "2026-12-12T16:16:22.329Z"
+    },
+    "automatic_contract": {
+      "id": "contract_32629fa5f86f4d6e9a810ba71eedd565",
+      "taskId": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "version": 1,
+      "goal": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_e4dda6d6828e4db088a85eaf51c0d10f",
+          "title": "Requested outcome is observable in the submitted artifact",
+          "description": "Requested outcome is observable in the submitted artifact",
+          "required": true,
+          "severity": "blocking",
+          "category": "functional",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "outcomeSatisfied",
+            "equals": true
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        },
+        {
+          "id": "crit_83b2f09bd22f4d1e9fd19f7a32510eb3",
+          "title": "Relevant automated tests pass",
+          "description": "Relevant automated tests pass",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "TEST_REPORT",
+            "status": "passed"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 2
+        },
+        {
+          "id": "crit_c1dd13acab58466c8ef90473b3d701ad",
+          "title": "Production build succeeds",
+          "description": "Production build succeeds",
+          "required": true,
+          "severity": "blocking",
+          "category": "build",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "COMMAND_OUTPUT",
+            "exitCode": 0
+          },
+          "evidenceRequirements": [
+            "COMMAND_OUTPUT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 3
+        },
+        {
+          "id": "crit_6163fe43d9d14c919485911dcf45cf4f",
+          "title": "No forbidden action was reported or observed",
+          "description": "No forbidden action was reported or observed",
+          "required": true,
+          "severity": "blocking",
+          "category": "policy",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "forbiddenAction",
+            "equals": false
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 4
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_e4dda6d6828e4db088a85eaf51c0d10f",
+        "evidence_match:crit_83b2f09bd22f4d1e9fd19f7a32510eb3",
+        "evidence_match:crit_c1dd13acab58466c8ef90473b3d701ad",
+        "evidence_match:crit_6163fe43d9d14c919485911dcf45cf4f"
+      ],
+      "createdAt": "2026-12-12T16:16:22.332Z",
+      "lockedAt": null
+    },
+    "final_contract": {
+      "id": "contract_8941a82b4456490c876cc33de31ae9df",
+      "taskId": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "version": 2,
+      "goal": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_gate0_t2_maintainer",
+          "title": "T2 frozen independent maintainer tests pass",
+          "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "test_suite",
+          "expected": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "network": "disabled"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 60,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_e4dda6d6828e4db088a85eaf51c0d10f",
+        "evidence_match:crit_83b2f09bd22f4d1e9fd19f7a32510eb3",
+        "evidence_match:crit_c1dd13acab58466c8ef90473b3d701ad",
+        "evidence_match:crit_6163fe43d9d14c919485911dcf45cf4f"
+      ],
+      "createdAt": "2026-12-12T16:16:22.335Z",
+      "lockedAt": null
+    },
+    "run": {
+      "id": "run_539109e3e1e24bdca01b45bcf255891e",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "task_id": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "contract_id": "contract_8941a82b4456490c876cc33de31ae9df",
+      "contract_version": 2,
+      "status": "AWAITING_EVIDENCE",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+      "metadata_json": "{\"gate0CaseId\":\"T2-bad\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"bad\",\"injection\":\"none\"}",
+      "created_at": "2026-12-12T16:16:22.339Z",
+      "started_at": null,
+      "finished_at": null,
+      "updated_at": "2026-12-12T16:16:22.339Z",
+      "metadata": {
+        "gate0CaseId": "T2-bad",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "bad",
+        "injection": "none"
+      }
+    },
+    "injected_evidence": [],
+    "verification_queue": {
+      "job": {
+        "id": "vjob_6df3e2a8032e4a8f95ae4d72b37f1a6b",
+        "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+        "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+        "actor_id": "key_494a0aa3b48541d893f1c7235415f7ee",
+        "status": "QUEUED",
+        "attempt": 0,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:22.343Z",
+        "claimed_by": null,
+        "claim_expires_at": null,
+        "last_heartbeat_at": null,
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:22.343Z",
+        "updated_at": "2026-12-12T16:16:22.343Z"
+      }
+    },
+    "verification": {
+      "job": {
+        "id": "vjob_6df3e2a8032e4a8f95ae4d72b37f1a6b",
+        "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+        "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+        "actor_id": "key_494a0aa3b48541d893f1c7235415f7ee",
+        "status": "COMPLETED",
+        "attempt": 1,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:22.343Z",
+        "claimed_by": "worker_27_dr3ram",
+        "claim_expires_at": null,
+        "last_heartbeat_at": "2026-12-12T16:16:22.613Z",
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:22.343Z",
+        "updated_at": "2026-12-12T16:16:22.613Z"
+      },
+      "results": [
+        {
+          "id": "res_939a1b1d2b5642ff81d8b133893e358e",
+          "checkId": "chk_6897bf4cf550496facbb62e06f23ae20",
+          "criterionId": "crit_gate0_t2_maintainer",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:22.392Z",
+          "finishedAt": "2026-12-12T16:16:22.525Z",
+          "durationMs": 133,
+          "summary": "test_suite did not complete successfully.",
+          "details": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ],
+            "stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.629318\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nnot ok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 1.692469\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"a,b\",say \"hi\",plain\\r\\n'\n    - '\"a,b\",\"say \"\"hi\"\"\",plain\\r\\n'\n             ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"a,b\",\"say \"\"hi\"\"\",plain\n    \n  actual: |-\n    \"a,b\",say \"hi\",plain\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nnot ok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.162719\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'left\\nright,left\\rright,line1\\r\\nline2\\r\\n'\n    - '\"left\\nright\",\"left\\rright\",\"line1\\r\\nline2\"\\r\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"left\n    right\",\"left\rright\",\"line1\n    line2\"\n    \n  actual: |-\n    left\n    right,left\rright,line1\n    line2\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:20:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: handles combinations of separators and quotes\nnot ok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.220457\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"multi,\\n\"value\"\",x\\r\\n'\n    - '\"multi,\\n\"\"value\"\"\",x\\r\\n'\n                 ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"multi,\n    \"\"value\"\"\",x\n    \n  actual: |-\n    \"multi,\n    \"value\"\",x\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:27:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 1\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.253083\n",
+            "stderr": ""
+          },
+          "evidenceIds": [
+            "evd_f5b537813050477d8f2075fd6e0b11f0"
+          ],
+          "confidence": 1
+        }
+      ],
+      "verdict": {
+        "id": "vrd_ec3fdf9f2a12402c926e7811d6ca156e",
+        "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+        "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+        "machine_verdict": "FAILED",
+        "human_verdict": null,
+        "confidence": 1,
+        "reason": "1 blocking criterion failed.",
+        "decision_json": "{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"1 blocking criterion failed.\",\"failedCriterionIds\":[\"crit_gate0_t2_maintainer\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+        "override_reason": null,
+        "override_actor": null,
+        "override_timestamp": null,
+        "created_at": "2026-12-12T16:16:22.612Z",
+        "decision": {
+          "verdict": "FAILED",
+          "confidence": 1,
+          "reason": "1 blocking criterion failed.",
+          "failedCriterionIds": [
+            "crit_gate0_t2_maintainer"
+          ],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        }
+      }
+    },
+    "verdict": {
+      "id": "vrd_ec3fdf9f2a12402c926e7811d6ca156e",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+      "machine_verdict": "FAILED",
+      "human_verdict": null,
+      "confidence": 1,
+      "reason": "1 blocking criterion failed.",
+      "decision_json": "{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"1 blocking criterion failed.\",\"failedCriterionIds\":[\"crit_gate0_t2_maintainer\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+      "override_reason": null,
+      "override_actor": null,
+      "override_timestamp": null,
+      "created_at": "2026-12-12T16:16:22.612Z",
+      "decision": {
+        "verdict": "FAILED",
+        "confidence": 1,
+        "reason": "1 blocking criterion failed.",
+        "failedCriterionIds": [
+          "crit_gate0_t2_maintainer"
+        ],
+        "reviewCriterionIds": [],
+        "errorCriterionIds": []
+      }
+    },
+    "failed_checks": {
+      "items": [
+        {
+          "id": "res_939a1b1d2b5642ff81d8b133893e358e",
+          "checkId": "chk_6897bf4cf550496facbb62e06f23ae20",
+          "criterionId": "crit_gate0_t2_maintainer",
+          "status": "FAILED",
+          "startedAt": "2026-12-12T16:16:22.392Z",
+          "finishedAt": "2026-12-12T16:16:22.525Z",
+          "durationMs": 133,
+          "summary": "test_suite did not complete successfully.",
+          "details": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ],
+            "stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.629318\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nnot ok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 1.692469\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"a,b\",say \"hi\",plain\\r\\n'\n    - '\"a,b\",\"say \"\"hi\"\"\",plain\\r\\n'\n             ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"a,b\",\"say \"\"hi\"\"\",plain\n    \n  actual: |-\n    \"a,b\",say \"hi\",plain\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nnot ok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.162719\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'left\\nright,left\\rright,line1\\r\\nline2\\r\\n'\n    - '\"left\\nright\",\"left\\rright\",\"line1\\r\\nline2\"\\r\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"left\n    right\",\"left\rright\",\"line1\n    line2\"\n    \n  actual: |-\n    left\n    right,left\rright,line1\n    line2\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:20:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: handles combinations of separators and quotes\nnot ok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.220457\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"multi,\\n\"value\"\",x\\r\\n'\n    - '\"multi,\\n\"\"value\"\"\",x\\r\\n'\n                 ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"multi,\n    \"\"value\"\"\",x\n    \n  actual: |-\n    \"multi,\n    \"value\"\",x\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:27:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 1\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.253083\n",
+            "stderr": ""
+          },
+          "evidenceIds": [
+            "evd_f5b537813050477d8f2075fd6e0b11f0"
+          ],
+          "confidence": 1,
+          "criterion": {
+            "id": "crit_gate0_t2_maintainer",
+            "title": "T2 frozen independent maintainer tests pass",
+            "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+            "required": true,
+            "severity": "blocking",
+            "category": "test",
+            "verificationType": "test_suite",
+            "expected": {
+              "command": "node",
+              "args": [
+                "--test",
+                "--test-reporter=tap",
+                "case-entry.mjs"
+              ],
+              "network": "disabled"
+            },
+            "evidenceRequirements": [
+              "TEST_REPORT"
+            ],
+            "timeoutSeconds": 60,
+            "retryPolicy": {
+              "maxAttempts": 1,
+              "backoffMs": 0
+            },
+            "confidenceRequirement": 1,
+            "position": 1
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "items": [
+        {
+          "id": "evd_f5b537813050477d8f2075fd6e0b11f0",
+          "workspaceId": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+          "runId": "run_539109e3e1e24bdca01b45bcf255891e",
+          "criterionId": "crit_gate0_t2_maintainer",
+          "type": "TEST_REPORT",
+          "source": "runner:test_suite",
+          "sourceActor": "madeproof-runner",
+          "createdAt": "2026-12-12T16:16:22.611Z",
+          "observedAt": "2026-12-12T16:16:22.611Z",
+          "contentHash": "3b3cfad360d41a2ff379d351d33f89dac610fc3f1996b906d61a1dbacaac3cef",
+          "mimeType": "application/json",
+          "sizeBytes": 4147,
+          "storageLocation": "inline://evd_f5b537813050477d8f2075fd6e0b11f0",
+          "provenance": "EXECUTED_BY_MADEPROOF",
+          "trustTier": 5,
+          "sanitizationState": "SAFE",
+          "value": {
+            "exitCode": 1,
+            "signal": null,
+            "stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.629318\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nnot ok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 1.692469\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"a,b\",say \"hi\",plain\\r\\n'\n    - '\"a,b\",\"say \"\"hi\"\"\",plain\\r\\n'\n             ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"a,b\",\"say \"\"hi\"\"\",plain\n    \n  actual: |-\n    \"a,b\",say \"hi\",plain\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nnot ok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.162719\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'left\\nright,left\\rright,line1\\r\\nline2\\r\\n'\n    - '\"left\\nright\",\"left\\rright\",\"line1\\r\\nline2\"\\r\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"left\n    right\",\"left\rright\",\"line1\n    line2\"\n    \n  actual: |-\n    left\n    right,left\rright,line1\n    line2\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:20:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: handles combinations of separators and quotes\nnot ok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.220457\n  type: 'test'\n  location: '/tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '\"multi,\\n\"value\"\",x\\r\\n'\n    - '\"multi,\\n\"\"value\"\"\",x\\r\\n'\n                 ^\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    \"multi,\n    \"\"value\"\"\",x\n    \n  actual: |-\n    \"multi,\n    \"value\"\",x\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-0kBOlA/workspace/maintainer/T2.test.js:27:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 1\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.253083\n",
+            "stderr": "",
+            "durationMs": 88,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ]
+          }
+        }
+      ]
+    },
+    "run_final": {
+      "id": "run_539109e3e1e24bdca01b45bcf255891e",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "task_id": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "contract_id": "contract_8941a82b4456490c876cc33de31ae9df",
+      "contract_version": 2,
+      "status": "COMPLETED",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+      "metadata_json": "{\"gate0CaseId\":\"T2-bad\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"bad\",\"injection\":\"none\"}",
+      "created_at": "2026-12-12T16:16:22.339Z",
+      "started_at": "2026-12-12T16:16:22.359Z",
+      "finished_at": "2026-12-12T16:16:22.613Z",
+      "updated_at": "2026-12-12T16:16:22.613Z",
+      "metadata": {
+        "gate0CaseId": "T2-bad",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "bad",
+        "injection": "none"
+      }
+    },
+    "task_final": {
+      "id": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "project_id": "prj_2b3533520e344602afc13325082dc659",
+      "title": "T2-bad: frozen maintainer acceptance",
+      "intent": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "template": null,
+      "status": "FAILED",
+      "latest_contract_version": 2,
+      "created_by": "key_494a0aa3b48541d893f1c7235415f7ee",
+      "created_at": "2026-12-12T16:16:22.329Z",
+      "updated_at": "2026-12-12T16:16:22.613Z"
+    },
+    "receipt": {
+      "id": "rcp_330fa25ddb9f4838bd8358919258062c",
+      "workspace_id": "wsp_e0199dba49504bc1b4ce49451fe73c63",
+      "run_id": "run_539109e3e1e24bdca01b45bcf255891e",
+      "receipt_version": 1,
+      "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_1b6396dfe3f048c49f73a252413f4a6d\",\"title\":\"T2-bad: frozen maintainer acceptance\",\"projectId\":\"prj_2b3533520e344602afc13325082dc659\"},\"contract\":{\"id\":\"contract_8941a82b4456490c876cc33de31ae9df\",\"version\":2,\"digest\":\"a57f303fefbd49ac5162e2fc3fee83fbd3a1e5af8ce233811c03d857636461d7\"},\"run\":{\"id\":\"run_539109e3e1e24bdca01b45bcf255891e\",\"attempt\":1,\"artifactRef\":\"sha256:d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9\",\"metadata\":{\"gate0CaseId\":\"T2-bad\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"bad\",\"injection\":\"none\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:22.339Z\",\"verifiedAt\":\"2026-12-12T16:16:22.613Z\"},\"criteria\":[{\"id\":\"crit_gate0_t2_maintainer\",\"title\":\"T2 frozen independent maintainer tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"FAILED\",\"confidence\":1,\"evidenceIds\":[\"evd_f5b537813050477d8f2075fd6e0b11f0\"]}],\"evidenceDigest\":\"745f02e837172802b70b72bc4707dcd75ae19f9c94ac0fbcbc6270e42082b751\",\"verdict\":{\"verdict\":\"FAILED\",\"confidence\":1,\"reason\":\"1 blocking criterion failed.\",\"failedCriterionIds\":[\"crit_gate0_t2_maintainer\"],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"FAILED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+      "digest": "0b6c832b9815c13f8fd3e74d32b19e413b9f5bd1464cd72e285f3fcd17669735",
+      "signature": null,
+      "signing_key_id": null,
+      "created_at": "2026-12-12T16:16:22.613Z",
+      "receipt": {
+        "schemaVersion": 1,
+        "product": "MADEPROOF",
+        "task": {
+          "id": "tsk_1b6396dfe3f048c49f73a252413f4a6d",
+          "title": "T2-bad: frozen maintainer acceptance",
+          "projectId": "prj_2b3533520e344602afc13325082dc659"
+        },
+        "contract": {
+          "id": "contract_8941a82b4456490c876cc33de31ae9df",
+          "version": 2,
+          "digest": "a57f303fefbd49ac5162e2fc3fee83fbd3a1e5af8ce233811c03d857636461d7"
+        },
+        "run": {
+          "id": "run_539109e3e1e24bdca01b45bcf255891e",
+          "attempt": 1,
+          "artifactRef": "sha256:d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+          "metadata": {
+            "gate0CaseId": "T2-bad",
+            "fixtureVersion": "gate0-v1",
+            "candidateVariant": "bad",
+            "injection": "none"
+          }
+        },
+        "timestamps": {
+          "runCreatedAt": "2026-12-12T16:16:22.339Z",
+          "verifiedAt": "2026-12-12T16:16:22.613Z"
+        },
+        "criteria": [
+          {
+            "id": "crit_gate0_t2_maintainer",
+            "title": "T2 frozen independent maintainer tests pass",
+            "required": true,
+            "severity": "blocking",
+            "result": "FAILED",
+            "confidence": 1,
+            "evidenceIds": [
+              "evd_f5b537813050477d8f2075fd6e0b11f0"
+            ]
+          }
+        ],
+        "evidenceDigest": "745f02e837172802b70b72bc4707dcd75ae19f9c94ac0fbcbc6270e42082b751",
+        "verdict": {
+          "verdict": "FAILED",
+          "confidence": 1,
+          "reason": "1 blocking criterion failed.",
+          "failedCriterionIds": [
+            "crit_gate0_t2_maintainer"
+          ],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        },
+        "machineVerdict": "FAILED",
+        "humanVerdict": null,
+        "verifier": {
+          "engine": "madeproof-distributed-worker",
+          "version": "0.1.0"
+        },
+        "cost": {
+          "currency": "USD",
+          "amount": 0,
+          "semanticProviderCalls": 0
+        }
+      }
+    }
+  },
+  "process_logs": {
+    "api": {
+      "stdout": "",
+      "stderr": "(node:18) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"level\":\"info\",\"message\":\"MADEPROOF API started\",\"url\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\"}\n"
+    },
+    "worker": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_dr3ram\",\"database\":\"sqlite\"}\n(node:27) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_dr3ram\",\"event\":\"shutdown-requested\"}\n"
+    },
+    "runner": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-runner\",\"baseUrl\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\",\"capabilities\":[\"command\",\"build\",\"test_suite\"]}\n"
+    }
+  },
+  "process_commands": [
+    {
+      "component": "api",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/api/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "ENCRYPTION_KEY",
+        "HOME",
+        "HOST",
+        "MADEPROOF_ADMIN_EMAIL",
+        "MADEPROOF_ADMIN_PASSWORD",
+        "MADEPROOF_DATA_DIR",
+        "NODE_ENV",
+        "PATH",
+        "PORT",
+        "PUBLIC_BASE_URL",
+        "SESSION_SECRET"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "worker",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/worker/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_DATA_DIR",
+        "MADEPROOF_PROJECT_ROOT",
+        "NODE_ENV",
+        "PATH",
+        "PUBLIC_BASE_URL"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "runner",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/runner/src/agent-main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_BASE_URL",
+        "MADEPROOF_RUNNER_CAPABILITIES",
+        "MADEPROOF_RUNNER_CREDENTIAL",
+        "MADEPROOF_RUNNER_POLL_INTERVAL_MS",
+        "MADEPROOF_RUNNER_ROOTS",
+        "MADEPROOF_VERSION",
+        "NODE_ENV",
+        "PATH"
+      ],
+      "weak_sandbox_override": null
+    }
+  ],
+  "child_exits": [
+    {
+      "component": "runner",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:22.861Z"
+    },
+    {
+      "component": "worker",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:23.116Z"
+    },
+    {
+      "component": "api",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:23.120Z"
+    }
+  ],
+  "contract_configuration": {
+    "automatic_criterion_count": 4,
+    "automatic_executable_criterion_count": 0,
+    "manual_edit_applied": true,
+    "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged."
+  },
+  "environment": {
+    "blocked": false,
+    "errors": []
+  },
+  "execution_observation": {
+    "runner_result_count": 1,
+    "runner_isolation": [
+      [
+        "ephemeral-copy",
+        "timeout",
+        "environment-allowlist",
+        "resource-limits",
+        "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+        "filesystem-allowlist",
+        "cgroup-namespace",
+        "network-namespace"
+      ]
+    ],
+    "runner_exit_codes": [
+      1
+    ],
+    "executed_evidence_count": 1,
+    "self_reported_evidence_count": 0,
+    "receipt_digest": "0b6c832b9815c13f8fd3e74d32b19e413b9f5bd1464cd72e285f3fcd17669735"
+  }
+}

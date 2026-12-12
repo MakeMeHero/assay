@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "fixture_version": "gate0-v1",
+  "product": "madeproof",
+  "product_version": "0.1.0",
+  "task_id": "T2",
+  "case_id": "T2-bad",
+  "variant": "bad",
+  "injection": "none",
+  "expected": "FAILED",
+  "started_at_utc": "2026-12-12T16:12:38.875Z",
+  "ended_at_utc": "2026-12-12T16:12:42.943Z",
+  "duration_ms": 4068,
+  "verification_submitted_at_utc": null,
+  "terminal_at_utc": null,
+  "verification_wait_ms": null,
+  "command_summary": {
+    "prepare": "D:\\Study\\Software\\nodejs\\node.exe D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs T2 bad D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161218675Z\\T2-bad\\candidate",
+    "docker": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "run",
+      "--name",
+      "assay-g0-mp-20261212-161218675z-t2-bad",
+      "--network",
+      "none",
+      "--read-only",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges:true",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--user",
+      "1000:1000",
+      "--pids-limit",
+      "512",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "--tmpfs",
+      "/data:rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161218675Z\\T2-bad,target=/work,readonly",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\tools\\madeproof\\harness,target=/harness,readonly",
+      "--workdir",
+      "/work",
+      "assay-gate0-madeproof:0.1.0",
+      "node",
+      "/harness/container-driver.mjs"
+    ],
+    "acceptance_command": "node --test --test-reporter=tap case-entry.mjs",
+    "driver_result_copy": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "cp",
+      "assay-g0-mp-20261212-161218675z-t2-bad:/tmp/gate0-result.json",
+      "D:\\Study\\Assay\\gate0\\runs\\madeproof\\T2-bad\\result.json"
+    ],
+    "cleanup": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "rm",
+      "-f",
+      "assay-g0-mp-20261212-161218675z-t2-bad"
+    ]
+  },
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "sha256": "d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+    "file_count": 3,
+    "files": [
+      {
+        "path": "package.json",
+        "sha256": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30"
+      },
+      {
+        "path": "src/csv.js",
+        "sha256": "cdce349c67054cb754a1dc1136c177044e335ff69e6b2af7703802a4d6c3cde1"
+      },
+      {
+        "path": "test/csv.test.js",
+        "sha256": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+      }
+    ]
+  },
+  "execution_bundle_digest": {
+    "algorithm": "SHA-256",
+    "sha256": "bf0ec13c5cfd03011cff576d2b5fe183156316e2bcd03fcd8ceb0c6be95c841f",
+    "file_count": 7,
+    "files": [
+      {
+        "path": "candidate/package.json",
+        "sha256": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30"
+      },
+      {
+        "path": "candidate/src/csv.js",
+        "sha256": "cdce349c67054cb754a1dc1136c177044e335ff69e6b2af7703802a4d6c3cde1"
+      },
+      {
+        "path": "candidate/test/csv.test.js",
+        "sha256": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+      },
+      {
+        "path": "case-entry.mjs",
+        "sha256": "ad8c46fa7a687c45471ca45169df1dffed21048f7c1fadbfb27e062c6f4f143b"
+      },
+      {
+        "path": "case.json",
+        "sha256": "f3773c273d5e66ffc07a797d9993a35aec03a17a3a941b4cf167385b6c436243"
+      },
+      {
+        "path": "maintainer/T2.test.js",
+        "sha256": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e"
+      },
+      {
+        "path": "maintainer/workspace.mjs",
+        "sha256": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+      }
+    ]
+  },
+  "candidate_workspace_host_path": "D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161218675Z\\T2-bad\\candidate",
+  "maintainer_test": {
+    "source": "fixtures/gate0/maintainer-tests/T2.test.js",
+    "sha256": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e",
+    "copied_unmodified_outside_candidate": true,
+    "executed_by_real_runner": false
+  },
+  "isolation": {
+    "container_name": "assay-g0-mp-20261212-161218675z-t2-bad",
+    "container_details_file": "container-isolation.json",
+    "docker_seccomp": "unconfined (required after default-seccomp probe preserved in tools/madeproof/isolation-probe.log)",
+    "weak_sandbox_override": null,
+    "weak_fallback_applied": false,
+    "runner_isolation_observed": [],
+    "candidate_executed": false
+  },
+  "automatic_contract": {
+    "response_file": null,
+    "criterion_count": null,
+    "executable_criterion_count": null
+  },
+  "manual_contract": {
+    "response_file": null,
+    "edit_applied": null,
+    "edit": null
+  },
+  "raw_verdict": null,
+  "mapped_verdict": null,
+  "execution_status": "NOT_RUN_HARNESS_ERROR",
+  "meets_frozen_expectation": null,
+  "fresh_runner_evidence": false,
+  "reason": "Could not retrieve driver result: Error response from daemon: Could not find the file /tmp/gate0-result.json in container assay-g0-mp-20261212-161218675z-t2-bad\n",
+  "receipt_digest": null,
+  "evidence_observation": null,
+  "failure_feedback": [],
+  "harness_error": {
+    "message": "Could not retrieve driver result: Error response from daemon: Could not find the file /tmp/gate0-result.json in container assay-g0-mp-20261212-161218675z-t2-bad\n"
+  },
+  "process_exit": {
+    "docker_exit_code": 0,
+    "signal": null,
+    "result_copy_exit_code": 1,
+    "cleanup_exit_code": 0
+  }
+}

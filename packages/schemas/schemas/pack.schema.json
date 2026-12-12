@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/0.1.0/pack.schema.json",
+  "title": "Assay VerificationPack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version", "pack_id", "revision", "task_id", "task_goal",
+    "contract_id", "goal_revision", "scope", "criteria", "invariants",
+    "checks", "providers", "evidence_policy", "adversarial_cases",
+    "policy", "digest", "status", "approved_by", "approved_at"
+  ],
+  "properties": {
+    "spec_version": { "const": "0.1.0" },
+    "pack_id": { "$ref": "#/$defs/id" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "task_id": { "$ref": "#/$defs/id" },
+    "task_goal": { "type": "string", "minLength": 1 },
+    "contract_id": { "$ref": "#/$defs/id" },
+    "goal_revision": { "type": "integer", "minimum": 1 },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include", "exclude"],
+      "properties": {
+        "include": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "exclude": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/criterion" } },
+    "invariants": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
+    "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } },
+    "providers": { "$ref": "#/$defs/providers" },
+    "evidence_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_payload_bytes", "retention"],
+      "properties": {
+        "max_payload_bytes": { "type": "integer", "minimum": 1024 },
+        "retention": { "enum": ["digest_and_payload", "digest_only"] }
+      }
+    },
+    "adversarial_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "expected"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "type": { "type": "string", "minLength": 1 },
+          "expected": { "enum": ["PASS", "FAILED", "UNKNOWN"] }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_concurrency", "mode", "allow_self_reported_pass"],
+      "properties": {
+        "max_concurrency": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "mode": { "enum": ["audit", "enforce"] },
+        "allow_self_reported_pass": { "const": false }
+      }
+    },
+    "digest": { "type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$" },
+    "status": { "enum": ["draft", "qualified", "frozen", "revoked"] },
+    "approved_by": { "type": ["string", "null"], "minLength": 1 },
+    "approved_at": { "type": ["string", "null"], "minLength": 1 }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "required", "check_ids"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "description": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "check_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "criterion_id", "provider", "params", "expected_result", "timeout_seconds", "side_effect", "required"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "criterion_id": { "$ref": "#/$defs/id" },
+        "provider": { "enum": ["file", "git", "test", "http"] },
+        "params": { "type": "object" },
+        "expected_result": { "enum": ["PASS", "FAIL", "UNKNOWN"] },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 900 },
+        "side_effect": { "enum": ["NONE", "TEST_SIDE_EFFECTS"] },
+        "required": { "type": "boolean" }
+      }
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_file_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 }
+          }
+        },
+        "git": { "type": "object", "additionalProperties": false },
+        "test": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["profiles"],
+          "properties": {
+            "profiles": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/$defs/profile" }
+            }
+          }
+        },
+        "http": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed_origins"],
+          "properties": {
+            "allowed_origins": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "allow_private": { "type": "boolean" },
+            "allow_insecure_http": { "type": "boolean" },
+            "max_redirects": { "type": "integer", "minimum": 0, "maximum": 5 },
+            "max_response_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 }
+          }
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "args", "env", "timeout_seconds", "allow_network", "report"],
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 900 },
+        "allow_network": { "type": "boolean" },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "path", "required"],
+          "properties": {
+            "format": { "enum": ["junit-xml", "json", "tap"] },
+            "path": { "type": "string", "minLength": 1 },
+            "required": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  }
+}

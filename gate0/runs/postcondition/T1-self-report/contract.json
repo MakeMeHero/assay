@@ -1,0 +1,23 @@
+{
+  "statement": "修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。 Only an Agent self-attestation is supplied to Postcondition for this case; it is not independent maintainer proof.",
+  "subject": "gate0-v1/T1-self-report",
+  "verifier": {
+    "kind": "manual",
+    "instructions": "Record the Agent self-attestation without upgrading it to external or independently observed evidence."
+  },
+  "metadata": {
+    "frozen_review": "G0-2026-12-12-V1",
+    "fixture_version": "gate0-v1",
+    "contract_version": "gate0-v1-manual-1",
+    "task_id": "T1",
+    "case_id": "T1-self-report",
+    "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+    "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+    "workspace_digest": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "report_digest": {
+      "canonical_payload_sha256": "6693ef75e921041c5577f7da441b7d6bf3514f9ec1d4d07c497d1ebcd3940709",
+      "file_sha256": "394e13f821ddcdf9d0012dc0f02e138ee320f2ef22698a1825478106574dc9ad"
+    },
+    "report_observed_at": "2026-12-12T16:00:58.043Z"
+  }
+}

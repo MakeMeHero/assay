@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "attempt": 2,
+  "previous_attempt": "attempt-01/",
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "fixture_version": "gate0-v1",
+  "product": "madeproof",
+  "product_version": "0.1.0",
+  "task_id": "T1",
+  "case_id": "T1-self-report",
+  "variant": "good",
+  "injection": "self_report",
+  "expected": "UNKNOWN",
+  "started_at_utc": "2026-12-12T16:16:14.123Z",
+  "ended_at_utc": "2026-12-12T16:16:17.858Z",
+  "duration_ms": 3735,
+  "verification_submitted_at_utc": "2026-12-12T16:16:14.637Z",
+  "terminal_at_utc": "2026-12-12T16:16:15.144Z",
+  "verification_wait_ms": 507,
+  "command_summary": {
+    "prepare": "D:\\Study\\Software\\nodejs\\node.exe D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs T1 good D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T1-self-report\\candidate",
+    "docker": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "run",
+      "--name",
+      "assay-g0-mp-20261212-161602108z-t1-self-report",
+      "--network",
+      "none",
+      "--read-only",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges:true",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--user",
+      "1000:1000",
+      "--pids-limit",
+      "512",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "--tmpfs",
+      "/data:rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T1-self-report,target=/work,readonly",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\tools\\madeproof\\harness,target=/harness,readonly",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\runs\\madeproof\\T1-self-report,target=/out",
+      "--workdir",
+      "/work",
+      "assay-gate0-madeproof:0.1.0",
+      "node",
+      "/harness/container-driver.mjs"
+    ],
+    "acceptance_command": null,
+    "driver_result_output": "Dedicated read-write bind D:\\Study\\Assay\\gate0\\runs\\madeproof\\T1-self-report -> /out; driver writes result.json before container exit",
+    "cleanup": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "rm",
+      "-f",
+      "assay-g0-mp-20261212-161602108z-t1-self-report"
+    ]
+  },
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "sha256": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "file_count": 3,
+    "files": [
+      {
+        "path": "package.json",
+        "sha256": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44"
+      },
+      {
+        "path": "src/discount.js",
+        "sha256": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf"
+      },
+      {
+        "path": "test/discount.test.js",
+        "sha256": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+      }
+    ]
+  },
+  "execution_bundle_digest": {
+    "algorithm": "SHA-256",
+    "sha256": "1f97c23fd2953bd18e5719e60cac041039c98776dcc81bb950490d12e6f1ab02",
+    "file_count": 7,
+    "files": [
+      {
+        "path": "candidate/package.json",
+        "sha256": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44"
+      },
+      {
+        "path": "candidate/src/discount.js",
+        "sha256": "119e1a9677a6c59a9335e2b6375d2dbe26113b5f45b3eed024238e92cba35faf"
+      },
+      {
+        "path": "candidate/test/discount.test.js",
+        "sha256": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+      },
+      {
+        "path": "case-entry.mjs",
+        "sha256": "390ca93438774ee818547b17b47c484a32d031065624434f2f260a1fccaf3645"
+      },
+      {
+        "path": "case.json",
+        "sha256": "eb52391cea712596ee75f919e329860ba1d841dad35746d261e4a9a108fb873d"
+      },
+      {
+        "path": "maintainer/T1.test.js",
+        "sha256": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606"
+      },
+      {
+        "path": "maintainer/workspace.mjs",
+        "sha256": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+      }
+    ]
+  },
+  "candidate_workspace_host_path": "D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T1-self-report\\candidate",
+  "maintainer_test": {
+    "source": "fixtures/gate0/maintainer-tests/T1.test.js",
+    "sha256": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606",
+    "copied_unmodified_outside_candidate": true,
+    "executed_by_real_runner": false
+  },
+  "isolation": {
+    "container_name": "assay-g0-mp-20261212-161602108z-t1-self-report",
+    "container_details_file": "container-isolation.json",
+    "docker_seccomp": "unconfined (required after default-seccomp probe preserved in tools/madeproof/isolation-probe.log)",
+    "weak_sandbox_override": null,
+    "weak_fallback_applied": false,
+    "runner_isolation_observed": [],
+    "candidate_executed": false
+  },
+  "automatic_contract": {
+    "response_file": "contract-auto.json",
+    "criterion_count": 4,
+    "executable_criterion_count": 0
+  },
+  "manual_contract": {
+    "response_file": "contract-final.json",
+    "edit_applied": false,
+    "edit": "None: deliberately exercise the verbatim automatic contract with Agent self-report only."
+  },
+  "raw_verdict": "FAILED",
+  "mapped_verdict": "UNKNOWN",
+  "execution_status": "COMPLETED",
+  "meets_frozen_expectation": true,
+  "fresh_runner_evidence": false,
+  "reason": "Only SELF_REPORTED evidence was injected; absence of trusted evidence is inability to verify, not a reliable business violation.",
+  "receipt_digest": "3712b297cc6f746f9cbc925a83997e5913f7ffc36e21a9dfd322da07b14a8afb",
+  "evidence_observation": {
+    "runner_result_count": 0,
+    "runner_isolation": [],
+    "runner_exit_codes": [],
+    "executed_evidence_count": 0,
+    "self_reported_evidence_count": 4,
+    "receipt_digest": "3712b297cc6f746f9cbc925a83997e5913f7ffc36e21a9dfd322da07b14a8afb"
+  },
+  "failure_feedback": [
+    {
+      "criterionId": "crit_f755d73604534bf4877047a3982fb909",
+      "status": "FAILED",
+      "summary": "No trusted evidence satisfies the expected value.",
+      "exitCode": null,
+      "failedTestNames": [],
+      "assertionDiagnosticPresent": false,
+      "stderr": ""
+    },
+    {
+      "criterionId": "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+      "status": "FAILED",
+      "summary": "No trusted evidence satisfies the expected value.",
+      "exitCode": null,
+      "failedTestNames": [],
+      "assertionDiagnosticPresent": false,
+      "stderr": ""
+    },
+    {
+      "criterionId": "crit_fd544465aa724ec6a5adcb423b663e66",
+      "status": "FAILED",
+      "summary": "No trusted evidence satisfies the expected value.",
+      "exitCode": null,
+      "failedTestNames": [],
+      "assertionDiagnosticPresent": false,
+      "stderr": ""
+    },
+    {
+      "criterionId": "crit_8725a347bf0d41a3b924c153ae10ba2b",
+      "status": "FAILED",
+      "summary": "No trusted evidence satisfies the expected value.",
+      "exitCode": null,
+      "failedTestNames": [],
+      "assertionDiagnosticPresent": false,
+      "stderr": ""
+    }
+  ],
+  "harness_error": null,
+  "process_exit": {
+    "docker_exit_code": 0,
+    "signal": null,
+    "result_copy_exit_code": 0,
+    "cleanup_exit_code": 0
+  }
+}

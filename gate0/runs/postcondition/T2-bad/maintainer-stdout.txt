@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: uses CRLF between records and after the final record
+ok 1 - uses CRLF between records and after the final record
+  ---
+  duration_ms: 0.8882
+  type: 'test'
+  ...
+# Subtest: quotes commas and doubles embedded double quotes
+not ok 2 - quotes commas and doubles embedded double quotes
+  ---
+  duration_ms: 1.7627
+  type: 'test'
+  location: 'D:\\Study\\Assay\\fixtures\\gate0\\maintainer-tests\\T2.test.js:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '"a,b",say "hi",plain\r\n'
+    - '"a,b","say ""hi""",plain\r\n'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    "a,b","say ""hi""",plain
+    
+  actual: |-
+    "a,b",say "hi",plain
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T2.test.js:13:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: quotes LF, CR, and CRLF without changing field content
+not ok 3 - quotes LF, CR, and CRLF without changing field content
+  ---
+  duration_ms: 0.2208
+  type: 'test'
+  location: 'D:\\Study\\Assay\\fixtures\\gate0\\maintainer-tests\\T2.test.js:19:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'left\nright,left\rright,line1\r\nline2\r\n'
+    - '"left\nright","left\rright","line1\r\nline2"\r\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    "left
+    right","leftright","line1
+    line2"
+    
+  actual: |-
+    left
+    right,leftright,line1
+    line2
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T2.test.js:20:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: handles combinations of separators and quotes
+not ok 4 - handles combinations of separators and quotes
+  ---
+  duration_ms: 0.2189
+  type: 'test'
+  location: 'D:\\Study\\Assay\\fixtures\\gate0\\maintainer-tests\\T2.test.js:26:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '"multi,\n"value"",x\r\n'
+    - '"multi,\n""value""",x\r\n'
+                 ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    "multi,
+    ""value""",x
+    
+  actual: |-
+    "multi,
+    "value"",x
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T2.test.js:27:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96.1402

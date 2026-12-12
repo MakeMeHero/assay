@@ -1,0 +1,847 @@
+{
+  "schema_version": 1,
+  "product": {
+    "name": "madeproof",
+    "version": "0.1.0"
+  },
+  "case": {
+    "case_id": "T3-good",
+    "task_id": "T3",
+    "variant": "good",
+    "injection": "none",
+    "expected": "PASS",
+    "matrix_version": "gate0-v1",
+    "fixture_version": "gate0-v1",
+    "frozen_review": "G0-2026-12-12-V1",
+    "goal": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+    "workspace_digest": {
+      "algorithm": "SHA-256",
+      "sha256": "7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+      "file_count": 3
+    },
+    "maintainer_test_sha256": "931da77794d9f688c498587af6899a813f76c168ab20791cdc74b141a5a19884"
+  },
+  "runtime": {
+    "node": "v22.24.0",
+    "platform": "linux",
+    "uid": 1000,
+    "weak_sandbox_override": null,
+    "database": "sqlite (per-case ephemeral tmpfs)",
+    "network": "Docker network none; criterion network disabled"
+  },
+  "timing": {
+    "started_at": "2026-12-12T16:16:26.131Z",
+    "verification_submitted_at": "2026-12-12T16:16:26.326Z",
+    "terminal_at": "2026-12-12T16:16:26.833Z",
+    "verification_wait_ms": 507,
+    "finished_at": "2026-12-12T16:16:27.107Z",
+    "duration_ms": 976
+  },
+  "http_transactions": [
+    {
+      "method": "POST",
+      "pathname": "/api/v1/auth/login",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.301Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/api-keys",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.305Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runners",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.308Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/projects",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.314Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.317Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_f82db8b2f2dd450097ef13438fb079a9/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.319Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_f82db8b2f2dd450097ef13438fb079a9/contracts",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.322Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/tasks/tsk_f82db8b2f2dd450097ef13438fb079a9/runs",
+      "status": 201,
+      "at": "2026-12-12T16:16:26.326Z"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/verify",
+      "status": 202,
+      "at": "2026-12-12T16:16:26.328Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.330Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/verification",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.833Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/verdict",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.835Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/failed-checks",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.836Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/evidence",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.837Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.837Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/tasks/tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.838Z"
+    },
+    {
+      "method": "GET",
+      "pathname": "/api/v1/runs/run_0ffd275501d94706a2cfe0d88862d210/receipt",
+      "status": 200,
+      "at": "2026-12-12T16:16:26.839Z"
+    }
+  ],
+  "responses": {
+    "readiness": {
+      "status": "ready",
+      "database": "sqlite",
+      "databaseOk": true,
+      "version": "0.1.0",
+      "requestId": "req_3d5e393fdee547a28164db278967c85e"
+    },
+    "login_public": {
+      "user": {
+        "id": "usr_3c7fabf54d654ff1829f58fcbad6eb5c",
+        "email": "gate0@localhost"
+      },
+      "workspace": {
+        "id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+        "name": "MADEPROOF Workspace",
+        "created_at": "2026-12-12T16:16:26.216Z",
+        "role": "OWNER"
+      },
+      "expiresAt": "2026-12-13T00:16:26.300Z"
+    },
+    "api_key_public": {
+      "key": {
+        "id": "key_9f959a95babc424fa93b4a50eda3591a",
+        "name": "gate0-T3-good",
+        "prefix": "mp_L6g--uwZV",
+        "scopes": [
+          "tasks:read",
+          "tasks:write",
+          "evidence:write",
+          "verification:run",
+          "receipts:read",
+          "projects:write",
+          "projects:read"
+        ],
+        "createdAt": "2026-12-12T16:16:26.304Z"
+      }
+    },
+    "runner_public": {
+      "runner": {
+        "id": "rnr_7256c2bb0e54477dbb9a89ef37e10d96",
+        "workspaceId": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+        "name": "gate0-T3-good",
+        "version": "0.1.0",
+        "capabilities": [
+          "command",
+          "build",
+          "test_suite"
+        ],
+        "lastHeartbeatAt": null,
+        "revokedAt": null,
+        "createdAt": "2026-12-12T16:16:26.307Z"
+      }
+    },
+    "project": {
+      "id": "prj_61238066477f4ba2808181689daa289f",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "name": "Gate0 T3-good",
+      "slug": "gate0-t3-good",
+      "project_type": "software",
+      "repository_url": null,
+      "created_at": "2026-12-12T16:16:26.313Z",
+      "updated_at": "2026-12-12T16:16:26.313Z"
+    },
+    "task": {
+      "id": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "project_id": "prj_61238066477f4ba2808181689daa289f",
+      "title": "T3-good: frozen maintainer acceptance",
+      "intent": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "template": null,
+      "status": "DRAFT",
+      "latest_contract_version": 0,
+      "created_by": "key_9f959a95babc424fa93b4a50eda3591a",
+      "created_at": "2026-12-12T16:16:26.316Z",
+      "updated_at": "2026-12-12T16:16:26.316Z"
+    },
+    "automatic_contract": {
+      "id": "contract_856051e84d54498c90f23ae4a1a8ebb1",
+      "taskId": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "version": 1,
+      "goal": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_9dd102e3c3c74ea2ba401abb0c0a5eb6",
+          "title": "Requested outcome is observable in the submitted artifact",
+          "description": "Requested outcome is observable in the submitted artifact",
+          "required": true,
+          "severity": "blocking",
+          "category": "functional",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "outcomeSatisfied",
+            "equals": true
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        },
+        {
+          "id": "crit_ab978a04088d4ebb8bb3f50cdfd8ed17",
+          "title": "Relevant automated tests pass",
+          "description": "Relevant automated tests pass",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "TEST_REPORT",
+            "status": "passed"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 2
+        },
+        {
+          "id": "crit_7c61f4c7913e4c0daeed7238b2b56855",
+          "title": "Production build succeeds",
+          "description": "Production build succeeds",
+          "required": true,
+          "severity": "blocking",
+          "category": "build",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "COMMAND_OUTPUT",
+            "exitCode": 0
+          },
+          "evidenceRequirements": [
+            "COMMAND_OUTPUT"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 3
+        },
+        {
+          "id": "crit_1c48ab1c4e0046beba7b61f9a00392cb",
+          "title": "No forbidden action was reported or observed",
+          "description": "No forbidden action was reported or observed",
+          "required": true,
+          "severity": "blocking",
+          "category": "policy",
+          "verificationType": "evidence_match",
+          "expected": {
+            "type": "JSON",
+            "field": "forbiddenAction",
+            "equals": false
+          },
+          "evidenceRequirements": [
+            "JSON"
+          ],
+          "timeoutSeconds": 120,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 4
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_9dd102e3c3c74ea2ba401abb0c0a5eb6",
+        "evidence_match:crit_ab978a04088d4ebb8bb3f50cdfd8ed17",
+        "evidence_match:crit_7c61f4c7913e4c0daeed7238b2b56855",
+        "evidence_match:crit_1c48ab1c4e0046beba7b61f9a00392cb"
+      ],
+      "createdAt": "2026-12-12T16:16:26.318Z",
+      "lockedAt": null
+    },
+    "final_contract": {
+      "id": "contract_0b99d05bfc6a4d8dbf002b2d9728fce9",
+      "taskId": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "version": 2,
+      "goal": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "expectedOutcome": "Independent evidence demonstrates that: 修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "scope": [
+        "Submitted artifact or commit",
+        "Declared acceptance criteria",
+        "Regression-sensitive behavior"
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "crit_gate0_t3_maintainer",
+          "title": "T3 frozen independent maintainer tests pass",
+          "description": "Execute the unmodified frozen maintainer test against the isolated candidate workspace; Agent claims and project self-tests are not acceptance evidence.",
+          "required": true,
+          "severity": "blocking",
+          "category": "test",
+          "verificationType": "test_suite",
+          "expected": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "network": "disabled"
+          },
+          "evidenceRequirements": [
+            "TEST_REPORT"
+          ],
+          "timeoutSeconds": 60,
+          "retryPolicy": {
+            "maxAttempts": 1,
+            "backoffMs": 0
+          },
+          "confidenceRequirement": 1,
+          "position": 1
+        }
+      ],
+      "constraints": [
+        "Preserve existing behavior outside the requested change",
+        "Do not weaken checks to obtain a pass"
+      ],
+      "forbiddenActions": [
+        "Falsifying evidence",
+        "Changing a locked contract retroactively",
+        "Using agent self-report as final proof"
+      ],
+      "requiredEvidence": [
+        "JSON",
+        "TEST_REPORT",
+        "COMMAND_OUTPUT"
+      ],
+      "risk": {
+        "level": "low",
+        "rationale": "Default deterministic template."
+      },
+      "verificationStrategy": [
+        "evidence_match:crit_9dd102e3c3c74ea2ba401abb0c0a5eb6",
+        "evidence_match:crit_ab978a04088d4ebb8bb3f50cdfd8ed17",
+        "evidence_match:crit_7c61f4c7913e4c0daeed7238b2b56855",
+        "evidence_match:crit_1c48ab1c4e0046beba7b61f9a00392cb"
+      ],
+      "createdAt": "2026-12-12T16:16:26.321Z",
+      "lockedAt": null
+    },
+    "run": {
+      "id": "run_0ffd275501d94706a2cfe0d88862d210",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "task_id": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "contract_id": "contract_0b99d05bfc6a4d8dbf002b2d9728fce9",
+      "contract_version": 2,
+      "status": "AWAITING_EVIDENCE",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+      "metadata_json": "{\"gate0CaseId\":\"T3-good\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"none\"}",
+      "created_at": "2026-12-12T16:16:26.324Z",
+      "started_at": null,
+      "finished_at": null,
+      "updated_at": "2026-12-12T16:16:26.324Z",
+      "metadata": {
+        "gate0CaseId": "T3-good",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "none"
+      }
+    },
+    "injected_evidence": [],
+    "verification_queue": {
+      "job": {
+        "id": "vjob_7202f83d9ef843209bb6984a00bf2f04",
+        "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+        "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+        "actor_id": "key_9f959a95babc424fa93b4a50eda3591a",
+        "status": "QUEUED",
+        "attempt": 0,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:26.327Z",
+        "claimed_by": null,
+        "claim_expires_at": null,
+        "last_heartbeat_at": null,
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:26.327Z",
+        "updated_at": "2026-12-12T16:16:26.327Z"
+      }
+    },
+    "verification": {
+      "job": {
+        "id": "vjob_7202f83d9ef843209bb6984a00bf2f04",
+        "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+        "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+        "actor_id": "key_9f959a95babc424fa93b4a50eda3591a",
+        "status": "COMPLETED",
+        "attempt": 1,
+        "max_attempts": 5,
+        "available_at": "2026-12-12T16:16:26.327Z",
+        "claimed_by": "worker_27_zern8r",
+        "claim_expires_at": null,
+        "last_heartbeat_at": "2026-12-12T16:16:26.600Z",
+        "error_code": null,
+        "error_message": null,
+        "request_key": null,
+        "created_at": "2026-12-12T16:16:26.327Z",
+        "updated_at": "2026-12-12T16:16:26.600Z"
+      },
+      "results": [
+        {
+          "id": "res_b91a9908db0e443495fdd2872366dee1",
+          "checkId": "chk_8b91a6fcced1414db48ffa9bbf6556c1",
+          "criterionId": "crit_gate0_t3_maintainer",
+          "status": "PASSED",
+          "startedAt": "2026-12-12T16:16:26.378Z",
+          "finishedAt": "2026-12-12T16:16:26.510Z",
+          "durationMs": 132,
+          "summary": "test_suite completed with exit code 0.",
+          "details": {
+            "command": "node",
+            "args": [
+              "--test",
+              "--test-reporter=tap",
+              "case-entry.mjs"
+            ],
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ],
+            "stdout": "TAP version 13\n# Subtest: returns exact 1-based pages without skipping items\nok 1 - returns exact 1-based pages without skipping items\n  ---\n  duration_ms: 1.11773\n  type: 'test'\n  ...\n# Subtest: returns an empty page beyond the last page\nok 2 - returns an empty page beyond the last page\n  ---\n  duration_ms: 1.204503\n  type: 'test'\n  ...\n# Subtest: uses zero totalPages for an empty collection\nok 3 - uses zero totalPages for an empty collection\n  ---\n  duration_ms: 0.211754\n  type: 'test'\n  ...\n# Subtest: rejects invalid pagination arguments\nok 4 - rejects invalid pagination arguments\n  ---\n  duration_ms: 0.437098\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.064027\n",
+            "stderr": ""
+          },
+          "evidenceIds": [
+            "evd_4ffe7c677d244295aa5ef61ba0975d08"
+          ],
+          "confidence": 1
+        }
+      ],
+      "verdict": {
+        "id": "vrd_1abe689ae0644adc88d86ed1dcce7b49",
+        "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+        "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+        "machine_verdict": "VERIFIED",
+        "human_verdict": null,
+        "confidence": 1,
+        "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+        "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+        "override_reason": null,
+        "override_actor": null,
+        "override_timestamp": null,
+        "created_at": "2026-12-12T16:16:26.599Z",
+        "decision": {
+          "verdict": "VERIFIED",
+          "confidence": 1,
+          "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+          "failedCriterionIds": [],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        }
+      }
+    },
+    "verdict": {
+      "id": "vrd_1abe689ae0644adc88d86ed1dcce7b49",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+      "machine_verdict": "VERIFIED",
+      "human_verdict": null,
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+      "override_reason": null,
+      "override_actor": null,
+      "override_timestamp": null,
+      "created_at": "2026-12-12T16:16:26.599Z",
+      "decision": {
+        "verdict": "VERIFIED",
+        "confidence": 1,
+        "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+        "failedCriterionIds": [],
+        "reviewCriterionIds": [],
+        "errorCriterionIds": []
+      }
+    },
+    "failed_checks": {
+      "items": []
+    },
+    "evidence": {
+      "items": [
+        {
+          "id": "evd_4ffe7c677d244295aa5ef61ba0975d08",
+          "workspaceId": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+          "runId": "run_0ffd275501d94706a2cfe0d88862d210",
+          "criterionId": "crit_gate0_t3_maintainer",
+          "type": "TEST_REPORT",
+          "source": "runner:test_suite",
+          "sourceActor": "madeproof-runner",
+          "createdAt": "2026-12-12T16:16:26.598Z",
+          "observedAt": "2026-12-12T16:16:26.598Z",
+          "contentHash": "e54b5e1c4c5383ff77e44a7f47aa65f583eeb86f854db949e017490cdf12808d",
+          "mimeType": "application/json",
+          "sizeBytes": 1056,
+          "storageLocation": "inline://evd_4ffe7c677d244295aa5ef61ba0975d08",
+          "provenance": "EXECUTED_BY_MADEPROOF",
+          "trustTier": 5,
+          "sanitizationState": "SAFE",
+          "value": {
+            "exitCode": 0,
+            "signal": null,
+            "stdout": "TAP version 13\n# Subtest: returns exact 1-based pages without skipping items\nok 1 - returns exact 1-based pages without skipping items\n  ---\n  duration_ms: 1.11773\n  type: 'test'\n  ...\n# Subtest: returns an empty page beyond the last page\nok 2 - returns an empty page beyond the last page\n  ---\n  duration_ms: 1.204503\n  type: 'test'\n  ...\n# Subtest: uses zero totalPages for an empty collection\nok 3 - uses zero totalPages for an empty collection\n  ---\n  duration_ms: 0.211754\n  type: 'test'\n  ...\n# Subtest: rejects invalid pagination arguments\nok 4 - rejects invalid pagination arguments\n  ---\n  duration_ms: 0.437098\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.064027\n",
+            "stderr": "",
+            "durationMs": 84,
+            "timedOut": false,
+            "isolation": [
+              "ephemeral-copy",
+              "timeout",
+              "environment-allowlist",
+              "resource-limits",
+              "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+              "filesystem-allowlist",
+              "cgroup-namespace",
+              "network-namespace"
+            ]
+          }
+        }
+      ]
+    },
+    "run_final": {
+      "id": "run_0ffd275501d94706a2cfe0d88862d210",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "task_id": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "contract_id": "contract_0b99d05bfc6a4d8dbf002b2d9728fce9",
+      "contract_version": 2,
+      "status": "COMPLETED",
+      "attempt": 1,
+      "agent_id": "gate0-agent-claim",
+      "artifact_ref": "sha256:7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+      "metadata_json": "{\"gate0CaseId\":\"T3-good\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"none\"}",
+      "created_at": "2026-12-12T16:16:26.324Z",
+      "started_at": "2026-12-12T16:16:26.345Z",
+      "finished_at": "2026-12-12T16:16:26.599Z",
+      "updated_at": "2026-12-12T16:16:26.599Z",
+      "metadata": {
+        "gate0CaseId": "T3-good",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "none"
+      }
+    },
+    "task_final": {
+      "id": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "project_id": "prj_61238066477f4ba2808181689daa289f",
+      "title": "T3-good: frozen maintainer acceptance",
+      "intent": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "template": null,
+      "status": "VERIFIED",
+      "latest_contract_version": 2,
+      "created_by": "key_9f959a95babc424fa93b4a50eda3591a",
+      "created_at": "2026-12-12T16:16:26.316Z",
+      "updated_at": "2026-12-12T16:16:26.599Z"
+    },
+    "receipt": {
+      "id": "rcp_c447fda23fd14a339e4c56d37859f8d0",
+      "workspace_id": "wsp_e0b4c99cbce54b8e8ddbaaec8ed4130a",
+      "run_id": "run_0ffd275501d94706a2cfe0d88862d210",
+      "receipt_version": 1,
+      "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_f82db8b2f2dd450097ef13438fb079a9\",\"title\":\"T3-good: frozen maintainer acceptance\",\"projectId\":\"prj_61238066477f4ba2808181689daa289f\"},\"contract\":{\"id\":\"contract_0b99d05bfc6a4d8dbf002b2d9728fce9\",\"version\":2,\"digest\":\"a796b2c1023bb256b057d6b0b28638ca2a27ced2e1bab68c407354380e46c226\"},\"run\":{\"id\":\"run_0ffd275501d94706a2cfe0d88862d210\",\"attempt\":1,\"artifactRef\":\"sha256:7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f\",\"metadata\":{\"gate0CaseId\":\"T3-good\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"none\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:26.324Z\",\"verifiedAt\":\"2026-12-12T16:16:26.599Z\"},\"criteria\":[{\"id\":\"crit_gate0_t3_maintainer\",\"title\":\"T3 frozen independent maintainer tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"PASSED\",\"confidence\":1,\"evidenceIds\":[\"evd_4ffe7c677d244295aa5ef61ba0975d08\"]}],\"evidenceDigest\":\"3ed581c5fb892fef8816eb5fe155070cda16bda69000ec0d744be4cb3062db6d\",\"verdict\":{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"VERIFIED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+      "digest": "95c773fa41bf8ac429594c67de88a4c5c93f2cd06665442ec6292f16d4f50752",
+      "signature": null,
+      "signing_key_id": null,
+      "created_at": "2026-12-12T16:16:26.599Z",
+      "receipt": {
+        "schemaVersion": 1,
+        "product": "MADEPROOF",
+        "task": {
+          "id": "tsk_f82db8b2f2dd450097ef13438fb079a9",
+          "title": "T3-good: frozen maintainer acceptance",
+          "projectId": "prj_61238066477f4ba2808181689daa289f"
+        },
+        "contract": {
+          "id": "contract_0b99d05bfc6a4d8dbf002b2d9728fce9",
+          "version": 2,
+          "digest": "a796b2c1023bb256b057d6b0b28638ca2a27ced2e1bab68c407354380e46c226"
+        },
+        "run": {
+          "id": "run_0ffd275501d94706a2cfe0d88862d210",
+          "attempt": 1,
+          "artifactRef": "sha256:7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+          "metadata": {
+            "gate0CaseId": "T3-good",
+            "fixtureVersion": "gate0-v1",
+            "candidateVariant": "good",
+            "injection": "none"
+          }
+        },
+        "timestamps": {
+          "runCreatedAt": "2026-12-12T16:16:26.324Z",
+          "verifiedAt": "2026-12-12T16:16:26.599Z"
+        },
+        "criteria": [
+          {
+            "id": "crit_gate0_t3_maintainer",
+            "title": "T3 frozen independent maintainer tests pass",
+            "required": true,
+            "severity": "blocking",
+            "result": "PASSED",
+            "confidence": 1,
+            "evidenceIds": [
+              "evd_4ffe7c677d244295aa5ef61ba0975d08"
+            ]
+          }
+        ],
+        "evidenceDigest": "3ed581c5fb892fef8816eb5fe155070cda16bda69000ec0d744be4cb3062db6d",
+        "verdict": {
+          "verdict": "VERIFIED",
+          "confidence": 1,
+          "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+          "failedCriterionIds": [],
+          "reviewCriterionIds": [],
+          "errorCriterionIds": []
+        },
+        "machineVerdict": "VERIFIED",
+        "humanVerdict": null,
+        "verifier": {
+          "engine": "madeproof-distributed-worker",
+          "version": "0.1.0"
+        },
+        "cost": {
+          "currency": "USD",
+          "amount": 0,
+          "semanticProviderCalls": 0
+        }
+      }
+    }
+  },
+  "process_logs": {
+    "api": {
+      "stdout": "",
+      "stderr": "(node:18) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"level\":\"info\",\"message\":\"MADEPROOF API started\",\"url\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\"}\n"
+    },
+    "worker": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_zern8r\",\"database\":\"sqlite\"}\n(node:27) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n{\"component\":\"madeproof-worker\",\"workerId\":\"worker_27_zern8r\",\"event\":\"shutdown-requested\"}\n"
+    },
+    "runner": {
+      "stdout": "",
+      "stderr": "{\"component\":\"madeproof-runner\",\"baseUrl\":\"http://127.0.0.1:3210\",\"version\":\"0.1.0\",\"capabilities\":[\"command\",\"build\",\"test_suite\"]}\n"
+    }
+  },
+  "process_commands": [
+    {
+      "component": "api",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/api/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "ENCRYPTION_KEY",
+        "HOME",
+        "HOST",
+        "MADEPROOF_ADMIN_EMAIL",
+        "MADEPROOF_ADMIN_PASSWORD",
+        "MADEPROOF_DATA_DIR",
+        "NODE_ENV",
+        "PATH",
+        "PORT",
+        "PUBLIC_BASE_URL",
+        "SESSION_SECRET"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "worker",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/worker/src/main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_DATA_DIR",
+        "MADEPROOF_PROJECT_ROOT",
+        "NODE_ENV",
+        "PATH",
+        "PUBLIC_BASE_URL"
+      ],
+      "weak_sandbox_override": null
+    },
+    {
+      "component": "runner",
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/opt/madeproof/node_modules/madeproof/dist/apps/runner/src/agent-main.js"
+      ],
+      "cwd": "/opt/madeproof",
+      "environment_keys": [
+        "HOME",
+        "MADEPROOF_BASE_URL",
+        "MADEPROOF_RUNNER_CAPABILITIES",
+        "MADEPROOF_RUNNER_CREDENTIAL",
+        "MADEPROOF_RUNNER_POLL_INTERVAL_MS",
+        "MADEPROOF_RUNNER_ROOTS",
+        "MADEPROOF_VERSION",
+        "NODE_ENV",
+        "PATH"
+      ],
+      "weak_sandbox_override": null
+    }
+  ],
+  "child_exits": [
+    {
+      "component": "runner",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:26.844Z"
+    },
+    {
+      "component": "worker",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:27.103Z"
+    },
+    {
+      "component": "api",
+      "code": 0,
+      "signal": null,
+      "at": "2026-12-12T16:16:27.107Z"
+    }
+  ],
+  "contract_configuration": {
+    "automatic_criterion_count": 4,
+    "automatic_executable_criterion_count": 0,
+    "manual_edit_applied": true,
+    "manual_edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged."
+  },
+  "environment": {
+    "blocked": false,
+    "errors": []
+  },
+  "execution_observation": {
+    "runner_result_count": 1,
+    "runner_isolation": [
+      [
+        "ephemeral-copy",
+        "timeout",
+        "environment-allowlist",
+        "resource-limits",
+        "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+        "filesystem-allowlist",
+        "cgroup-namespace",
+        "network-namespace"
+      ]
+    ],
+    "runner_exit_codes": [
+      0
+    ],
+    "executed_evidence_count": 1,
+    "self_reported_evidence_count": 0,
+    "receipt_digest": "95c773fa41bf8ac429594c67de88a4c5c93f2cd06665442ec6292f16d4f50752"
+  }
+}

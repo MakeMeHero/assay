@@ -1,0 +1,59 @@
+spec_version: "0.1.0"
+pack_id: p0-timeout
+revision: 1
+task_id: p0-timeout
+task_goal: "挂起测试必须产生 UNKNOWN 而不是 PASS"
+contract_id: p0-timeout-contract
+goal_revision: 1
+scope:
+  include:
+    - "test/**"
+  exclude: []
+criteria:
+  - id: c-hanging-test
+    description: "挂起的测试进程必须在超时后终止并返回 UNKNOWN"
+    required: true
+    check_ids:
+      - check-hanging-test
+invariants: []
+checks:
+  - id: check-hanging-test
+    criterion_id: c-hanging-test
+    provider: test
+    params:
+      profile: hanging-test
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 2
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      hanging-test:
+        command: node
+        args:
+          - "--test"
+          - "${pack_dir}/../workspaces/timeout/test/hang.test.js"
+        env: {}
+        timeout_seconds: 1
+        allow_network: false
+        report:
+          format: tap
+          path: .assay-test-report.tap
+          required: false
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases:
+  - id: timeout
+    type: test_timeout
+    expected: UNKNOWN
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: "sha256:00d835bf4a5626113a98be003bcc78d0d13f7559d29c246ab588f06dd2f76e37"
+status: frozen
+approved_by: "P0 Fixture Maintainer"
+approved_at: "2026-12-13T01:10:00+08:00"

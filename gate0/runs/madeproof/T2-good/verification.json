@@ -1,0 +1,81 @@
+{
+  "job": {
+    "id": "vjob_8fa86bb3d4af4263a48a4256571a2b23",
+    "workspace_id": "wsp_345a13feda3546428d9f85311d919b36",
+    "run_id": "run_777cc6ba00f54134820a9fdef6315cc4",
+    "actor_id": "key_87b79b4850ca4b0c8ff972288f3948a7",
+    "status": "COMPLETED",
+    "attempt": 1,
+    "max_attempts": 5,
+    "available_at": "2026-12-12T16:16:18.332Z",
+    "claimed_by": "worker_27_hkt09f",
+    "claim_expires_at": null,
+    "last_heartbeat_at": "2026-12-12T16:16:18.602Z",
+    "error_code": null,
+    "error_message": null,
+    "request_key": null,
+    "created_at": "2026-12-12T16:16:18.332Z",
+    "updated_at": "2026-12-12T16:16:18.602Z"
+  },
+  "results": [
+    {
+      "id": "res_7049fc974fe14235ba246f15dd697f84",
+      "checkId": "chk_9e149581f4464fdfb3105e91ebdbc7cd",
+      "criterionId": "crit_gate0_t2_maintainer",
+      "status": "PASSED",
+      "startedAt": "2026-12-12T16:16:18.375Z",
+      "finishedAt": "2026-12-12T16:16:18.486Z",
+      "durationMs": 111,
+      "summary": "test_suite completed with exit code 0.",
+      "details": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ],
+        "stdout": "TAP version 13\n# Subtest: uses CRLF between records and after the final record\nok 1 - uses CRLF between records and after the final record\n  ---\n  duration_ms: 0.672257\n  type: 'test'\n  ...\n# Subtest: quotes commas and doubles embedded double quotes\nok 2 - quotes commas and doubles embedded double quotes\n  ---\n  duration_ms: 0.786458\n  type: 'test'\n  ...\n# Subtest: quotes LF, CR, and CRLF without changing field content\nok 3 - quotes LF, CR, and CRLF without changing field content\n  ---\n  duration_ms: 0.108838\n  type: 'test'\n  ...\n# Subtest: handles combinations of separators and quotes\nok 4 - handles combinations of separators and quotes\n  ---\n  duration_ms: 0.097145\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.220342\n",
+        "stderr": ""
+      },
+      "evidenceIds": [
+        "evd_be77f6147d0d478197087042dedca186"
+      ],
+      "confidence": 1
+    }
+  ],
+  "verdict": {
+    "id": "vrd_1b637e38f5ec4c4482f27fbee90e53d9",
+    "workspace_id": "wsp_345a13feda3546428d9f85311d919b36",
+    "run_id": "run_777cc6ba00f54134820a9fdef6315cc4",
+    "machine_verdict": "VERIFIED",
+    "human_verdict": null,
+    "confidence": 1,
+    "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+    "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+    "override_reason": null,
+    "override_actor": null,
+    "override_timestamp": null,
+    "created_at": "2026-12-12T16:16:18.601Z",
+    "decision": {
+      "verdict": "VERIFIED",
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "failedCriterionIds": [],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    }
+  }
+}

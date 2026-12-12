@@ -1,0 +1,5 @@
+{
+  "exists": false,
+  "required_report_path": "candidate/reports/maintainer-report.json",
+  "type": "missing_report"
+}

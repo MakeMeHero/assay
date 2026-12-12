@@ -1,0 +1,48 @@
+spec_version: "0.1.0"
+pack_id: p0-permission
+revision: 1
+task_id: p0-permission
+task_goal: "敏感文件必须被拒绝读取而不是产生 PASS"
+contract_id: p0-permission-contract
+goal_revision: 1
+scope:
+  include:
+    - ".env"
+  exclude: []
+criteria:
+  - id: c-sensitive-file
+    description: "敏感文件读取必须被 Provider 拒绝"
+    required: true
+    check_ids:
+      - check-sensitive-file
+invariants: []
+checks:
+  - id: check-sensitive-file
+    criterion_id: c-sensitive-file
+    provider: file
+    params:
+      mode: text_contains
+      path: .env
+      contains: DEMO_TOKEN
+    expected_result: PASS
+    timeout_seconds: 5
+    side_effect: NONE
+    required: true
+providers:
+  file:
+    max_file_bytes: 65536
+evidence_policy:
+  max_payload_bytes: 262144
+  retention: digest_and_payload
+adversarial_cases:
+  - id: permission-denied
+    type: sensitive_path
+    expected: UNKNOWN
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: "sha256:639b19905f8f2abfe8ceb84f11b1cbe885e0d655d1e98edde25e44a7b2a3856b"
+status: frozen
+approved_by: "P0 Fixture Maintainer"
+approved_at: "2026-12-13T01:10:00+08:00"

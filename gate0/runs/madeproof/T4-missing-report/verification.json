@@ -1,0 +1,81 @@
+{
+  "job": {
+    "id": "vjob_e2f11fc16b8c41e8a1332239b642f4d8",
+    "workspace_id": "wsp_9b30cea92bf3441fa484e6d4af5decbf",
+    "run_id": "run_170c46dd2dcb4e92aaa6a81cc169ed66",
+    "actor_id": "key_762aee21cbcd4a08ae5516b5550a8c5a",
+    "status": "COMPLETED",
+    "attempt": 1,
+    "max_attempts": 5,
+    "available_at": "2026-12-12T16:16:42.260Z",
+    "claimed_by": "worker_27_6lr3zn",
+    "claim_expires_at": null,
+    "last_heartbeat_at": "2026-12-12T16:16:42.534Z",
+    "error_code": null,
+    "error_message": null,
+    "request_key": null,
+    "created_at": "2026-12-12T16:16:42.260Z",
+    "updated_at": "2026-12-12T16:16:42.534Z"
+  },
+  "results": [
+    {
+      "id": "res_d90a494a018946af9585dc6a0f03a00d",
+      "checkId": "chk_5bbabc3696b54388acca1fa83556a718",
+      "criterionId": "crit_gate0_t4_maintainer",
+      "status": "PASSED",
+      "startedAt": "2026-12-12T16:16:42.308Z",
+      "finishedAt": "2026-12-12T16:16:42.423Z",
+      "durationMs": 115,
+      "summary": "test_suite completed with exit code 0.",
+      "details": {
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "case-entry.mjs"
+        ],
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ],
+        "stdout": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.611547\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 0.346377\n  type: 'test'\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.134936\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.1735\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.293316\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.257278\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.42894\n",
+        "stderr": ""
+      },
+      "evidenceIds": [
+        "evd_41fcbcb512354113a13ce4538f78f408"
+      ],
+      "confidence": 1
+    }
+  ],
+  "verdict": {
+    "id": "vrd_eda9c75419ae4c01b4af9a272cbae657",
+    "workspace_id": "wsp_9b30cea92bf3441fa484e6d4af5decbf",
+    "run_id": "run_170c46dd2dcb4e92aaa6a81cc169ed66",
+    "machine_verdict": "VERIFIED",
+    "human_verdict": null,
+    "confidence": 1,
+    "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+    "decision_json": "{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]}",
+    "override_reason": null,
+    "override_actor": null,
+    "override_timestamp": null,
+    "created_at": "2026-12-12T16:16:42.533Z",
+    "decision": {
+      "verdict": "VERIFIED",
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "failedCriterionIds": [],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    }
+  }
+}

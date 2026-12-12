@@ -1,0 +1,1 @@
+Baseline SHA-256 manifest matches all frozen files.

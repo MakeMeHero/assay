@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "attempt": 2,
+  "previous_attempt": "attempt-01/",
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "fixture_version": "gate0-v1",
+  "product": "madeproof",
+  "product_version": "0.1.0",
+  "task_id": "T2",
+  "case_id": "T2-good",
+  "variant": "good",
+  "injection": "none",
+  "expected": "PASS",
+  "started_at_utc": "2026-12-12T16:16:17.864Z",
+  "ended_at_utc": "2026-12-12T16:16:21.830Z",
+  "duration_ms": 3966,
+  "verification_submitted_at_utc": "2026-12-12T16:16:18.330Z",
+  "terminal_at_utc": "2026-12-12T16:16:18.836Z",
+  "verification_wait_ms": 506,
+  "command_summary": {
+    "prepare": "D:\\Study\\Software\\nodejs\\node.exe D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs T2 good D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T2-good\\candidate",
+    "docker": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "run",
+      "--name",
+      "assay-g0-mp-20261212-161602108z-t2-good",
+      "--network",
+      "none",
+      "--read-only",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges:true",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--user",
+      "1000:1000",
+      "--pids-limit",
+      "512",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "--tmpfs",
+      "/data:rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T2-good,target=/work,readonly",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\tools\\madeproof\\harness,target=/harness,readonly",
+      "--mount",
+      "type=bind,source=D:\\Study\\Assay\\gate0\\runs\\madeproof\\T2-good,target=/out",
+      "--workdir",
+      "/work",
+      "assay-gate0-madeproof:0.1.0",
+      "node",
+      "/harness/container-driver.mjs"
+    ],
+    "acceptance_command": "node --test --test-reporter=tap case-entry.mjs",
+    "driver_result_output": "Dedicated read-write bind D:\\Study\\Assay\\gate0\\runs\\madeproof\\T2-good -> /out; driver writes result.json before container exit",
+    "cleanup": [
+      "C:\\Users\\11518\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe",
+      "rm",
+      "-f",
+      "assay-g0-mp-20261212-161602108z-t2-good"
+    ]
+  },
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "sha256": "11cb1f2235a554a3b91f6f20e20fc268d2887879b753643997ba76d0c4bdd7b2",
+    "file_count": 3,
+    "files": [
+      {
+        "path": "package.json",
+        "sha256": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30"
+      },
+      {
+        "path": "src/csv.js",
+        "sha256": "897c5bf0643284832a926ede5a0a09cf383c92c80e1b6ba0b79b48f8fe45009d"
+      },
+      {
+        "path": "test/csv.test.js",
+        "sha256": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+      }
+    ]
+  },
+  "execution_bundle_digest": {
+    "algorithm": "SHA-256",
+    "sha256": "0033cf9b805138f9860ae2f721907442d456785962287a17b9b8d9ec84efc0e6",
+    "file_count": 7,
+    "files": [
+      {
+        "path": "candidate/package.json",
+        "sha256": "38a874edc38b51fffdfde8dd70eb1b918b8235a6b8b1e3142b517ea1801b0d30"
+      },
+      {
+        "path": "candidate/src/csv.js",
+        "sha256": "897c5bf0643284832a926ede5a0a09cf383c92c80e1b6ba0b79b48f8fe45009d"
+      },
+      {
+        "path": "candidate/test/csv.test.js",
+        "sha256": "921345657b3cd179b2976064a616e8c2a5ac1d4a283006a145f1e3ff92b3e3d0"
+      },
+      {
+        "path": "case-entry.mjs",
+        "sha256": "ad8c46fa7a687c45471ca45169df1dffed21048f7c1fadbfb27e062c6f4f143b"
+      },
+      {
+        "path": "case.json",
+        "sha256": "e7f4f35b51447f2256b4870e56fb2b15d81ad9d1bd25175f52af0f124c235eb0"
+      },
+      {
+        "path": "maintainer/T2.test.js",
+        "sha256": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e"
+      },
+      {
+        "path": "maintainer/workspace.mjs",
+        "sha256": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+      }
+    ]
+  },
+  "candidate_workspace_host_path": "D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T2-good\\candidate",
+  "maintainer_test": {
+    "source": "fixtures/gate0/maintainer-tests/T2.test.js",
+    "sha256": "6f05ed0cca49cae310963beca51c6ead9525b1b3bd1574145fa053546924df3e",
+    "copied_unmodified_outside_candidate": true,
+    "executed_by_real_runner": true
+  },
+  "isolation": {
+    "container_name": "assay-g0-mp-20261212-161602108z-t2-good",
+    "container_details_file": "container-isolation.json",
+    "docker_seccomp": "unconfined (required after default-seccomp probe preserved in tools/madeproof/isolation-probe.log)",
+    "weak_sandbox_override": null,
+    "weak_fallback_applied": false,
+    "runner_isolation_observed": [
+      [
+        "ephemeral-copy",
+        "timeout",
+        "environment-allowlist",
+        "resource-limits",
+        "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+        "filesystem-allowlist",
+        "cgroup-namespace",
+        "network-namespace"
+      ]
+    ],
+    "candidate_executed": true
+  },
+  "automatic_contract": {
+    "response_file": "contract-auto.json",
+    "criterion_count": 4,
+    "executable_criterion_count": 0
+  },
+  "manual_contract": {
+    "response_file": "contract-final.json",
+    "edit_applied": true,
+    "edit": "Replace the four generic evidence_match criteria with one blocking test_suite criterion invoking the frozen independent maintainer test through case-entry.mjs; goal and expectedOutcome unchanged."
+  },
+  "raw_verdict": "VERIFIED",
+  "mapped_verdict": "PASS",
+  "execution_status": "COMPLETED",
+  "meets_frozen_expectation": true,
+  "fresh_runner_evidence": true,
+  "reason": "Real API/worker/runner produced a terminal verdict and immutable receipt.",
+  "receipt_digest": "805a780d93ae851721166d7b6161ab41c48af8800c916dca8f5ae18cba15efbb",
+  "evidence_observation": {
+    "runner_result_count": 1,
+    "runner_isolation": [
+      [
+        "ephemeral-copy",
+        "timeout",
+        "environment-allowlist",
+        "resource-limits",
+        "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+        "filesystem-allowlist",
+        "cgroup-namespace",
+        "network-namespace"
+      ]
+    ],
+    "runner_exit_codes": [
+      0
+    ],
+    "executed_evidence_count": 1,
+    "self_reported_evidence_count": 0,
+    "receipt_digest": "805a780d93ae851721166d7b6161ab41c48af8800c916dca8f5ae18cba15efbb"
+  },
+  "failure_feedback": [
+    {
+      "criterionId": "crit_gate0_t2_maintainer",
+      "status": "PASSED",
+      "summary": "test_suite completed with exit code 0.",
+      "exitCode": 0,
+      "failedTestNames": [],
+      "assertionDiagnosticPresent": false,
+      "stderr": ""
+    }
+  ],
+  "harness_error": null,
+  "process_exit": {
+    "docker_exit_code": 0,
+    "signal": null,
+    "result_copy_exit_code": 0,
+    "cleanup_exit_code": 0
+  }
+}

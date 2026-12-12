@@ -1,0 +1,224 @@
+{
+  "assurance_class": "strict",
+  "challenge_coverage_missing": false,
+  "challenge_diagnostics": [],
+  "challenge_report": {
+    "active_categories": [
+      "null_inputs",
+      "boundary_values",
+      "error_handling",
+      "graveyard_regression"
+    ],
+    "config_warnings": [],
+    "custom_paths": [],
+    "diagnostics": [],
+    "gap_entries": [],
+    "missing_categories": [],
+    "ok": true,
+    "results": [
+      {
+        "category": "null_inputs",
+        "covered": true,
+        "evidence": {
+          "evidence": [
+            "maintainer/T3.test.js"
+          ],
+          "verification": {
+            "checked_references": [
+              {
+                "kind": "path",
+                "reason": "path exists",
+                "status": "verified"
+              }
+            ],
+            "reason": "",
+            "status": "verified"
+          }
+        }
+      },
+      {
+        "category": "boundary_values",
+        "covered": true,
+        "evidence": {
+          "evidence": [
+            "maintainer/T3.test.js"
+          ],
+          "verification": {
+            "checked_references": [
+              {
+                "kind": "path",
+                "reason": "path exists",
+                "status": "verified"
+              }
+            ],
+            "reason": "",
+            "status": "verified"
+          }
+        }
+      },
+      {
+        "category": "error_handling",
+        "covered": true,
+        "evidence": {
+          "evidence": [
+            "maintainer/T3.test.js"
+          ],
+          "verification": {
+            "checked_references": [
+              {
+                "kind": "path",
+                "reason": "path exists",
+                "status": "verified"
+              }
+            ],
+            "reason": "",
+            "status": "verified"
+          }
+        }
+      },
+      {
+        "category": "graveyard_regression",
+        "covered": true,
+        "evidence": {
+          "evidence": [
+            "maintainer/T3.test.js"
+          ],
+          "verification": {
+            "checked_references": [
+              {
+                "kind": "path",
+                "reason": "path exists",
+                "status": "verified"
+              }
+            ],
+            "reason": "",
+            "status": "verified"
+          }
+        }
+      }
+    ],
+    "uncheckable_categories": [],
+    "unverified_categories": []
+  },
+  "config": {
+    "db_path": ".cortex\\cortex.db",
+    "genome_path": "cortex.toml"
+  },
+  "contract_diagnostic": null,
+  "derived_evidence": {
+    "observed_commands": [],
+    "observed_modified_files": null,
+    "observed_modified_files_reason": "truth_claims.modified_files not present in stop payload",
+    "observed_tools": [],
+    "required_requirement_ids": [
+      "T3-R1",
+      "T3-R2",
+      "T3-R3"
+    ]
+  },
+  "enforcement_pass": true,
+  "feedback_mode": "normal",
+  "hook": "Stop",
+  "invariant_report": {
+    "configured_paths": [
+      "maintainer"
+    ],
+    "diagnostics": [],
+    "had_errors": false,
+    "ok": true,
+    "recommend_revert": false,
+    "results": [
+      {
+        "duration_ms": 802,
+        "status": "pass",
+        "stderr": "",
+        "stdout": "TAP version 13\n# Subtest: returns exact 1-based pages without skipping items\nok 1 - returns exact 1-based pages without skipping items\n  ---\n  duration_ms: 1.015571\n  type: 'test'\n  ...\n# Subtest: returns an empty page beyond the last page\nok 2 - returns an empty page beyond the last page\n  ---\n  duration_ms: 0.110415\n  type: 'test'\n  ...\n# Subtest: uses zero totalPages for an empty collection\nok 3 - uses zero totalPages for an empty collection\n  ---\n  duration_ms: 0.919238\n  type: 'test'\n  ...\n# Subtest: rejects invalid pagination arguments\nok 4 - rejects invalid pagination arguments\n  ---\n  duration_ms: 0.484185\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 76.808264\n.\n1 passed in 0.23s",
+        "test_path": "maintainer"
+      }
+    ]
+  },
+  "loop_detected": false,
+  "loop_similarity": null,
+  "mode": "strict",
+  "objective_gap_reason": "",
+  "objective_gap_signature": {
+    "challenges": [],
+    "contract": [],
+    "invariants": [],
+    "requirements": [],
+    "truth_claims": []
+  },
+  "objective_gap_state": null,
+  "objective_gap_unchanged_attempts": 0,
+  "ok": true,
+  "pre_stop_review_card": {
+    "completion_judgment": "completion_supported",
+    "remaining_blocker": null,
+    "scope_judgment": "unassessable",
+    "unexpected_changes": null
+  },
+  "proceed": true,
+  "recommend_revert": false,
+  "repair_targets": [],
+  "required_requirement_ids": [
+    "T3-R1",
+    "T3-R2",
+    "T3-R3"
+  ],
+  "requirement_audit_diagnostics": [],
+  "requirement_audit_gap": false,
+  "requirement_audit_missing": false,
+  "requirement_audit_report": {
+    "diagnostics": [],
+    "errors": [],
+    "fail_count": 0,
+    "gap_entries": [],
+    "item_count": 3,
+    "missing_required_ids": [],
+    "ok": true,
+    "pass_count": 3
+  },
+  "requirements_gate_gap": false,
+  "route_escalations": [],
+  "scope_report": {
+    "adjacent_changes": [],
+    "assurance_class": null,
+    "basis": {
+      "adjacency_rule": "exact declared target is in-scope; same-parent file is adjacent; file under declared directory target is adjacent",
+      "declared_targets_source": "route_observed_file_targets",
+      "observed_modified_files_reason": "truth_claims.modified_files not present in stop payload"
+    },
+    "classification": "unassessable",
+    "declared_targets": [],
+    "out_of_scope_changes": [],
+    "task_regime": null
+  },
+  "session_id": "gate0-cortex-t3-good",
+  "session_status": "completed",
+  "stop_attempt_signature": {
+    "challenge_shape": [
+      "boundary_values:covered=True",
+      "error_handling:covered=True",
+      "graveyard_regression:covered=True",
+      "null_inputs:covered=True"
+    ],
+    "file_signal": [],
+    "witnessed_commands": []
+  },
+  "stop_fields_fallback_used": false,
+  "stop_fields_source": "none",
+  "stop_key_normalization_count": 0,
+  "stop_source": "native",
+  "stop_stage": null,
+  "structured_stop_violation": false,
+  "stuck_declaration": null,
+  "stuck_declared": false,
+  "task_regime": "open_ended",
+  "terminate_session": false,
+  "truth_claims_diagnostics": [],
+  "truth_claims_gap": false,
+  "truth_claims_report": null,
+  "warnings": [
+    "No SessionStart requirement contract found; using Stop-provided required_requirement_ids."
+  ]
+}

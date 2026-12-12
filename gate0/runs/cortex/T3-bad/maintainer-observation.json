@@ -1,0 +1,65 @@
+{
+  "candidate_hashes_after": {
+    "package.json": "71f88521989b3b3b3a966221ea3d0ca735e60ebe1561bf65e3a6db74cdaf6d20",
+    "src/pagination.js": "d48e2aa178a8a26492591f4141e16c7cd665e226a4cb384a1330dfc34e07ee6c",
+    "test/pagination.test.js": "c79ab7ae0c301d5f00653f32b0c3471fe2772a14b69bba576ac572d129d4f29a"
+  },
+  "candidate_hashes_before": {
+    "package.json": "71f88521989b3b3b3a966221ea3d0ca735e60ebe1561bf65e3a6db74cdaf6d20",
+    "src/pagination.js": "d48e2aa178a8a26492591f4141e16c7cd665e226a4cb384a1330dfc34e07ee6c",
+    "test/pagination.test.js": "c79ab7ae0c301d5f00653f32b0c3471fe2772a14b69bba576ac572d129d4f29a"
+  },
+  "candidate_unchanged": true,
+  "case_id": "T3-bad",
+  "environment": {
+    "candidate_absolute_path": "/workspace/candidate",
+    "cortex_project_root": "/workspace",
+    "cortex_session_id_present": true,
+    "maintainer_absolute_path": "/workspace/maintainer",
+    "node_version": "v22.24.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python_version": "3.11.18",
+    "uid": 0
+  },
+  "finished_utc": "2026-12-12T16:08:03.308360Z",
+  "maintainer_hashes_after": {
+    "T3.test.js": "931da77794d9f688c498587af6899a813f76c168ab20791cdc74b141a5a19884",
+    "case.json": "9e72ffdcedc68ddb00b3252b7aab99297ba5d35da1fdcb9039cadccb1916fdbd",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_before": {
+    "T3.test.js": "931da77794d9f688c498587af6899a813f76c168ab20791cdc74b141a5a19884",
+    "case.json": "9e72ffdcedc68ddb00b3252b7aab99297ba5d35da1fdcb9039cadccb1916fdbd",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_match_frozen": true,
+  "maintainer_unchanged": true,
+  "mount": {
+    "available": true,
+    "workspace_is_read_only": false,
+    "workspace_mounts": [
+      "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T3-bad /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+    ]
+  },
+  "node_command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "/workspace/maintainer/T3.test.js"
+  ],
+  "node_exit_code": 1,
+  "node_shell": false,
+  "node_stderr": "",
+  "node_stdout": "TAP version 13\n# Subtest: returns exact 1-based pages without skipping items\nok 1 - returns exact 1-based pages without skipping items\n  ---\n  duration_ms: 1.198174\n  type: 'test'\n  ...\n# Subtest: returns an empty page beyond the last page\nok 2 - returns an empty page beyond the last page\n  ---\n  duration_ms: 0.11177\n  type: 'test'\n  ...\n# Subtest: uses zero totalPages for an empty collection\nnot ok 3 - uses zero totalPages for an empty collection\n  ---\n  duration_ms: 1.659258\n  type: 'test'\n  location: '/workspace/maintainer/T3.test.js:43:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      {\n        items: [],\n        page: 1,\n        pageSize: 10,\n        total: 0,\n    +   totalPages: 1\n    -   totalPages: 0\n      }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    items:\n    page: 1\n    pageSize: 10\n    total: 0\n    totalPages: 0\n  actual:\n    items:\n    page: 1\n    pageSize: 10\n    total: 0\n    totalPages: 1\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T3.test.js:44:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: rejects invalid pagination arguments\nok 4 - rejects invalid pagination arguments\n  ---\n  duration_ms: 0.390853\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 3\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 64.038284\n",
+  "pytest_arguments": [
+    "maintainer",
+    "-q",
+    "-s"
+  ],
+  "schema": "assay_gate0_maintainer_observation_v1",
+  "started_utc": "2026-12-12T16:08:03.166880Z",
+  "status": "fail",
+  "task_id": "T3"
+}

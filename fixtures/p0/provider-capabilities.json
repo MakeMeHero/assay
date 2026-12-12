@@ -1,0 +1,170 @@
+{
+  "spec_version": "0.1.0",
+  "generated_by": "scripts/dump-capabilities.mjs",
+  "providers": {
+    "file": {
+      "version": "0.1.0",
+      "capabilities": {
+        "observable_state": [
+          "file existence",
+          "sha256",
+          "text content",
+          "JSON fields",
+          "byte size",
+          "mtime"
+        ],
+        "operations": [
+          "exists",
+          "sha256",
+          "text_contains",
+          "json_field",
+          "size",
+          "mtime"
+        ],
+        "required_permissions": [
+          "read access under allowed_roots"
+        ],
+        "read_only": true,
+        "network_access": false,
+        "side_effects": [
+          "NONE"
+        ],
+        "timeout_and_retry": "bounded by check timeout; no automatic retry",
+        "evidence_provenance": [
+          "LOCAL_OBSERVED"
+        ],
+        "supported_platforms": [
+          "win32",
+          "darwin",
+          "linux"
+        ],
+        "limits": [
+          "paths are realpath-resolved before containment checks",
+          "sensitive filenames are denied unless params.allow_sensitive is true",
+          "only sha256/text/json reads are byte-capped; mtime is not a freshness proof"
+        ]
+      }
+    },
+    "git": {
+      "version": "0.1.0",
+      "capabilities": {
+        "observable_state": [
+          "HEAD commit",
+          "current branch",
+          "worktree status",
+          "diff paths",
+          "protected path changes"
+        ],
+        "operations": [
+          "head",
+          "branch",
+          "status",
+          "diff",
+          "protected_paths"
+        ],
+        "required_permissions": [
+          "read access to workspace and Git metadata",
+          "execute git"
+        ],
+        "read_only": true,
+        "network_access": false,
+        "side_effects": [
+          "NONE"
+        ],
+        "timeout_and_retry": "bounded by check timeout; no retry",
+        "evidence_provenance": [
+          "LOCAL_OBSERVED"
+        ],
+        "supported_platforms": [
+          "win32",
+          "darwin",
+          "linux"
+        ],
+        "limits": [
+          "HEAD does not cover uncommitted or untracked files; use status/protected_paths",
+          "quoted/exotic Git path encodings are best-effort in P0",
+          "workspace_fingerprint is reserved and null in P0"
+        ]
+      }
+    },
+    "test": {
+      "version": "0.1.0",
+      "capabilities": {
+        "observable_state": [
+          "process exit code",
+          "stdout/stderr",
+          "test report (junit-xml/json/tap)",
+          "run timestamps"
+        ],
+        "operations": [
+          "approved_profile_execution"
+        ],
+        "required_permissions": [
+          "execute approved profile command",
+          "read/write workspace test report path"
+        ],
+        "read_only": false,
+        "network_access": true,
+        "side_effects": [
+          "TEST_SIDE_EFFECTS"
+        ],
+        "timeout_and_retry": "per-check timeout, no retry; process tree is terminated on timeout/cancellation",
+        "evidence_provenance": [
+          "HOST_OBSERVED"
+        ],
+        "supported_platforms": [
+          "win32",
+          "darwin",
+          "linux"
+        ],
+        "limits": [
+          "only approved profiles; no shell string execution",
+          "environment is cleared except profile whitelist plus ASSAY_WORKSPACE/ASSAY_TASK",
+          "Windows child processes also receive SYSTEMROOT/TEMP/TMP for OS runtime support",
+          "workspace_fingerprint is reserved and null in P0",
+          "report mtime is a coarse P0 demo check, not strict freshness"
+        ]
+      }
+    },
+    "http": {
+      "version": "0.1.0",
+      "capabilities": {
+        "observable_state": [
+          "HTTP status",
+          "JSON Pointer value",
+          "text match",
+          "response time",
+          "response size"
+        ],
+        "operations": [
+          "GET",
+          "HEAD"
+        ],
+        "required_permissions": [
+          "network access to explicitly allowlisted origins"
+        ],
+        "read_only": true,
+        "network_access": true,
+        "side_effects": [
+          "NONE"
+        ],
+        "timeout_and_retry": "bounded by check timeout; no retry",
+        "evidence_provenance": [
+          "EXTERNAL_OBSERVED"
+        ],
+        "supported_platforms": [
+          "win32",
+          "darwin",
+          "linux"
+        ],
+        "limits": [
+          "origin allowlist and private-address blocking are enforced before fetch",
+          "redirect targets are re-validated",
+          "DNS is resolved before fetch but is not a hard anti-rebinding boundary",
+          "response bodies are not stored; only digests and derived values",
+          "no credentials, cookies or authentication headers are used"
+        ]
+      }
+    }
+  }
+}

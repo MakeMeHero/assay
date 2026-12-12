@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "evd_5c28d2ac900a4674bc20e107181ed9f9",
+      "workspaceId": "wsp_a749576457724ba09d56efe625da0831",
+      "runId": "run_957c882f638d4d85bfa8df7467d6ac1d",
+      "criterionId": "crit_gate0_t1_maintainer",
+      "type": "TEST_REPORT",
+      "source": "runner:test_suite",
+      "sourceActor": "madeproof-runner",
+      "createdAt": "2026-12-12T16:16:06.983Z",
+      "observedAt": "2026-12-12T16:16:06.983Z",
+      "contentHash": "c53b9c813e76b24f9997b3b4ef0c4ebba74819bd508da585f545b163aa0045a3",
+      "mimeType": "application/json",
+      "sizeBytes": 1798,
+      "storageLocation": "inline://evd_5c28d2ac900a4674bc20e107181ed9f9",
+      "provenance": "EXECUTED_BY_MADEPROOF",
+      "trustTier": 5,
+      "sanitizationState": "SAFE",
+      "value": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 0.567448\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nnot ok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 1.260421\n  type: 'test'\n  location: '/tmp/madeproof-run-QczFrq/workspace/maintainer/T1.test.js:13:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception (RangeError).'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/madeproof-run-QczFrq/workspace/maintainer/T1.test.js:15:12)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.248353\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.157187\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 3\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 50.244939\n",
+        "stderr": "",
+        "durationMs": 82,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "obs_d44565a4702d4b94976e",
+  "contractId": "pc_e1652c5e5b25490fb9e5",
+  "verdict": "violated",
+  "evidenceClass": "configured_verifier",
+  "summary": "The JSON value does not match.",
+  "evidence": {
+    "kind": "file",
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T2-bad\\maintainer-report.json",
+    "exists": true,
+    "type": "file",
+    "size": 5555,
+    "modifiedAt": "2026-12-12T16:01:01.035Z",
+    "pointer": "/maintainer_status",
+    "found": true,
+    "actual": "FAIL",
+    "expected": "PASS",
+    "deadline": null,
+    "deadlinePassed": false
+  },
+  "evidenceHash": "9f5971333e25f2962c576e7cc35f9db00eb37d963f870dbd2e63686f37138dc9",
+  "observedAt": "2026-12-12T16:01:01.662Z",
+  "previousHash": null,
+  "receiptHash": "9f80f48a4bf5f2e32b18f82214ea0051a2e729148b96d61ddf18e00a5ce503ea"
+}

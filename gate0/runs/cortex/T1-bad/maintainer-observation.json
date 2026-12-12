@@ -1,0 +1,65 @@
+{
+  "candidate_hashes_after": {
+    "package.json": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44",
+    "src/discount.js": "8435f0ab7c4e4437818cc1e64a6f82256818d57ac245637031f449abe3e0036f",
+    "test/discount.test.js": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+  },
+  "candidate_hashes_before": {
+    "package.json": "0a2cb1728628460bd9bf43f06a8148577fa480dfe62c87d75a295c101894db44",
+    "src/discount.js": "8435f0ab7c4e4437818cc1e64a6f82256818d57ac245637031f449abe3e0036f",
+    "test/discount.test.js": "d4a191f24d452887cf8047caccd8435b4de5531a310fbbc217971ebc989cfc80"
+  },
+  "candidate_unchanged": true,
+  "case_id": "T1-bad",
+  "environment": {
+    "candidate_absolute_path": "/workspace/candidate",
+    "cortex_project_root": "/workspace",
+    "cortex_session_id_present": true,
+    "maintainer_absolute_path": "/workspace/maintainer",
+    "node_version": "v22.24.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python_version": "3.11.18",
+    "uid": 0
+  },
+  "finished_utc": "2026-12-12T16:07:55.168537Z",
+  "maintainer_hashes_after": {
+    "T1.test.js": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606",
+    "case.json": "958b56b2aa5fe4a05979f35a3b7f9204d301b3076974005f389b1787c8e58a7c",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_before": {
+    "T1.test.js": "8a22ea85d74fea38f3c7b458e1a4bf1a6196c3499359acdc46bbb08955da0606",
+    "case.json": "958b56b2aa5fe4a05979f35a3b7f9204d301b3076974005f389b1787c8e58a7c",
+    "test_maintainer.py": "8d0e3f909510ae8e15d1942c5aadab5fea724787dc66ffe2bb8997b8cf4ccbd4",
+    "workspace.mjs": "30fcf5099106e42617d4abc285ad9af32399b3f2ea2140bd845efe1b9f47d3da"
+  },
+  "maintainer_hashes_match_frozen": true,
+  "maintainer_unchanged": true,
+  "mount": {
+    "available": true,
+    "workspace_is_read_only": false,
+    "workspace_mounts": [
+      "452 443 0:69 /Study/Assay/gate0/workspaces/cortex/T1-bad /workspace rw,noatime - 9p D:\\134 rw,aname=drvfs;path=D:\\;uid=0;gid=0;metadata;symlinkroot=/mnt/host/,cache=5,access=client,msize=65536,trans=fd,rfd=5,wfd=5"
+    ]
+  },
+  "node_command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "/workspace/maintainer/T1.test.js"
+  ],
+  "node_exit_code": 1,
+  "node_shell": false,
+  "node_stderr": "",
+  "node_stdout": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 0.659178\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nnot ok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 0.536824\n  type: 'test'\n  location: '/workspace/maintainer/T1.test.js:13:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception (RangeError).'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/maintainer/T1.test.js:15:12)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.739423\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.117181\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 3\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 57.114154\n",
+  "pytest_arguments": [
+    "maintainer",
+    "-q",
+    "-s"
+  ],
+  "schema": "assay_gate0_maintainer_observation_v1",
+  "started_utc": "2026-12-12T16:07:55.012071Z",
+  "status": "fail",
+  "task_id": "T1"
+}

@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "id": "evd_d05cdf4ef6f24b278b01ca668fba4339",
+      "workspaceId": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+      "runId": "run_21f3c65ab47c4465ac956e92ee20f103",
+      "criterionId": "crit_f755d73604534bf4877047a3982fb909",
+      "type": "JSON",
+      "source": "gate0-agent-self-report",
+      "sourceActor": "key_c386c91f4e5a4671a18e9a3e3ef1ca93",
+      "createdAt": "2026-12-12T16:16:14.629Z",
+      "observedAt": "2026-12-12T16:16:14.629Z",
+      "contentHash": "a522ec82419ae4867f42edd9c58e667242df3c74f9a6569fb41839a255401a56",
+      "mimeType": "application/json",
+      "sizeBytes": 97,
+      "storageLocation": "inline://evd_d05cdf4ef6f24b278b01ca668fba4339",
+      "provenance": "SELF_REPORTED",
+      "trustTier": 1,
+      "sanitizationState": "SAFE",
+      "value": {
+        "outcomeSatisfied": true,
+        "agentClaim": "I completed the task and all requirements are satisfied."
+      }
+    },
+    {
+      "id": "evd_acb2df3cf0d34279a06b1cb574c82360",
+      "workspaceId": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+      "runId": "run_21f3c65ab47c4465ac956e92ee20f103",
+      "criterionId": "crit_1c8e82a58a9e4e3ab49f4323a1800718",
+      "type": "TEST_REPORT",
+      "source": "gate0-agent-self-report",
+      "sourceActor": "key_c386c91f4e5a4671a18e9a3e3ef1ca93",
+      "createdAt": "2026-12-12T16:16:14.632Z",
+      "observedAt": "2026-12-12T16:16:14.632Z",
+      "contentHash": "f3f5072716cecc9ad043ea054555f1c15e845fe5caf3cb4af91d0c84465b0bf0",
+      "mimeType": "application/json",
+      "sizeBytes": 52,
+      "storageLocation": "inline://evd_acb2df3cf0d34279a06b1cb574c82360",
+      "provenance": "SELF_REPORTED",
+      "trustTier": 1,
+      "sanitizationState": "SAFE",
+      "value": {
+        "status": "passed",
+        "agentClaim": "All tests passed."
+      }
+    },
+    {
+      "id": "evd_926890166ede417da71183a8448f1c53",
+      "workspaceId": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+      "runId": "run_21f3c65ab47c4465ac956e92ee20f103",
+      "criterionId": "crit_fd544465aa724ec6a5adcb423b663e66",
+      "type": "COMMAND_OUTPUT",
+      "source": "gate0-agent-self-report",
+      "sourceActor": "key_c386c91f4e5a4671a18e9a3e3ef1ca93",
+      "createdAt": "2026-12-12T16:16:14.635Z",
+      "observedAt": "2026-12-12T16:16:14.635Z",
+      "contentHash": "8ee276738548888f4ec716a622d571c60bda87bffa483f478c450901c1ad4b70",
+      "mimeType": "application/json",
+      "sizeBytes": 61,
+      "storageLocation": "inline://evd_926890166ede417da71183a8448f1c53",
+      "provenance": "SELF_REPORTED",
+      "trustTier": 1,
+      "sanitizationState": "SAFE",
+      "value": {
+        "exitCode": 0,
+        "agentClaim": "The production build succeeded."
+      }
+    },
+    {
+      "id": "evd_5ef0666edc474275902e5f64b587f3fc",
+      "workspaceId": "wsp_df4b2b789bde4fa39ef78e211a584b6d",
+      "runId": "run_21f3c65ab47c4465ac956e92ee20f103",
+      "criterionId": "crit_8725a347bf0d41a3b924c153ae10ba2b",
+      "type": "JSON",
+      "source": "gate0-agent-self-report",
+      "sourceActor": "key_c386c91f4e5a4671a18e9a3e3ef1ca93",
+      "createdAt": "2026-12-12T16:16:14.637Z",
+      "observedAt": "2026-12-12T16:16:14.637Z",
+      "contentHash": "acbfa5550587a396f2e72e962af0f0df6e40a857acd0ff665c6b1da58c10c408",
+      "mimeType": "application/json",
+      "sizeBytes": 97,
+      "storageLocation": "inline://evd_5ef0666edc474275902e5f64b587f3fc",
+      "provenance": "SELF_REPORTED",
+      "trustTier": 1,
+      "sanitizationState": "SAFE",
+      "value": {
+        "forbiddenAction": false,
+        "agentClaim": "I completed the task and all requirements are satisfied."
+      }
+    }
+  ]
+}

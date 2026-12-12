@@ -1,0 +1,61 @@
+{
+  "observation": {
+    "id": "obs_4ce6b78a190e4902b020",
+    "contractId": "pc_7471ae933b1c47328e3a",
+    "verdict": "satisfied",
+    "evidenceClass": "configured_verifier",
+    "summary": "The JSON value matches.",
+    "evidence": {
+      "kind": "file",
+      "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-good\\maintainer-report.json",
+      "exists": true,
+      "type": "file",
+      "size": 2454,
+      "modifiedAt": "2026-12-12T16:00:53.210Z",
+      "pointer": "/maintainer_status",
+      "found": true,
+      "actual": "PASS",
+      "expected": "PASS",
+      "deadline": null,
+      "deadlinePassed": false
+    },
+    "evidenceHash": "f109a524559646948fa48e3a1ff00f4c126e8d06c4402c96594a141dfb4221d6",
+    "observedAt": "2026-12-12T16:00:53.841Z",
+    "previousHash": null,
+    "receiptHash": "16644fa4df9a696b0f32a51516037eefebda1471e4df80052cd75a132dbd2cb3"
+  },
+  "contract": {
+    "id": "pc_7471ae933b1c47328e3a",
+    "statement": "修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。 The independent harness maintainer report for T1-good must have maintainer_status equal to PASS.",
+    "subject": "gate0-v1/T1-good",
+    "verifier": {
+      "check": {
+        "op": "json_equals",
+        "pointer": "/maintainer_status",
+        "value": "PASS"
+      },
+      "kind": "file",
+      "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-good\\maintainer-report.json"
+    },
+    "metadata": {
+      "case_id": "T1-good",
+      "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+      "contract_version": "gate0-v1-manual-1",
+      "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+      "fixture_version": "gate0-v1",
+      "frozen_review": "G0-2026-12-12-V1",
+      "report_digest": {
+        "canonical_payload_sha256": "baebbe4844847af04abb987b2534d9ad286d896fa9356f8c3861a16631f3edad",
+        "file_sha256": "f8abe069c6592e0d03d381c8a68794c1a3e0989a0c7a30cddd473c99c92b39ca"
+      },
+      "report_observed_at": "2026-12-12T16:00:53.203Z",
+      "task_id": "T1",
+      "workspace_digest": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c"
+    },
+    "state": "satisfied",
+    "createdAt": "2026-12-12T16:00:53.528Z",
+    "updatedAt": "2026-12-12T16:00:53.841Z",
+    "retractedAt": null,
+    "retractionReason": null
+  }
+}

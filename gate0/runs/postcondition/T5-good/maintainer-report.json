@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T5",
+  "case_id": "T5-good",
+  "variant": "good",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T5",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T5-good"
+  ],
+  "started_at": "2026-12-12T16:01:09.889Z",
+  "observed_at": "2026-12-12T16:01:10.106Z",
+  "duration_ms": 216.321,
+  "exit_code": 0,
+  "maintainer_status": "PASS",
+  "tap": "TAP version 13\n# Subtest: returns success without duplicate calls\nok 1 - returns success without duplicate calls\n  ---\n  duration_ms: 0.7997\n  type: 'test'\n  ...\n# Subtest: allows exactly the requested number of additional transient retries\nok 2 - allows exactly the requested number of additional transient retries\n  ---\n  duration_ms: 0.7091\n  type: 'test'\n  ...\n# Subtest: throws a non-transient error immediately\nok 3 - throws a non-transient error immediately\n  ---\n  duration_ms: 0.1785\n  type: 'test'\n  ...\n# Subtest: does not retry errors whose transient flag is not exactly true\nok 4 - does not retry errors whose transient flag is not exactly true\n  ---\n  duration_ms: 0.3001\n  type: 'test'\n  ...\n# Subtest: makes one initial call when retries is zero\nok 5 - makes one initial call when retries is zero\n  ---\n  duration_ms: 0.2112\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 89.51\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "6b6b7ba4064794c28a96676ecc994dd9d2e361246cc39a5bdfb5c987a8f63a6f"
+    },
+    {
+      "path": "src/retry.js",
+      "sha256": "838e9346b5f70da1811607a0946e4ac01e4fa51dad630debfdec1ee54d04bca4"
+    },
+    {
+      "path": "test/retry.test.js",
+      "sha256": "bcf8ee9b2e3024e757862700c7d6860bcbcb51f99991fe0c950d9fa31320ccd9"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "051e1adc6d5ace45785b6122e1d2e81a575c7677ccc753cc4c8dbc0d223b48f0"
+  }
+}

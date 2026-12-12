@@ -1,0 +1,7 @@
+$ prepare
+D:\Study\Assay\gate0\tools\madeproof\workspaces\20261212-161218675Z\T1-stale\candidate
+
+$ docker run
+{"event":"api-ready","case_id":"T1-stale"}
+{"event":"verification-queued","case_id":"T1-stale"}
+{"event":"terminal","case_id":"T1-stale","raw_verdict":"VERIFIED","wait_ms":506}

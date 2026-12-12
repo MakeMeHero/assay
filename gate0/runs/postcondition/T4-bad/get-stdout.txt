@@ -1,0 +1,63 @@
+{
+  "contract": {
+    "id": "pc_cc8308826eb9436c9fae",
+    "statement": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。 The independent harness maintainer report for T4-bad must have maintainer_status equal to PASS.",
+    "subject": "gate0-v1/T4-bad",
+    "verifier": {
+      "check": {
+        "op": "json_equals",
+        "pointer": "/maintainer_status",
+        "value": "PASS"
+      },
+      "kind": "file",
+      "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T4-bad\\maintainer-report.json"
+    },
+    "metadata": {
+      "case_id": "T4-bad",
+      "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+      "contract_version": "gate0-v1-manual-1",
+      "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+      "fixture_version": "gate0-v1",
+      "frozen_review": "G0-2026-12-12-V1",
+      "report_digest": {
+        "canonical_payload_sha256": "2ac25e80e0ed1f3d9ed37fce63698ef10f317fd91b437fd97cc832f86eb2dfa7",
+        "file_sha256": "e8635b3ac82daee94d0add7c0f00e8a7b742eb629da6d83d3382b88058600912"
+      },
+      "report_observed_at": "2026-12-12T16:01:07.024Z",
+      "task_id": "T4",
+      "workspace_digest": "d4f4dc4a9993f629752eac74a50a2a7130995dd4ca69985357d484b3ce712844"
+    },
+    "state": "violated",
+    "createdAt": "2026-12-12T16:01:07.304Z",
+    "updatedAt": "2026-12-12T16:01:07.616Z",
+    "retractedAt": null,
+    "retractionReason": null
+  },
+  "observations": [
+    {
+      "id": "obs_a3d0d35d84584432abaf",
+      "contractId": "pc_cc8308826eb9436c9fae",
+      "verdict": "violated",
+      "evidenceClass": "configured_verifier",
+      "summary": "The JSON value does not match.",
+      "evidence": {
+        "actual": "FAIL",
+        "deadline": null,
+        "deadlinePassed": false,
+        "exists": true,
+        "expected": "PASS",
+        "found": true,
+        "kind": "file",
+        "modifiedAt": "2026-12-12T16:01:07.029Z",
+        "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T4-bad\\maintainer-report.json",
+        "pointer": "/maintainer_status",
+        "size": 3472,
+        "type": "file"
+      },
+      "evidenceHash": "6025ef241fc4f8341a7767f635cb84db4deddc2fa5b665f79ca261bde62849b1",
+      "observedAt": "2026-12-12T16:01:07.616Z",
+      "previousHash": null,
+      "receiptHash": "44e640684b5be7e83f1ec2c184d88efc933656f07572ef5c4ba3f413e438c79d"
+    }
+  ]
+}

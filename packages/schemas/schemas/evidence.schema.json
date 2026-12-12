@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/0.1.0/evidence.schema.json",
+  "title": "Assay Evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version", "evidence_id", "run_id", "task_id", "pack_id",
+    "pack_revision", "provider", "provider_version", "observer", "subject",
+    "observed_at", "collection_method", "provenance", "workspace_fingerprint",
+    "payload_ref", "payload_digest", "independently_observed", "self_reported",
+    "redaction_status", "collection_error"
+  ],
+  "properties": {
+    "spec_version": { "const": "0.1.0" },
+    "evidence_id": { "type": "string", "pattern": "^ev_[A-Za-z0-9._-]+$" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "pack_id": { "type": "string", "minLength": 1 },
+    "pack_revision": { "type": "integer", "minimum": 1 },
+    "provider": { "type": "string", "minLength": 1 },
+    "provider_version": { "type": "string", "minLength": 1 },
+    "observer": { "type": "string", "minLength": 1 },
+    "subject": { "type": "string", "minLength": 1 },
+    "observed_at": { "type": "string", "minLength": 1 },
+    "collection_method": { "type": "string", "minLength": 1 },
+    "provenance": {
+      "enum": ["SELF_REPORTED", "HOST_OBSERVED", "LOCAL_OBSERVED", "EXTERNAL_OBSERVED", "HUMAN_ATTESTED"]
+    },
+    "workspace_fingerprint": { "type": ["string", "null"] },
+    "payload_ref": { "type": "string", "minLength": 1 },
+    "payload_digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "independently_observed": { "type": "boolean" },
+    "self_reported": { "type": "boolean" },
+    "redaction_status": { "enum": ["NOT_REQUIRED", "REDACTED", "NOT_REDACTED"] },
+    "collection_error": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

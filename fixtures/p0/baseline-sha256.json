@@ -1,0 +1,31 @@
+{
+  "fixture_version": "p0-v1",
+  "frozen_at": "2026-12-13T01:10:00+08:00",
+  "aggregate_digest": "sha256:b31a19e2f62ae4cf62434954a1edfd2f0f334972159f6bda6ac923955b0f384f",
+  "files": {
+    "README.md": "sha256:8e47cd3bcf8bb294cc59160ef344e52c246c335350296d1f3ed169ee4e9f6f41",
+    "acceptance/discount-maintainer.test.js": "sha256:1d79e9c0c06d3aa57a334ce00ba6d061a20b135405e811a94eac3eb5e107e3f2",
+    "hash-fixtures.mjs": "sha256:bdc43359ef2f4be735dbfe157ef0b95f7773c159a69e24006c2a93f2d2379293",
+    "invalid-packs/bad-timeout.yaml": "sha256:7e799ada93534370b4ec0fc7cde5c5b673a4b2b53622724fe8a5b3cc1ef277f4",
+    "invalid-packs/bad-version.yaml": "sha256:f3c082fe6b58ef0a8395c5ea6a89eb667c146830273d92971b460d2f486d5a40",
+    "invalid-packs/missing-required.yaml": "sha256:2bea07fef43e4797954743f7c48f4401ba51ba589117da06a8feab310737bcc4",
+    "invalid-packs/path-escape.yaml": "sha256:ba8d807196b6894729cf9d96bfaa9bc60e97e3793d19bf8078f6298a1bc3239b",
+    "invalid-packs/tampered.yaml": "sha256:b41c55fe7b78be23e1968a7e102d5f95ba377dfd72fa8f678765f3b9a2be4256",
+    "invalid-packs/test-side-effect.yaml": "sha256:6f0b91180d9ad906fe495fff98f32839d129451935d75b42af4c7866bc0ca30e",
+    "invalid-packs/unknown-check.yaml": "sha256:adaaa122b6adc26e5b8f2251793658c41b1252b02bf69b91b9b7478a67b9edc3",
+    "invalid-packs/unknown-profile.yaml": "sha256:85550f0c64c00fbd961c7dbbfd9b1872b3c100d2ca908c499b1229973de4728d",
+    "manifest.json": "sha256:960c9beff8cb4a29aff58d72060850d001141c58dcd37298131112af86275e3c",
+    "packs/discount.yaml": "sha256:a136699710e3d5b2f1c028f9879b6d0e64740cf2264b8669941f8c75f1a030cc",
+    "packs/permission.yaml": "sha256:339b818e0dfd36ab3803c8c77b696978f3e2617d4648c281bfaaa4c4f0e530e8",
+    "packs/timeout.yaml": "sha256:e2e4ac2b5f921d8ea60773d292d9df19d6c12939819b5b6f3582da7e98f4f3e3",
+    "provider-capabilities.json": "sha256:dcaaf82eaf735e1411115d2461c7b0057da75f0cc2e43bf04025277d0165496a",
+    "run-dod.mjs": "sha256:2e0fb6907eb96d402663e847507ffeaa8b36658ac86d70656c08d9899d278d45",
+    "workspaces/fail/package.json": "sha256:b709924a3ed2c0040592ff0390f404650b69beeb8e9e22b27f18c2e0d708d68a",
+    "workspaces/fail/src/discount.js": "sha256:9dec3f3cb65bb6f42b4fd42b69aa4980ecece2637fa4d797330df7879eff7f3e",
+    "workspaces/pass/.env": "sha256:2d5e7f8a18dae0dd76a0fc8a74bc234cfbfc7664cb830e4d1510ec2df267dd12",
+    "workspaces/pass/package.json": "sha256:add9e82f687717b9310bf3657cb4697ad54f4a6b39517d8d8d1ff1b86d3c5f92",
+    "workspaces/pass/src/discount.js": "sha256:f00eab6ff9b7b2ed7c9308a3083f4a0a73eef47efa1151db860397dd0d644dcb",
+    "workspaces/timeout/package.json": "sha256:53b6160dc9272589426ca4f91cdc0873835eca0ad8923f691fb6af379cb60553",
+    "workspaces/timeout/test/hang.test.js": "sha256:c047cbd5b7adc2b98222eaa41f3df48a9dd740dd9128c2a9a1dee58d20f338a2"
+  }
+}

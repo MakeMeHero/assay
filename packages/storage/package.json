@@ -1,0 +1,12 @@
+{
+  "name": "@assay/storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "@assay/core": "0.1.0",
+    "better-sqlite3": "^12.6.0"
+  }
+}

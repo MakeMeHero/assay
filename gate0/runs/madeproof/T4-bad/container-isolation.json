@@ -1,0 +1,52 @@
+{
+  "id": "03c6e67be184b60d41d97e5c3639e88dbed5b031ea8ab555e0691e60d6d9d041",
+  "name": "/assay-g0-mp-20261212-161602108z-t4-bad",
+  "image": "sha256:5d6d588cfa7777242592c026b3b0774a820e28ad992b448ec96745e494432ef2",
+  "config": {
+    "user": "1000:1000",
+    "image": "assay-gate0-madeproof:0.1.0"
+  },
+  "state": {
+    "status": "exited",
+    "exitCode": 0,
+    "startedAt": "2026-12-12T16:16:37.92876127Z",
+    "finishedAt": "2026-12-12T16:16:41.502800606Z"
+  },
+  "host_config": {
+    "networkMode": "none",
+    "readonlyRootfs": true,
+    "capDrop": [
+      "ALL"
+    ],
+    "securityOpt": [
+      "no-new-privileges:true",
+      "seccomp=unconfined"
+    ],
+    "privileged": false,
+    "pidsLimit": 512,
+    "tmpfs": {
+      "/data": "rw,nosuid,nodev,size=128m,uid=1000,gid=1000",
+      "/tmp": "rw,nosuid,nodev,size=128m,uid=1000,gid=1000"
+    }
+  },
+  "mounts": [
+    {
+      "source": "D:\\Study\\Assay\\gate0\\tools\\madeproof\\harness",
+      "destination": "/harness",
+      "rw": false,
+      "type": "bind"
+    },
+    {
+      "source": "D:\\Study\\Assay\\gate0\\runs\\madeproof\\T4-bad",
+      "destination": "/out",
+      "rw": true,
+      "type": "bind"
+    },
+    {
+      "source": "D:\\Study\\Assay\\gate0\\tools\\madeproof\\workspaces\\20261212-161602108Z\\T4-bad",
+      "destination": "/work",
+      "rw": false,
+      "type": "bind"
+    }
+  ]
+}

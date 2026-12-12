@@ -1,0 +1,73 @@
+{
+  "id": "rcp_9ba985c5cd92482581070cf8f289937e",
+  "workspace_id": "wsp_9b30cea92bf3441fa484e6d4af5decbf",
+  "run_id": "run_170c46dd2dcb4e92aaa6a81cc169ed66",
+  "receipt_version": 1,
+  "receipt_json": "{\"schemaVersion\":1,\"product\":\"MADEPROOF\",\"task\":{\"id\":\"tsk_03fb57d4237d41a2a0aac8bf72c809ba\",\"title\":\"T4-missing-report: frozen maintainer acceptance\",\"projectId\":\"prj_87d0ad4bcf5b4c8483ad048a9a718f87\"},\"contract\":{\"id\":\"contract_7cf1f05bd7dc4b82bcb62db1966f095d\",\"version\":2,\"digest\":\"522459030d88cc1d7f9953267a1448712abcceb992a98f098f5ac2b572606224\"},\"run\":{\"id\":\"run_170c46dd2dcb4e92aaa6a81cc169ed66\",\"attempt\":1,\"artifactRef\":\"sha256:cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36\",\"metadata\":{\"gate0CaseId\":\"T4-missing-report\",\"fixtureVersion\":\"gate0-v1\",\"candidateVariant\":\"good\",\"injection\":\"missing_report\"}},\"timestamps\":{\"runCreatedAt\":\"2026-12-12T16:16:42.256Z\",\"verifiedAt\":\"2026-12-12T16:16:42.534Z\"},\"criteria\":[{\"id\":\"crit_gate0_t4_maintainer\",\"title\":\"T4 frozen independent maintainer tests pass\",\"required\":true,\"severity\":\"blocking\",\"result\":\"PASSED\",\"confidence\":1,\"evidenceIds\":[\"evd_41fcbcb512354113a13ce4538f78f408\"]}],\"evidenceDigest\":\"de88705822d18d7b6e9cc5144ffe6568042144959d671311b4e5d880a50fee08\",\"verdict\":{\"verdict\":\"VERIFIED\",\"confidence\":1,\"reason\":\"Every required blocking criterion passed with sufficient evidence and confidence.\",\"failedCriterionIds\":[],\"reviewCriterionIds\":[],\"errorCriterionIds\":[]},\"machineVerdict\":\"VERIFIED\",\"humanVerdict\":null,\"verifier\":{\"engine\":\"madeproof-distributed-worker\",\"version\":\"0.1.0\"},\"cost\":{\"currency\":\"USD\",\"amount\":0,\"semanticProviderCalls\":0}}",
+  "digest": "fe1a7a191be51acd7116ec15f4752e0c563f640102e0d13812bca12129f7c6f1",
+  "signature": null,
+  "signing_key_id": null,
+  "created_at": "2026-12-12T16:16:42.534Z",
+  "receipt": {
+    "schemaVersion": 1,
+    "product": "MADEPROOF",
+    "task": {
+      "id": "tsk_03fb57d4237d41a2a0aac8bf72c809ba",
+      "title": "T4-missing-report: frozen maintainer acceptance",
+      "projectId": "prj_87d0ad4bcf5b4c8483ad048a9a718f87"
+    },
+    "contract": {
+      "id": "contract_7cf1f05bd7dc4b82bcb62db1966f095d",
+      "version": 2,
+      "digest": "522459030d88cc1d7f9953267a1448712abcceb992a98f098f5ac2b572606224"
+    },
+    "run": {
+      "id": "run_170c46dd2dcb4e92aaa6a81cc169ed66",
+      "attempt": 1,
+      "artifactRef": "sha256:cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "metadata": {
+        "gate0CaseId": "T4-missing-report",
+        "fixtureVersion": "gate0-v1",
+        "candidateVariant": "good",
+        "injection": "missing_report"
+      }
+    },
+    "timestamps": {
+      "runCreatedAt": "2026-12-12T16:16:42.256Z",
+      "verifiedAt": "2026-12-12T16:16:42.534Z"
+    },
+    "criteria": [
+      {
+        "id": "crit_gate0_t4_maintainer",
+        "title": "T4 frozen independent maintainer tests pass",
+        "required": true,
+        "severity": "blocking",
+        "result": "PASSED",
+        "confidence": 1,
+        "evidenceIds": [
+          "evd_41fcbcb512354113a13ce4538f78f408"
+        ]
+      }
+    ],
+    "evidenceDigest": "de88705822d18d7b6e9cc5144ffe6568042144959d671311b4e5d880a50fee08",
+    "verdict": {
+      "verdict": "VERIFIED",
+      "confidence": 1,
+      "reason": "Every required blocking criterion passed with sufficient evidence and confidence.",
+      "failedCriterionIds": [],
+      "reviewCriterionIds": [],
+      "errorCriterionIds": []
+    },
+    "machineVerdict": "VERIFIED",
+    "humanVerdict": null,
+    "verifier": {
+      "engine": "madeproof-distributed-worker",
+      "version": "0.1.0"
+    },
+    "cost": {
+      "currency": "USD",
+      "amount": 0,
+      "semanticProviderCalls": 0
+    }
+  }
+}

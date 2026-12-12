@@ -1,0 +1,36 @@
+{
+  "name": "assay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "assay": "packages/cli/dist/index.js"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "test": "npm run build && node scripts/test.mjs",
+    "test:only": "node scripts/test.mjs",
+    "test:dod": "node fixtures/p0/run-dod.mjs",
+    "fixtures:hash": "node fixtures/p0/hash-fixtures.mjs",
+    "fixtures:check": "node fixtures/p0/hash-fixtures.mjs --check",
+    "capabilities": "node scripts/dump-capabilities.mjs",
+    "assay": "node packages/cli/dist/index.js"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "better-sqlite3": "^12.6.0",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

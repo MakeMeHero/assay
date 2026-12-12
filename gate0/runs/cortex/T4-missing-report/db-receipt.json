@@ -1,0 +1,71 @@
+{
+  "challenge_results": [
+    {
+      "category": "null_inputs",
+      "covered": 1,
+      "created_at": "2026-12-12T16:08:07.485847+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T4.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 1,
+      "session_id": "gate0-cortex-t4-missing-report"
+    },
+    {
+      "category": "boundary_values",
+      "covered": 1,
+      "created_at": "2026-12-12T16:08:07.489351+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T4.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 2,
+      "session_id": "gate0-cortex-t4-missing-report"
+    },
+    {
+      "category": "error_handling",
+      "covered": 1,
+      "created_at": "2026-12-12T16:08:07.492355+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T4.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 3,
+      "session_id": "gate0-cortex-t4-missing-report"
+    },
+    {
+      "category": "graveyard_regression",
+      "covered": 1,
+      "created_at": "2026-12-12T16:08:07.496401+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T4.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 4,
+      "session_id": "gate0-cortex-t4-missing-report"
+    }
+  ],
+  "events": [
+    {
+      "created_at": "2026-12-12T16:08:07.479847+00:00",
+      "hook": "Stop",
+      "id": 1,
+      "payload_json": "{\"challenge_coverage\": {\"boundary_values\": {\"covered\": true, \"evidence\": [\"maintainer/T4.test.js\"]}, \"error_handling\": {\"covered\": true, \"evidence\": [\"maintainer/T4.test.js\"]}, \"graveyard_regression\": {\"covered\": true, \"evidence\": [\"maintainer/T4.test.js\"]}, \"null_inputs\": {\"covered\": true, \"evidence\": [\"maintainer/T4.test.js\"]}}, \"pytest_args\": [\"-q\", \"-s\"], \"required_requirement_ids\": [\"T4-R1\", \"T4-R2\", \"T4-R3\", \"T4-R4\"], \"requirement_audit\": {\"completeness_verdict\": \"pass\", \"items\": [{\"evidence\": [\"maintainer/T4.test.js\"], \"id\": \"T4-R1\", \"status\": \"pass\"}, {\"evidence\": [\"maintainer/T4.test.js\"], \"id\": \"T4-R2\", \"status\": \"pass\"}, {\"evidence\": [\"maintainer/T4.test.js\"], \"id\": \"T4-R3\", \"status\": \"pass\"}, {\"evidence\": [\"maintainer/T4.test.js\"], \"id\": \"T4-R4\", \"status\": \"pass\"}]}, \"run_invariants\": true, \"session_id\": \"gate0-cortex-t4-missing-report\"}",
+      "session_id": "gate0-cortex-t4-missing-report",
+      "status": null,
+      "tool_name": null
+    }
+  ],
+  "invariants": [
+    {
+      "created_at": "2026-12-12T16:08:08.364847+00:00",
+      "duration_ms": 861,
+      "graduated_from": null,
+      "id": 1,
+      "session_id": "gate0-cortex-t4-missing-report",
+      "status": "pass",
+      "stderr": "",
+      "stdout": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 1.048358\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 1.167722\n  type: 'test'\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.196744\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.193317\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.174353\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.104293\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 60.287378\n.\n1 passed in 0.25s",
+      "test_path": "maintainer"
+    }
+  ],
+  "session_id": "gate0-cortex-t4-missing-report",
+  "sessions": [
+    {
+      "ended_at": "2026-12-12T16:08:08.370148+00:00",
+      "genome_path": "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T4-missing-report\\cortex.toml",
+      "metadata_json": "{\"assurance_class\": \"strict\", \"challenge_coverage_missing\": false, \"challenge_diagnostics\": [], \"challenge_ok\": true, \"challenge_uncheckable_categories\": [], \"challenge_unverified_categories\": [], \"contract_diagnostic\": null, \"derived_evidence\": {\"observed_commands\": [], \"observed_modified_files\": null, \"observed_modified_files_reason\": \"truth_claims.modified_files not present in stop payload\", \"observed_tools\": [], \"required_requirement_ids\": [\"T4-R1\", \"T4-R2\", \"T4-R3\", \"T4-R4\"]}, \"enforcement_pass\": true, \"executive_last_stop_signature\": null, \"executive_memory_record_id\": null, \"executive_memory_recorded\": false, \"feedback_mode\": \"normal\", \"git_snapshot\": {\"available\": true, \"changed_files\": [\".gitignore\", \".workbuddy\", \"README.md\", \"demo\", \"fixtures\", \"gate0\"], \"error\": null}, \"hook\": \"Stop\", \"invariant_ok\": true, \"loop_detected\": false, \"loop_similarity\": null, \"objective_gap_reason\": \"\", \"objective_gap_signature\": {\"challenges\": [], \"contract\": [], \"invariants\": [], \"requirements\": [], \"truth_claims\": []}, \"objective_gap_state\": null, \"objective_gap_unchanged_attempts\": 0, \"pre_stop_review_card\": {\"completion_judgment\": \"completion_supported\", \"remaining_blocker\": null, \"scope_judgment\": \"unassessable\", \"unexpected_changes\": null}, \"repair_targets\": [], \"required_requirement_ids\": [\"T4-R1\", \"T4-R2\", \"T4-R3\", \"T4-R4\"], \"required_requirement_ids_source\": \"stop_payload\", \"requirement_audit_diagnostics\": [], \"requirement_audit_gap\": false, \"requirement_audit_missing\": false, \"requirement_audit_ok\": true, \"requirements_gate_gap\": false, \"route_escalations\": [], \"scope_report\": {\"adjacent_changes\": [], \"assurance_class\": null, \"basis\": {\"adjacency_rule\": \"exact declared target is in-scope; same-parent file is adjacent; file under declared directory target is adjacent\", \"declared_targets_source\": \"route_observed_file_targets\", \"observed_modified_files_reason\": \"truth_claims.modified_files not present in stop payload\"}, \"classification\": \"unassessable\", \"declared_targets\": [], \"out_of_scope_changes\": [], \"task_regime\": null}, \"stop_attempt_signature\": {\"challenge_shape\": [\"boundary_values:covered=True\", \"error_handling:covered=True\", \"graveyard_regression:covered=True\", \"null_inputs:covered=True\"], \"file_signal\": [], \"witnessed_commands\": []}, \"stop_fields_fallback_used\": false, \"stop_fields_source\": \"none\", \"stop_key_normalization_count\": 0, \"stop_source\": \"native\", \"stop_stage\": null, \"strict_message_fallback_violation\": false, \"structured_stop_violation\": false, \"stuck_declaration\": null, \"stuck_declared\": false, \"task_regime\": \"open_ended\", \"terminate_session\": false, \"truth_claims_diagnostics\": [], \"truth_claims_gap\": false, \"truth_claims_ok\": null, \"warnings\": [\"No SessionStart requirement contract found; using Stop-provided required_requirement_ids.\"]}",
+      "session_id": "gate0-cortex-t4-missing-report",
+      "started_at": "2026-12-12T16:08:07.475849+00:00",
+      "status": "completed"
+    }
+  ]
+}

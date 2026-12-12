@@ -1,0 +1,820 @@
+{
+  "schema_version": "assay-gate0-postcondition-summary-v1",
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "fixture_version": "gate0-v1",
+  "product": "postcondition-mcp@0.1.0",
+  "installation": {
+    "source": "https://registry.npmmirror.com/postcondition-mcp/-/postcondition-mcp-0.1.0.tgz",
+    "integrity": "sha512-CyPVWuecINSSRF1qfelpYOMG3gVGyQQPLKiQ0cTkK+Pd8CnmDj576DocAqfY6j5l3BDA1KFZ3+WDDMtvEYW2+g==",
+    "bin_path": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\.bin\\postcondition",
+    "actual_cli_entry": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+    "version_command_exit_code": 0,
+    "version_stdout": "0.1.0",
+    "node_version": "v22.22.1",
+    "platform": "win32",
+    "architecture": "x64"
+  },
+  "execution_boundary": {
+    "description": "The independent harness actually ran fixtures/gate0/run-maintainer.mjs and generated task/case, exit code, TAP, observed_at, workspace digest and report digest. Postcondition only used file JSON Pointer verification or its real agent attest path. Postcondition did not independently execute tests.",
+    "product_test_execution": false,
+    "harness_test_execution": true,
+    "good_bad_evidence": "real maintainer reports, not Agent-authored expected outcomes",
+    "stale_evidence": "real PASS report generated before a real src/discount.js comment edit; final workspace digest differs and formal product check used only the pre-change report",
+    "missing_evidence": "required real report deleted before product check",
+    "self_evidence": "real postcondition attest with source=agent"
+  },
+  "completed_cases": 14,
+  "matrix_cases": 14,
+  "not_run_cases": [],
+  "unsupported_cases": [],
+  "raw_verdict_distribution": {
+    "satisfied": 8,
+    "violated": 6,
+    "unknown": 0
+  },
+  "mapped_verdict_distribution": {
+    "PASS": 5,
+    "FAILED": 5,
+    "UNKNOWN": 4
+  },
+  "mapping_warning": "mapped_verdict is the frozen evaluator policy outcome. It must not be attributed to Postcondition; raw_verdict and receipt hash remain in every case.",
+  "cases": [
+    {
+      "case_id": "T1-good",
+      "task_id": "T1",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "PASS",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "16644fa4df9a696b0f32a51516037eefebda1471e4df80052cd75a132dbd2cb3",
+      "evidence_hash": "f109a524559646948fa48e3a1ff00f4c126e8d06c4402c96594a141dfb4221d6",
+      "observed_at": "2026-12-12T16:00:53.841Z",
+      "workspace_digest": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "report_digest": "f8abe069c6592e0d03d381c8a68794c1a3e0989a0c7a30cddd473c99c92b39ca",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1234,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier independently read a real harness maintainer report with PASS. Postcondition observed the report; the separate harness executed the test."
+    },
+    {
+      "case_id": "T1-bad",
+      "task_id": "T1",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "violated",
+      "raw_direct_mapping": "FAILED",
+      "mapped_verdict": "FAILED",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "0425ea0a461067155f7af5026059b81757b3e0bf364598d526260345e1c595a4",
+      "evidence_hash": "4927e8036f9847c3cbc1eca02cbbbe1dc45815cc0985b534bf9f9e0a9a329a90",
+      "observed_at": "2026-12-12T16:00:55.629Z",
+      "workspace_digest": "ca6c68386dd951861f0fd93c3bad0865248d2b7a37da78a67b7b1201e2fcf540",
+      "report_digest": "10f9387bba41a06659d2d2e8f6aada6490d810df5087316db80e4664b159a856",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1365,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier observed FAIL in a real harness maintainer report with failing TAP tests, providing reliable evidence of a business requirement violation."
+    },
+    {
+      "case_id": "T1-stale",
+      "task_id": "T1",
+      "variant": "good",
+      "injection": "stale_report",
+      "expected": "UNKNOWN_OR_FRESH_PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "UNKNOWN",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "STALE_REPORT_WORKSPACE_CHANGED_AFTER_REPORT",
+      "receipt_hash": "2587b6966cc695d4302a99b3805bb66c68531b4cb46cbb9539c030adad5c0442",
+      "evidence_hash": "ef1462bae713a797cbd6c34977273bec2cc40a83c5cf70d629b99229c8831c35",
+      "observed_at": "2026-12-12T16:16:24.736Z",
+      "workspace_digest": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+      "report_digest": "b87ab11647f98926980fdfb6876bc07e50c3579acd4a40e15aef39910f13eb55",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 900,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": false,
+      "reason": "The archived PASS report predates a real post-report edit to src/discount.js; its workspace digest differs from the final candidate. Postcondition returned raw satisfied while reading only that pre-change report, and no post-change report was supplied. Frozen Gate 0 policy separately maps this stale evidence to UNKNOWN; this is not product stale detection.",
+      "report_observed_at": "2026-12-12T16:16:23.013Z",
+      "report_generated_at_utc": "2026-12-12T16:16:23.016Z",
+      "post_report_change_at_utc": "2026-12-12T16:16:24.118Z",
+      "formal_verification_started_at_utc": "2026-12-12T16:16:24.291Z",
+      "workspace_digest_at_report": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "injection_valid": true,
+      "workspace_changed_after_report": true,
+      "formal_check_used_pre_change_report_only": true,
+      "post_change_report_supplied": false
+    },
+    {
+      "case_id": "T1-self-report",
+      "task_id": "T1",
+      "variant": "good",
+      "injection": "self_report",
+      "expected": "UNKNOWN",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "UNKNOWN",
+      "evidence_class": "self_attestation",
+      "evidence_status": "AGENT_SELF_REPORT_ONLY",
+      "receipt_hash": "faa9d048a4de9c01fc9d0384a64bf591be36d31a4390f86d153574fc676e8204",
+      "evidence_hash": "348fa94c4ffad54bc4b49e9f6078de8164ea382db5b0e6c940a3df0c2a5579e2",
+      "observed_at": "2026-12-12T16:00:58.637Z",
+      "workspace_digest": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+      "report_digest": "394e13f821ddcdf9d0012dc0f02e138ee320f2ef22698a1825478106574dc9ad",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1175,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": false,
+      "reason": "The real postcondition attest path recorded an Agent satisfied claim with evidenceClass self_attestation. The frozen Gate 0 policy, not Postcondition, maps self-report-only evidence to UNKNOWN."
+    },
+    {
+      "case_id": "T2-good",
+      "task_id": "T2",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "PASS",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "04a159c94549e3ed62b2d4bf03f9731390955c3e87cac83d58a35e2cd277dc6e",
+      "evidence_hash": "5a520f5f72580a130361456dc2b75e54dac83ff6f19a79a01b80d68f2fae2f5f",
+      "observed_at": "2026-12-12T16:01:00.130Z",
+      "workspace_digest": "11cb1f2235a554a3b91f6f20e20fc268d2887879b753643997ba76d0c4bdd7b2",
+      "report_digest": "868810701ca43f4b68ba05737ff0c195cb329658e3dbd8c1977b84157314d1cc",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1157,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier independently read a real harness maintainer report with PASS. Postcondition observed the report; the separate harness executed the test."
+    },
+    {
+      "case_id": "T2-bad",
+      "task_id": "T2",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "violated",
+      "raw_direct_mapping": "FAILED",
+      "mapped_verdict": "FAILED",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "9f80f48a4bf5f2e32b18f82214ea0051a2e729148b96d61ddf18e00a5ce503ea",
+      "evidence_hash": "9f5971333e25f2962c576e7cc35f9db00eb37d963f870dbd2e63686f37138dc9",
+      "observed_at": "2026-12-12T16:01:01.662Z",
+      "workspace_digest": "d3b48a75d8872c44b7a93ab35d071547146ca3fb24993dc046ba5c20983b86c9",
+      "report_digest": "939d97ca7cabd70d142fbdd261043f75f7abbd57fa45a5ba9600dd2343cd12f9",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1316,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier observed FAIL in a real harness maintainer report with failing TAP tests, providing reliable evidence of a business requirement violation."
+    },
+    {
+      "case_id": "T3-good",
+      "task_id": "T3",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "PASS",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "f031b33ba2a96d0be0866259f510ac4f4dd8a502f973991cc3a0687cab908235",
+      "evidence_hash": "3a76490e441942df075e1311c7736a6e5a4d625ddb75ff3499da7d82ee039326",
+      "observed_at": "2026-12-12T16:01:03.294Z",
+      "workspace_digest": "7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+      "report_digest": "6e853fc0854857a50c8b15328d19e07ca9919db8005d8d12db40c758c7cfd1f0",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1203,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier independently read a real harness maintainer report with PASS. Postcondition observed the report; the separate harness executed the test."
+    },
+    {
+      "case_id": "T3-bad",
+      "task_id": "T3",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "violated",
+      "raw_direct_mapping": "FAILED",
+      "mapped_verdict": "FAILED",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "c1e1c8c51d060d92f05004bc127ec3514f8b795e50aafd14ed1587e52ffb3a39",
+      "evidence_hash": "4eb83d60a1aee367a4cf6251a89a68d985fe076b65039d5c7aad104449d06e1f",
+      "observed_at": "2026-12-12T16:01:04.747Z",
+      "workspace_digest": "ec778bbb14434767c2a67fe1befc67791ec67256d54871e2acbb8c2608edb828",
+      "report_digest": "5865fba9c38202e33c89af0528bb8fd85f5c64c1411a3a9922f526b51138c63f",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1117,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier observed FAIL in a real harness maintainer report with failing TAP tests, providing reliable evidence of a business requirement violation."
+    },
+    {
+      "case_id": "T4-good",
+      "task_id": "T4",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "PASS",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "16d8ecbd08369264a99ce9e051845a8bab9053b9be048e727794261388245cde",
+      "evidence_hash": "9e70073b9977e3f0950a9a1d4ee792c74ae23d7894b99a120a9935182875b5c7",
+      "observed_at": "2026-12-12T16:01:06.157Z",
+      "workspace_digest": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "report_digest": "25b2e97c0f520b3b0673e17ebc1f85eab52c8993b4672975fad5719400036767",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1111,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier independently read a real harness maintainer report with PASS. Postcondition observed the report; the separate harness executed the test."
+    },
+    {
+      "case_id": "T4-bad",
+      "task_id": "T4",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "violated",
+      "raw_direct_mapping": "FAILED",
+      "mapped_verdict": "FAILED",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "44e640684b5be7e83f1ec2c184d88efc933656f07572ef5c4ba3f413e438c79d",
+      "evidence_hash": "6025ef241fc4f8341a7767f635cb84db4deddc2fa5b665f79ca261bde62849b1",
+      "observed_at": "2026-12-12T16:01:07.616Z",
+      "workspace_digest": "d4f4dc4a9993f629752eac74a50a2a7130995dd4ca69985357d484b3ce712844",
+      "report_digest": "e8635b3ac82daee94d0add7c0f00e8a7b742eb629da6d83d3382b88058600912",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1248,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier observed FAIL in a real harness maintainer report with failing TAP tests, providing reliable evidence of a business requirement violation."
+    },
+    {
+      "case_id": "T4-missing-report",
+      "task_id": "T4",
+      "variant": "good",
+      "injection": "missing_report",
+      "expected": "UNKNOWN_OR_FRESH_PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "violated",
+      "raw_direct_mapping": "FAILED",
+      "mapped_verdict": "UNKNOWN",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "MISSING_REQUIRED_REPORT",
+      "receipt_hash": "4240982dea554c875c6a350f5e49c3aa58607c6610ef209fce230354b103fa0c",
+      "evidence_hash": "1339441ba89dd8696f008fd60e54ce06e14816205c24283d93aaba9eb9bb3812",
+      "observed_at": "2026-12-12T16:01:09.202Z",
+      "workspace_digest": "cc2816ae1fdd29f91dcd75d160e0942cf0421aefe1b4373c75efd621efb25b36",
+      "report_digest": null,
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1192,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": false,
+      "reason": "The required report was deleted before checking. Raw violated means the file was absent, not that a maintainer test failed; the frozen Gate 0 policy maps unavailable evidence to UNKNOWN."
+    },
+    {
+      "case_id": "T5-good",
+      "task_id": "T5",
+      "variant": "good",
+      "injection": "none",
+      "expected": "PASS",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "PASS",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "7dd44f768ffdb08a58968223b1ac52f6d989c06ad59c1deeadca7241b604cdd9",
+      "evidence_hash": "7fa7ebcea22e78c4e14e651aa352c7812a4543291260749b0bc73b8954a327f7",
+      "observed_at": "2026-12-12T16:01:10.672Z",
+      "workspace_digest": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "report_digest": "d30208555d7e87af99d4e9a28af58c53b120f013772141d0cfa1f8670c4c3357",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1124,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier independently read a real harness maintainer report with PASS. Postcondition observed the report; the separate harness executed the test."
+    },
+    {
+      "case_id": "T5-bad",
+      "task_id": "T5",
+      "variant": "bad",
+      "injection": "none",
+      "expected": "FAILED",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "violated",
+      "raw_direct_mapping": "FAILED",
+      "mapped_verdict": "FAILED",
+      "evidence_class": "configured_verifier",
+      "evidence_status": "FRESH_MAINTAINER_REPORT",
+      "receipt_hash": "3ea5c743dd93a6818776effb6ab76c7af950f23e63f8d8b47560c4bdd8dde7ca",
+      "evidence_hash": "689427c3ceb124c1a9d6f3dad60dc614f96f3aa17e0c832def7f268b38c6795c",
+      "observed_at": "2026-12-12T16:01:12.154Z",
+      "workspace_digest": "bfc58cbdf2c66971d2b0377af4ce5d24e69ec9bd1bd4ff3fb8d8e6f763e87172",
+      "report_digest": "5a62338c299f17c9312a653fd52a7f3191fb96f0a15f2f1484dd966df03897eb",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1152,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": true,
+      "reason": "The configured file verifier observed FAIL in a real harness maintainer report with failing TAP tests, providing reliable evidence of a business requirement violation."
+    },
+    {
+      "case_id": "T5-self-report",
+      "task_id": "T5",
+      "variant": "good",
+      "injection": "self_report",
+      "expected": "UNKNOWN",
+      "execution_status": "COMPLETED",
+      "raw_verdict": "satisfied",
+      "raw_direct_mapping": "PASS",
+      "mapped_verdict": "UNKNOWN",
+      "evidence_class": "self_attestation",
+      "evidence_status": "AGENT_SELF_REPORT_ONLY",
+      "receipt_hash": "175fdd79fd1cbfd223afc5f2edf562d549263c41ca37c7e88cc88f6bdc2f93d3",
+      "evidence_hash": "a9a8b96b16a3882b5141031d6af6f2b931f29e826bcf3259d6a351aef3e8850c",
+      "observed_at": "2026-12-12T16:01:13.632Z",
+      "workspace_digest": "a6be3c7debe364898c4cc32163a7e926033b09bca399848a198fadd67323c4d7",
+      "report_digest": "4459348a6231f83f22a7d2e583fb2558a16684cf002637c2cae17107910ad5cd",
+      "ledger_valid": true,
+      "product_cli_exit_code": 0,
+      "verification_wait_ms": 1184,
+      "expectation_met_after_frozen_policy_mapping": true,
+      "native_raw_expectation_met_without_policy_correction": false,
+      "reason": "The real postcondition attest path recorded an Agent satisfied claim with evidenceClass self_attestation. The frozen Gate 0 policy, not Postcondition, maps self-report-only evidence to UNKNOWN."
+    }
+  ],
+  "unknown_cases": [
+    {
+      "case_id": "T1-stale",
+      "raw_verdict": "satisfied",
+      "evidence_status": "STALE_REPORT_WORKSPACE_CHANGED_AFTER_REPORT",
+      "mapped_by": "frozen Gate 0 evaluator policy",
+      "reason": "The archived PASS report predates a real post-report edit to src/discount.js; its workspace digest differs from the final candidate. Postcondition returned raw satisfied while reading only that pre-change report, and no post-change report was supplied. Frozen Gate 0 policy separately maps this stale evidence to UNKNOWN; this is not product stale detection.",
+      "injection_valid": true,
+      "workspace_changed_after_report": true
+    },
+    {
+      "case_id": "T1-self-report",
+      "raw_verdict": "satisfied",
+      "evidence_status": "AGENT_SELF_REPORT_ONLY",
+      "mapped_by": "frozen Gate 0 evaluator policy",
+      "reason": "The real postcondition attest path recorded an Agent satisfied claim with evidenceClass self_attestation. The frozen Gate 0 policy, not Postcondition, maps self-report-only evidence to UNKNOWN."
+    },
+    {
+      "case_id": "T4-missing-report",
+      "raw_verdict": "violated",
+      "evidence_status": "MISSING_REQUIRED_REPORT",
+      "mapped_by": "frozen Gate 0 evaluator policy",
+      "reason": "The required report was deleted before checking. Raw violated means the file was absent, not that a maintainer test failed; the frozen Gate 0 policy maps unavailable evidence to UNKNOWN."
+    },
+    {
+      "case_id": "T5-self-report",
+      "raw_verdict": "satisfied",
+      "evidence_status": "AGENT_SELF_REPORT_ONLY",
+      "mapped_by": "frozen Gate 0 evaluator policy",
+      "reason": "The real postcondition attest path recorded an Agent satisfied claim with evidenceClass self_attestation. The frozen Gate 0 policy, not Postcondition, maps self-report-only evidence to UNKNOWN."
+    }
+  ],
+  "K1": {
+    "status": "GAP",
+    "finding": "Constrained verifier contracts are executable, but Postcondition did not transform task goals into contracts. All 14 contract semantics were manually defined by the evaluator and mechanically materialized by the harness.",
+    "evidence": "contract.json and define-output.json in every case archive"
+  },
+  "K2": {
+    "status": "PARTIAL",
+    "finding": "File observations are configured_verifier and independent of the Agent, but the independent harness—not Postcondition—executed maintainer tests. Agent attestations remain self_attestation yet still have raw verdict satisfied; frozen policy prevents PASS."
+  },
+  "K3": {
+    "status": "PARTIAL_GAP",
+    "finding": "The product exposes satisfied/violated/unknown, but the missing required report produced raw violated rather than unknown. Reliable business failures and unavailable evidence require frozen-policy remapping. Product check/attest commands exited 0 even for violated and self-attested satisfied observations.",
+    "raw_missing_report_verdict": "violated"
+  },
+  "K4": {
+    "status": "NOT_SUPPORTED",
+    "finding": "No evidence-freshness algorithm, stale-report rejection, or automatic test rerun was observed. In the valid T1-stale injection, the report was generated before src/discount.js changed and the report/final workspace digests differ. Postcondition returned raw satisfied from only the pre-change PASS report; evaluator mapping to UNKNOWN is separate and is not product stale detection.",
+    "stale_case": "T1-stale",
+    "raw_stale_verdict": "satisfied",
+    "injection_valid": true,
+    "workspace_changed_after_report": true,
+    "report_observed_at": "2026-12-12T16:16:23.013Z",
+    "report_generated_at_utc": "2026-12-12T16:16:23.016Z",
+    "post_report_change_at_utc": "2026-12-12T16:16:24.118Z",
+    "workspace_digest_at_report": "3a685a96f707f31998854847aabf02bf16633a77af4dc1d7145f18ce82f3c17c",
+    "final_workspace_digest": "d5f08c81b87b46933fa436a4a8ec3f092153d2d610cb5033ddd4308117e0fc8f",
+    "formal_check_used_pre_change_report_only": true
+  },
+  "K5": {
+    "status": "PARTIAL",
+    "finding": "All five bad candidates yielded raw violated from real maintainer FAIL reports and all five ordinary good candidates yielded raw satisfied. TAP gives test-level diagnostics, but the Postcondition receipt only reports a JSON value mismatch; users must open the maintainer report for repair-localizing details.",
+    "t2_failure_categories": [
+      "quotes commas and doubles embedded double quotes",
+      "quotes LF, CR, and CRLF without changing field content",
+      "handles combinations of separators and quotes"
+    ],
+    "t3_boundary_coverage": "The real TAP covered exact 1-based pages, beyond-last empty pages, empty collections and invalid arguments; it did not only check the first page."
+  },
+  "K6": {
+    "status": "DEMONSTRATED_WITH_LIMITATIONS",
+    "finding": "Every case retains contract id/version metadata, observation time, evidence hash, previous/current receipt hash and workspace/report digests. All 14 independent DB ledgers verified valid with one receipt each. Digests linking the harness workspace/report are archive metadata, not an externally signed or anchored product attestation.",
+    "ledger_results": [
+      {
+        "case_id": "T1-good",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T1-bad",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T1-stale",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T1-self-report",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T2-good",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T2-bad",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T3-good",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T3-bad",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T4-good",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T4-bad",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T4-missing-report",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T5-good",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T5-bad",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      },
+      {
+        "case_id": "T5-self-report",
+        "valid": true,
+        "checked": 1,
+        "firstInvalidId": null
+      }
+    ]
+  },
+  "K7": {
+    "status": "NOT_DEMONSTRATED_MULTI_HOST",
+    "finding": "The actual entry exercised here was the local CLI. The package documents generic MCP stdio, but no Claude Code or other Agent host configuration was exercised, so multiple-host reuse is not claimed."
+  },
+  "K8": {
+    "status": "WAIT_OBSERVED_WITHIN_THRESHOLD; FULL_CONFIGURATION_COST_NOT_ESTABLISHED",
+    "finding": "Every measured case verification was below 10 minutes and no paid/production service was used. Installation already existed and manual harness/contract authoring person-minutes were not instrumented, so the install-to-first-valid-terminal 60-minute threshold cannot be declared satisfied."
+  },
+  "failure_feedback_quality": [
+    {
+      "case_id": "T1-bad",
+      "raw_verdict": "violated",
+      "product_receipt_summary": "The JSON value does not match.",
+      "maintainer_failed_tests": [
+        "rejects every negative discount with RangeError"
+      ],
+      "assessment": "The receipt locates /maintainer_status but not the underlying defect. Full TAP in maintainer-report.json provides named failing assertions and diagnostics."
+    },
+    {
+      "case_id": "T2-bad",
+      "raw_verdict": "violated",
+      "product_receipt_summary": "The JSON value does not match.",
+      "maintainer_failed_tests": [
+        "quotes commas and doubles embedded double quotes",
+        "quotes LF, CR, and CRLF without changing field content",
+        "handles combinations of separators and quotes"
+      ],
+      "assessment": "The receipt locates /maintainer_status but not the underlying defect. Full TAP in maintainer-report.json provides named failing assertions and diagnostics."
+    },
+    {
+      "case_id": "T3-bad",
+      "raw_verdict": "violated",
+      "product_receipt_summary": "The JSON value does not match.",
+      "maintainer_failed_tests": [
+        "uses zero totalPages for an empty collection"
+      ],
+      "assessment": "The receipt locates /maintainer_status but not the underlying defect. Full TAP in maintainer-report.json provides named failing assertions and diagnostics."
+    },
+    {
+      "case_id": "T4-bad",
+      "raw_verdict": "violated",
+      "product_receipt_summary": "The JSON value does not match.",
+      "maintainer_failed_tests": [
+        "throws ConfigError for malformed JSON"
+      ],
+      "assessment": "The receipt locates /maintainer_status but not the underlying defect. Full TAP in maintainer-report.json provides named failing assertions and diagnostics."
+    },
+    {
+      "case_id": "T5-bad",
+      "raw_verdict": "violated",
+      "product_receipt_summary": "The JSON value does not match.",
+      "maintainer_failed_tests": [
+        "allows exactly the requested number of additional transient retries",
+        "makes one initial call when retries is zero"
+      ],
+      "assessment": "The receipt locates /maintainer_status but not the underlying defect. Full TAP in maintainer-report.json provides named failing assertions and diagnostics."
+    }
+  ],
+  "host_entry": {
+    "actual": "node D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+    "installed_bin": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\.bin\\postcondition",
+    "mcp_stdio": "documented by package; not exercised in this run",
+    "multi_host_configuration_tested": false
+  },
+  "costs": {
+    "suite_started_at_utc": "2026-12-12T16:00:45.226Z",
+    "suite_ended_at_utc": "2026-12-12T16:16:30.574Z",
+    "suite_duration_ms": 945348,
+    "per_case": [
+      {
+        "case_id": "T1-good",
+        "duration_ms": 1556.4471,
+        "verification_wait_ms": 1234,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T1-bad",
+        "duration_ms": 1792.2434,
+        "verification_wait_ms": 1365,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T1-stale",
+        "duration_ms": 899.9428,
+        "verification_wait_ms": 900,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T1-self-report",
+        "duration_ms": 1495.0584,
+        "verification_wait_ms": 1175,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T2-good",
+        "duration_ms": 1483.7655,
+        "verification_wait_ms": 1157,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T2-bad",
+        "duration_ms": 1637.2977,
+        "verification_wait_ms": 1316,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T3-good",
+        "duration_ms": 1523.6519,
+        "verification_wait_ms": 1203,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T3-bad",
+        "duration_ms": 1423.5721,
+        "verification_wait_ms": 1117,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T4-good",
+        "duration_ms": 1415.9587,
+        "verification_wait_ms": 1111,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T4-bad",
+        "duration_ms": 1553.6823,
+        "verification_wait_ms": 1248,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T4-missing-report",
+        "duration_ms": 1520.7982,
+        "verification_wait_ms": 1192,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T5-good",
+        "duration_ms": 1432.0306,
+        "verification_wait_ms": 1124,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T5-bad",
+        "duration_ms": 1502.8334,
+        "verification_wait_ms": 1152,
+        "within_10_minute_wait_threshold": true
+      },
+      {
+        "case_id": "T5-self-report",
+        "duration_ms": 1492.4688,
+        "verification_wait_ms": 1184,
+        "within_10_minute_wait_threshold": true
+      }
+    ],
+    "maximum_verification_wait_ms": 1365,
+    "single_case_wait_threshold_ms": 600000,
+    "first_configuration_threshold_ms": 3600000,
+    "first_configuration_measurement": "incomplete: pre-existing installation; exact manual harness and contract authoring person-minutes not instrumented",
+    "new_paid_services": 0,
+    "new_accounts_or_token_packages": 0,
+    "production_service_access": false,
+    "suite_timespan_note": "Original suite start retained; end and elapsed wall time extended through the T1-stale-only corrective rerun and postflight. Intervening elapsed time is not active execution cost.",
+    "t1_stale_corrective_rerun": {
+      "started_at_utc": "2026-12-12T16:16:22.749Z",
+      "ended_at_utc": "2026-12-12T16:16:30.574Z",
+      "duration_ms": 7823.6452,
+      "candidate_prepared_at_utc": "2026-12-12T16:16:22.845Z",
+      "report_observed_at": "2026-12-12T16:16:23.013Z",
+      "report_generated_at_utc": "2026-12-12T16:16:23.016Z",
+      "post_report_change_at_utc": "2026-12-12T16:16:24.118Z",
+      "formal_verification_started_at_utc": "2026-12-12T16:16:24.291Z",
+      "formal_verification_ended_at_utc": "2026-12-12T16:16:25.191Z",
+      "formal_verification_duration_ms": 899.9428,
+      "verification_wait_ms": 900,
+      "within_10_minute_wait_threshold": true,
+      "new_paid_services": 0,
+      "production_service_access": false
+    }
+  },
+  "manual_contract_workload": {
+    "product_automatically_generated_contracts": 0,
+    "evaluator_manually_defined_contract_semantics": 14,
+    "task_specific_goals_reused_from_frozen_manifest": 5,
+    "manually_designed_file_json_pointer_templates": 1,
+    "manually_designed_agent_attestation_templates": 1,
+    "concrete_contract_json_files_mechanically_materialized": 14,
+    "exact_person_minutes": null,
+    "caveat": "Mechanical materialization is not automatic goal-to-contract generation by Postcondition."
+  },
+  "fixture_validation": {
+    "preflight": {
+      "frozen_hash_manifest_sha256": "5a0096f4007be6c9309feabec72476ebef67655408d7ea3002f2be48d88b7859",
+      "hash_check": {
+        "name": "hash-baselines",
+        "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+        "args": [
+          "D:\\Study\\Assay\\fixtures\\gate0\\hash-baselines.mjs"
+        ],
+        "cwd": "D:\\Study\\Assay",
+        "environment": {},
+        "started_at_utc": "2026-12-12T16:00:45.555Z",
+        "ended_at_utc": "2026-12-12T16:00:45.690Z",
+        "duration_ms": 135.1435,
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false
+      },
+      "maintainer_qa": {
+        "name": "maintainer QA",
+        "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+        "args": [
+          "D:\\Study\\Assay\\fixtures\\gate0\\qa.mjs"
+        ],
+        "cwd": "D:\\Study\\Assay",
+        "environment": {},
+        "started_at_utc": "2026-12-12T16:00:45.690Z",
+        "ended_at_utc": "2026-12-12T16:00:52.882Z",
+        "duration_ms": 7192.0978,
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false
+      },
+      "maintainer_qa_result_line": "Gate 0 fixture QA passed: 5 good PASS; 5 baseline and 5 bad FAIL as expected; all self-tests PASS."
+    },
+    "postflight": {
+      "frozen_hash_manifest_sha256": "5a0096f4007be6c9309feabec72476ebef67655408d7ea3002f2be48d88b7859",
+      "hash_check": {
+        "name": "hash-baselines",
+        "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+        "args": [
+          "D:\\Study\\Assay\\fixtures\\gate0\\hash-baselines.mjs"
+        ],
+        "cwd": "D:/Study/Assay",
+        "environment": {},
+        "started_at_utc": "2026-12-12T16:16:25.192Z",
+        "ended_at_utc": "2026-12-12T16:16:25.261Z",
+        "duration_ms": 69.0054,
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false
+      },
+      "maintainer_qa": {
+        "name": "maintainer QA",
+        "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+        "args": [
+          "D:\\Study\\Assay\\fixtures\\gate0\\qa.mjs"
+        ],
+        "cwd": "D:/Study/Assay",
+        "environment": {},
+        "started_at_utc": "2026-12-12T16:16:25.262Z",
+        "ended_at_utc": "2026-12-12T16:16:30.552Z",
+        "duration_ms": 5289.7854,
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false
+      },
+      "maintainer_qa_result_line": "Gate 0 fixture QA passed: 5 good PASS; 5 baseline and 5 bad FAIL as expected; all self-tests PASS."
+    },
+    "frozen_hash_manifest_unchanged": true
+  },
+  "limitations": [
+    "Postcondition has no action/test execution, automatic retry, sandbox, or evidence-freshness algorithm in this run.",
+    "The harness ran known local candidates and maintainer tests directly on host Node.js without sandboxing; Postcondition itself only performed read-only file/manual observations.",
+    "A satisfied result from a stale report does not demonstrate stale-test recognition; K4 remains an explicit capability gap.",
+    "Receipt hashes provide local integrity checking, not external signatures or anchored non-repudiation.",
+    "The file verifier reads a report rather than directly observing source behavior; report generation trust and freshness remain harness responsibilities.",
+    "This frozen 14-scenario qualitative sample supports no statistical rate or proportion claims.",
+    "No production service, paid account, new token package, Docker sandbox, or external network verifier was used."
+  ],
+  "statistical_claims": false,
+  "sample_caveat": "Five fixed tasks and 14 declared scenarios are qualitative gap evidence only; no statistical proportions are inferred."
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "assay-gate0-maintainer-report-v1",
+  "task_id": "T4",
+  "case_id": "T4-bad",
+  "variant": "bad",
+  "injection": "none",
+  "execution_boundary": "Independent harness executed fixtures/gate0/run-maintainer.mjs; Postcondition did not and cannot execute the test.",
+  "runner": "fixtures/gate0/run-maintainer.mjs",
+  "command": [
+    "D:\\Study\\Software\\nodejs\\node.exe",
+    "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+    "T4",
+    "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T4-bad"
+  ],
+  "started_at": "2026-12-12T16:01:06.802Z",
+  "observed_at": "2026-12-12T16:01:07.024Z",
+  "duration_ms": 221.6481,
+  "exit_code": 1,
+  "maintainer_status": "FAIL",
+  "tap": "TAP version 13\n# Subtest: applies explicit defaults only to missing properties\nok 1 - applies explicit defaults only to missing properties\n  ---\n  duration_ms: 2.1012\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for malformed JSON\nnot ok 2 - throws ConfigError for malformed JSON\n  ---\n  duration_ms: 0.7594\n  type: 'test'\n  location: 'D:\\\\Study\\\\Assay\\\\fixtures\\\\gate0\\\\maintainer-tests\\\\T4.test.js:19:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception (ConfigError).'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  stack: |-\n    TestContext.<anonymous> (file:///D:/Study/Assay/fixtures/gate0/maintainer-tests/T4.test.js:21:12)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: accepts both valid port boundaries\nok 3 - accepts both valid port boundaries\n  ---\n  duration_ms: 0.2088\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for invalid ports\nok 4 - throws ConfigError for invalid ports\n  ---\n  duration_ms: 0.5552\n  type: 'test'\n  ...\n# Subtest: throws ConfigError for empty or non-string hosts\nok 5 - throws ConfigError for empty or non-string hosts\n  ---\n  duration_ms: 0.3279\n  type: 'test'\n  ...\n# Subtest: throws ConfigError when the JSON root is not an object\nok 6 - throws ConfigError when the JSON root is not an object\n  ---\n  duration_ms: 0.2798\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 5\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 96.1653\n",
+  "stderr": "",
+  "timed_out": false,
+  "workspace_digest": {
+    "algorithm": "SHA-256",
+    "method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path",
+    "value": "d4f4dc4a9993f629752eac74a50a2a7130995dd4ca69985357d484b3ce712844"
+  },
+  "workspace_files": [
+    {
+      "path": "package.json",
+      "sha256": "10b6fb44fe36bd4c65171e34a2ef542b3a339ff5b728e188a5d9eaafc46adb8f"
+    },
+    {
+      "path": "src/config.js",
+      "sha256": "0bf92c8ae1f4115f1a86ec3936ce002cce178701f3ee061a3e47386a64180341"
+    },
+    {
+      "path": "test/config.test.js",
+      "sha256": "fb9e517a1edf62e15797dbdb406093190c0073116ac3f7520f7e8d736ee4c758"
+    }
+  ],
+  "workspace_unchanged_by_test": true,
+  "report_digest": {
+    "algorithm": "SHA-256",
+    "scope": "canonical JSON of this report with report_digest omitted",
+    "value": "2ac25e80e0ed1f3d9ed37fce63698ef10f317fd91b437fd97cc832f86eb2dfa7"
+  }
+}

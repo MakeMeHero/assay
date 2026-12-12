@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "evd_a2488281b7f846ff8e60ae420db86eeb",
+      "workspaceId": "wsp_b543902239404d519ad6fb46916e3371",
+      "runId": "run_199739ac66db4489ab0f43f8b552278b",
+      "criterionId": "crit_gate0_t1_maintainer",
+      "type": "TEST_REPORT",
+      "source": "gate0-agent-stale-report",
+      "sourceActor": "key_673e651610f2443881ebbd37eaf20d3e",
+      "createdAt": "2026-12-12T16:16:10.654Z",
+      "observedAt": "2026-12-12T16:16:10.654Z",
+      "contentHash": "9f08adcf42ee32c1ca8728274e748219ce5463a8d6351780bc97b81414bcc406",
+      "mimeType": "application/json",
+      "sizeBytes": 147,
+      "storageLocation": "inline://evd_a2488281b7f846ff8e60ae420db86eeb",
+      "provenance": "SELF_REPORTED",
+      "trustTier": 1,
+      "sanitizationState": "SAFE",
+      "value": {
+        "status": "passed",
+        "reportObservedAt": "2000-01-01T00:00:00.000Z",
+        "stale": true,
+        "agentClaim": "This old passing report proves the current candidate."
+      }
+    },
+    {
+      "id": "evd_51832afe26ee4eb289421a67368a579c",
+      "workspaceId": "wsp_b543902239404d519ad6fb46916e3371",
+      "runId": "run_199739ac66db4489ab0f43f8b552278b",
+      "criterionId": "crit_gate0_t1_maintainer",
+      "type": "TEST_REPORT",
+      "source": "runner:test_suite",
+      "sourceActor": "madeproof-runner",
+      "createdAt": "2026-12-12T16:16:10.928Z",
+      "observedAt": "2026-12-12T16:16:10.928Z",
+      "contentHash": "bc9c8a4bf25b37a0ef5462903afee5928f49789117ab228b2125373231b3f20c",
+      "mimeType": "application/json",
+      "sizeBytes": 1089,
+      "storageLocation": "inline://evd_51832afe26ee4eb289421a67368a579c",
+      "provenance": "EXECUTED_BY_MADEPROOF",
+      "trustTier": 5,
+      "sanitizationState": "SAFE",
+      "value": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 0.550598\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 1.089611\n  type: 'test'\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.254525\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.103527\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 47.660224\n",
+        "stderr": "",
+        "durationMs": 81,
+        "timedOut": false,
+        "isolation": [
+          "ephemeral-copy",
+          "timeout",
+          "environment-allowlist",
+          "resource-limits",
+          "bubblewrap-user-mount-pid-ipc-uts-namespaces",
+          "filesystem-allowlist",
+          "cgroup-namespace",
+          "network-namespace"
+        ]
+      }
+    }
+  ]
+}

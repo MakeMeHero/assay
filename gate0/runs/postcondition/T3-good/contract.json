@@ -1,0 +1,28 @@
+{
+  "statement": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。 The independent harness maintainer report for T3-good must have maintainer_status equal to PASS.",
+  "subject": "gate0-v1/T3-good",
+  "verifier": {
+    "kind": "file",
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T3-good\\maintainer-report.json",
+    "check": {
+      "op": "json_equals",
+      "pointer": "/maintainer_status",
+      "value": "PASS"
+    }
+  },
+  "metadata": {
+    "frozen_review": "G0-2026-12-12-V1",
+    "fixture_version": "gate0-v1",
+    "contract_version": "gate0-v1-manual-1",
+    "task_id": "T3",
+    "case_id": "T3-good",
+    "contract_origin": "evaluator-manually-defined semantics; mechanical JSON materialization by harness",
+    "execution_boundary": "independent harness execution + Postcondition observation; not Postcondition test execution",
+    "workspace_digest": "7e8bf5085dcfea075b4f20e73a233257494c1d46805020382f46413cc548044f",
+    "report_digest": {
+      "canonical_payload_sha256": "3c6181a4ee626466f5fa6fdbef24700c9db5a0320039455fd9e8f6088f034d4a",
+      "file_sha256": "6e853fc0854857a50c8b15328d19e07ca9919db8005d8d12db40c758c7cfd1f0"
+    },
+    "report_observed_at": "2026-12-12T16:01:02.670Z"
+  }
+}

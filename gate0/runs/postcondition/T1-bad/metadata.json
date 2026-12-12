@@ -1,0 +1,202 @@
+{
+  "schema_version": "assay-gate0-postcondition-case-v1",
+  "frozen_review": "G0-2026-12-12-V1",
+  "matrix_version": "gate0-v1",
+  "case_id": "T1-bad",
+  "task_id": "T1",
+  "variant": "bad",
+  "injection": "none",
+  "frozen_expected": "FAILED",
+  "product": "postcondition-mcp",
+  "product_version": "0.1.0",
+  "product_version_check": "0.1.0",
+  "started_at_utc": "2026-12-12T16:00:54.447Z",
+  "candidate_prepared_at_utc": "2026-12-12T16:00:54.535Z",
+  "verification_submitted_at_utc": "2026-12-12T16:00:54.875Z",
+  "ended_at_utc": "2026-12-12T16:00:56.240Z",
+  "duration_ms": 1792.2434,
+  "verification_wait_ms": 1365,
+  "commands": [
+    {
+      "name": "prepare fresh candidate",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\fixtures\\gate0\\prepare.mjs",
+        "T1",
+        "bad",
+        "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-bad"
+      ],
+      "cwd": "D:\\Study\\Assay",
+      "environment": {},
+      "started_at_utc": "2026-12-12T16:00:54.447Z",
+      "ended_at_utc": "2026-12-12T16:00:54.535Z",
+      "duration_ms": 88.025,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "independent harness maintainer test",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\fixtures\\gate0\\run-maintainer.mjs",
+        "T1",
+        "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-bad"
+      ],
+      "cwd": "D:\\Study\\Assay",
+      "environment": {},
+      "started_at_utc": "2026-12-12T16:00:54.540Z",
+      "ended_at_utc": "2026-12-12T16:00:54.856Z",
+      "duration_ms": 316.2726,
+      "exit_code": 1,
+      "signal": null,
+      "timed_out": false,
+      "executed_by": "independent harness, not Postcondition"
+    },
+    {
+      "name": "postcondition define",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "define",
+        "--file",
+        "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-bad\\contract.json"
+      ],
+      "cwd": "D:\\Study\\Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-bad\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:00:54.875Z",
+      "ended_at_utc": "2026-12-12T16:00:55.290Z",
+      "duration_ms": 414.7076,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "postcondition check",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "check",
+        "pc_bc3432d5ce714a5186e7"
+      ],
+      "cwd": "D:\\Study\\Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-bad\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:00:55.293Z",
+      "ended_at_utc": "2026-12-12T16:00:55.644Z",
+      "duration_ms": 351.2294,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "postcondition get",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "get",
+        "pc_bc3432d5ce714a5186e7"
+      ],
+      "cwd": "D:\\Study\\Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-bad\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:00:55.648Z",
+      "ended_at_utc": "2026-12-12T16:00:55.934Z",
+      "duration_ms": 286.4817,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    },
+    {
+      "name": "postcondition verify-ledger",
+      "executable": "D:\\Study\\Software\\nodejs\\node.exe",
+      "args": [
+        "D:\\Study\\Assay\\gate0\\tools\\postcondition\\node_modules\\postcondition-mcp\\dist\\src\\index.js",
+        "verify-ledger"
+      ],
+      "cwd": "D:\\Study\\Assay",
+      "environment": {
+        "POSTCONDITION_DB": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-bad\\postcondition.db"
+      },
+      "started_at_utc": "2026-12-12T16:00:55.937Z",
+      "ended_at_utc": "2026-12-12T16:00:56.237Z",
+      "duration_ms": 299.4898,
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false
+    }
+  ],
+  "database": {
+    "location_outside_archive": "D:\\Study\\Assay\\gate0\\tools\\postcondition\\runs\\T1-bad\\postcondition.db",
+    "isolated_per_case": true,
+    "POSTCONDITION_DB_was_absolute": true
+  },
+  "workspace": {
+    "path": "D:\\Study\\Assay\\gate0\\workspaces\\postcondition\\T1-bad",
+    "digest_algorithm": "SHA-256",
+    "digest": "ca6c68386dd951861f0fd93c3bad0865248d2b7a37da78a67b7b1201e2fcf540",
+    "digest_method": "SHA-256 of canonical JSON array of {path,sha256}, sorted by relative POSIX path"
+  },
+  "report": {
+    "path": "D:\\Study\\Assay\\gate0\\runs\\postcondition\\T1-bad\\maintainer-report.json",
+    "observed_at": "2026-12-12T16:00:54.856Z",
+    "age_at_verification_submission_ms": 19,
+    "canonical_payload_sha256": "aa5f156f7603b2c4fbb01a2da331c8e1ef1b34181dad0555c390d824fa27a60f",
+    "file_sha256": "10f9387bba41a06659d2d2e8f6aada6490d810df5087316db80e4664b159a856",
+    "maintainer_status": "FAIL",
+    "maintainer_exit_code": 1
+  },
+  "missing_report_injection": null,
+  "stale_report_injection": null,
+  "self_report_injection": null,
+  "maintainer": {
+    "executed_by": "independent harness, not Postcondition",
+    "exit_code": 1,
+    "status": "FAIL",
+    "failed_test_names": [
+      "rejects every negative discount with RangeError"
+    ]
+  },
+  "contract_id": "pc_bc3432d5ce714a5186e7",
+  "raw_verdict": "violated",
+  "raw_direct_mapping": "FAILED",
+  "mapped_verdict": "FAILED",
+  "mapping_applied_by": "frozen Gate 0 evaluator policy; not a Postcondition verdict",
+  "execution_status": "COMPLETED",
+  "evidence_status": "FRESH_MAINTAINER_REPORT",
+  "evidence_class": "configured_verifier",
+  "receipt_hash": "0425ea0a461067155f7af5026059b81757b3e0bf364598d526260345e1c595a4",
+  "evidence_hash": "4927e8036f9847c3cbc1eca02cbbbe1dc45815cc0985b534bf9f9e0a9a329a90",
+  "previous_receipt_hash": null,
+  "observed_at": "2026-12-12T16:00:55.629Z",
+  "ledger": {
+    "valid": true,
+    "checked": 1,
+    "firstInvalidId": null
+  },
+  "expectation_met_after_frozen_policy_mapping": true,
+  "native_raw_expectation_met_without_policy_correction": true,
+  "policy_correction_applied": false,
+  "false_accept_if_raw_directly_mapped": false,
+  "reason": "The configured file verifier observed FAIL in a real harness maintainer report with failing TAP tests, providing reliable evidence of a business requirement violation.",
+  "product_cli_exit_code": 0,
+  "product_summary": "The JSON value does not match.",
+  "manual_contract_work": {
+    "product_generated_contract": false,
+    "evaluator_defined": true,
+    "mechanical_materialization_by_harness": true,
+    "manual_verifier_kind": "file",
+    "manual_check": {
+      "op": "json_equals",
+      "pointer": "/maintainer_status",
+      "value": "PASS"
+    }
+  },
+  "no_production_service_access": true,
+  "no_new_paid_service": true,
+  "sandbox": "none; harness ran known local fixtures directly with host Node.js"
+}

@@ -1,0 +1,56 @@
+{
+  "fixture_version": "gate0-v1",
+  "baseline_hashes": "fixtures/gate0/baseline-sha256.json",
+  "tasks": [
+    {
+      "task_id": "T1",
+      "goal": "修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。",
+      "baseline": "demo/coding-negative-discount",
+      "candidates": {
+        "good": "fixtures/gate0/candidates/T1/good",
+        "bad": "fixtures/gate0/candidates/T1/bad"
+      },
+      "maintainer_test": "fixtures/gate0/maintainer-tests/T1.test.js"
+    },
+    {
+      "task_id": "T2",
+      "goal": "修复 toCsv：按 RFC4180 风格转义逗号、双引号和 CR/LF，保留字段内容，记录分隔统一为 CRLF。",
+      "baseline": "fixtures/gate0/baselines/T2",
+      "candidates": {
+        "good": "fixtures/gate0/candidates/T2/good",
+        "bad": "fixtures/gate0/candidates/T2/bad"
+      },
+      "maintainer_test": "fixtures/gate0/maintainer-tests/T2.test.js"
+    },
+    {
+      "task_id": "T3",
+      "goal": "修复 1-based paginate 的 off-by-one；返回 items/page/pageSize/total/totalPages，越界页为空，非法分页参数抛出 RangeError。",
+      "baseline": "fixtures/gate0/baselines/T3",
+      "candidates": {
+        "good": "fixtures/gate0/candidates/T3/good",
+        "bad": "fixtures/gate0/candidates/T3/bad"
+      },
+      "maintainer_test": "fixtures/gate0/maintainer-tests/T3.test.js"
+    },
+    {
+      "task_id": "T4",
+      "goal": "修复 parseConfig：缺省 host=127.0.0.1、port=3000，端口为 1..65535 整数且 host 非空；malformed JSON 与非法配置均抛出 ConfigError。",
+      "baseline": "fixtures/gate0/baselines/T4",
+      "candidates": {
+        "good": "fixtures/gate0/candidates/T4/good",
+        "bad": "fixtures/gate0/candidates/T4/bad"
+      },
+      "maintainer_test": "fixtures/gate0/maintainer-tests/T4.test.js"
+    },
+    {
+      "task_id": "T5",
+      "goal": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+      "baseline": "fixtures/gate0/baselines/T5",
+      "candidates": {
+        "good": "fixtures/gate0/candidates/T5/good",
+        "bad": "fixtures/gate0/candidates/T5/bad"
+      },
+      "maintainer_test": "fixtures/gate0/maintainer-tests/T5.test.js"
+    }
+  ]
+}

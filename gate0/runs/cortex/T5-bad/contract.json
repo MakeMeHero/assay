@@ -1,0 +1,22 @@
+{
+  "contract_sha256": "2345eddeff29efc3fd57fe4fc8feb234d94f4c951fa6d9060676e42e335149c7",
+  "contract_version": "gate0-v1",
+  "generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "goal": "修复 retry：仅重试 transient===true 的错误，最多额外 retries 次，非 transient 立即抛出，耗尽抛最后错误，成功不重复调用。",
+  "requirements": [
+    {
+      "id": "T5-R1",
+      "text": "Successful calls return their result without duplicate invocation."
+    },
+    {
+      "id": "T5-R2",
+      "text": "Transient errors receive exactly the requested additional retries and preserve the last error."
+    },
+    {
+      "id": "T5-R3",
+      "text": "Non-transient and non-boolean-true transient flags are not retried; zero retries makes one call."
+    }
+  ],
+  "schema": "assay_gate0_manual_contract_v1",
+  "task_id": "T5"
+}

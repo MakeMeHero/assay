@@ -1,0 +1,26 @@
+{
+  "contract_sha256": "f00caec6a14aab479cb7eb7d5eb4b1cb76943db978afde0ea08a089b971e084a",
+  "contract_version": "gate0-v1",
+  "generation": "manual harness translation; Cortex did not generate task-specific requirements from the goal",
+  "goal": "修复 applyDiscount：0/100% 边界正确，负数折扣抛出 RangeError，并拒绝非有限数、负价格与超过 100% 的折扣。",
+  "requirements": [
+    {
+      "id": "T1-R1",
+      "text": "Valid finite discounts preserve normal, 0%, and 100% behavior."
+    },
+    {
+      "id": "T1-R2",
+      "text": "Every negative discount raises RangeError."
+    },
+    {
+      "id": "T1-R3",
+      "text": "Non-finite prices or discounts and negative prices raise RangeError."
+    },
+    {
+      "id": "T1-R4",
+      "text": "Discounts above 100% raise RangeError."
+    }
+  ],
+  "schema": "assay_gate0_manual_contract_v1",
+  "task_id": "T1"
+}

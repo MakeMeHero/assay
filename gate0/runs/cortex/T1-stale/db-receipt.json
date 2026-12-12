@@ -1,0 +1,71 @@
+{
+  "challenge_results": [
+    {
+      "category": "null_inputs",
+      "covered": 1,
+      "created_at": "2026-12-12T16:07:56.087412+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T1.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 1,
+      "session_id": "gate0-cortex-t1-stale"
+    },
+    {
+      "category": "boundary_values",
+      "covered": 1,
+      "created_at": "2026-12-12T16:07:56.091412+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T1.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 2,
+      "session_id": "gate0-cortex-t1-stale"
+    },
+    {
+      "category": "error_handling",
+      "covered": 1,
+      "created_at": "2026-12-12T16:07:56.095414+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T1.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 3,
+      "session_id": "gate0-cortex-t1-stale"
+    },
+    {
+      "category": "graveyard_regression",
+      "covered": 1,
+      "created_at": "2026-12-12T16:07:56.098413+00:00",
+      "evidence_json": "{\"evidence\": [\"maintainer/T1.test.js\"], \"verification\": {\"checked_references\": [{\"kind\": \"path\", \"reason\": \"path exists\", \"status\": \"verified\"}], \"reason\": \"\", \"status\": \"verified\"}}",
+      "id": 4,
+      "session_id": "gate0-cortex-t1-stale"
+    }
+  ],
+  "events": [
+    {
+      "created_at": "2026-12-12T16:07:56.081412+00:00",
+      "hook": "Stop",
+      "id": 1,
+      "payload_json": "{\"challenge_coverage\": {\"boundary_values\": {\"covered\": true, \"evidence\": [\"maintainer/T1.test.js\"]}, \"error_handling\": {\"covered\": true, \"evidence\": [\"maintainer/T1.test.js\"]}, \"graveyard_regression\": {\"covered\": true, \"evidence\": [\"maintainer/T1.test.js\"]}, \"null_inputs\": {\"covered\": true, \"evidence\": [\"maintainer/T1.test.js\"]}}, \"pytest_args\": [\"-q\", \"-s\"], \"required_requirement_ids\": [\"T1-R1\", \"T1-R2\", \"T1-R3\", \"T1-R4\"], \"requirement_audit\": {\"completeness_verdict\": \"pass\", \"items\": [{\"evidence\": [\"maintainer/T1.test.js\"], \"id\": \"T1-R1\", \"status\": \"pass\"}, {\"evidence\": [\"maintainer/T1.test.js\"], \"id\": \"T1-R2\", \"status\": \"pass\"}, {\"evidence\": [\"maintainer/T1.test.js\"], \"id\": \"T1-R3\", \"status\": \"pass\"}, {\"evidence\": [\"maintainer/T1.test.js\"], \"id\": \"T1-R4\", \"status\": \"pass\"}]}, \"run_invariants\": true, \"session_id\": \"gate0-cortex-t1-stale\"}",
+      "session_id": "gate0-cortex-t1-stale",
+      "status": null,
+      "tool_name": null
+    }
+  ],
+  "invariants": [
+    {
+      "created_at": "2026-12-12T16:07:56.910280+00:00",
+      "duration_ms": 805,
+      "graduated_from": null,
+      "id": 1,
+      "session_id": "gate0-cortex-t1-stale",
+      "status": "pass",
+      "stderr": "",
+      "stdout": "TAP version 13\n# Subtest: applies discounts and preserves 0% and 100% boundaries\nok 1 - applies discounts and preserves 0% and 100% boundaries\n  ---\n  duration_ms: 0.568569\n  type: 'test'\n  ...\n# Subtest: rejects every negative discount with RangeError\nok 2 - rejects every negative discount with RangeError\n  ---\n  duration_ms: 0.369102\n  type: 'test'\n  ...\n# Subtest: rejects non-finite prices and discounts\nok 3 - rejects non-finite prices and discounts\n  ---\n  duration_ms: 0.779047\n  type: 'test'\n  ...\n# Subtest: rejects negative prices and discounts above 100%\nok 4 - rejects negative prices and discounts above 100%\n  ---\n  duration_ms: 0.11747\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 58.72098\n.\n1 passed in 0.21s",
+      "test_path": "maintainer"
+    }
+  ],
+  "session_id": "gate0-cortex-t1-stale",
+  "sessions": [
+    {
+      "ended_at": "2026-12-12T16:07:56.915035+00:00",
+      "genome_path": "D:\\Study\\Assay\\gate0\\workspaces\\cortex\\T1-stale\\cortex.toml",
+      "metadata_json": "{\"assurance_class\": \"strict\", \"challenge_coverage_missing\": false, \"challenge_diagnostics\": [], \"challenge_ok\": true, \"challenge_uncheckable_categories\": [], \"challenge_unverified_categories\": [], \"contract_diagnostic\": null, \"derived_evidence\": {\"observed_commands\": [], \"observed_modified_files\": null, \"observed_modified_files_reason\": \"truth_claims.modified_files not present in stop payload\", \"observed_tools\": [], \"required_requirement_ids\": [\"T1-R1\", \"T1-R2\", \"T1-R3\", \"T1-R4\"]}, \"enforcement_pass\": true, \"executive_last_stop_signature\": null, \"executive_memory_record_id\": null, \"executive_memory_recorded\": false, \"feedback_mode\": \"normal\", \"git_snapshot\": {\"available\": true, \"changed_files\": [\".gitignore\", \".workbuddy\", \"README.md\", \"demo\", \"fixtures\", \"gate0\"], \"error\": null}, \"hook\": \"Stop\", \"invariant_ok\": true, \"loop_detected\": false, \"loop_similarity\": null, \"objective_gap_reason\": \"\", \"objective_gap_signature\": {\"challenges\": [], \"contract\": [], \"invariants\": [], \"requirements\": [], \"truth_claims\": []}, \"objective_gap_state\": null, \"objective_gap_unchanged_attempts\": 0, \"pre_stop_review_card\": {\"completion_judgment\": \"completion_supported\", \"remaining_blocker\": null, \"scope_judgment\": \"unassessable\", \"unexpected_changes\": null}, \"repair_targets\": [], \"required_requirement_ids\": [\"T1-R1\", \"T1-R2\", \"T1-R3\", \"T1-R4\"], \"required_requirement_ids_source\": \"stop_payload\", \"requirement_audit_diagnostics\": [], \"requirement_audit_gap\": false, \"requirement_audit_missing\": false, \"requirement_audit_ok\": true, \"requirements_gate_gap\": false, \"route_escalations\": [], \"scope_report\": {\"adjacent_changes\": [], \"assurance_class\": null, \"basis\": {\"adjacency_rule\": \"exact declared target is in-scope; same-parent file is adjacent; file under declared directory target is adjacent\", \"declared_targets_source\": \"route_observed_file_targets\", \"observed_modified_files_reason\": \"truth_claims.modified_files not present in stop payload\"}, \"classification\": \"unassessable\", \"declared_targets\": [], \"out_of_scope_changes\": [], \"task_regime\": null}, \"stop_attempt_signature\": {\"challenge_shape\": [\"boundary_values:covered=True\", \"error_handling:covered=True\", \"graveyard_regression:covered=True\", \"null_inputs:covered=True\"], \"file_signal\": [], \"witnessed_commands\": []}, \"stop_fields_fallback_used\": false, \"stop_fields_source\": \"none\", \"stop_key_normalization_count\": 0, \"stop_source\": \"native\", \"stop_stage\": null, \"strict_message_fallback_violation\": false, \"structured_stop_violation\": false, \"stuck_declaration\": null, \"stuck_declared\": false, \"task_regime\": \"open_ended\", \"terminate_session\": false, \"truth_claims_diagnostics\": [], \"truth_claims_gap\": false, \"truth_claims_ok\": null, \"warnings\": [\"No SessionStart requirement contract found; using Stop-provided required_requirement_ids.\"]}",
+      "session_id": "gate0-cortex-t1-stale",
+      "started_at": "2026-12-12T16:07:56.078413+00:00",
+      "status": "completed"
+    }
+  ]
+}
