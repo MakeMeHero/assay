@@ -1,15 +1,15 @@
 {
   "ok": true,
-  "fixture_version": "p0-v1",
-  "generated_at": "2026-12-12T17:22:12.782Z",
+  "fixture_version": "p0-v2",
+  "generated_at": "2026-12-12T17:42:08.398Z",
   "environment": {
-    "node": "v22.22.1",
+    "node": "v22.23.4",
     "platform": "win32",
     "arch": "x64"
   },
   "summary": {
-    "steps": 11,
-    "passed": 11,
+    "steps": 12,
+    "passed": 12,
     "failed": 0,
     "platform_scope": "win32 executed in this run; the full P0 DoD requires Windows, macOS and Linux runs"
   },
@@ -38,6 +38,11 @@
       "id": "stale-test-report",
       "test": "packages/providers/test/test-provider.test.ts",
       "expected": "UNKNOWN + NOT_RUN (coarse mtime demo only)"
+    },
+    {
+      "id": "vacuous-test-report",
+      "test": "packages/providers/test/test-provider.test.ts",
+      "expected": "UNKNOWN + NOT_RUN (0 tests, all skipped, or below min_tests)"
     },
     {
       "id": "process-tree-kill",
@@ -73,7 +78,7 @@
       "id": "failed-verdict",
       "ok": true,
       "detail": {
-        "run_id": "run_52c16bb3d1734ed38bd297ab44b2d686",
+        "run_id": "run_bd9643b852d94444a080b3d2a70bb297",
         "verdict": "FAILED",
         "check_result": "FAIL",
         "execution_status": "COMPLETED"
@@ -83,7 +88,7 @@
       "id": "pass-verdict-and-evidence",
       "ok": true,
       "detail": {
-        "run_id": "run_6eb41cc1ac1a43899da0a1e5828fe82d",
+        "run_id": "run_8b1bab5ca48f455b85b26dca259c3d90",
         "verdict": "PASS",
         "task_state": "VERIFIED_CLOSED",
         "evidence_count": 2,
@@ -113,7 +118,7 @@
       "id": "timeout-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_8755170a77fc46cdac6a4e918334328a",
+        "run_id": "run_826a7f61242f4930a9eebae129452acf",
         "verdict": "UNKNOWN",
         "execution_status": "TIMED_OUT"
       }
@@ -122,9 +127,19 @@
       "id": "permission-denied-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_3995691d1a924509822975f10a6e36e3",
+        "run_id": "run_9dec135ad5064f34b7f3f9f0a51dfc33",
         "verdict": "UNKNOWN",
         "execution_status": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "vacuous-report-unknown",
+      "ok": true,
+      "detail": {
+        "run_id": "run_a9d51de503d343788db8e70457a8675d",
+        "verdict": "UNKNOWN",
+        "execution_status": "NOT_RUN",
+        "reason": "VACUOUS_TEST_REPORT: .assay-test-report.tap test report records 3 tests, all skipped"
       }
     },
     {
@@ -134,7 +149,11 @@
         "packs": [
           {
             "pack_id": "p0-discount",
-            "digest": "sha256:3043a229a02b41b4bb2747f8635818b815395fd0486f4c0f3f604ddaa0dfb570"
+            "digest": "sha256:232293f2845e6f28e9eb3ac9b8de7c5a2c9bdbf3a8f961f61b192440d8b86d7f"
+          },
+          {
+            "pack_id": "p0-vacuous",
+            "digest": "sha256:120646ec396f21e4451b4c04e36f4bad3f0e4eff11b194fadd0b9152fcfc8c77"
           },
           {
             "pack_id": "p0-timeout",
@@ -151,7 +170,7 @@
       "id": "evidence-digest-tamper-detected",
       "ok": true,
       "detail": {
-        "evidence_id": "ev_6547b9d91fdd43e2b55f685e28ff8f4b",
+        "evidence_id": "ev_b54cb00611ec4a9287a7744d11f4cc78",
         "exit": 3,
         "audit": "EVIDENCE_DIGEST_MISMATCH"
       }
@@ -165,5 +184,5 @@
       }
     }
   ],
-  "fixture_aggregate_digest": "sha256:b31a19e2f62ae4cf62434954a1edfd2f0f334972159f6bda6ac923955b0f384f"
+  "fixture_aggregate_digest": "sha256:4f1db5de9ef3321795c11dc4b8555c37abfd5b553a8a4fbf8b52364757204b83"
 }

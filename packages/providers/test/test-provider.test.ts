@@ -164,3 +164,79 @@ test('environment is cleared and secrets in output are redacted', async (t) => {
   assert.ok(!payload.env_keys.includes('ASSAY_PARENT_SECRET'));
   assert.equal(result.observations[0]?.redaction_status, 'REDACTED');
 });
+
+const tapRun = ['--test', '--test-reporter=tap', '--test-reporter-destination=report.tap'];
+
+test('empty acceptance suite cannot PASS when min_tests is declared: UNKNOWN + NOT_RUN', async (t) => {
+  const spec = profile({ args: [...tapRun, 'test/empty.test.js'], min_tests: 4 });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(path.join(workspace, 'test', 'empty.test.js'), '');
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+  assert.equal(result.observations[0]?.collection_error?.code, 'VACUOUS_TEST_REPORT');
+});
+
+test('too few executed tests below min_tests cannot PASS', async (t) => {
+  const spec = profile({ args: [...tapRun, 'test/partial.test.js'], min_tests: 4 });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'partial.test.js'),
+    "import test from 'node:test';\nfor (const name of ['a', 'b', 'c', 'd']) test(name, name === 'c' || name === 'd' ? { skip: true } : {}, () => {});\n",
+  );
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+});
+
+test('all-skipped acceptance suite cannot PASS: UNKNOWN + NOT_RUN', async (t) => {
+  const spec = profile({ args: [...tapRun, 'test/skip.test.js'] });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'skip.test.js'),
+    "import test from 'node:test';\nfor (const name of ['a', 'b']) test(name, { skip: true }, () => { throw new Error('x'); });\n",
+  );
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+  const payload = result.observations[0]?.payload as { report: { summary: { tests: number; skipped: number } } };
+  assert.equal(payload.report.summary.tests, 2);
+  assert.equal(payload.report.summary.skipped, 2);
+});
+
+test('nonzero exit with zero tests is UNKNOWN, not a business FAIL', async (t) => {
+  const spec = profile({
+    args: ['-e', "require('node:fs').writeFileSync('report.tap', 'TAP version 13\\n1..0\\n# tests 0\\n# fail 0\\n'); process.exit(1)"],
+  });
+  const { ctx } = await setup(t, spec);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+});
+
+test('a suite with at least one executed passing test still PASSes', async (t) => {
+  const spec = profile({ args: [...tapRun, 'test/mixed.test.js'] });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'mixed.test.js'),
+    "import test from 'node:test';\ntest('runs', () => {});\ntest('skipped', { skip: true }, () => {});\n",
+  );
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'PASS');
+  assert.equal(result.execution_status, 'COMPLETED');
+});
+
+test('JUnit and JSON reports with every test skipped are vacuous', async (t) => {
+  const junit = profile({
+    args: ['-e', "require('node:fs').writeFileSync('report.out', '<testsuite tests=\"2\" failures=\"0\" errors=\"0\"><testcase><skipped/></testcase><testcase><skipped/></testcase></testsuite>'); process.exit(0)"],
+    report: { format: 'junit-xml', path: 'report.out', required: true },
+  });
+  const json = profile({
+    args: ['-e', "require('node:fs').writeFileSync('report.json', '{\"tests\":2,\"failures\":0,\"skipped\":2}'); process.exit(0)"],
+    report: { format: 'json', path: 'report.json', required: true },
+  });
+  const first = await setup(t, junit);
+  assert.equal((await new TestProvider().collect(testCheck(), first.ctx)).result, 'UNKNOWN');
+  const second = await setup(t, json);
+  assert.equal((await new TestProvider().collect(testCheck(), second.ctx)).result, 'UNKNOWN');
+});

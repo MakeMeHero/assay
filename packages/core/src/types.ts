@@ -75,6 +75,7 @@ export interface TestProfile {
   env: Record<string, string>;
   timeout_seconds: number;
   allow_network: boolean;
+  min_tests?: number;
   report: {
     format: 'junit-xml' | 'json' | 'tap';
     path: string;

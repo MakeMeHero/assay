@@ -122,7 +122,10 @@
           "environment is cleared except profile whitelist plus ASSAY_WORKSPACE/ASSAY_TASK",
           "Windows child processes also receive SYSTEMROOT/TEMP/TMP for OS runtime support",
           "workspace_fingerprint is reserved and null in P0",
-          "report mtime is a coarse P0 demo check, not strict freshness"
+          "report mtime is a coarse P0 demo check, not strict freshness",
+          "a required report with 0 tests or all tests skipped yields UNKNOWN + NOT_RUN (VACUOUS_TEST_REPORT); pass requires at least one executed test",
+          "declare min_tests in the profile: Node counts an empty test file as one passing test, which the report count alone cannot reveal",
+          "when the report is not required, PASS rests on the exit code alone and no test-count check is possible"
         ]
       }
     },

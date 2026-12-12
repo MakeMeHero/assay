@@ -1,9 +1,9 @@
 spec_version: "0.1.0"
 pack_id: demo-negative-discount
-revision: 1
+revision: 2
 task_id: demo-negative-discount
 task_goal: "折扣函数必须拒绝负数折扣并保持 0% 到 100% 的边界行为"
-contract_id: demo-negative-discount-contract
+contract_id: demo-negative-discount-contract-r2
 goal_revision: 1
 scope:
   include:
@@ -60,6 +60,7 @@ providers:
         env: {}
         timeout_seconds: 90
         allow_network: false
+        min_tests: 3
         report:
           format: tap
           path: .assay-test-report.tap
@@ -81,7 +82,7 @@ policy:
   max_concurrency: 2
   mode: enforce
   allow_self_reported_pass: false
-digest: "sha256:b0190e8d9a480f06ca5ea677de016f076f4f8970a314127297e54b7452aa96c9"
+digest: "sha256:cb95eb25b524d93e8e3e067bb17706956ab272bcd2e6261e68df6865b89d9763"
 status: frozen
 approved_by: "Mr.Li"
-approved_at: "2026-12-13T01:05:00+08:00"
+approved_at: "2026-12-13T01:38:00+08:00"

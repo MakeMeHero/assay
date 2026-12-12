@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const baselineFile = path.join(root, 'baseline-sha256.json');
 const checkOnly = process.argv.includes('--check');
-const ignored = new Set(['baseline-sha256.json', 'dod-report.json']);
+const ignored = new Set(['baseline-sha256.json', 'dod-report.json', 'dod-report-linux.json']);
 
 async function walk(directory, base = directory) {
   const output = [];

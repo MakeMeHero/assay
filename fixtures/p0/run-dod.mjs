@@ -185,6 +185,20 @@ try {
     });
   });
 
+  await step('vacuous-report-unknown', async () => {
+    const result = run(project, ['pack', 'run', '--pack', 'packs/vacuous.yaml', '--workspace', 'workspaces/fail']);
+    if (result.status !== 2) throw new Error(`expected exit 2\n${result.stdout}${result.stderr}`);
+    const id = runId(result.stdout);
+    return withStore(project, (store) => {
+      const report = store.getReport(id);
+      if (report?.verdict?.verdict !== 'UNKNOWN') throw new Error('verdict is not UNKNOWN');
+      const check = report.checks.find((item) => item.check_id === 'check-maintainer-test');
+      if (check?.execution_status !== 'NOT_RUN') throw new Error('status is not NOT_RUN');
+      if (!check.reason.includes('VACUOUS_TEST_REPORT')) throw new Error(`reason lacks VACUOUS_TEST_REPORT: ${check.reason}`);
+      return { run_id: id, verdict: 'UNKNOWN', execution_status: check.execution_status, reason: check.reason };
+    });
+  });
+
   await step('frozen-pack-digests', async () => {
     const checked = withStore(project, (store) => manifest.packs.map((item) => {
       const pack = store.getPackSnapshot(item.pack_id, item.revision);

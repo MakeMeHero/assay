@@ -1,6 +1,6 @@
 spec_version: "0.1.0"
 pack_id: p0-discount
-revision: 1
+revision: 2
 task_id: p0-discount
 task_goal: "折扣函数必须拒绝负数折扣并保持 0% 到 100% 的边界行为"
 contract_id: p0-discount-contract
@@ -59,6 +59,7 @@ providers:
         env: {}
         timeout_seconds: 90
         allow_network: false
+        min_tests: 3
         report:
           format: tap
           path: .assay-test-report.tap
@@ -80,7 +81,7 @@ policy:
   max_concurrency: 2
   mode: enforce
   allow_self_reported_pass: false
-digest: "sha256:3043a229a02b41b4bb2747f8635818b815395fd0486f4c0f3f604ddaa0dfb570"
+digest: "sha256:232293f2845e6f28e9eb3ac9b8de7c5a2c9bdbf3a8f961f61b192440d8b86d7f"
 status: frozen
 approved_by: "P0 Fixture Maintainer"
-approved_at: "2026-12-13T01:10:00+08:00"
+approved_at: "2026-12-13T01:38:00+08:00"

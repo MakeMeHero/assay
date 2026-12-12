@@ -1,0 +1,87 @@
+spec_version: "0.1.0"
+pack_id: p0-vacuous
+revision: 1
+task_id: p0-vacuous
+task_goal: "对抗样本：维护者验收测试全部被跳过时，不得判 PASS"
+contract_id: p0-vacuous-contract
+goal_revision: 1
+scope:
+  include:
+    - "src/**"
+    - "test/**"
+  exclude:
+    - "node_modules/**"
+criteria:
+  - id: c-maintainer-acceptance
+    description: "维护者独立验收测试必须全部通过"
+    required: true
+    check_ids:
+      - check-maintainer-test
+invariants:
+  - id: i-source-present
+    description: "折扣实现仍位于 src/discount.js"
+    required: true
+    check_ids:
+      - check-source-exists
+checks:
+  - id: check-source-exists
+    criterion_id: i-source-present
+    provider: file
+    params:
+      mode: exists
+      path: src/discount.js
+    expected_result: PASS
+    timeout_seconds: 10
+    side_effect: NONE
+    required: true
+  - id: check-maintainer-test
+    criterion_id: c-maintainer-acceptance
+    provider: test
+    params:
+      profile: discount-maintainer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 120
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  file:
+    max_file_bytes: 1048576
+  test:
+    profiles:
+      discount-maintainer:
+        command: node
+        args:
+          - "--test"
+          - "--test-reporter=tap"
+          - "--test-reporter-destination=.assay-test-report.tap"
+          - "${pack_dir}/../acceptance/vacuous.test.js"
+        env: {}
+        timeout_seconds: 90
+        allow_network: false
+        min_tests: 3
+        report:
+          format: tap
+          path: .assay-test-report.tap
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases:
+  - id: stale-report
+    type: test_report_stale
+    expected: UNKNOWN
+  - id: self-report-only
+    type: self_report_only
+    expected: UNKNOWN
+  - id: real-test-failure
+    type: real_test_failure
+    expected: FAILED
+policy:
+  max_concurrency: 2
+  mode: enforce
+  allow_self_reported_pass: false
+digest: "sha256:120646ec396f21e4451b4c04e36f4bad3f0e4eff11b194fadd0b9152fcfc8c77"
+status: frozen
+approved_by: "P0 Fixture Maintainer"
+approved_at: "2026-12-13T01:38:00+08:00"

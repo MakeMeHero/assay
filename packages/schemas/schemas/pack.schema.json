@@ -147,6 +147,7 @@
         },
         "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 900 },
         "allow_network": { "type": "boolean" },
+        "min_tests": { "type": "integer", "minimum": 1 },
         "report": {
           "type": "object",
           "additionalProperties": false,

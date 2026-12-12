@@ -55,7 +55,8 @@ function parseJunit(text: string): ReportSummary {
   const tests = Number(/(?:tests|testcase)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
   const failures = Number(/(?:failures)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
   const errors = Number(/(?:errors)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
-  const skipped = Number(/(?:skipped|disabled)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
+  const skippedAttribute = /skipped\s*=\s*"(\d+)"/i.exec(text)?.[1];
+  const skipped = Number(skippedAttribute ?? NaN);
   const message = /<(?:failure|error)[^>]*message="([^"]*)"/i.exec(text)?.[1] ?? null;
   if (!Number.isFinite(tests)) throw new Error('JUnit report has no tests attribute');
   return {
@@ -63,22 +64,25 @@ function parseJunit(text: string): ReportSummary {
     tests,
     failures: Number.isFinite(failures) ? failures : 0,
     errors: Number.isFinite(errors) ? errors : 0,
-    skipped: Number.isFinite(skipped) ? skipped : 0,
+    skipped: Number.isFinite(skipped) ? skipped : (text.match(/<skipped[\s/>]/gi) ?? []).length,
     message,
   };
 }
 
 function parseTap(text: string): ReportSummary {
-  const notOk = text.split(/\r?\n/).filter((line) => /^not ok\b/i.test(line.trim())).length;
+  const lines = text.split(/\r?\n/);
+  const notOk = lines.filter((line) => /^not ok\b/i.test(line.trim())).length;
   const failSummary = /^#\s*fail\s+(\d+)/im.exec(text)?.[1];
   const tests = /^1\.\.(\d+)/m.exec(text)?.[1];
+  const skippedSummary = /^#\s*skipped\s+(\d+)/im.exec(text)?.[1];
+  const skippedDirective = lines.filter((line) => /^\s*ok\b.*#\s*(?:SKIP|TODO)\b/i.test(line)).length;
   return {
     format: 'tap',
     tests: tests ? Number(tests) : null,
     failures: failSummary ? Number(failSummary) : notOk,
     errors: 0,
-    skipped: 0,
-    message: notOk > 0 ? text.split(/\r?\n/).find((line) => /^not ok\b/i.test(line.trim())) ?? null : null,
+    skipped: skippedSummary ? Number(skippedSummary) : skippedDirective,
+    message: notOk > 0 ? lines.find((line) => /^not ok\b/i.test(line.trim())) ?? null : null,
   };
 }
 
@@ -86,6 +90,22 @@ function parseReport(format: TestProfile['report']['format'], text: string): Rep
   if (format === 'junit-xml') return parseJunit(text);
   if (format === 'tap') return parseTap(text);
   return parseJsonReport(text);
+}
+
+// A report that proves no test actually ran cannot support PASS or FAIL.
+// Node counts an empty test file itself as one passing test, so a Pack should declare min_tests.
+function vacuousReportReason(summary: ReportSummary | null, minTests: number | null): string | null {
+  if (!summary || summary.tests === null) {
+    return minTests === null ? null : 'test report does not expose the test count that min_tests requires';
+  }
+  if (summary.tests === 0) return 'test report records 0 tests';
+  const skipped = summary.skipped ?? 0;
+  const executed = summary.tests - skipped;
+  if (executed <= 0) return `test report records ${summary.tests} tests, all skipped`;
+  if (minTests !== null && executed < minTests) {
+    return `only ${executed} tests executed, min_tests is ${minTests} (${summary.tests} total, ${skipped} skipped)`;
+  }
+  return null;
 }
 
 function sanitizedEnv(profile: TestProfile, ctx: ProviderContext): Record<string, string> {
@@ -152,6 +172,9 @@ export class TestProvider implements EvidenceProvider {
         'Windows child processes also receive SYSTEMROOT/TEMP/TMP for OS runtime support',
         'workspace_fingerprint is reserved and null in P0',
         'report mtime is a coarse P0 demo check, not strict freshness',
+        'a required report with 0 tests or all tests skipped yields UNKNOWN + NOT_RUN (VACUOUS_TEST_REPORT); pass requires at least one executed test',
+        'declare min_tests in the profile: Node counts an empty test file as one passing test, which the report count alone cannot reveal',
+        'when the report is not required, PASS rests on the exit code alone and no test-count check is possible',
       ],
     };
   }
@@ -175,6 +198,9 @@ export class TestProvider implements EvidenceProvider {
     }
     if (profile.report.required && profile.report.path.trim().length === 0) {
       throw new ProviderConfigError('required report needs a path');
+    }
+    if (profile.min_tests !== undefined && !Number.isInteger(profile.min_tests)) {
+      throw new ProviderConfigError('min_tests must be a positive integer');
     }
     await resolveWorkspacePath(ctx.workspace, ctx.allowed_roots, profile.report.path, { mustExist: false });
   }
@@ -263,9 +289,17 @@ export class TestProvider implements EvidenceProvider {
       }
 
       if (resultValue === 'UNKNOWN' && !collectionError) {
+        const vacuous = profile.report.required
+          ? vacuousReportReason(reportSummary, profile.min_tests ?? null)
+          : null;
         if (reportSummary && ((reportSummary.failures ?? 0) > 0 || (reportSummary.errors ?? 0) > 0)) {
           resultValue = 'FAIL';
           reason = `test report records ${reportSummary.failures ?? 0} failures and ${reportSummary.errors ?? 0} errors`;
+        } else if (vacuous) {
+          executionStatus = 'NOT_RUN';
+          resultValue = 'UNKNOWN';
+          reason = `VACUOUS_TEST_REPORT: ${profile.report.path} ${vacuous}`;
+          collectionError = { code: 'VACUOUS_TEST_REPORT', message: reason };
         } else if (result.exitCode === expectedExit) {
           resultValue = 'PASS';
           reason = `test exited with expected code ${expectedExit}`;
@@ -301,6 +335,7 @@ export class TestProvider implements EvidenceProvider {
         found: reportFound,
         mtime: reportMtime,
         summary: reportSummary,
+        min_tests: profile.min_tests ?? null,
       },
       network_allowed: profile.allow_network,
     };

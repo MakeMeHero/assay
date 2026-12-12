@@ -1,6 +1,10 @@
 {
-  "fixture_version": "p0-v1",
-  "frozen_at": "2026-12-13T01:10:00+08:00",
+  "fixture_version": "p0-v2",
+  "frozen_at": "2026-12-13T01:38:00+08:00",
+  "supersedes": "p0-v1",
+  "revision_notes": [
+    "p0-v2 (2026-12-13): added the vacuous-report adversarial sample (packs/vacuous.yaml + acceptance/vacuous.test.js); the discount pack declares min_tests: 3 and, being a change to a frozen pack, is published as revision 2 (p0-discount@1 of p0-v1 is not modified or reused); every digest was re-frozen. Expected results of the p0-v1 scenarios were not changed."
+  ],
   "environment": {
     "node": ">=22.16.0",
     "platforms": ["win32", "darwin", "linux"],
@@ -10,8 +14,14 @@
     {
       "file": "packs/discount.yaml",
       "pack_id": "p0-discount",
+      "revision": 2,
+      "digest": "sha256:232293f2845e6f28e9eb3ac9b8de7c5a2c9bdbf3a8f961f61b192440d8b86d7f"
+    },
+    {
+      "file": "packs/vacuous.yaml",
+      "pack_id": "p0-vacuous",
       "revision": 1,
-      "digest": "sha256:3043a229a02b41b4bb2747f8635818b815395fd0486f4c0f3f604ddaa0dfb570"
+      "digest": "sha256:120646ec396f21e4451b4c04e36f4bad3f0e4eff11b194fadd0b9152fcfc8c77"
     },
     {
       "file": "packs/timeout.yaml",
@@ -58,6 +68,15 @@
       "expected_execution_status": "PERMISSION_DENIED"
     },
     {
+      "id": "vacuous-report",
+      "pack": "packs/vacuous.yaml",
+      "workspace": "workspaces/fail",
+      "expected_exit": 2,
+      "expected_verdict": "UNKNOWN",
+      "expected_execution_status": "NOT_RUN",
+      "expected_audit": "VACUOUS_TEST_REPORT"
+    },
+    {
       "id": "tampered-pack",
       "pack": "invalid-packs/tampered.yaml",
       "workspace": "workspaces/pass",
@@ -87,6 +106,7 @@
     { "id": "self-report-only", "test": "packages/runtime/test/runtime.test.ts", "expected": "UNKNOWN" },
     { "id": "http-timeout", "test": "packages/providers/test/http-provider.test.ts", "expected": "UNKNOWN + TIMED_OUT" },
     { "id": "stale-test-report", "test": "packages/providers/test/test-provider.test.ts", "expected": "UNKNOWN + NOT_RUN (coarse mtime demo only)" },
+    { "id": "vacuous-test-report", "test": "packages/providers/test/test-provider.test.ts", "expected": "UNKNOWN + NOT_RUN (0 tests, all skipped, or below min_tests)" },
     { "id": "process-tree-kill", "test": "packages/providers/test/process-tree.test.ts", "expected": "grandchild terminated" }
   ]
 }
