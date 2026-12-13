@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import { appendFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createAssayEvent, eventIdFor, eventPayloadDigest, sha256 } from '@assay/core';
 import { Store } from '@assay/storage';
 import type { GateDecision, GateRunInput, GateRunResult } from '@assay/gate';
 import { handleClaudeHook, type AdapterRuntime } from '../src/index.js';
+
+function countEvents(rt: AdapterRuntime, sessionId: string, kind: string): number {
+  return rt.store.listProtocolEvents(sessionId).filter((event) => event.kind === kind).length;
+}
 
 function tempDir(t: TestContext): string {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'assay-adapter-'));
@@ -87,7 +92,7 @@ test('UserPromptSubmit creates the task and tool events are deduplicated', async
     );
     assert.deepEqual(started.output, {});
     assert.equal(rt.store.getTask('claude-task')?.goal, 'Fix the failing discount test');
-    assert.equal(rt.store.countHostEvents('session-1', 'task.started'), 1);
+    assert.equal(countEvents(rt, 'session-1', 'task.started'), 1);
 
     await handleClaudeHook(
       {
@@ -98,7 +103,7 @@ test('UserPromptSubmit creates the task and tool events are deduplicated', async
       },
       rt,
     );
-    assert.equal(rt.store.countHostEvents('session-1', 'task.started'), 1);
+    assert.equal(countEvents(rt, 'session-1', 'task.started'), 1);
 
     await handleClaudeHook(
       {
@@ -122,7 +127,7 @@ test('UserPromptSubmit creates the task and tool events are deduplicated', async
       },
       rt,
     );
-    assert.equal(rt.store.countHostEvents('session-1', 'tool.completed'), 1);
+    assert.equal(countEvents(rt, 'session-1', 'tool.completed'), 1);
   } finally {
     rt.store.close();
   }
@@ -254,6 +259,135 @@ test('elapsed time is derived from the observed task start for the same session'
       rt,
     );
     assert.equal(calls[0]?.usage?.elapsed_ms, 5000);
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('an out-of-range host version is refused before any event or gate run', async (t) => {
+  let gateCalls = 0;
+  const rt = runtime(t, {
+    hostVersion: '3.0.0',
+    gateRunner: async () => {
+      gateCalls += 1;
+      throw new Error('gate must not run for a refused adapter');
+    },
+  });
+  try {
+    const result = await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: 'session-version', stop_hook_active: false },
+      rt,
+    );
+    assert.equal(result.action, 'allow');
+    assert.equal(result.refused, true);
+    assert.match(String(result.output.systemMessage), /3\.0\.0/);
+    assert.match(String(result.output.systemMessage), /升级/);
+    assert.equal(gateCalls, 0);
+    assert.equal(rt.store.listProtocolEvents().length, 0);
+    assert.ok(rt.store.listAudit().some((entry) => entry.action === 'ADAPTER_REFUSED_HOST_VERSION'));
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('Stop records a unified completion event and replays reuse the same request id', async (t) => {
+  const calls: GateRunInput[] = [];
+  const rt = runtime(t, {
+    gateRunner: async (input) => {
+      calls.push(input);
+      return {
+        run_id: 'run_unified',
+        decision: decision({ action: 'deny_continue' }),
+        verdict: { verdict: 'FAILED' } as GateRunResult['verdict'],
+        reused: calls.length > 1,
+        completion_request: {} as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+  });
+  try {
+    const event = { hook_event_name: 'Stop', session_id: 'session-unified', stop_hook_active: false };
+    await handleClaudeHook(event, rt);
+    const events = rt.store.listProtocolEvents('session-unified');
+    assert.equal(events.length, 1);
+    assert.equal(events[0]?.kind, 'agent.completion_requested');
+    assert.equal(events[0]?.trust, 'HOST_OBSERVED');
+    const payload = events[0]?.payload as Record<string, unknown>;
+    assert.equal(payload.completion_request_id, calls[0]?.completionRequestId);
+
+    const duplicate = await handleClaudeHook(event, rt);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(rt.store.listProtocolEvents('session-unified').length, 1);
+    assert.equal(calls[1]?.completionRequestId, calls[0]?.completionRequestId);
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('a conflicting replay with the same event key is rejected as a protocol conflict', async (t) => {
+  let gateCalls = 0;
+  const rt = runtime(t, {
+    gateRunner: async () => {
+      gateCalls += 1;
+      throw new Error('gate must not run for a conflicting event');
+    },
+  });
+  try {
+    const sessionId = 'session-conflict';
+    const stablePayload = {
+      hook_event_name: 'Stop',
+      transcript_path: null,
+      stop_hook_active: false,
+      transcript_size: null,
+    };
+    const digest = eventPayloadDigest(stablePayload);
+    const completionRequestId = `crq_${sha256({
+      version: 1,
+      host: 'claude-code',
+      session_id: sessionId,
+      payload_digest: digest,
+    }).slice('sha256:'.length)}`;
+    const fullPayload = { ...stablePayload, completion_request_id: completionRequestId };
+    const eventId = eventIdFor({
+      host: 'claude-code',
+      session_id: sessionId,
+      kind: 'agent.completion_requested',
+      payload_digest: eventPayloadDigest(fullPayload),
+    });
+    const idempotencyKey = sha256({
+      version: 1,
+      task_id: 'claude-task',
+      goal_revision: 1,
+      pack_id: null,
+      pack_revision: null,
+      pack_digest: null,
+      completion_request_id: completionRequestId,
+    });
+    const conflicting = createAssayEvent({
+      event_id: eventId,
+      idempotency_key: idempotencyKey,
+      host: 'claude-code',
+      host_version: '2.1.346',
+      adapter_version: '0.1.0',
+      kind: 'agent.completion_requested',
+      occurred_at: '2026-12-13T00:00:00.000Z',
+      session_id: sessionId,
+      task_id: 'claude-task',
+      goal_revision: 1,
+      payload: { ...fullPayload, note: 'tampered' },
+    });
+    rt.store.recordProtocolEvent(conflicting);
+
+    const result = await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: sessionId, stop_hook_active: false },
+      rt,
+    );
+    assert.equal(result.action, 'allow');
+    assert.equal(result.conflict, true);
+    assert.match(String(result.output.systemMessage), /协议冲突/);
+    assert.equal(gateCalls, 0);
+    assert.equal(rt.store.listProtocolEventConflicts().length, 1);
+    assert.equal(rt.store.listProtocolEvents(sessionId).length, 1);
   } finally {
     rt.store.close();
   }

@@ -10,6 +10,8 @@
     { "path": "packages/qualification" },
     { "path": "packages/gate" },
     { "path": "packages/mcp" },
+    { "path": "packages/adapters/contract" },
+    { "path": "packages/adapters/mock-host" },
     { "path": "packages/adapters/claude-code" },
     { "path": "packages/cli" }
   ]

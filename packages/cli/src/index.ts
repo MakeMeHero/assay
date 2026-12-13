@@ -38,7 +38,7 @@ const HELP = `Assay - local verification kernel (P0)
 
 Usage:
   assay init
-  assay doctor [--verbose]
+  assay doctor [--verbose] [--host <name>]
   assay pack lint <pack.yaml> [--workspace <dir>]
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
@@ -124,9 +124,9 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   }
 
   if (command === 'doctor') {
-    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose'], allowed: [] });
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose'], allowed: ['host'] });
     if (parsed.booleans.has('help')) {
-      process.stdout.write('Usage: assay doctor [--verbose]\n');
+      process.stdout.write('Usage: assay doctor [--verbose] [--host <name>]\n');
       return 0;
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay doctor takes no positional arguments');

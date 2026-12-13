@@ -4,7 +4,9 @@ import Database from 'better-sqlite3';
 import {
   canonicalJson,
   computeContractDigest,
+  eventDedupeKey,
   newId,
+  type AssayEvent,
   type CheckResultRecord,
   type Evidence,
   type ExecutionStatus,
@@ -171,6 +173,72 @@ export interface HostEventRecord {
   dedupe_key: string;
   payload: unknown;
   at: string;
+}
+
+export interface ProtocolEventRecord {
+  id: string;
+  spec_version: string;
+  event_id: string;
+  idempotency_key: string;
+  dedupe_key: string;
+  host: string;
+  host_version: string;
+  adapter_version: string;
+  kind: string;
+  occurred_at: string;
+  recorded_at: string;
+  trust: 'HOST_OBSERVED';
+  session_id: string | null;
+  task_id: string | null;
+  goal_revision: number | null;
+  run_id: string | null;
+  pack_id: string | null;
+  pack_revision: number | null;
+  pack_digest: string | null;
+  payload_digest: string;
+  payload: unknown;
+}
+
+interface ProtocolEventRow {
+  id: string;
+  spec_version: string;
+  event_id: string;
+  idempotency_key: string;
+  dedupe_key: string;
+  host: string;
+  host_version: string;
+  adapter_version: string;
+  kind: string;
+  occurred_at: string;
+  recorded_at: string;
+  trust: 'HOST_OBSERVED';
+  session_id: string | null;
+  task_id: string | null;
+  goal_revision: number | null;
+  run_id: string | null;
+  pack_id: string | null;
+  pack_revision: number | null;
+  pack_digest: string | null;
+  payload_digest: string;
+  payload_json: string;
+}
+
+export interface ProtocolEventConflictRecord {
+  id: string;
+  event_id: string;
+  idempotency_key: string;
+  dedupe_key: string;
+  received_payload_digest: string;
+  received_payload: unknown;
+  existing_payload_digest: string;
+  reason: string;
+  at: string;
+}
+
+export interface ProtocolEventIngestResult {
+  status: 'accepted' | 'duplicate' | 'conflict';
+  event: ProtocolEventRecord;
+  existing: ProtocolEventRecord | null;
 }
 
 export interface CompletionRequestInput {
@@ -915,6 +983,155 @@ export class Store {
       payload: JSON.parse(row.payload_json) as unknown,
       at: row.at,
     }));
+  }
+
+  private protocolEventFromRow(row: ProtocolEventRow): ProtocolEventRecord {
+    return {
+      id: row.id,
+      spec_version: row.spec_version,
+      event_id: row.event_id,
+      idempotency_key: row.idempotency_key,
+      dedupe_key: row.dedupe_key,
+      host: row.host,
+      host_version: row.host_version,
+      adapter_version: row.adapter_version,
+      kind: row.kind,
+      occurred_at: row.occurred_at,
+      recorded_at: row.recorded_at,
+      trust: row.trust,
+      session_id: row.session_id,
+      task_id: row.task_id,
+      goal_revision: row.goal_revision,
+      run_id: row.run_id,
+      pack_id: row.pack_id,
+      pack_revision: row.pack_revision,
+      pack_digest: row.pack_digest,
+      payload_digest: row.payload_digest,
+      payload: JSON.parse(row.payload_json) as unknown,
+    };
+  }
+
+  getProtocolEvent(eventId: string, idempotencyKey: string): ProtocolEventRecord | null {
+    const row = this.db
+      .prepare('SELECT * FROM protocol_events WHERE event_id = ? AND idempotency_key = ?')
+      .get(eventId, idempotencyKey);
+    return row ? this.protocolEventFromRow(row as ProtocolEventRow) : null;
+  }
+
+  listProtocolEvents(sessionId?: string): ProtocolEventRecord[] {
+    const rows = sessionId
+      ? this.db.prepare('SELECT * FROM protocol_events WHERE session_id = ? ORDER BY occurred_at, id').all(sessionId)
+      : this.db.prepare('SELECT * FROM protocol_events ORDER BY occurred_at, id').all();
+    return (rows as ProtocolEventRow[]).map((row) => this.protocolEventFromRow(row));
+  }
+
+  listProtocolEventConflicts(eventId?: string, idempotencyKey?: string): ProtocolEventConflictRecord[] {
+    const rows =
+      eventId !== undefined && idempotencyKey !== undefined
+        ? this.db
+            .prepare(
+              'SELECT * FROM protocol_event_conflicts WHERE event_id = ? AND idempotency_key = ? ORDER BY at, id',
+            )
+            .all(eventId, idempotencyKey)
+        : this.db.prepare('SELECT * FROM protocol_event_conflicts ORDER BY at, id').all();
+    return (
+      rows as Array<{
+        id: string;
+        event_id: string;
+        idempotency_key: string;
+        dedupe_key: string;
+        received_payload_digest: string;
+        received_payload_json: string;
+        existing_payload_digest: string;
+        reason: string;
+        at: string;
+      }>
+    ).map((row) => ({
+      id: row.id,
+      event_id: row.event_id,
+      idempotency_key: row.idempotency_key,
+      dedupe_key: row.dedupe_key,
+      received_payload_digest: row.received_payload_digest,
+      received_payload: JSON.parse(row.received_payload_json) as unknown,
+      existing_payload_digest: row.existing_payload_digest,
+      reason: row.reason,
+      at: row.at,
+    }));
+  }
+
+  /**
+   * Persist one unified host event idempotently.
+   *
+   * The first event for an (event_id, idempotency_key) pair wins. A replay
+   * with the same payload digest is a duplicate; a replay with a different
+   * digest is recorded as a protocol conflict and is never allowed to
+   * overwrite the stored event.
+   */
+  recordProtocolEvent(event: AssayEvent): ProtocolEventIngestResult {
+    const dedupeKey = eventDedupeKey(event);
+    const insert = this.db.prepare(
+      `INSERT OR IGNORE INTO protocol_events (
+        id, spec_version, event_id, idempotency_key, dedupe_key, host, host_version, adapter_version,
+        kind, occurred_at, recorded_at, trust, session_id, task_id, goal_revision, run_id,
+        pack_id, pack_revision, pack_digest, payload_digest, payload_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const apply = this.db.transaction((): ProtocolEventIngestResult => {
+      const result = insert.run(
+        newId('pev'),
+        event.spec_version,
+        event.event_id,
+        event.idempotency_key,
+        dedupeKey,
+        event.host,
+        event.host_version,
+        event.adapter_version,
+        event.kind,
+        event.occurred_at,
+        this.now(),
+        event.trust,
+        event.session_id ?? null,
+        event.task_id ?? null,
+        event.goal_revision ?? null,
+        event.run_id ?? null,
+        event.pack_id ?? null,
+        event.pack_revision ?? null,
+        event.pack_digest ?? null,
+        event.payload_digest,
+        canonicalJson(event.payload),
+      );
+      const stored = this.getProtocolEvent(event.event_id, event.idempotency_key);
+      if (!stored) {
+        throw new StorageError('PROTOCOL_EVENT_NOT_PERSISTED', 'protocol event was not persisted');
+      }
+      if (stored.payload_digest === event.payload_digest) {
+        return {
+          status: result.changes === 1 ? 'accepted' : 'duplicate',
+          event: stored,
+          existing: result.changes === 1 ? null : stored,
+        };
+      }
+      this.db
+        .prepare(
+          `INSERT INTO protocol_event_conflicts (
+            id, event_id, idempotency_key, dedupe_key, received_payload_digest,
+            received_payload_json, existing_payload_digest, reason, at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          newId('pev_conflict'),
+          event.event_id,
+          event.idempotency_key,
+          dedupeKey,
+          event.payload_digest,
+          canonicalJson(event.payload),
+          stored.payload_digest,
+          'PAYLOAD_DIGEST_MISMATCH',
+          this.now(),
+        );
+      return { status: 'conflict', event: stored, existing: stored };
+    });
+    return apply();
   }
 
   insertCompletionRequest(input: CompletionRequestInput): CompletionRequestRecord {

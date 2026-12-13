@@ -1,0 +1,167 @@
+export type HostStatus = 'released' | 'unverified' | 'not_released';
+
+export type HostProbe =
+  | { kind: 'builtin' }
+  | { kind: 'command'; command: string; args: string[] }
+  | { kind: 'none' };
+
+export interface HostCatalogEntry {
+  host: string;
+  display_name: string;
+  recommended_level: string;
+  source_changes: string;
+  auto_event_collection: string;
+  can_block_stop: string;
+  can_resume_same_context: string;
+  degradation: string;
+  maintenance_cost: string;
+  status: HostStatus;
+  verified_host_versions: string[];
+  verified_at: string | null;
+  host_version_range: { min: string; max_exclusive: string } | null;
+  adapter: string | null;
+  note: string;
+  probe: HostProbe;
+}
+
+/**
+ * The capability matrix is a statement about what was verified on this
+ * machine, not what a vendor promises. A platform that could not be installed
+ * keeps "待核实" in every unverified cell and is never marked released.
+ */
+export const HOST_CATALOG: readonly HostCatalogEntry[] = [
+  {
+    host: 'claude-code',
+    display_name: 'Claude Code',
+    recommended_level: 'L2',
+    source_changes: '否',
+    auto_event_collection: '是',
+    can_block_stop: '是',
+    can_resume_same_context: '是',
+    degradation: 'L1 MCP',
+    maintenance_cost: '中',
+    status: 'released',
+    verified_host_versions: ['2.1.346'],
+    verified_at: '2026-12-13',
+    host_version_range: { min: '2.1.0', max_exclusive: '3.0.0' },
+    adapter: '@assay/adapter-claude-code',
+    note: 'Stop 阻断与同会话继续已在 2.1.346 headless 实测；协议事件改由 P3 统一事件层落库',
+    probe: { kind: 'command', command: 'claude', args: ['--version'] },
+  },
+  {
+    host: 'mock-host',
+    display_name: 'Mock Host',
+    recommended_level: 'L2（模拟）',
+    source_changes: '否',
+    auto_event_collection: '是',
+    can_block_stop: '是（模拟）',
+    can_resume_same_context: '是（模拟）',
+    degradation: 'L1',
+    maintenance_cost: '低',
+    status: 'released',
+    verified_host_versions: ['builtin'],
+    verified_at: '2026-12-13',
+    host_version_range: null,
+    adapter: '@assay/adapter-mock-host',
+    note: 'CI 契约测试基座，用于回放生命周期、注入失败与模拟“不调用验证器”；不是生产宿主',
+    probe: { kind: 'builtin' },
+  },
+  {
+    host: 'mcp-only',
+    display_name: '仅支持 MCP 的宿主',
+    recommended_level: 'L1',
+    source_changes: '否',
+    auto_event_collection: '否/有限',
+    can_block_stop: '否',
+    can_resume_same_context: '否',
+    degradation: '仅主动验证',
+    maintenance_cost: '低',
+    status: 'released',
+    verified_host_versions: ['builtin'],
+    verified_at: '2026-12-13',
+    host_version_range: null,
+    adapter: '@assay/mcp',
+    note: 'Agent 主动调用 assay_verify；结果为 audit，永不显示为已强制',
+    probe: { kind: 'builtin' },
+  },
+  {
+    host: 'cli',
+    display_name: 'CLI / 脚本',
+    recommended_level: 'L1',
+    source_changes: '否',
+    auto_event_collection: '否',
+    can_block_stop: '否',
+    can_resume_same_context: '否',
+    degradation: '仅主动验证',
+    maintenance_cost: '低',
+    status: 'released',
+    verified_host_versions: ['builtin'],
+    verified_at: '2026-12-13',
+    host_version_range: null,
+    adapter: 'assay gate run',
+    note: '人工或脚本主动触发；不承担结束边界强制',
+    probe: { kind: 'builtin' },
+  },
+  {
+    host: 'hermes',
+    display_name: 'Hermes',
+    recommended_level: 'L1→L2 待核实',
+    source_changes: '视宿主',
+    auto_event_collection: '待核实',
+    can_block_stop: '待核实',
+    can_resume_same_context: '待核实',
+    degradation: 'L1 MCP',
+    maintenance_cost: '中至高',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: null,
+    note: '本机未安装，pre_verify 三问（时机/能否阻止结束/能否恢复同一上下文）未实机核实；未发布',
+    probe: { kind: 'command', command: 'hermes', args: ['--version'] },
+  },
+  {
+    host: 'deepseek-harness',
+    display_name: 'DeepSeek Harness',
+    recommended_level: '插件 L1，L2 待核实',
+    source_changes: '否',
+    auto_event_collection: '待核实',
+    can_block_stop: '待核实',
+    can_resume_same_context: '待核实',
+    degradation: 'L1 MCP',
+    maintenance_cost: '高（预览期）',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: null,
+    note: '本机未安装；agent/turn-stopping 能否阻止结束并恢复同一任务未实机核实；未发布',
+    probe: { kind: 'command', command: 'dsh', args: ['--version'] },
+  },
+  {
+    host: 'workbuddy',
+    display_name: 'WorkBuddy（公开 SDK / 内部自研）',
+    recommended_level: 'L2（公开 SDK）/ L3（内部）',
+    source_changes: '需接线 / 是',
+    auto_event_collection: '待核实',
+    can_block_stop: '待核实',
+    can_resume_same_context: '待核实',
+    degradation: 'L1 / 审计模式',
+    maintenance_cost: '中 / 取决于内部架构',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: null,
+    note: '指代对象与当前版本 Hook 语义未确认；按 P3 §3.4 不计入已接入宿主',
+    probe: { kind: 'command', command: 'workbuddy', args: ['--version'] },
+  },
+];
+
+export function findHostCatalogEntry(host: string): HostCatalogEntry | undefined {
+  return HOST_CATALOG.find((entry) => entry.host === host);
+}
+
+export function releasedHosts(): HostCatalogEntry[] {
+  return HOST_CATALOG.filter((entry) => entry.status === 'released');
+}

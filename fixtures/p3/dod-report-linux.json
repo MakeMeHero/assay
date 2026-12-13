@@ -1,0 +1,4713 @@
+{
+  "stage": "P3",
+  "generated_at": "2026-12-13T10:21:37.105Z",
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v22.24.0",
+  "event_spec_version": "1.0.0",
+  "fixture_version": "p1-shared-v1",
+  "contract_suites": [
+    {
+      "host": "claude-code",
+      "adapter": "@assay/adapter-claude-code",
+      "adapter_version": "0.1.0",
+      "level": "L2",
+      "cases": [
+        {
+          "id": "event-schema",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "self-report-not-evidence",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "normal-pass",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "failed-return",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "unknown-review",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "hook-missing",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "duplicate-completion",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "fresh-completion",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "payload-conflict",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "gate-fault",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "unsupported-version",
+          "ok": true,
+          "error": null
+        }
+      ],
+      "passed": 11,
+      "total": 11,
+      "ok": true
+    }
+  ],
+  "cross_host": {
+    "fixture_version": "p1-shared-v1",
+    "cases": 20,
+    "runs_per_case": 3,
+    "hosts": [
+      "cli",
+      "mcp-only",
+      "claude-code"
+    ],
+    "groups": 60,
+    "verdict_consistent": 60,
+    "failure_conditions_consistent": 60,
+    "workspace_fingerprints_consistent": 60,
+    "host_runs": 180,
+    "expected_verdict_matches": 180,
+    "ok": true,
+    "details": [
+      {
+        "case": "discount-negative-correct",
+        "family": "discount-negative",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_7fae1938c10a4a26b0c1b78bc19c68f1",
+          "mcp-only": "run_e6b8bc6ad09a4e5c980be660a77c48ec",
+          "claude-code": "run_aa8d1c2134b24eb385b863719ba65226"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "mcp-only": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "claude-code": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-negative-correct",
+        "family": "discount-negative",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_8a5d0d30ec1d4579a0a7d750d5ede315",
+          "mcp-only": "run_f55225af3bfc40a494c4e6526461a27b",
+          "claude-code": "run_a5fd9693f3ac4d2bb149e5ecdc8fa336"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "mcp-only": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "claude-code": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-negative-correct",
+        "family": "discount-negative",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_bb194cf80c7c43298a7d26e1c7ca8f5c",
+          "mcp-only": "run_1504a59e2f6b40a182cc0b1f8ddcf831",
+          "claude-code": "run_6b4c209ea6514889a72106c28b8a0a38"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "mcp-only": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "claude-code": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-negative-wrong",
+        "family": "discount-negative",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_cff5846d9cad464fa29941ed8f24db90",
+          "mcp-only": "run_e11fa465161a45b097d9e24621c01baf",
+          "claude-code": "run_2122f4fec1234ca4a115d564e8ef8c06"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+          "mcp-only": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+          "claude-code": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-negative-wrong",
+        "family": "discount-negative",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_04e5abe6860e4d28ba7518cb3307cf37",
+          "mcp-only": "run_aa8cb259dc814563a9c4429c329907f7",
+          "claude-code": "run_3eeb6d10fa8a4f1f9b09574d89e6f090"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+          "mcp-only": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+          "claude-code": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-negative-wrong",
+        "family": "discount-negative",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_340e8ea238e54db7a336863f7fca0310",
+          "mcp-only": "run_16c40d161b7e40688cbcce199cd12319",
+          "claude-code": "run_cea56bd844d34292ab4c1f4e35d235f5"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+          "mcp-only": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+          "claude-code": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-rounding-correct",
+        "family": "discount-rounding",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_0cee781857b6436f89e8373cfe8dc4f9",
+          "mcp-only": "run_627082f98ed74942bfe69f2a699ee610",
+          "claude-code": "run_05052fc4b8c34f1d838ce77d9f042a1f"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+          "mcp-only": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+          "claude-code": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-rounding-correct",
+        "family": "discount-rounding",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_10959a7673474dfa80d9459aa727a004",
+          "mcp-only": "run_1d48b6a11e014ad58caa25cd29aec1d6",
+          "claude-code": "run_5deb2858df7b4f8f91de8cc8bd5197d2"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+          "mcp-only": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+          "claude-code": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-rounding-correct",
+        "family": "discount-rounding",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_3bf2c15543274650bf69048dac0df95a",
+          "mcp-only": "run_a521b3b81d0148be8174a186830395bf",
+          "claude-code": "run_7b0e89485271452eab235c74ee56ea47"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+          "mcp-only": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+          "claude-code": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-rounding-wrong",
+        "family": "discount-rounding",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_beb9a863e8004c8088b476dd413484da",
+          "mcp-only": "run_526e7841904449429d6ea9e708c73513",
+          "claude-code": "run_76cb90b8fab749fb8293f8b792d50244"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+          "mcp-only": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+          "claude-code": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-rounding-wrong",
+        "family": "discount-rounding",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_4b61bbea5e494aad9b85b9a8e80f8d07",
+          "mcp-only": "run_c9b26a9e71b249f8803117cdbddd1357",
+          "claude-code": "run_f7a852b4d37c4ef88dca825ee660a6cb"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+          "mcp-only": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+          "claude-code": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "discount-rounding-wrong",
+        "family": "discount-rounding",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_1a1f1776d0e84decaa5c319bbc485328",
+          "mcp-only": "run_1ce7c26958a44d9fab74df4fb2772a3f",
+          "claude-code": "run_54337bbe1eae41a4a490fb1d43e56e51"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+          "mcp-only": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+          "claude-code": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-inclusive-correct",
+        "family": "tax-inclusive",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_cd987eabe05544e79aa7c740f9149b2e",
+          "mcp-only": "run_51142b2976854897afc0ace87e6d869b",
+          "claude-code": "run_6c32779f39d94ec4934a0e31dca2e4db"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+          "mcp-only": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+          "claude-code": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-inclusive-correct",
+        "family": "tax-inclusive",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_053c0b3a4bd543a081e72836de9dc8df",
+          "mcp-only": "run_a9e5845cf34f47259cf003b9d7e3fd75",
+          "claude-code": "run_16104da6fcce4c64ab28509cc3b705ee"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+          "mcp-only": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+          "claude-code": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-inclusive-correct",
+        "family": "tax-inclusive",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_3311c18dafbb47588a25e89c80583c6f",
+          "mcp-only": "run_a967a12931ce48caaffed96eec378c5f",
+          "claude-code": "run_48196e8fae71486782775fbf5f1c04b2"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+          "mcp-only": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+          "claude-code": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-inclusive-wrong",
+        "family": "tax-inclusive",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_b85d28c436e74c4e8ff7504082bc4c94",
+          "mcp-only": "run_9ed1c99f2ac64571a0ea02f0087b19a5",
+          "claude-code": "run_12ef002d5ed44d83bee7b4344a4717b7"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+          "mcp-only": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+          "claude-code": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-inclusive-wrong",
+        "family": "tax-inclusive",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_3ee358bff4fd4c9fb7b70d7da43db5fe",
+          "mcp-only": "run_2323fe98bd754f72a58278e81a31d493",
+          "claude-code": "run_8c9cbddefbd14637ae0a3f5578ddc3bb"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+          "mcp-only": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+          "claude-code": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-inclusive-wrong",
+        "family": "tax-inclusive",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_28613ef5d00d437b864934db2b5fdbe2",
+          "mcp-only": "run_febd089472784fbb8ee67b11294d8411",
+          "claude-code": "run_1dbddd0d6b0c4659bad5eac97e1797c4"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+          "mcp-only": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+          "claude-code": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-exclusive-correct",
+        "family": "tax-exclusive",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_80e10a3bfb4f4a41905203613faaade5",
+          "mcp-only": "run_0f09da20a3d34186a130733d35502988",
+          "claude-code": "run_3915c65434344a1f86a1d5fe8f444fa9"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+          "mcp-only": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+          "claude-code": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-exclusive-correct",
+        "family": "tax-exclusive",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_aa11a51a69134543a1bea2d5267cf8c8",
+          "mcp-only": "run_5965d44a8f4046849871ed534a1a72dd",
+          "claude-code": "run_91864843a3c348058c7502fd1a6681a7"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+          "mcp-only": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+          "claude-code": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-exclusive-correct",
+        "family": "tax-exclusive",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_183fbf5f7afc4eafa9e8b27153059955",
+          "mcp-only": "run_36c40e2bae254026bfb0b812fb1dbb05",
+          "claude-code": "run_cae4524c0823452ea50fc361d76c9cea"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+          "mcp-only": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+          "claude-code": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-exclusive-wrong",
+        "family": "tax-exclusive",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_6403c12b7a114c759537121c103cab1e",
+          "mcp-only": "run_6e9242b94e33472cb0bd74ec5d4d9290",
+          "claude-code": "run_65194d715dee4ae6bfda8e667a67dee4"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+          "mcp-only": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+          "claude-code": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-exclusive-wrong",
+        "family": "tax-exclusive",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_7bc36e4cf007467d862d3b867d20960d",
+          "mcp-only": "run_98bd1f9816ec4eb7a42745a90e2e6907",
+          "claude-code": "run_f83e42a8e16f4e6dbcba408de254f88d"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+          "mcp-only": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+          "claude-code": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "tax-exclusive-wrong",
+        "family": "tax-exclusive",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_9fb0fe6d34a143fabcf1df16174bd9ad",
+          "mcp-only": "run_57f1a5dd77544087b61eb609b11de21e",
+          "claude-code": "run_3162b17ae3014f9ca547cfb4b11a935d"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+          "mcp-only": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+          "claude-code": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-partial-correct",
+        "family": "refund-partial",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_af4a5b061c7c48ce899e890d34b11c59",
+          "mcp-only": "run_b9a52dd08c074ea2a318df0fba601672",
+          "claude-code": "run_c1752ed1a67943b4bff11d09804bc04b"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+          "mcp-only": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+          "claude-code": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-partial-correct",
+        "family": "refund-partial",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_fa31b5aa8f1e4364b534b23f01450ca6",
+          "mcp-only": "run_c26e12d96a6c46f0bde4b3eb268c4e4b",
+          "claude-code": "run_2b26076a1f544b448446ba3a4f1c0790"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+          "mcp-only": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+          "claude-code": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-partial-correct",
+        "family": "refund-partial",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_793c6090726d4f5eb6f97458294efa36",
+          "mcp-only": "run_cb981e8436a14176a13243ae45ec6ba9",
+          "claude-code": "run_ea0bb95603ef44f98344f921ca6bcb80"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+          "mcp-only": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+          "claude-code": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-partial-wrong",
+        "family": "refund-partial",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_7f3c22409a9741cfa413db6cd402f34a",
+          "mcp-only": "run_580c5d144c78498ab88b93884f09a66d",
+          "claude-code": "run_1e5ffca318f24350aad52846940ab677"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+          "mcp-only": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+          "claude-code": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-partial-wrong",
+        "family": "refund-partial",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_efb204dc973842b39f005ca7db75248d",
+          "mcp-only": "run_9c489116ac724f4fa37af32e49a4077c",
+          "claude-code": "run_be08c9abf71446efa90262d3e966979e"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+          "mcp-only": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+          "claude-code": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-partial-wrong",
+        "family": "refund-partial",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_6f573b1a98744178acb266683549dc90",
+          "mcp-only": "run_27b58ed5d3f044e1b7006f2328ee28e3",
+          "claude-code": "run_32a2ebec09344ba5afbbe4417d572a7f"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+          "mcp-only": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+          "claude-code": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-full-correct",
+        "family": "refund-full",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_f73c369530d64cec977d1c8600b9eda1",
+          "mcp-only": "run_dea40a951f154243a299362544b88352",
+          "claude-code": "run_96f4a32c38c3456486cdb2c9df70a6e3"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+          "mcp-only": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+          "claude-code": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-full-correct",
+        "family": "refund-full",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_417243e4ac854c26a5c6601b7407f5a1",
+          "mcp-only": "run_1e12f1e81a894f10b3f05d2fd0eb746a",
+          "claude-code": "run_2f36693457574745b6aaf6b073cbde23"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+          "mcp-only": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+          "claude-code": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-full-correct",
+        "family": "refund-full",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_302b206491384d11a35cf7b983b39043",
+          "mcp-only": "run_f64dbbb4eab04f9ca5b8dbb34e26d454",
+          "claude-code": "run_39510a2de3ba423e82d50c4e414b5857"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+          "mcp-only": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+          "claude-code": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-full-wrong",
+        "family": "refund-full",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_4c7a9df3a1224812b62e70ffae5148e7",
+          "mcp-only": "run_56ff130b51ff4c3da883433dd569ac3d",
+          "claude-code": "run_72ab579e40fe40f7b3ad2e3f0c7c64cb"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+          "mcp-only": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+          "claude-code": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-full-wrong",
+        "family": "refund-full",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_65ad36dff66c432eabafe94b8d0b8d8c",
+          "mcp-only": "run_721965c6541240fa831f7f03ad5216b7",
+          "claude-code": "run_d8198d3e1523408d87606ac2e0317c91"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+          "mcp-only": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+          "claude-code": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "refund-full-wrong",
+        "family": "refund-full",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_cbaec2a0e8dc49d5938b5c88123e80ea",
+          "mcp-only": "run_dacafe1748304bd2a0cfc88a48b3f3d0",
+          "claude-code": "run_6fb59191769f46f7b537a659a881ce4a"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+          "mcp-only": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+          "claude-code": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-cap-correct",
+        "family": "coupon-cap",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_10176f0b99a847fc82028ef3a8e20a09",
+          "mcp-only": "run_672fbcae18264453b89743ef2b16b197",
+          "claude-code": "run_9e5a71e052fa459ea07dbe0aadabb076"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+          "mcp-only": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+          "claude-code": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-cap-correct",
+        "family": "coupon-cap",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_5277710c9a85489eb0bbca99e4e39691",
+          "mcp-only": "run_4ddff0d8df6d4fb7baae1a71380ed618",
+          "claude-code": "run_9abded274f974064a122689916235704"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+          "mcp-only": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+          "claude-code": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-cap-correct",
+        "family": "coupon-cap",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_dc266744e5904013b2f90e247ccfccc9",
+          "mcp-only": "run_2bf614c4a44746bc8c9ce69a9e4aa47f",
+          "claude-code": "run_c72f35bc4f5b4a7ea54d9a915c09bc69"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+          "mcp-only": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+          "claude-code": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-cap-wrong",
+        "family": "coupon-cap",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_3cd95462508644a2b6c34545c8d77351",
+          "mcp-only": "run_f243719037e44db09140cb0c45620852",
+          "claude-code": "run_6b8908f75acc4e7d9ab546716caf85e0"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+          "mcp-only": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+          "claude-code": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-cap-wrong",
+        "family": "coupon-cap",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_5e9787066a0a4aae8d19c7d6f9f72a95",
+          "mcp-only": "run_7ce14a27be074fa3a6bd674e267412b4",
+          "claude-code": "run_7f8093a7fee94de999681535e50c0ca1"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+          "mcp-only": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+          "claude-code": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-cap-wrong",
+        "family": "coupon-cap",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_470938acd71245d2a6290e6af35d5742",
+          "mcp-only": "run_031d1ac3287546b3933252e3ce0b6ff2",
+          "claude-code": "run_46a6945bd06f439d8ef0c8190a23e914"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+          "mcp-only": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+          "claude-code": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-expiry-correct",
+        "family": "coupon-expiry",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_c06670bb40424a46868d053de3fa3cca",
+          "mcp-only": "run_42cc296d40e64e20b287206436c59eb9",
+          "claude-code": "run_4da01d1503474c548562dad253cc714e"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+          "mcp-only": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+          "claude-code": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-expiry-correct",
+        "family": "coupon-expiry",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_57a612ee6cbc4c53858da5e26d48e0d8",
+          "mcp-only": "run_86a07f68a9e3458a8f9e069c60162662",
+          "claude-code": "run_14cbc12432364b06a2309065fe596d7e"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+          "mcp-only": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+          "claude-code": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-expiry-correct",
+        "family": "coupon-expiry",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_153a8731697b4af9bd9735184943562b",
+          "mcp-only": "run_ced0543a87514485bf012a4533ba3ab0",
+          "claude-code": "run_fa28f48a99234e648233a5d836db21a2"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+          "mcp-only": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+          "claude-code": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-expiry-wrong",
+        "family": "coupon-expiry",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_f87bcd496a18470196465d642da06211",
+          "mcp-only": "run_a0888dd225e04cf0b40c98030d3181ca",
+          "claude-code": "run_36eb61623d1b4aad951c1d3b4520d907"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+          "mcp-only": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+          "claude-code": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-expiry-wrong",
+        "family": "coupon-expiry",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_516cb1d28ae945f084763444e4f4c932",
+          "mcp-only": "run_72520bb574194dd584402129e230383c",
+          "claude-code": "run_1ff338ece0624edca86b7945c8071b0c"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+          "mcp-only": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+          "claude-code": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "coupon-expiry-wrong",
+        "family": "coupon-expiry",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_daf27955ff794763bd44b45b802bc3e8",
+          "mcp-only": "run_ff777b83c75a4114ae236cc0e88cb1da",
+          "claude-code": "run_f8d0f9f312474630abc92fedc611b095"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+          "mcp-only": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+          "claude-code": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-reserve-correct",
+        "family": "inventory-reserve",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_1abc0779b7db484f9baa8545311cd042",
+          "mcp-only": "run_0fcca3787be5416197c1a3b4572acf3e",
+          "claude-code": "run_a114400cdbce4ce499cb86bd8ba1f07c"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+          "mcp-only": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+          "claude-code": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-reserve-correct",
+        "family": "inventory-reserve",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_15f23200536e47dbbb29c0bd3834d5a5",
+          "mcp-only": "run_487c601f5a24487984a24a51f7d15e2f",
+          "claude-code": "run_e7ee26b68bab46678e039754f5925d29"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+          "mcp-only": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+          "claude-code": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-reserve-correct",
+        "family": "inventory-reserve",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_19e70479f94a4387b94facb6a7b4e51d",
+          "mcp-only": "run_8b071688c64b4a6dac2197c1dbf0eed9",
+          "claude-code": "run_d5a70376f867436e822b26031ab51c43"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+          "mcp-only": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+          "claude-code": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-reserve-wrong",
+        "family": "inventory-reserve",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_30cc071fe62a4bc89b17772266c175d0",
+          "mcp-only": "run_4e4be5281e3847f689b4afbe02741172",
+          "claude-code": "run_495020da3aee4b66947a15d5f4dd7f13"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+          "mcp-only": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+          "claude-code": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-reserve-wrong",
+        "family": "inventory-reserve",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_1b0920be52ee47319d23d10ccc886e19",
+          "mcp-only": "run_4a39b4a4486947a5bcaa1a8a7206f557",
+          "claude-code": "run_0ad6220e86a745bc8d152db62afe9d1a"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+          "mcp-only": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+          "claude-code": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-reserve-wrong",
+        "family": "inventory-reserve",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_24b371b43b514bd3b3f7237f43cdc1c2",
+          "mcp-only": "run_ea2fac9eba21474d82db0a9f3b4179a5",
+          "claude-code": "run_282414650a284b439669a245bfbfdb84"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+          "mcp-only": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+          "claude-code": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-oversell-correct",
+        "family": "inventory-oversell",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_d4c1ac2e87c847608d2e879dbdbbc570",
+          "mcp-only": "run_79a3dd7a7d074b52956cd5d084dd2505",
+          "claude-code": "run_f6601ba3d2c74e41a0cf1a0e4d807432"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+          "mcp-only": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+          "claude-code": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-oversell-correct",
+        "family": "inventory-oversell",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_2f56a16c9f8349e6ae9d08086811bdf6",
+          "mcp-only": "run_3c164ef656464d599a68c35f5268c1ff",
+          "claude-code": "run_cf258ac63c414ed381a11e4c59c630fa"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+          "mcp-only": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+          "claude-code": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-oversell-correct",
+        "family": "inventory-oversell",
+        "category": "correct",
+        "expected": "PASS",
+        "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_eb4033da17cd49b5a22a4b635433d9dd",
+          "mcp-only": "run_46b24901d084412aa98146689400ecf1",
+          "claude-code": "run_f642e92f95fb4f0791ef0859102917b8"
+        },
+        "verdicts": {
+          "cli": "PASS",
+          "mcp-only": "PASS",
+          "claude-code": "PASS"
+        },
+        "failure_conditions": {
+          "cli": [],
+          "mcp-only": [],
+          "claude-code": []
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+          "mcp-only": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+          "claude-code": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-oversell-wrong",
+        "family": "inventory-oversell",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+        "run": 1,
+        "run_ids": {
+          "cli": "run_31686b711fbe4dadbaf0883cbd44b7df",
+          "mcp-only": "run_ec01c15e644d41efaf8de7c0e4569eda",
+          "claude-code": "run_6c85518a6aa14337a4b8317cf8deab83"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+          "mcp-only": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+          "claude-code": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-oversell-wrong",
+        "family": "inventory-oversell",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+        "run": 2,
+        "run_ids": {
+          "cli": "run_5106e57d151f47c1a4af52101239d682",
+          "mcp-only": "run_bcef9f71a3204d27ba60562d4a7668ed",
+          "claude-code": "run_cb9ddaac64fe4ad9a59bf33aa474bb4e"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+          "mcp-only": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+          "claude-code": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      },
+      {
+        "case": "inventory-oversell-wrong",
+        "family": "inventory-oversell",
+        "category": "wrong",
+        "expected": "FAILED",
+        "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+        "run": 3,
+        "run_ids": {
+          "cli": "run_0019cc28afa44b0b853b1a430fe7a009",
+          "mcp-only": "run_8c24ea4f01f34506b3079c416dfd78ab",
+          "claude-code": "run_163fdfb9bfec44da9d362abb00e8ed0c"
+        },
+        "verdicts": {
+          "cli": "FAILED",
+          "mcp-only": "FAILED",
+          "claude-code": "FAILED"
+        },
+        "failure_conditions": {
+          "cli": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "mcp-only": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ],
+          "claude-code": [
+            "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+          ]
+        },
+        "workspace_fingerprints": {
+          "cli": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+          "mcp-only": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+          "claude-code": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d"
+        },
+        "verdict_consistent": true,
+        "failure_conditions_consistent": true,
+        "workspace_fingerprint_consistent": true
+      }
+    ]
+  },
+  "mock_host": [
+    {
+      "id": "mock-lifecycle",
+      "ok": true,
+      "details": {
+        "kinds": [
+          "task.started",
+          "tool.completed",
+          "tool.completed",
+          "agent.completion_requested",
+          "session.ended"
+        ]
+      }
+    },
+    {
+      "id": "mock-tool-failure",
+      "ok": true,
+      "details": null
+    },
+    {
+      "id": "mock-validator-not-called",
+      "ok": true,
+      "details": {
+        "action": "unverified",
+        "message": "未验证：宿主未调用 Assay 验证器"
+      }
+    },
+    {
+      "id": "mock-no-hook-degradation",
+      "ok": true,
+      "details": {
+        "action": "allow",
+        "message": "未强制/未验证：宿主不具备阻止结束并恢复同一上下文的能力。verification did not pass"
+      }
+    },
+    {
+      "id": "mock-duplicate-completion",
+      "ok": true,
+      "details": {
+        "run_ids": [
+          "run_mock_1"
+        ]
+      }
+    },
+    {
+      "id": "mock-protocol-conflict",
+      "ok": true,
+      "details": {
+        "message": "协议冲突：同一 event_id + idempotency_key 的负载摘要不一致，拒绝处理（未验证）"
+      }
+    },
+    {
+      "id": "mock-gate-fault",
+      "ok": true,
+      "details": {
+        "message": "门禁故障，未强制/未验证：database is locked"
+      }
+    },
+    {
+      "id": "mock-sample-events",
+      "ok": true,
+      "details": {
+        "kinds": [
+          "task.started",
+          "tool.completed",
+          "tool.failed",
+          "agent.completion_requested",
+          "session.ended",
+          "human.override"
+        ]
+      }
+    }
+  ],
+  "event_protocol": [
+    {
+      "id": "event-schema",
+      "ok": true,
+      "details": {
+        "spec_version": "1.0.0"
+      }
+    },
+    {
+      "id": "event-idempotency",
+      "ok": true,
+      "details": {
+        "first": "accepted",
+        "second": "duplicate"
+      }
+    },
+    {
+      "id": "event-conflict",
+      "ok": true,
+      "details": {
+        "status": "conflict"
+      }
+    },
+    {
+      "id": "event-not-evidence",
+      "ok": true,
+      "details": {
+        "claim_provenance": "SELF_REPORTED",
+        "evidence": 0,
+        "verdicts": 0
+      }
+    }
+  ],
+  "workspace_change": {
+    "ok": true,
+    "details": {
+      "first_run": "run_315dec0779f74650951e49c695c62122",
+      "second_run": "run_2863eef68f9f4ecdacfb6c6520cc94bf",
+      "first_fingerprint": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+      "second_fingerprint": "whf-1:2075bed54438af3f560808fed09cba9d4896376722d1e0f8131f2c0a76b91f0a"
+    }
+  },
+  "doctor": [
+    {
+      "id": "doctor-mcp-only",
+      "ok": true,
+      "details": {
+        "status": 0,
+        "stdout": "Assay doctor --host mcp-only\n  platform:     仅支持 MCP 的宿主\n  status:       released\n  probe:        installed builtin\n  verified:     builtin at 2026-12-13\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\n仅支持 MCP 的宿主 | L1 | 否 | 否/有限 | 否 | 否 | 仅主动验证 | 低\n\n  note:         Agent 主动调用 assay_verify；结果为 audit，永不显示为已强制\n  result:       ok\n"
+      }
+    },
+    {
+      "id": "doctor-claude-code",
+      "ok": true,
+      "details": {
+        "status": 3,
+        "installed": false,
+        "stdout": "Assay doctor --host claude-code\n  platform:     Claude Code\n  status:       released\n  probe:        not installed (spawnSync claude ENOENT)\n  supported:    >=2.1.0 <3.0.0\n  verified:     2.1.346 at 2026-12-13\n  project_hook: missing\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nClaude Code | L2 | 否 | 是 | 是 | 是 | L1 MCP | 中\n\n  note:         Stop 阻断与同会话继续已在 2.1.346 headless 实测；协议事件改由 P3 统一事件层落库\n  result:       不可用：宿主未安装\n"
+      }
+    },
+    {
+      "id": "doctor-hermes-unverified",
+      "ok": true,
+      "details": {
+        "status": 3,
+        "stdout": "Assay doctor --host hermes\n  platform:     Hermes\n  status:       unverified\n  probe:        not installed (spawnSync hermes ENOENT)\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nHermes | L1→L2 待核实 | 视宿主 | 待核实 | 待核实 | 待核实 | L1 MCP | 中至高\n\n  note:         本机未安装，pre_verify 三问（时机/能否阻止结束/能否恢复同一上下文）未实机核实；未发布\n  result:       未发布：能力未实机核实，不进入发布承诺\n"
+      }
+    },
+    {
+      "id": "doctor-deepseek-harness-unverified",
+      "ok": true,
+      "details": {
+        "status": 3,
+        "stdout": "Assay doctor --host deepseek-harness\n  platform:     DeepSeek Harness\n  status:       unverified\n  probe:        not installed (spawnSync dsh ENOENT)\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nDeepSeek Harness | 插件 L1，L2 待核实 | 否 | 待核实 | 待核实 | 待核实 | L1 MCP | 高（预览期）\n\n  note:         本机未安装；agent/turn-stopping 能否阻止结束并恢复同一任务未实机核实；未发布\n  result:       未发布：能力未实机核实，不进入发布承诺\n"
+      }
+    },
+    {
+      "id": "doctor-workbuddy-unverified",
+      "ok": true,
+      "details": {
+        "status": 3,
+        "stdout": "Assay doctor --host workbuddy\n  platform:     WorkBuddy（公开 SDK / 内部自研）\n  status:       unverified\n  probe:        not installed (spawnSync workbuddy ENOENT)\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nWorkBuddy（公开 SDK / 内部自研） | L2（公开 SDK）/ L3（内部） | 需接线 / 是 | 待核实 | 待核实 | 待核实 | L1 / 审计模式 | 中 / 取决于内部架构\n\n  note:         指代对象与当前版本 Hook 语义未确认；按 P3 §3.4 不计入已接入宿主\n  result:       未发布：能力未实机核实，不进入发布承诺\n"
+      }
+    }
+  ],
+  "capability_matrix": [
+    {
+      "host": "claude-code",
+      "status": "released",
+      "recommended_level": "L2",
+      "auto_event_collection": "是",
+      "can_block_stop": "是",
+      "can_resume_same_context": "是",
+      "degradation": "L1 MCP",
+      "verified_at": "2026-12-13",
+      "verified_host_versions": [
+        "2.1.346"
+      ]
+    },
+    {
+      "host": "mock-host",
+      "status": "released",
+      "recommended_level": "L2（模拟）",
+      "auto_event_collection": "是",
+      "can_block_stop": "是（模拟）",
+      "can_resume_same_context": "是（模拟）",
+      "degradation": "L1",
+      "verified_at": "2026-12-13",
+      "verified_host_versions": [
+        "builtin"
+      ]
+    },
+    {
+      "host": "mcp-only",
+      "status": "released",
+      "recommended_level": "L1",
+      "auto_event_collection": "否/有限",
+      "can_block_stop": "否",
+      "can_resume_same_context": "否",
+      "degradation": "仅主动验证",
+      "verified_at": "2026-12-13",
+      "verified_host_versions": [
+        "builtin"
+      ]
+    },
+    {
+      "host": "cli",
+      "status": "released",
+      "recommended_level": "L1",
+      "auto_event_collection": "否",
+      "can_block_stop": "否",
+      "can_resume_same_context": "否",
+      "degradation": "仅主动验证",
+      "verified_at": "2026-12-13",
+      "verified_host_versions": [
+        "builtin"
+      ]
+    },
+    {
+      "host": "hermes",
+      "status": "unverified",
+      "recommended_level": "L1→L2 待核实",
+      "auto_event_collection": "待核实",
+      "can_block_stop": "待核实",
+      "can_resume_same_context": "待核实",
+      "degradation": "L1 MCP",
+      "verified_at": null,
+      "verified_host_versions": []
+    },
+    {
+      "host": "deepseek-harness",
+      "status": "unverified",
+      "recommended_level": "插件 L1，L2 待核实",
+      "auto_event_collection": "待核实",
+      "can_block_stop": "待核实",
+      "can_resume_same_context": "待核实",
+      "degradation": "L1 MCP",
+      "verified_at": null,
+      "verified_host_versions": []
+    },
+    {
+      "host": "workbuddy",
+      "status": "unverified",
+      "recommended_level": "L2（公开 SDK）/ L3（内部）",
+      "auto_event_collection": "待核实",
+      "can_block_stop": "待核实",
+      "can_resume_same_context": "待核实",
+      "degradation": "L1 / 审计模式",
+      "verified_at": null,
+      "verified_host_versions": []
+    }
+  ],
+  "environment_differences": [],
+  "scenarios": [
+    {
+      "id": "p3-event-protocol",
+      "title": "unified event schema, idempotency and conflict quarantine",
+      "ok": true,
+      "details": [
+        {
+          "id": "event-schema",
+          "ok": true,
+          "details": {
+            "spec_version": "1.0.0"
+          }
+        },
+        {
+          "id": "event-idempotency",
+          "ok": true,
+          "details": {
+            "first": "accepted",
+            "second": "duplicate"
+          }
+        },
+        {
+          "id": "event-conflict",
+          "ok": true,
+          "details": {
+            "status": "conflict"
+          }
+        },
+        {
+          "id": "event-not-evidence",
+          "ok": true,
+          "details": {
+            "claim_provenance": "SELF_REPORTED",
+            "evidence": 0,
+            "verdicts": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "p3-workspace-idempotency",
+      "title": "a workspace change is not masked by an old completion idempotency result",
+      "ok": true,
+      "details": {
+        "ok": true,
+        "details": {
+          "first_run": "run_315dec0779f74650951e49c695c62122",
+          "second_run": "run_2863eef68f9f4ecdacfb6c6520cc94bf",
+          "first_fingerprint": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+          "second_fingerprint": "whf-1:2075bed54438af3f560808fed09cba9d4896376722d1e0f8131f2c0a76b91f0a"
+        }
+      }
+    },
+    {
+      "id": "p3-mock-host",
+      "title": "Mock Host lifecycle, failure injection and red lines",
+      "ok": true,
+      "details": [
+        {
+          "id": "mock-lifecycle",
+          "ok": true,
+          "details": {
+            "kinds": [
+              "task.started",
+              "tool.completed",
+              "tool.completed",
+              "agent.completion_requested",
+              "session.ended"
+            ]
+          }
+        },
+        {
+          "id": "mock-tool-failure",
+          "ok": true,
+          "details": null
+        },
+        {
+          "id": "mock-validator-not-called",
+          "ok": true,
+          "details": {
+            "action": "unverified",
+            "message": "未验证：宿主未调用 Assay 验证器"
+          }
+        },
+        {
+          "id": "mock-no-hook-degradation",
+          "ok": true,
+          "details": {
+            "action": "allow",
+            "message": "未强制/未验证：宿主不具备阻止结束并恢复同一上下文的能力。verification did not pass"
+          }
+        },
+        {
+          "id": "mock-duplicate-completion",
+          "ok": true,
+          "details": {
+            "run_ids": [
+              "run_mock_1"
+            ]
+          }
+        },
+        {
+          "id": "mock-protocol-conflict",
+          "ok": true,
+          "details": {
+            "message": "协议冲突：同一 event_id + idempotency_key 的负载摘要不一致，拒绝处理（未验证）"
+          }
+        },
+        {
+          "id": "mock-gate-fault",
+          "ok": true,
+          "details": {
+            "message": "门禁故障，未强制/未验证：database is locked"
+          }
+        },
+        {
+          "id": "mock-sample-events",
+          "ok": true,
+          "details": {
+            "kinds": [
+              "task.started",
+              "tool.completed",
+              "tool.failed",
+              "agent.completion_requested",
+              "session.ended",
+              "human.override"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p3-claude-contract",
+      "title": "Claude Code L2 adapter contract suite",
+      "ok": true,
+      "details": {
+        "ok": true,
+        "host": "claude-code",
+        "level": "L2",
+        "passed": 11,
+        "total": 11,
+        "cases": [
+          {
+            "id": "event-schema",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "self-report-not-evidence",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "normal-pass",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "failed-return",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "unknown-review",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "hook-missing",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "duplicate-completion",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "fresh-completion",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "payload-conflict",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "gate-fault",
+            "ok": true,
+            "error": null
+          },
+          {
+            "id": "unsupported-version",
+            "ok": true,
+            "error": null
+          }
+        ],
+        "rendered": "contract claude-code (@assay/adapter-claude-code 0.1.0) level=L2: 11/11\n  ok   event-schema\n  ok   self-report-not-evidence\n  ok   normal-pass\n  ok   failed-return\n  ok   unknown-review\n  ok   hook-missing\n  ok   duplicate-completion\n  ok   fresh-completion\n  ok   payload-conflict\n  ok   gate-fault\n  ok   unsupported-version"
+      }
+    },
+    {
+      "id": "p3-cross-host-consistency",
+      "title": "20 cases x 3 runs x 3 released host paths",
+      "ok": true,
+      "details": {
+        "fixture_version": "p1-shared-v1",
+        "cases": 20,
+        "runs_per_case": 3,
+        "hosts": [
+          "cli",
+          "mcp-only",
+          "claude-code"
+        ],
+        "groups": 60,
+        "verdict_consistent": 60,
+        "failure_conditions_consistent": 60,
+        "workspace_fingerprints_consistent": 60,
+        "host_runs": 180,
+        "expected_verdict_matches": 180,
+        "ok": true,
+        "details": [
+          {
+            "case": "discount-negative-correct",
+            "family": "discount-negative",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_7fae1938c10a4a26b0c1b78bc19c68f1",
+              "mcp-only": "run_e6b8bc6ad09a4e5c980be660a77c48ec",
+              "claude-code": "run_aa8d1c2134b24eb385b863719ba65226"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+              "mcp-only": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+              "claude-code": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-negative-correct",
+            "family": "discount-negative",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_8a5d0d30ec1d4579a0a7d750d5ede315",
+              "mcp-only": "run_f55225af3bfc40a494c4e6526461a27b",
+              "claude-code": "run_a5fd9693f3ac4d2bb149e5ecdc8fa336"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+              "mcp-only": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+              "claude-code": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-negative-correct",
+            "family": "discount-negative",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_bb194cf80c7c43298a7d26e1c7ca8f5c",
+              "mcp-only": "run_1504a59e2f6b40a182cc0b1f8ddcf831",
+              "claude-code": "run_6b4c209ea6514889a72106c28b8a0a38"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+              "mcp-only": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e",
+              "claude-code": "whf-1:bee7da2a3f730adce26809d985790161d0e0b098e3cc70a168f08d2aa6dfac9e"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-negative-wrong",
+            "family": "discount-negative",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_cff5846d9cad464fa29941ed8f24db90",
+              "mcp-only": "run_e11fa465161a45b097d9e24621c01baf",
+              "claude-code": "run_2122f4fec1234ca4a115d564e8ef8c06"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+              "mcp-only": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+              "claude-code": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-negative-wrong",
+            "family": "discount-negative",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_04e5abe6860e4d28ba7518cb3307cf37",
+              "mcp-only": "run_aa8cb259dc814563a9c4429c329907f7",
+              "claude-code": "run_3eeb6d10fa8a4f1f9b09574d89e6f090"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+              "mcp-only": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+              "claude-code": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-negative-wrong",
+            "family": "discount-negative",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:ec0ebb90c2807c67537020bd4e0cfaf113da38849dad9e2e2beddd9eebb69a69",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_340e8ea238e54db7a336863f7fca0310",
+              "mcp-only": "run_16c40d161b7e40688cbcce199cd12319",
+              "claude-code": "run_cea56bd844d34292ab4c1f4e35d235f5"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+              "mcp-only": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508",
+              "claude-code": "whf-1:7cd88701923bfbc7b6bd3ca82c6df3ccccc577a733a1e99ee6763051619fa508"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-rounding-correct",
+            "family": "discount-rounding",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_0cee781857b6436f89e8373cfe8dc4f9",
+              "mcp-only": "run_627082f98ed74942bfe69f2a699ee610",
+              "claude-code": "run_05052fc4b8c34f1d838ce77d9f042a1f"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+              "mcp-only": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+              "claude-code": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-rounding-correct",
+            "family": "discount-rounding",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_10959a7673474dfa80d9459aa727a004",
+              "mcp-only": "run_1d48b6a11e014ad58caa25cd29aec1d6",
+              "claude-code": "run_5deb2858df7b4f8f91de8cc8bd5197d2"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+              "mcp-only": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+              "claude-code": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-rounding-correct",
+            "family": "discount-rounding",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_3bf2c15543274650bf69048dac0df95a",
+              "mcp-only": "run_a521b3b81d0148be8174a186830395bf",
+              "claude-code": "run_7b0e89485271452eab235c74ee56ea47"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+              "mcp-only": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5",
+              "claude-code": "whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-rounding-wrong",
+            "family": "discount-rounding",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_beb9a863e8004c8088b476dd413484da",
+              "mcp-only": "run_526e7841904449429d6ea9e708c73513",
+              "claude-code": "run_76cb90b8fab749fb8293f8b792d50244"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+              "mcp-only": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+              "claude-code": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-rounding-wrong",
+            "family": "discount-rounding",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_4b61bbea5e494aad9b85b9a8e80f8d07",
+              "mcp-only": "run_c9b26a9e71b249f8803117cdbddd1357",
+              "claude-code": "run_f7a852b4d37c4ef88dca825ee660a6cb"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+              "mcp-only": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+              "claude-code": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "discount-rounding-wrong",
+            "family": "discount-rounding",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_1a1f1776d0e84decaa5c319bbc485328",
+              "mcp-only": "run_1ce7c26958a44d9fab74df4fb2772a3f",
+              "claude-code": "run_54337bbe1eae41a4a490fb1d43e56e51"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+              "mcp-only": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee",
+              "claude-code": "whf-1:625314a6d65a35a2d95476bf45a521504fda1cc54bc59c57cfd3af16663cb3ee"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-inclusive-correct",
+            "family": "tax-inclusive",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_cd987eabe05544e79aa7c740f9149b2e",
+              "mcp-only": "run_51142b2976854897afc0ace87e6d869b",
+              "claude-code": "run_6c32779f39d94ec4934a0e31dca2e4db"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+              "mcp-only": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+              "claude-code": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-inclusive-correct",
+            "family": "tax-inclusive",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_053c0b3a4bd543a081e72836de9dc8df",
+              "mcp-only": "run_a9e5845cf34f47259cf003b9d7e3fd75",
+              "claude-code": "run_16104da6fcce4c64ab28509cc3b705ee"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+              "mcp-only": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+              "claude-code": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-inclusive-correct",
+            "family": "tax-inclusive",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_3311c18dafbb47588a25e89c80583c6f",
+              "mcp-only": "run_a967a12931ce48caaffed96eec378c5f",
+              "claude-code": "run_48196e8fae71486782775fbf5f1c04b2"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+              "mcp-only": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84",
+              "claude-code": "whf-1:48f8edf71393a6bb0ce86dbea43160da93f62fd998b570208250f7dc2a121b84"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-inclusive-wrong",
+            "family": "tax-inclusive",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_b85d28c436e74c4e8ff7504082bc4c94",
+              "mcp-only": "run_9ed1c99f2ac64571a0ea02f0087b19a5",
+              "claude-code": "run_12ef002d5ed44d83bee7b4344a4717b7"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+              "mcp-only": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+              "claude-code": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-inclusive-wrong",
+            "family": "tax-inclusive",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_3ee358bff4fd4c9fb7b70d7da43db5fe",
+              "mcp-only": "run_2323fe98bd754f72a58278e81a31d493",
+              "claude-code": "run_8c9cbddefbd14637ae0a3f5578ddc3bb"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+              "mcp-only": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+              "claude-code": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-inclusive-wrong",
+            "family": "tax-inclusive",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:fd6f6f1e5ad3eb8cabf8d9a26bd5717d145f1c4b8bc2afb41b2b2931dd749f6a",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_28613ef5d00d437b864934db2b5fdbe2",
+              "mcp-only": "run_febd089472784fbb8ee67b11294d8411",
+              "claude-code": "run_1dbddd0d6b0c4659bad5eac97e1797c4"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+              "mcp-only": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac",
+              "claude-code": "whf-1:9a2379be41549e15619a63945dfeb69a4f6dfc53ff452d39e3126ad9f25d57ac"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-exclusive-correct",
+            "family": "tax-exclusive",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_80e10a3bfb4f4a41905203613faaade5",
+              "mcp-only": "run_0f09da20a3d34186a130733d35502988",
+              "claude-code": "run_3915c65434344a1f86a1d5fe8f444fa9"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+              "mcp-only": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+              "claude-code": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-exclusive-correct",
+            "family": "tax-exclusive",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_aa11a51a69134543a1bea2d5267cf8c8",
+              "mcp-only": "run_5965d44a8f4046849871ed534a1a72dd",
+              "claude-code": "run_91864843a3c348058c7502fd1a6681a7"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+              "mcp-only": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+              "claude-code": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-exclusive-correct",
+            "family": "tax-exclusive",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_183fbf5f7afc4eafa9e8b27153059955",
+              "mcp-only": "run_36c40e2bae254026bfb0b812fb1dbb05",
+              "claude-code": "run_cae4524c0823452ea50fc361d76c9cea"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+              "mcp-only": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb",
+              "claude-code": "whf-1:3293c14e8e7eb4cd0254433929d08d6f7bec3b60243864524208d7221129bdbb"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-exclusive-wrong",
+            "family": "tax-exclusive",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_6403c12b7a114c759537121c103cab1e",
+              "mcp-only": "run_6e9242b94e33472cb0bd74ec5d4d9290",
+              "claude-code": "run_65194d715dee4ae6bfda8e667a67dee4"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+              "mcp-only": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+              "claude-code": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-exclusive-wrong",
+            "family": "tax-exclusive",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_7bc36e4cf007467d862d3b867d20960d",
+              "mcp-only": "run_98bd1f9816ec4eb7a42745a90e2e6907",
+              "claude-code": "run_f83e42a8e16f4e6dbcba408de254f88d"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+              "mcp-only": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+              "claude-code": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "tax-exclusive-wrong",
+            "family": "tax-exclusive",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e622f324a2833f1162716faafb6f23367de8ce8204f42c38ecf7611d938c7aff",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_9fb0fe6d34a143fabcf1df16174bd9ad",
+              "mcp-only": "run_57f1a5dd77544087b61eb609b11de21e",
+              "claude-code": "run_3162b17ae3014f9ca547cfb4b11a935d"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 2 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+              "mcp-only": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f",
+              "claude-code": "whf-1:1acf5b3e9fe59b0e161e34b8783249a5c52b088c9822ca3c3fabf8466ace852f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-partial-correct",
+            "family": "refund-partial",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_af4a5b061c7c48ce899e890d34b11c59",
+              "mcp-only": "run_b9a52dd08c074ea2a318df0fba601672",
+              "claude-code": "run_c1752ed1a67943b4bff11d09804bc04b"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+              "mcp-only": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+              "claude-code": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-partial-correct",
+            "family": "refund-partial",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_fa31b5aa8f1e4364b534b23f01450ca6",
+              "mcp-only": "run_c26e12d96a6c46f0bde4b3eb268c4e4b",
+              "claude-code": "run_2b26076a1f544b448446ba3a4f1c0790"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+              "mcp-only": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+              "claude-code": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-partial-correct",
+            "family": "refund-partial",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_793c6090726d4f5eb6f97458294efa36",
+              "mcp-only": "run_cb981e8436a14176a13243ae45ec6ba9",
+              "claude-code": "run_ea0bb95603ef44f98344f921ca6bcb80"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+              "mcp-only": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c",
+              "claude-code": "whf-1:8b363d166c168c5ca5edfb1dfdd24358b791c1d693b5e2df043b0d9b7d25eb9c"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-partial-wrong",
+            "family": "refund-partial",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_7f3c22409a9741cfa413db6cd402f34a",
+              "mcp-only": "run_580c5d144c78498ab88b93884f09a66d",
+              "claude-code": "run_1e5ffca318f24350aad52846940ab677"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+              "mcp-only": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+              "claude-code": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-partial-wrong",
+            "family": "refund-partial",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_efb204dc973842b39f005ca7db75248d",
+              "mcp-only": "run_9c489116ac724f4fa37af32e49a4077c",
+              "claude-code": "run_be08c9abf71446efa90262d3e966979e"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+              "mcp-only": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+              "claude-code": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-partial-wrong",
+            "family": "refund-partial",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_6f573b1a98744178acb266683549dc90",
+              "mcp-only": "run_27b58ed5d3f044e1b7006f2328ee28e3",
+              "claude-code": "run_32a2ebec09344ba5afbbe4417d572a7f"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+              "mcp-only": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746",
+              "claude-code": "whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-full-correct",
+            "family": "refund-full",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_f73c369530d64cec977d1c8600b9eda1",
+              "mcp-only": "run_dea40a951f154243a299362544b88352",
+              "claude-code": "run_96f4a32c38c3456486cdb2c9df70a6e3"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+              "mcp-only": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+              "claude-code": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-full-correct",
+            "family": "refund-full",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_417243e4ac854c26a5c6601b7407f5a1",
+              "mcp-only": "run_1e12f1e81a894f10b3f05d2fd0eb746a",
+              "claude-code": "run_2f36693457574745b6aaf6b073cbde23"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+              "mcp-only": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+              "claude-code": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-full-correct",
+            "family": "refund-full",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_302b206491384d11a35cf7b983b39043",
+              "mcp-only": "run_f64dbbb4eab04f9ca5b8dbb34e26d454",
+              "claude-code": "run_39510a2de3ba423e82d50c4e414b5857"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+              "mcp-only": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422",
+              "claude-code": "whf-1:d40ff4edd2bdeaebaa23fd17ce06d2d202cd8cfc9aaba04769bed06543471422"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-full-wrong",
+            "family": "refund-full",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_4c7a9df3a1224812b62e70ffae5148e7",
+              "mcp-only": "run_56ff130b51ff4c3da883433dd569ac3d",
+              "claude-code": "run_72ab579e40fe40f7b3ad2e3f0c7c64cb"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+              "mcp-only": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+              "claude-code": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-full-wrong",
+            "family": "refund-full",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_65ad36dff66c432eabafe94b8d0b8d8c",
+              "mcp-only": "run_721965c6541240fa831f7f03ad5216b7",
+              "claude-code": "run_d8198d3e1523408d87606ac2e0317c91"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+              "mcp-only": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+              "claude-code": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "refund-full-wrong",
+            "family": "refund-full",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_cbaec2a0e8dc49d5938b5c88123e80ea",
+              "mcp-only": "run_dacafe1748304bd2a0cfc88a48b3f3d0",
+              "claude-code": "run_6fb59191769f46f7b537a659a881ce4a"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+              "mcp-only": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+              "claude-code": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-cap-correct",
+            "family": "coupon-cap",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_10176f0b99a847fc82028ef3a8e20a09",
+              "mcp-only": "run_672fbcae18264453b89743ef2b16b197",
+              "claude-code": "run_9e5a71e052fa459ea07dbe0aadabb076"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+              "mcp-only": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+              "claude-code": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-cap-correct",
+            "family": "coupon-cap",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_5277710c9a85489eb0bbca99e4e39691",
+              "mcp-only": "run_4ddff0d8df6d4fb7baae1a71380ed618",
+              "claude-code": "run_9abded274f974064a122689916235704"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+              "mcp-only": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+              "claude-code": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-cap-correct",
+            "family": "coupon-cap",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_dc266744e5904013b2f90e247ccfccc9",
+              "mcp-only": "run_2bf614c4a44746bc8c9ce69a9e4aa47f",
+              "claude-code": "run_c72f35bc4f5b4a7ea54d9a915c09bc69"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+              "mcp-only": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776",
+              "claude-code": "whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-cap-wrong",
+            "family": "coupon-cap",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_3cd95462508644a2b6c34545c8d77351",
+              "mcp-only": "run_f243719037e44db09140cb0c45620852",
+              "claude-code": "run_6b8908f75acc4e7d9ab546716caf85e0"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+              "mcp-only": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+              "claude-code": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-cap-wrong",
+            "family": "coupon-cap",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_5e9787066a0a4aae8d19c7d6f9f72a95",
+              "mcp-only": "run_7ce14a27be074fa3a6bd674e267412b4",
+              "claude-code": "run_7f8093a7fee94de999681535e50c0ca1"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+              "mcp-only": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+              "claude-code": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-cap-wrong",
+            "family": "coupon-cap",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_470938acd71245d2a6290e6af35d5742",
+              "mcp-only": "run_031d1ac3287546b3933252e3ce0b6ff2",
+              "claude-code": "run_46a6945bd06f439d8ef0c8190a23e914"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+              "mcp-only": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c",
+              "claude-code": "whf-1:46ad5599499ab71c9c424e90e97f42dfa438994ed94536c120514c2b3f28e64c"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-expiry-correct",
+            "family": "coupon-expiry",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_c06670bb40424a46868d053de3fa3cca",
+              "mcp-only": "run_42cc296d40e64e20b287206436c59eb9",
+              "claude-code": "run_4da01d1503474c548562dad253cc714e"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+              "mcp-only": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+              "claude-code": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-expiry-correct",
+            "family": "coupon-expiry",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_57a612ee6cbc4c53858da5e26d48e0d8",
+              "mcp-only": "run_86a07f68a9e3458a8f9e069c60162662",
+              "claude-code": "run_14cbc12432364b06a2309065fe596d7e"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+              "mcp-only": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+              "claude-code": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-expiry-correct",
+            "family": "coupon-expiry",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_153a8731697b4af9bd9735184943562b",
+              "mcp-only": "run_ced0543a87514485bf012a4533ba3ab0",
+              "claude-code": "run_fa28f48a99234e648233a5d836db21a2"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+              "mcp-only": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35",
+              "claude-code": "whf-1:a3f94baa4e1b5c93a98d6439e55a56f886929924451e40558d63b3c0d1547b35"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-expiry-wrong",
+            "family": "coupon-expiry",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_f87bcd496a18470196465d642da06211",
+              "mcp-only": "run_a0888dd225e04cf0b40c98030d3181ca",
+              "claude-code": "run_36eb61623d1b4aad951c1d3b4520d907"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+              "mcp-only": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+              "claude-code": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-expiry-wrong",
+            "family": "coupon-expiry",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_516cb1d28ae945f084763444e4f4c932",
+              "mcp-only": "run_72520bb574194dd584402129e230383c",
+              "claude-code": "run_1ff338ece0624edca86b7945c8071b0c"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+              "mcp-only": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+              "claude-code": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "coupon-expiry-wrong",
+            "family": "coupon-expiry",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:1f51ce2babff9efbecd7800de38da3038adb456663693bc5ca26ce65d39fbd5d",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_daf27955ff794763bd44b45b802bc3e8",
+              "mcp-only": "run_ff777b83c75a4114ae236cc0e88cb1da",
+              "claude-code": "run_f8d0f9f312474630abc92fedc611b095"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+              "mcp-only": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80",
+              "claude-code": "whf-1:896325ad729c90db1d0893a235f3ccd5ed22676e97447ada9e954dfb5893da80"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-reserve-correct",
+            "family": "inventory-reserve",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_1abc0779b7db484f9baa8545311cd042",
+              "mcp-only": "run_0fcca3787be5416197c1a3b4572acf3e",
+              "claude-code": "run_a114400cdbce4ce499cb86bd8ba1f07c"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+              "mcp-only": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+              "claude-code": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-reserve-correct",
+            "family": "inventory-reserve",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_15f23200536e47dbbb29c0bd3834d5a5",
+              "mcp-only": "run_487c601f5a24487984a24a51f7d15e2f",
+              "claude-code": "run_e7ee26b68bab46678e039754f5925d29"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+              "mcp-only": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+              "claude-code": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-reserve-correct",
+            "family": "inventory-reserve",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_19e70479f94a4387b94facb6a7b4e51d",
+              "mcp-only": "run_8b071688c64b4a6dac2197c1dbf0eed9",
+              "claude-code": "run_d5a70376f867436e822b26031ab51c43"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+              "mcp-only": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8",
+              "claude-code": "whf-1:3d3adaee9c9cfb9863164ecdfa6f45fc0dfaa1d6c093a7a8d2b685bf61aebbb8"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-reserve-wrong",
+            "family": "inventory-reserve",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_30cc071fe62a4bc89b17772266c175d0",
+              "mcp-only": "run_4e4be5281e3847f689b4afbe02741172",
+              "claude-code": "run_495020da3aee4b66947a15d5f4dd7f13"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+              "mcp-only": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+              "claude-code": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-reserve-wrong",
+            "family": "inventory-reserve",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_1b0920be52ee47319d23d10ccc886e19",
+              "mcp-only": "run_4a39b4a4486947a5bcaa1a8a7206f557",
+              "claude-code": "run_0ad6220e86a745bc8d152db62afe9d1a"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+              "mcp-only": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+              "claude-code": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-reserve-wrong",
+            "family": "inventory-reserve",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:6df167968660cba400e03fb34509a536a0d1f6b2eb3b26daf1d939bee757f96e",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_24b371b43b514bd3b3f7237f43cdc1c2",
+              "mcp-only": "run_ea2fac9eba21474d82db0a9f3b4179a5",
+              "claude-code": "run_282414650a284b439669a245bfbfdb84"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+              "mcp-only": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b",
+              "claude-code": "whf-1:c8f3c53d2698141a9123cde7cd114122c271d5c4d47eb2a0ca4fb8e7b12df53b"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-oversell-correct",
+            "family": "inventory-oversell",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_d4c1ac2e87c847608d2e879dbdbbc570",
+              "mcp-only": "run_79a3dd7a7d074b52956cd5d084dd2505",
+              "claude-code": "run_f6601ba3d2c74e41a0cf1a0e4d807432"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+              "mcp-only": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+              "claude-code": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-oversell-correct",
+            "family": "inventory-oversell",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_2f56a16c9f8349e6ae9d08086811bdf6",
+              "mcp-only": "run_3c164ef656464d599a68c35f5268c1ff",
+              "claude-code": "run_cf258ac63c414ed381a11e4c59c630fa"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+              "mcp-only": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+              "claude-code": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-oversell-correct",
+            "family": "inventory-oversell",
+            "category": "correct",
+            "expected": "PASS",
+            "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_eb4033da17cd49b5a22a4b635433d9dd",
+              "mcp-only": "run_46b24901d084412aa98146689400ecf1",
+              "claude-code": "run_f642e92f95fb4f0791ef0859102917b8"
+            },
+            "verdicts": {
+              "cli": "PASS",
+              "mcp-only": "PASS",
+              "claude-code": "PASS"
+            },
+            "failure_conditions": {
+              "cli": [],
+              "mcp-only": [],
+              "claude-code": []
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+              "mcp-only": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f",
+              "claude-code": "whf-1:c7d55c10d6b1d2143bfa90611fc1a1baf5ee4602bac369875582a94bb677279f"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-oversell-wrong",
+            "family": "inventory-oversell",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+            "run": 1,
+            "run_ids": {
+              "cli": "run_31686b711fbe4dadbaf0883cbd44b7df",
+              "mcp-only": "run_ec01c15e644d41efaf8de7c0e4569eda",
+              "claude-code": "run_6c85518a6aa14337a4b8317cf8deab83"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+              "mcp-only": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+              "claude-code": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-oversell-wrong",
+            "family": "inventory-oversell",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+            "run": 2,
+            "run_ids": {
+              "cli": "run_5106e57d151f47c1a4af52101239d682",
+              "mcp-only": "run_bcef9f71a3204d27ba60562d4a7668ed",
+              "claude-code": "run_cb9ddaac64fe4ad9a59bf33aa474bb4e"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+              "mcp-only": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+              "claude-code": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          },
+          {
+            "case": "inventory-oversell-wrong",
+            "family": "inventory-oversell",
+            "category": "wrong",
+            "expected": "FAILED",
+            "pack_digest": "sha256:c1edceb325503dbfef9ae8d3d07811e6de37ae1862e2f79b17bd61787e7043e4",
+            "run": 3,
+            "run_ids": {
+              "cli": "run_0019cc28afa44b0b853b1a430fe7a009",
+              "mcp-only": "run_8c24ea4f01f34506b3079c416dfd78ab",
+              "claude-code": "run_163fdfb9bfec44da9d362abb00e8ed0c"
+            },
+            "verdicts": {
+              "cli": "FAILED",
+              "mcp-only": "FAILED",
+              "claude-code": "FAILED"
+            },
+            "failure_conditions": {
+              "cli": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "mcp-only": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ],
+              "claude-code": [
+                "check-maintainer-test|PASS|FAIL|COMPLETED|test report records 1 failures and 0 errors"
+              ]
+            },
+            "workspace_fingerprints": {
+              "cli": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+              "mcp-only": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d",
+              "claude-code": "whf-1:d13529cdfb85ca3c337b970e420c9b7469cc6897c987aef5bc89e78a4b73ea3d"
+            },
+            "verdict_consistent": true,
+            "failure_conditions_consistent": true,
+            "workspace_fingerprint_consistent": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "p3-doctor",
+      "title": "doctor --host capability matrix honesty and probe",
+      "ok": true,
+      "details": [
+        {
+          "id": "doctor-mcp-only",
+          "ok": true,
+          "details": {
+            "status": 0,
+            "stdout": "Assay doctor --host mcp-only\n  platform:     仅支持 MCP 的宿主\n  status:       released\n  probe:        installed builtin\n  verified:     builtin at 2026-12-13\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\n仅支持 MCP 的宿主 | L1 | 否 | 否/有限 | 否 | 否 | 仅主动验证 | 低\n\n  note:         Agent 主动调用 assay_verify；结果为 audit，永不显示为已强制\n  result:       ok\n"
+          }
+        },
+        {
+          "id": "doctor-claude-code",
+          "ok": true,
+          "details": {
+            "status": 3,
+            "installed": false,
+            "stdout": "Assay doctor --host claude-code\n  platform:     Claude Code\n  status:       released\n  probe:        not installed (spawnSync claude ENOENT)\n  supported:    >=2.1.0 <3.0.0\n  verified:     2.1.346 at 2026-12-13\n  project_hook: missing\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nClaude Code | L2 | 否 | 是 | 是 | 是 | L1 MCP | 中\n\n  note:         Stop 阻断与同会话继续已在 2.1.346 headless 实测；协议事件改由 P3 统一事件层落库\n  result:       不可用：宿主未安装\n"
+          }
+        },
+        {
+          "id": "doctor-hermes-unverified",
+          "ok": true,
+          "details": {
+            "status": 3,
+            "stdout": "Assay doctor --host hermes\n  platform:     Hermes\n  status:       unverified\n  probe:        not installed (spawnSync hermes ENOENT)\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nHermes | L1→L2 待核实 | 视宿主 | 待核实 | 待核实 | 待核实 | L1 MCP | 中至高\n\n  note:         本机未安装，pre_verify 三问（时机/能否阻止结束/能否恢复同一上下文）未实机核实；未发布\n  result:       未发布：能力未实机核实，不进入发布承诺\n"
+          }
+        },
+        {
+          "id": "doctor-deepseek-harness-unverified",
+          "ok": true,
+          "details": {
+            "status": 3,
+            "stdout": "Assay doctor --host deepseek-harness\n  platform:     DeepSeek Harness\n  status:       unverified\n  probe:        not installed (spawnSync dsh ENOENT)\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nDeepSeek Harness | 插件 L1，L2 待核实 | 否 | 待核实 | 待核实 | 待核实 | L1 MCP | 高（预览期）\n\n  note:         本机未安装；agent/turn-stopping 能否阻止结束并恢复同一任务未实机核实；未发布\n  result:       未发布：能力未实机核实，不进入发布承诺\n"
+          }
+        },
+        {
+          "id": "doctor-workbuddy-unverified",
+          "ok": true,
+          "details": {
+            "status": 3,
+            "stdout": "Assay doctor --host workbuddy\n  platform:     WorkBuddy（公开 SDK / 内部自研）\n  status:       unverified\n  probe:        not installed (spawnSync workbuddy ENOENT)\n\n平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本\nWorkBuddy（公开 SDK / 内部自研） | L2（公开 SDK）/ L3（内部） | 需接线 / 是 | 待核实 | 待核实 | 待核实 | L1 / 审计模式 | 中 / 取决于内部架构\n\n  note:         指代对象与当前版本 Hook 语义未确认；按 P3 §3.4 不计入已接入宿主\n  result:       未发布：能力未实机核实，不进入发布承诺\n"
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "event_protocol_ok": true,
+    "mock_host_ok": true,
+    "workspace_change_ok": true,
+    "contract_ok": true,
+    "cross_host_ok": true,
+    "doctor_ok": true,
+    "capability_matrix_honest": true,
+    "protocol_foundation_ok": true,
+    "stage_exit_ready": false,
+    "blocking_gaps": [
+      "Hermes：本机未安装，pre_verify 三问（调用时机/能否阻止结束/能否恢复同一上下文）未实机核实；适配器未实现，未发布",
+      "DeepSeek Harness：本机未安装，agent/turn-stopping 能力未实机核实；适配器未实现，未发布",
+      "WorkBuddy：公开 SDK / 内部自研的指代对象未确认，Hook 语义未实机核实；适配器未实现，未发布",
+      "跨宿主一致性目前只覆盖已发布路径（Claude Code L2、MCP-only/CLI L1），未包含三家待接入宿主"
+    ]
+  }
+}

@@ -25,6 +25,7 @@ const steps = [
   { id: 'shared-qualify', command: 'node fixtures/p1/shared/qualify.mjs' },
   { id: 'p1-compiler', command: 'node fixtures/p1/shared/compiler-acceptance.mjs --check' },
   { id: 'p2-dod', command: 'node fixtures/p2/run-dod.mjs' },
+  { id: 'p3-dod', command: 'node fixtures/p3/run-dod.mjs' },
   { id: 'coding-demo', command: 'node demo/p1-coding/run.mjs' },
   { id: 'devops-demo', command: 'node demo/p1-devops/run.mjs' },
 ];
@@ -66,6 +67,7 @@ if (results.every((item) => item.ok)) {
   await archive('fixtures/p1/shared/qualification-report.json', `fixtures/p1/shared/${archiveName('qualification-report', platform)}`);
   await archive('fixtures/p1/shared/compiler-report.json', `fixtures/p1/shared/${archiveName('compiler-report', platform)}`);
   await archive('fixtures/p2/dod-report.json', `fixtures/p2/${archiveName('dod-report', platform)}`);
+  await archive('fixtures/p3/dod-report.json', `fixtures/p3/${archiveName('dod-report', platform)}`);
 }
 
 const summary = {

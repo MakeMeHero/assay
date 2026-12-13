@@ -1,7 +1,9 @@
 import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parse as parseYaml, stringify } from 'yaml';
-import { computePackDigest, type RunMode, type TaskState, type VerdictState } from '@assay/core';
+import { computePackDigest, isHostVersionSupported, type RunMode, type TaskState, type VerdictState } from '@assay/core';
+import { findHostCatalogEntry, HOST_CATALOG, probeHost } from '@assay/adapter-contract';
 import { compilePackTemplate, compilePackWithDraft, type CompileResult } from '@assay/compiler';
 import { createDefaultProviders } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
@@ -25,6 +27,8 @@ export async function commandInit(cwd: string): Promise<number> {
 }
 
 export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const hostName = parsed.flags.get('host');
+  if (hostName) return await commandHostDoctor(cwd, hostName);
   let config: ResolvedConfig | null = null;
   let configError: string | null = null;
   try {
@@ -72,6 +76,91 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
 
   const allAvailable = rows.every((row) => row.available);
   return config && databaseOk && allAvailable ? 0 : 3;
+}
+
+const HOST_MATRIX_HEADER =
+  '平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本';
+
+async function claudeProjectHookConfigured(projectRoot: string): Promise<boolean> {
+  if (!existsSync(path.join(projectRoot, '.assay', 'claude-code.json'))) return false;
+  const settings = path.join(projectRoot, '.claude', 'settings.json');
+  if (!existsSync(settings)) return false;
+  try {
+    return readFileSync(settings, 'utf8').includes('hook claude');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `assay doctor --host <name>` prints the capability matrix measured on this
+ * machine. Unverified hosts keep 待核实 in the capability cells and are never
+ * reported as released.
+ */
+async function commandHostDoctor(cwd: string, hostName: string): Promise<number> {
+  const entry = findHostCatalogEntry(hostName);
+  if (!entry) {
+    throw new UsageError(`--host must be one of: ${HOST_CATALOG.map((item) => item.host).join(', ')}`);
+  }
+  const probe = probeHost(entry);
+  const range = entry.host_version_range;
+  const withinRange =
+    range && probe.version && probe.version !== 'builtin'
+      ? isHostVersionSupported(probe.version, range)
+      : null;
+  const projectHook = entry.host === 'claude-code' ? await claudeProjectHookConfigured(cwd) : null;
+
+  process.stdout.write(`Assay doctor --host ${entry.host}\n`);
+  process.stdout.write(`  platform:     ${entry.display_name}\n`);
+  process.stdout.write(`  status:       ${entry.status}\n`);
+  process.stdout.write(`  probe:        ${
+      probe.installed
+        ? probe.version
+          ? `installed ${probe.version}`
+          : 'installed (version unknown)'
+        : `not installed${
+            probe.error && !probe.error.includes('�')
+              ? ` (${String(probe.error).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200)})`
+              : ''
+          }`
+    }\n`);
+  if (range) {
+    process.stdout.write(`  supported:    >=${range.min} <${range.max_exclusive}\n`);
+  }
+  if (entry.verified_at) {
+    process.stdout.write(
+      `  verified:     ${entry.verified_host_versions.join(', ') || '<none>'} at ${entry.verified_at}\n`,
+    );
+  }
+  if (withinRange !== null) process.stdout.write(`  version_ok:   ${withinRange ? 'yes' : 'no'}\n`);
+  if (projectHook !== null) process.stdout.write(`  project_hook: ${projectHook ? 'configured' : 'missing'}\n`);
+  process.stdout.write(`\n${HOST_MATRIX_HEADER}\n`);
+  process.stdout.write(
+    `${entry.display_name} | ${entry.recommended_level} | ${entry.source_changes} | ${entry.auto_event_collection} | ` +
+      `${entry.can_block_stop} | ${entry.can_resume_same_context} | ${entry.degradation} | ${entry.maintenance_cost}\n`,
+  );
+  process.stdout.write(`\n  note:         ${entry.note}\n`);
+
+  if (entry.status !== 'released') {
+    process.stdout.write('  result:       未发布：能力未实机核实，不进入发布承诺\n');
+    return 3;
+  }
+  if (!probe.installed) {
+    process.stdout.write('  result:       不可用：宿主未安装\n');
+    return 3;
+  }
+  if (range && probe.version === null) {
+    process.stdout.write('  result:       版本未知：无法确认宿主在声明范围内，不视为已核实\n');
+    return 3;
+  }
+  if (withinRange === false) {
+    process.stdout.write(
+      `  result:       拒绝加载：版本 ${probe.version ?? '<unknown>'} 超出声明范围，请升级 Assay 适配器或宿主\n`,
+    );
+    return 3;
+  }
+  process.stdout.write('  result:       ok\n');
+  return 0;
 }
 
 async function lintWorkspace(cwd: string, parsed: ParsedArgs): Promise<{

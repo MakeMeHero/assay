@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { computePackDigest, type Evidence, type VerificationPack, type Verdict } from '@assay/core';
+import { createAssayEvent, computePackDigest, eventIdFor, type Evidence, type VerificationPack, type Verdict } from '@assay/core';
 import { loadPackFile } from '@assay/schemas';
 import { StorageError, Store } from '../src/index.js';
 
@@ -240,7 +240,7 @@ test('fingerprint records are stored per evidence and listed for the run', () =>
     const migration = store.db
       .prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
       .get() as { version: number };
-    assert.equal(migration.version, 4);
+    assert.equal(migration.version, 5);
   } finally {
     store.close();
   }
@@ -298,6 +298,62 @@ test('P2 completion requests are idempotent per request id and workspace fingerp
     );
     assert.equal(store.listCompletionRequests(pack.task_id).length, 1);
     assert.equal(store.getCompletionRequestForRun(runId)?.id, 'gcr_1');
+  } finally {
+    store.close();
+  }
+});
+
+test('P3 protocol events are idempotent and conflicting payloads are quarantined', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    store.ensureTaskForPack(pack, [root], 'tester');
+    const payload = { completion_request_id: 'crq-1', stop_hook_active: false };
+    const event = createAssayEvent({
+      event_id: eventIdFor({ host: 'mock-host', session_id: 's1', kind: 'agent.completion_requested' }),
+      idempotency_key: 'idem-1',
+      host: 'mock-host',
+      host_version: '1.0.0',
+      adapter_version: '0.1.0',
+      kind: 'agent.completion_requested',
+      occurred_at: '2026-12-13T00:00:00.000Z',
+      session_id: 's1',
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      payload,
+    });
+
+    const first = store.recordProtocolEvent(event);
+    assert.equal(first.status, 'accepted');
+    assert.equal(first.event.trust, 'HOST_OBSERVED');
+    const duplicate = store.recordProtocolEvent(event);
+    assert.equal(duplicate.status, 'duplicate');
+    assert.equal(store.listProtocolEvents('s1').length, 1);
+
+    const conflicting = createAssayEvent({
+      event_id: event.event_id,
+      idempotency_key: event.idempotency_key,
+      host: 'mock-host',
+      host_version: '1.0.0',
+      adapter_version: '0.1.0',
+      kind: 'agent.completion_requested',
+      occurred_at: '2026-12-13T00:00:01.000Z',
+      session_id: 's1',
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      payload: { ...payload, stop_hook_active: true },
+    });
+    const conflict = store.recordProtocolEvent(conflicting);
+    assert.equal(conflict.status, 'conflict');
+    assert.equal(store.listProtocolEvents('s1').length, 1);
+    assert.equal(
+      store.getProtocolEvent(event.event_id, event.idempotency_key)?.payload_digest,
+      event.payload_digest,
+    );
+    const conflicts = store.listProtocolEventConflicts(event.event_id, event.idempotency_key);
+    assert.equal(conflicts.length, 1);
+    assert.equal(conflicts[0]?.reason, 'PAYLOAD_DIGEST_MISMATCH');
+    assert.deepEqual(conflicts[0]?.received_payload, conflicting.payload);
   } finally {
     store.close();
   }

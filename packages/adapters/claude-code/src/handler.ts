@@ -1,15 +1,25 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
-import { sha256 } from '@assay/core';
+import {
+  createAssayEvent,
+  eventIdFor,
+  eventPayloadDigest,
+  isHostVersionSupported,
+  sha256,
+  type AdapterDescriptor,
+  type AssayEvent,
+  type AssayEventKind,
+  type HostCapabilities,
+} from '@assay/core';
 import type { GateDecision, GateRunInput, GateRunResult, GateServiceConfig } from '@assay/gate';
-import { runGate } from '@assay/gate';
+import { ingestProtocolEvent, runGate } from '@assay/gate';
 import { loadPackFile } from '@assay/schemas';
 import type { Store } from '@assay/storage';
 import {
   CLAUDE_ADAPTER_HOST,
+  CLAUDE_CODE_DESCRIPTOR,
   CLAUDE_EVENT_MAP,
   adapterBudget,
-  type AssayEventKind,
   type ClaudeAdapterConfig,
   type ClaudeHookEvent,
 } from './types.js';
@@ -22,6 +32,12 @@ export interface AdapterRuntime {
   now?: () => string;
   gateRunner?: (input: GateRunInput) => Promise<GateRunResult>;
   hostVersion?: string;
+  /**
+   * Test/contract hook: when a host loses hook capability the adapter must
+   * degrade instead of claiming enforcement. Production uses the descriptor.
+   */
+  hostCapabilities?: HostCapabilities;
+  adapterDescriptor?: AdapterDescriptor;
 }
 
 export interface ClaudeHookResult {
@@ -30,6 +46,20 @@ export interface ClaudeHookResult {
   decision?: GateDecision;
   run_id?: string;
   error: string | null;
+  refused?: boolean;
+  conflict?: boolean;
+  duplicate?: boolean;
+  degraded?: boolean;
+  reused?: boolean;
+  event_id?: string;
+}
+
+interface PackMeta {
+  task_goal: string | null;
+  goal_revision: number | null;
+  pack_id: string | null;
+  pack_revision: number | null;
+  pack_digest: string | null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -50,22 +80,56 @@ function transcriptSize(event: ClaudeHookEvent): number | null {
   }
 }
 
-function ensureTask(runtime: AdapterRuntime, kind: AssayEventKind, event: ClaudeHookEvent): string | null {
+function descriptorFor(runtime: AdapterRuntime): AdapterDescriptor {
+  return runtime.adapterDescriptor ?? CLAUDE_CODE_DESCRIPTOR;
+}
+
+function capabilitiesFor(runtime: AdapterRuntime): HostCapabilities {
+  return runtime.hostCapabilities ?? descriptorFor(runtime).capabilities;
+}
+
+function currentHostVersion(runtime: AdapterRuntime): string | null {
+  const version = runtime.hostVersion ?? runtime.config.host_version;
+  return version && version.trim().length > 0 ? version.trim() : null;
+}
+
+function versionRefusal(runtime: AdapterRuntime): string | null {
+  const descriptor = descriptorFor(runtime);
+  const version = currentHostVersion(runtime);
+  if (!version) return null;
+  if (isHostVersionSupported(version, descriptor.host_version_range)) return null;
+  return (
+    `Assay: Claude Code ${version} 不在适配器支持范围 ` +
+    `>=${descriptor.host_version_range.min} <${descriptor.host_version_range.max_exclusive}；` +
+    `适配器拒绝加载（未验证）。请升级 Assay 适配器或宿主；核心 CLI/MCP 不受影响。`
+  );
+}
+
+function readPackMeta(runtime: AdapterRuntime): PackMeta | null {
+  try {
+    const pack = loadPackFile(path.resolve(runtime.projectRoot, runtime.config.pack));
+    return {
+      task_goal: pack.task_goal,
+      goal_revision: pack.goal_revision,
+      pack_id: pack.pack_id,
+      pack_revision: pack.revision,
+      pack_digest: pack.digest,
+    };
+  } catch {
+    // The Pack may not exist or be valid yet; the gate will report the binding mismatch.
+    return null;
+  }
+}
+
+function ensureTask(runtime: AdapterRuntime, kind: AssayEventKind, event: ClaudeHookEvent, meta: PackMeta | null): string | null {
   const taskId = runtime.config.task_id;
   const existing = runtime.store.getTask(taskId);
   if (existing) return taskId;
-  let goal =
+  const goal =
     kind === 'task.started' && typeof event.prompt === 'string' && event.prompt.trim().length > 0
       ? event.prompt.trim()
-      : `Claude Code task ${taskId}`;
-  let goalRevision = 1;
-  try {
-    const pack = loadPackFile(path.resolve(runtime.projectRoot, runtime.config.pack));
-    goal = pack.task_goal;
-    goalRevision = pack.goal_revision;
-  } catch {
-    // The Pack may not exist yet; the gate will report the binding mismatch.
-  }
+      : meta?.task_goal ?? `Claude Code task ${taskId}`;
+  const goalRevision = meta?.goal_revision ?? 1;
   try {
     runtime.store.createTask({
       task_id: taskId,
@@ -80,7 +144,13 @@ function ensureTask(runtime: AdapterRuntime, kind: AssayEventKind, event: Claude
   }
 }
 
-function eventPayload(kind: AssayEventKind, event: ClaudeHookEvent, extra: Record<string, unknown> = {}): Record<string, unknown> {
+/**
+ * Stable payload for one host event. Duplicate delivery of the same host event
+ * must produce the same payload digest, so nothing sequence-dependent belongs
+ * here. A genuinely new completion (transcript changed, stop hook state
+ * changed) naturally produces a new digest.
+ */
+function eventPayload(kind: AssayEventKind, event: ClaudeHookEvent): Record<string, unknown> {
   const base: Record<string, unknown> = {
     hook_event_name: event.hook_event_name ?? null,
     transcript_path: event.transcript_path ?? null,
@@ -101,14 +171,59 @@ function eventPayload(kind: AssayEventKind, event: ClaudeHookEvent, extra: Recor
     base.source = event.source ?? null;
     base.reason = event.reason ?? null;
   }
-  return { ...base, ...extra };
+  return base;
 }
 
-function dedupeKey(kind: AssayEventKind, event: ClaudeHookEvent, payload: Record<string, unknown>): string {
-  return sha256({
-    version: 1,
-    session_id: event.session_id ?? null,
+function completionRequestIdFor(sessionId: string | null, payloadDigest: string): string {
+  return `crq_${sha256({ version: 1, host: 'claude-code', session_id: sessionId, payload_digest: payloadDigest }).slice(
+    'sha256:'.length,
+  )}`;
+}
+
+function buildEvent(
+  runtime: AdapterRuntime,
+  kind: AssayEventKind,
+  event: ClaudeHookEvent,
+  meta: PackMeta | null,
+  sessionId: string | null,
+  taskId: string | null,
+  completionRequestId?: string,
+): AssayEvent {
+  const base = eventPayload(kind, event);
+  const payload = completionRequestId === undefined ? base : { ...base, completion_request_id: completionRequestId };
+  const payloadDigest = eventPayloadDigest(payload);
+  const eventId = eventIdFor({
+    host: 'claude-code',
+    session_id: sessionId,
     kind,
+    payload_digest: payloadDigest,
+  });
+  const idempotencyKey =
+    completionRequestId === undefined
+      ? eventId
+      : sha256({
+          version: 1,
+          task_id: runtime.config.task_id,
+          goal_revision: meta?.goal_revision ?? 1,
+          pack_id: meta?.pack_id ?? null,
+          pack_revision: meta?.pack_revision ?? null,
+          pack_digest: meta?.pack_digest ?? null,
+          completion_request_id: completionRequestId,
+        });
+  return createAssayEvent({
+    event_id: eventId,
+    idempotency_key: idempotencyKey,
+    host: 'claude-code',
+    host_version: currentHostVersion(runtime) ?? descriptorFor(runtime).verified_host_versions[0] ?? 'unknown',
+    adapter_version: descriptorFor(runtime).adapter_version,
+    kind,
+    occurred_at: (runtime.now ?? (() => new Date().toISOString()))(),
+    session_id: sessionId,
+    task_id: taskId ?? runtime.config.task_id,
+    goal_revision: meta?.goal_revision ?? 1,
+    ...(meta?.pack_id === null || meta?.pack_id === undefined ? {} : { pack_id: meta.pack_id }),
+    ...(meta?.pack_revision === null || meta?.pack_revision === undefined ? {} : { pack_revision: meta.pack_revision }),
+    ...(meta?.pack_digest === null || meta?.pack_digest === undefined ? {} : { pack_digest: meta.pack_digest }),
     payload,
   });
 }
@@ -128,9 +243,9 @@ function usageFromEvent(event: ClaudeHookEvent): { elapsed_ms?: number; tokens?:
 
 function sessionElapsedMs(runtime: AdapterRuntime, sessionId: string | null, now: () => string): number | undefined {
   if (!sessionId) return undefined;
-  const started = runtime.store.listHostEvents(sessionId).find((event) => event.kind === 'task.started');
+  const started = runtime.store.listProtocolEvents(sessionId).find((event) => event.kind === 'task.started');
   if (!started) return undefined;
-  const startMs = Date.parse(started.at);
+  const startMs = Date.parse(started.occurred_at);
   const nowMs = Date.parse(now());
   if (!Number.isFinite(startMs) || !Number.isFinite(nowMs) || nowMs < startMs) return undefined;
   return nowMs - startMs;
@@ -160,6 +275,10 @@ export function renderBlockReason(decision: GateDecision): string {
 }
 
 function systemMessageFor(result: ClaudeHookResult): Record<string, unknown> {
+  if (result.refused) return { systemMessage: result.error ?? 'Assay: 适配器拒绝加载（未验证）' };
+  if (result.conflict) {
+    return { systemMessage: 'Assay: 协议冲突，同一事件键的负载摘要不一致；拒绝处理（未验证）。' };
+  }
   if (result.decision) {
     const suffix = result.run_id ? `（run ${result.run_id}）` : '';
     return {
@@ -172,51 +291,74 @@ function systemMessageFor(result: ClaudeHookResult): Record<string, unknown> {
   return {};
 }
 
+function gateHostFor(runtime: AdapterRuntime) {
+  const capabilities = capabilitiesFor(runtime);
+  return {
+    host: 'claude-code' as const,
+    host_version: currentHostVersion(runtime) ?? CLAUDE_ADAPTER_HOST.host_version,
+    hook_enabled: capabilities.hook_enabled,
+    can_block_stop: capabilities.can_block_stop,
+    can_resume_same_context: capabilities.can_resume_same_context,
+  };
+}
+
 export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterRuntime): Promise<ClaudeHookResult> {
   const now = runtime.now ?? (() => new Date().toISOString());
   const hookName = event.hook_event_name ?? '';
   const kind = CLAUDE_EVENT_MAP[hookName];
   if (!kind) return { output: {}, action: 'allow', error: null };
 
-  const taskId = ensureTask(runtime, kind, event);
+  const refusal = versionRefusal(runtime);
+  if (refusal) {
+    try {
+      runtime.store.audit('assay-claude-adapter', 'ADAPTER_REFUSED_HOST_VERSION', runtime.config.task_id, {
+        host_version: currentHostVersion(runtime),
+        range: descriptorFor(runtime).host_version_range,
+      });
+    } catch {
+      // Refusal must not be blocked by audit logging.
+    }
+    return { output: { systemMessage: refusal }, action: 'allow', error: refusal, refused: true };
+  }
+
+  const meta = readPackMeta(runtime);
+  const taskId = ensureTask(runtime, kind, event, meta);
   const sessionId = typeof event.session_id === 'string' && event.session_id.length > 0 ? event.session_id : null;
 
   if (kind !== 'agent.completion_requested') {
-    const payload = eventPayload(kind, event);
-    runtime.store.recordHostEvent({
-      task_id: taskId,
-      session_id: sessionId,
-      kind,
-      source: 'claude-code',
-      dedupe_key: dedupeKey(kind, event, payload),
-      payload,
-      at: now(),
-    });
-    return { output: {}, action: 'allow', error: null };
+    const record = buildEvent(runtime, kind, event, meta, sessionId, taskId);
+    const ingested = ingestProtocolEvent(runtime.store, record);
+    if (ingested.status === 'conflict') {
+      return {
+        output: systemMessageFor({ output: {}, action: 'allow', error: null, conflict: true }),
+        action: 'allow',
+        error: null,
+        conflict: true,
+        event_id: record.event_id,
+      };
+    }
+    return { output: {}, action: 'allow', error: null, event_id: record.event_id };
   }
 
-  const priorStops = sessionId ? runtime.store.countHostEvents(sessionId, kind) : 0;
-  const candidateRequestId = `crq_${sha256({ session_id: sessionId, sequence: priorStops + 1 }).slice('sha256:'.length)}`;
   const stablePayload = eventPayload(kind, event);
-  const payload = { ...stablePayload, completion_request_id: candidateRequestId, sequence: priorStops + 1 };
-  const recorded = runtime.store.recordHostEvent({
-    task_id: taskId,
-    session_id: sessionId,
-    kind,
-    source: 'claude-code',
-    dedupe_key: dedupeKey(kind, event, stablePayload),
-    payload,
-    at: now(),
-  });
-  const completionRequestId =
-    recorded.duplicate && typeof recorded.event.payload === 'object' && recorded.event.payload
-      ? String((recorded.event.payload as Record<string, unknown>).completion_request_id ?? candidateRequestId)
-      : candidateRequestId;
+  const completionRequestId = completionRequestIdFor(sessionId, eventPayloadDigest(stablePayload));
+  const record = buildEvent(runtime, kind, event, meta, sessionId, taskId, completionRequestId);
+  const ingested = ingestProtocolEvent(runtime.store, record);
+  if (ingested.status === 'conflict') {
+    return {
+      output: systemMessageFor({ output: {}, action: 'allow', error: null, conflict: true }),
+      action: 'allow',
+      error: null,
+      conflict: true,
+      event_id: record.event_id,
+    };
+  }
 
   const gateRunner = runtime.gateRunner ?? runGate;
   const usage = usageFromEvent(event);
   const elapsed = sessionElapsedMs(runtime, sessionId, now);
   if (elapsed !== undefined) usage.elapsed_ms = Math.max(usage.elapsed_ms ?? 0, elapsed);
+  const host = gateHostFor(runtime);
   try {
     const result = await gateRunner({
       config: runtime.projectConfig,
@@ -226,7 +368,7 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       completionRequestId,
       expectedTaskId: runtime.config.task_id,
       repoId: runtime.config.repo_id ?? 'default',
-      host: { ...CLAUDE_ADAPTER_HOST, host_version: runtime.hostVersion ?? CLAUDE_ADAPTER_HOST.host_version },
+      host,
       budget: adapterBudget(runtime.config),
       usage,
       now,
@@ -239,9 +381,24 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       decision: result.decision,
       run_id: result.run_id,
       error: null,
+      duplicate: ingested.status === 'duplicate',
+      event_id: record.event_id,
+      ...(result.reused ? { reused: true } : {}),
+      ...(host.hook_enabled && host.can_block_stop && host.can_resume_same_context ? {} : { degraded: true }),
     };
-    if (result.decision.action === 'deny_continue') {
+    if (result.decision.action === 'deny_continue' && host.can_block_stop && host.can_resume_same_context) {
       return { ...base, output: { decision: 'block', reason: renderBlockReason(result.decision) }, action: 'block' };
+    }
+    if (result.decision.action === 'deny_continue') {
+      return {
+        ...base,
+        degraded: true,
+        output: {
+          systemMessage:
+            'Assay: 宿主能力降级，未强制/未验证（无法阻止结束并恢复同一上下文）。' +
+            result.decision.feedback.summary,
+        },
+      };
     }
     return { ...base, output: systemMessageFor(base) };
   } catch (error) {
@@ -252,6 +409,6 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       // Hook degradation must not fail because audit logging failed.
     }
     const result: ClaudeHookResult = { output: {}, action: 'allow', error: message };
-    return { ...result, output: systemMessageFor(result) };
+    return { ...result, output: systemMessageFor(result), degraded: true };
   }
 }

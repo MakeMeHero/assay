@@ -17,6 +17,7 @@
     { "path": "../qualification" },
     { "path": "../gate" },
     { "path": "../mcp" },
-    { "path": "../adapters/claude-code" }
+    { "path": "../adapters/claude-code" },
+    { "path": "../adapters/contract" }
   ]
 }

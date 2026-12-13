@@ -1,5 +1,7 @@
 # P3 — 跨 Agent 协议
 
+> **实施状态（2026-12-13）**：协议底座、Mock Host、Adapter Contract Test、Claude Code L2 参考适配器、MCP/CLI L1 路径与 `assay doctor --host` 已完成并通过 `fixtures/p3/run-dod.mjs`；已发布路径跨宿主一致性 20 组 × 3 次 × 3 路径，verdict、失败条件集合与工作区指纹均 60/60 一致；Windows 与 Linux（Docker node:22）的 `verify:platform` 均 14/14（含 P3）。Hermes、DeepSeek Harness、WorkBuddy 因宿主不可用或指代未确认，未实机核实、未实现、未发布，**P3 阶段出口未关闭**。证据见《P3_验收记录》与《P3_能力核实》。
+
 > **阶段定位**：不是"支持更多 Agent"，而是**"同一环境、同一 Pack，在不同宿主上判定一致"**。适配器数量是廉价指标，一致性才是产品指标。
 > **阶段终态**：Claude Code、Mock Host、Hermes、DeepSeek Harness、WorkBuddy 均完成适用能力接入与降级验证；同一受控 fixture 上已发布路径的 verdict 完全一致。L1 宿主只承诺主动验证，不被包装成强制门禁。
 > **对应原文档**：§10.2–10.4 接入方式与能力矩阵、§14.1 跨宿主一致性指标、§15 P3 行

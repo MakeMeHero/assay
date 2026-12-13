@@ -13,6 +13,7 @@ import {
   type ClaudeAdapterConfig,
   type ClaudeHookEvent,
 } from '@assay/adapter-claude-code';
+import { findHostCatalogEntry, probeHost } from '@assay/adapter-contract';
 import { runMcpServer } from '@assay/mcp';
 import { ConfigError, findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
@@ -379,6 +380,10 @@ export async function commandHookInstall(cwd: string, parsed: ParsedArgs): Promi
   const maxRounds = numberFlag(parsed, 'max-rounds');
   const maxElapsed = numberFlag(parsed, 'max-elapsed-ms');
   const maxTokens = numberFlag(parsed, 'max-tokens');
+  const claudeEntry = findHostCatalogEntry('claude-code');
+  const probe = claudeEntry ? probeHost(claudeEntry) : null;
+  const installedHostVersion =
+    probe?.installed && probe.version && probe.version !== 'builtin' ? probe.version : undefined;
   const adapterConfig: ClaudeAdapterConfig = {
     spec_version: '0.1.0',
     task_id: taskId,
@@ -386,10 +391,18 @@ export async function commandHookInstall(cwd: string, parsed: ParsedArgs): Promi
     workspace: path.relative(projectRoot, workspace).split(path.sep).join('/') || '.',
     mode,
     repo_id: parsed.flags.get('repo') ?? 'default',
+    ...(installedHostVersion === undefined ? {} : { host_version: installedHostVersion }),
     ...(maxRounds === undefined ? {} : { max_rounds: maxRounds }),
     ...(maxElapsed === undefined ? {} : { max_elapsed_ms: maxElapsed }),
     ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
   };
+  if (installedHostVersion === undefined) {
+    process.stderr.write(
+      'warning: cannot determine Claude Code version; the adapter cannot apply its declared version guard until `claude --version` works\n',
+    );
+  } else {
+    process.stdout.write(`host version:   ${installedHostVersion}\n`);
+  }
   const configFile = writeAdapterConfig(projectRoot, adapterConfig);
   const cliPath = parsed.flags.get('cli-path') ?? process.argv[1];
   if (!cliPath || !existsSync(cliPath)) {

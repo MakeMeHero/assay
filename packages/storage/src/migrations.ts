@@ -258,4 +258,57 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_completion_requests_repo ON completion_requests(repo_id, created_at);
     `,
   },
+  {
+    version: 5,
+    sql: `
+      -- P3 unified cross-host events. event_id + idempotency_key is the
+      -- idempotency unit; task_id is intentionally not a foreign key because
+      -- session-level events may arrive before the task row is created.
+      CREATE TABLE IF NOT EXISTS protocol_events (
+        id TEXT PRIMARY KEY,
+        spec_version TEXT NOT NULL,
+        event_id TEXT NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        dedupe_key TEXT NOT NULL UNIQUE,
+        host TEXT NOT NULL,
+        host_version TEXT NOT NULL,
+        adapter_version TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN (
+          'task.started', 'tool.completed', 'tool.failed',
+          'agent.completion_requested', 'session.ended', 'human.override'
+        )),
+        occurred_at TEXT NOT NULL,
+        recorded_at TEXT NOT NULL,
+        trust TEXT NOT NULL CHECK (trust = 'HOST_OBSERVED'),
+        session_id TEXT,
+        task_id TEXT,
+        goal_revision INTEGER,
+        run_id TEXT,
+        pack_id TEXT,
+        pack_revision INTEGER,
+        pack_digest TEXT,
+        payload_digest TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        UNIQUE (event_id, idempotency_key)
+      );
+
+      CREATE TABLE IF NOT EXISTS protocol_event_conflicts (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        dedupe_key TEXT NOT NULL,
+        received_payload_digest TEXT NOT NULL,
+        received_payload_json TEXT NOT NULL,
+        existing_payload_digest TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_protocol_events_session ON protocol_events(session_id, occurred_at);
+      CREATE INDEX IF NOT EXISTS idx_protocol_events_task ON protocol_events(task_id, occurred_at);
+      CREATE INDEX IF NOT EXISTS idx_protocol_events_kind ON protocol_events(kind, occurred_at);
+      CREATE INDEX IF NOT EXISTS idx_protocol_conflicts_key
+        ON protocol_event_conflicts(event_id, idempotency_key, at);
+    `,
+  },
 ];

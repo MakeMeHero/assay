@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js';
 import { parse as parseYaml } from 'yaml';
 import {
+  assertAssayEvent,
   computePackDigest,
+  type AssayEvent,
   type Evidence,
   type VerificationPack,
   type Verdict,
@@ -39,7 +41,7 @@ function schemaFile(name: string): URL {
   return new URL(`../schemas/${name}.schema.json`, import.meta.url);
 }
 
-function getValidator(name: 'pack' | 'evidence' | 'verdict'): ValidateFunction {
+function getValidator(name: 'pack' | 'evidence' | 'verdict' | 'event'): ValidateFunction {
   const existing = validators.get(name);
   if (existing) return existing;
   const schema = JSON.parse(readFileSync(schemaFile(name), 'utf8')) as object;
@@ -56,7 +58,7 @@ function toIssues(errors: ErrorObject[] | null | undefined): SchemaIssue[] {
   }));
 }
 
-function assertSchema(name: 'pack' | 'evidence' | 'verdict', value: unknown): void {
+function assertSchema(name: 'pack' | 'evidence' | 'verdict' | 'event', value: unknown): void {
   const validate = getValidator(name);
   if (!validate(value)) {
     throw new SchemaValidationError(
@@ -240,6 +242,16 @@ export function validateEvidenceDocument(value: unknown): Evidence {
 export function validateVerdictDocument(value: unknown): Verdict {
   assertSchema('verdict', value);
   return value as Verdict;
+}
+
+/**
+ * Validate a unified host event against the versioned event schema and the
+ * cross-field invariants (payload digest, required completion request id).
+ */
+export function validateEventDocument(value: unknown): AssayEvent {
+  assertSchema('event', value);
+  assertAssayEvent(value);
+  return value;
 }
 
 export function assertPackDigest(pack: VerificationPack): void {
