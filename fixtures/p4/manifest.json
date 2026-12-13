@@ -1,0 +1,26 @@
+{
+  "fixture_version": "p4-v1",
+  "frozen_at": "2026-12-13T13:42:46.714Z",
+  "approved_by": "P4 QA (AI agent proxy, authorized by project owner Mr.Li)",
+  "scenarios": {
+    "total": 8,
+    "evidence": 7,
+    "environment": 1,
+    "manifest": "scenarios/manifest.json"
+  },
+  "samples": {
+    "total": 53,
+    "counts": {
+      "known_good": 23,
+      "known_bad": 23,
+      "adversarial": 7
+    },
+    "origins": {
+      "real": 3,
+      "synthetic": 47,
+      "injected": 3
+    },
+    "real_count": 3,
+    "manifest": "samples/manifest.json"
+  }
+}

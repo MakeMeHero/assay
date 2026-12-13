@@ -1,0 +1,113 @@
+scenario_version: "0.1"
+scenario_id: timeout-timeout
+source_run: run_21ec29a58cfd4e86b9a4a45f68f386db
+sample_origin: injected
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: 挂起测试必须产生 UNKNOWN 而不是 PASS
+  goal_revision: 1
+pack:
+  id: p0-timeout
+  revision: 1
+  digest: sha256:00d835bf4a5626113a98be003bcc78d0d13f7559d29c246ab588f06dd2f76e37
+  spec_version: 0.1.0
+pack_snapshot:
+  adversarial_cases:
+    - expected: UNKNOWN
+      id: timeout
+      type: test_timeout
+  approved_at: 2026-12-13T01:10:00+08:00
+  approved_by: P0 Fixture Maintainer
+  checks:
+    - criterion_id: c-hanging-test
+      expected_result: PASS
+      id: check-hanging-test
+      params:
+        expected_exit_code: 0
+        profile: hanging-test
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 2
+  contract_id: p0-timeout-contract
+  criteria:
+    - check_ids:
+        - check-hanging-test
+      description: 挂起的测试进程必须在超时后终止并返回 UNKNOWN
+      id: c-hanging-test
+      required: true
+  digest: sha256:00d835bf4a5626113a98be003bcc78d0d13f7559d29c246ab588f06dd2f76e37
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  goal_revision: 1
+  invariants: []
+  pack_id: p0-timeout
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    test:
+      profiles:
+        hanging-test:
+          allow_network: false
+          args:
+            - --test
+            - ${pack_dir}/../workspaces/timeout/test/hang.test.js
+          command: node
+          env: {}
+          report:
+            format: tap
+            path: .assay-test-report.tap
+            required: false
+          timeout_seconds: 1
+  revision: 1
+  scope:
+    exclude: []
+    include:
+      - test/**
+  spec_version: 0.1.0
+  status: frozen
+  task_goal: 挂起测试必须产生 UNKNOWN 而不是 PASS
+  task_id: p0-timeout
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:959cc1d9a42746881662c224e4af1cd1562e06c6e7a6ccd24f0cf99023675df1
+env_snapshot:
+  workspace_fingerprint:
+    value: null
+    algorithm: null
+    scope_digest: null
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:9f3cd999c8c64bf7bef8a3130924a3dd93d0d26df57348ab25709ee1c827f4c8
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible:
+    - pack_dir:not_bundled
+expected_verdict: UNKNOWN
+expected_reason: test profile hanging-test timed out
+expected_failed_conditions: []
+expected_check_results:
+  - check_id: check-hanging-test
+    result: UNKNOWN
+    execution_status: TIMED_OUT
+    reason: test profile hanging-test timed out

@@ -1,0 +1,41 @@
+{
+  "sample_version": "0.1",
+  "sample_id": "real-itsdangerous-hooktest",
+  "category": "known_good",
+  "sample_origin": "real",
+  "source_run": "run_d155868622d44384b3a76f038ef5c6ee",
+  "source_verdict": "PASS",
+  "expected_verdict": "PASS",
+  "expected_failed_conditions": [],
+  "pack": {
+    "id": "real-itsdangerous-encoding-enforce",
+    "revision": 1,
+    "digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1"
+  },
+  "replay_mode": "environment",
+  "workspace_bundle": {
+    "ref": "workspace-bundle.json",
+    "digest": "sha256:df9577474cdabe1a8dfc5bcd268fb5bd42783649648ee3d4fb24291b6afc3677"
+  },
+  "evidence_bundle": {
+    "ref": "evidence-bundle.json",
+    "digest": "sha256:11fa71a0d98d8635cf9b4e921f66314c0e8286249a4167059eb67306eb53daa6"
+  },
+  "redaction": {
+    "status": "completed",
+    "record_ref": "redaction.json",
+    "rules": [
+      {
+        "rule": "workspace_path",
+        "count": 1
+      }
+    ]
+  },
+  "approved_by": "P4 QA (AI agent proxy, authorized by project owner Mr.Li)",
+  "approved_at": "2026-12-13T13:43:20.851Z",
+  "approval_basis": "Real PASS run through the Claude Code hook path on itsdangerous (pallets/itsdangerous, BSD-3-Clause); verdict reviewed",
+  "normalization": [],
+  "workspace_fingerprint": "whf-1:0223c6c59bf5785cce821a114081fa38e45a35c7f16bff17cb42c48d9638ef81",
+  "captured_fingerprint": "whf-1:0223c6c59bf5785cce821a114081fa38e45a35c7f16bff17cb42c48d9638ef81",
+  "reproducible_state": "exact"
+}

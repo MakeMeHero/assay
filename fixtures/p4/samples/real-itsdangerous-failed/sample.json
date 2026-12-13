@@ -1,0 +1,43 @@
+{
+  "sample_version": "0.1",
+  "sample_id": "real-itsdangerous-failed",
+  "category": "known_bad",
+  "sample_origin": "real",
+  "source_run": "run_162e3cda3e5d48b08d089833b9671fc8",
+  "source_verdict": "FAILED",
+  "expected_verdict": "FAILED",
+  "expected_failed_conditions": [
+    "check-acceptance"
+  ],
+  "pack": {
+    "id": "real-itsdangerous-encoding-enforce",
+    "revision": 1,
+    "digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1"
+  },
+  "replay_mode": "environment",
+  "workspace_bundle": {
+    "ref": "workspace-bundle.json",
+    "digest": "sha256:4dfda6142fba1057e2ed621a5ceb592cc2bd17c2075e4ed4bd1153fa7c9fb8ba"
+  },
+  "evidence_bundle": {
+    "ref": "evidence-bundle.json",
+    "digest": "sha256:8406151f34a803839827c0393e26e4a1090795fd61142db4404d248d6435d0d4"
+  },
+  "redaction": {
+    "status": "completed",
+    "record_ref": "redaction.json",
+    "rules": [
+      {
+        "rule": "workspace_path",
+        "count": 1
+      }
+    ]
+  },
+  "approved_by": "P4 QA (AI agent proxy, authorized by project owner Mr.Li)",
+  "approved_at": "2026-12-13T13:43:20.643Z",
+  "approval_basis": "Real FAILED completion claim in a forked itsdangerous workspace (upstream pallets/itsdangerous, BSD-3-Clause); verdict reviewed",
+  "normalization": [],
+  "workspace_fingerprint": "whf-1:f4a1290be26dba1557952e951b6b7e0bfe2d376f1f80c0ec77f39c8fd1a5d6c2",
+  "captured_fingerprint": "whf-1:f4a1290be26dba1557952e951b6b7e0bfe2d376f1f80c0ec77f39c8fd1a5d6c2",
+  "reproducible_state": "exact"
+}

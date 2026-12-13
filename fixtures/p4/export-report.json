@@ -1,0 +1,38 @@
+{
+  "target": "langsmith-compatible",
+  "vendor_hosted": false,
+  "receiver": "local-contract-receiver",
+  "receipt": {
+    "target": "langsmith",
+    "accepted": true,
+    "http_status": 200,
+    "endpoint": "http://127.0.0.1:61676/runs/batch",
+    "response_digest": "sha256:b5494a186fc1b2810ca27caabea59b8892ff1b4087e35df08c966de66fc5ff91",
+    "response": {
+      "received": true,
+      "display": {
+        "verdict": "PASS",
+        "coverage": {
+          "failed": 0,
+          "optional_checks": 0,
+          "optional_unknown_checks": [],
+          "passed": 1,
+          "required_checks": 1,
+          "total_checks": 1,
+          "uncovered_criteria": [],
+          "unknown": 0
+        }
+      }
+    }
+  },
+  "receiver_display": {
+    "received": true,
+    "verdict": "PASS",
+    "coverage": "1/1 passed, 0 failed, 0 unknown",
+    "failed_conditions": [],
+    "failed_checks": 0,
+    "unknown_checks": 0
+  },
+  "payload_digest": "sha256:a4bf44248589b0274cef0a2590bad79efa35c83f59fc732519da884357765f56",
+  "boundary": "Payload follows the LangSmith batch-ingestion contract and was accepted by a local receiver; no vendor-hosted workspace was contacted (no credentials in this environment)."
+}

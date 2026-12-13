@@ -16,6 +16,7 @@
     { "path": "../compiler" },
     { "path": "../qualification" },
     { "path": "../gate" },
+    { "path": "../regression" },
     { "path": "../mcp" },
     { "path": "../adapters/claude-code" },
     { "path": "../adapters/contract" }

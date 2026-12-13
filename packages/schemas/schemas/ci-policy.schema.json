@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/0.1.0/ci-policy.schema.json",
+  "title": "Assay CI policy",
+  "description": "Describes the pipeline decision only. It cannot change the verdict or the Assay exit code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec_version", "block_on"],
+  "properties": {
+    "spec_version": { "const": "0.1" },
+    "block_on": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["PASS", "FAILED", "UNKNOWN"] }
+    }
+  }
+}

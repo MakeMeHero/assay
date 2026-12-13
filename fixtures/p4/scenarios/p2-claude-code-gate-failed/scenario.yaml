@@ -1,0 +1,156 @@
+scenario_version: "0.1"
+scenario_id: p2-claude-code-gate-failed
+source_run: run_9492150822d74a5c9a102886e349b85f
+sample_origin: synthetic
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: home_path
+      count: 3
+replay_mode: evidence
+goal:
+  text: 折扣函数必须拒绝负数折扣并保持 0% 到 100% 的边界行为
+  goal_revision: 1
+pack:
+  id: p1-freshness-clean-p4-p2-claude-fail
+  revision: 1
+  digest: sha256:199b5f1064c06786a4bdd121d5b8d80e61bd2721120a80a1dc1ab7cfabbd9edb
+  spec_version: 0.2.0
+pack_snapshot:
+  adversarial_cases:
+    - expected: UNKNOWN
+      id: concurrent-change
+      type: workspace_changed_during_test
+    - expected: UNKNOWN
+      id: stale-evidence
+      type: report_fingerprint_stale
+  approved_at: 2026-12-13T12:00:00Z
+  approved_by: P4 Fixture Maintainer
+  checks:
+    - criterion_id: i-source-present
+      expected_result: PASS
+      id: check-source-exists
+      params:
+        mode: exists
+        path: src/discount.js
+      provider: file
+      required: true
+      side_effect: NONE
+      timeout_seconds: 10
+    - criterion_id: c-maintainer-acceptance
+      expected_result: PASS
+      id: check-maintainer-test
+      params:
+        expected_exit_code: 0
+        profile: clean-maintainer
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: p1-freshness-clean-contract-p4-p2-claude-fail
+  criteria:
+    - check_ids:
+        - check-maintainer-test
+      description: 维护者独立验收测试必须全部通过
+      id: c-maintainer-acceptance
+      required: true
+  digest: sha256:199b5f1064c06786a4bdd121d5b8d80e61bd2721120a80a1dc1ab7cfabbd9edb
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  fingerprint:
+    exclude:
+      - .assay-test-report.tap
+    include:
+      - src/**
+      - package.json
+  goal_revision: 1
+  invariants:
+    - check_ids:
+        - check-source-exists
+      description: 折扣实现仍位于 src/discount.js
+      id: i-source-present
+      required: true
+  pack_id: p1-freshness-clean-p4-p2-claude-fail
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    file:
+      max_file_bytes: 1048576
+    test:
+      profiles:
+        clean-maintainer:
+          allow_network: false
+          args:
+            - ${pack_dir}/../scripts/run-acceptance.mjs
+            - ${pack_dir}/../acceptance/discount-maintainer.test.js
+            - .assay-test-report.tap
+            - normal
+          command: node
+          env: {}
+          min_tests: 3
+          report:
+            format: tap
+            path: .assay-test-report.tap
+            required: true
+          timeout_seconds: 90
+  qualification:
+    qualified_at: 2026-12-13T12:00:00Z
+    qualified_by: P4 Fixture Harness
+    recommended_use: enforce_eligible
+    report_digest: sha256:9999999999999999999999999999999999999999999999999999999999999999
+  revision: 1
+  scope:
+    exclude:
+      - node_modules/**
+    include:
+      - src/**
+  spec_version: 0.2.0
+  status: qualified
+  task_goal: 折扣函数必须拒绝负数折扣并保持 0% 到 100% 的边界行为
+  task_id: p1-freshness-clean-p4-p2-claude-fail
+  unverifiable:
+    - description: 折扣业务语义是否符合产品预期
+      id: u-manual-business-semantics
+      reason: 主观判断，需要人工评审，无法由本地 Provider 自动验证
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:5864f56b17bb43e76a71aaf0e06bc0b26843f50d2424777926447fd110f1b418
+env_snapshot:
+  workspace_fingerprint:
+    value: whf-1:1c259808ce7b262f2cd4e15dcf1b1f375210921b1456b8f8fab9e63fa99628cf
+    algorithm: whf-1
+    scope_digest: sha256:0ad6054389b15630211fcb3a907fc16d62960cf974c0e72d47f7b79591796b3c
+  workspace_bundle: null
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: null
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible:
+    - pack_dir:not_bundled
+    - workspace_bundle:not_captured
+expected_verdict: FAILED
+expected_reason: test report records 1 failures and 0 errors
+expected_failed_conditions:
+  - check-maintainer-test
+expected_check_results:
+  - check_id: check-maintainer-test
+    result: FAIL
+    execution_status: COMPLETED
+    reason: test report records 1 failures and 0 errors
+  - check_id: check-source-exists
+    result: PASS
+    execution_status: COMPLETED
+    reason: file exists

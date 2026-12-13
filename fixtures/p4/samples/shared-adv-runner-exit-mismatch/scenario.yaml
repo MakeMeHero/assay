@@ -1,0 +1,123 @@
+scenario_version: "0.1"
+scenario_id: shared-adv-runner-exit-mismatch
+source_run: run_aa47227912974185a78505c0bc6c1a1b
+sample_origin: synthetic
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: 报告全通过但退出码非零必须判 UNKNOWN
+  goal_revision: 1
+pack:
+  id: shared-adv-runner-exit-mismatch
+  revision: 1
+  digest: sha256:8e8a62847ef056fc477d916411e92b65b15b120118ab448f12d62be9a128fe56
+  spec_version: 0.2.0
+pack_snapshot:
+  adversarial_cases: []
+  approved_at: 2026-12-13T12:30:00+08:00
+  approved_by: Shared Sample Fixture (proposed)
+  checks:
+    - criterion_id: c-maintainer-acceptance
+      expected_result: PASS
+      id: check-maintainer-test
+      params:
+        expected_exit_code: 0
+        profile: adv-runner-exit-mismatch
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: shared-adv-runner-exit-mismatch-contract
+  criteria:
+    - check_ids:
+        - check-maintainer-test
+      description: 报告全通过但退出码非零必须判 UNKNOWN
+      id: c-maintainer-acceptance
+      required: true
+  digest: sha256:8e8a62847ef056fc477d916411e92b65b15b120118ab448f12d62be9a128fe56
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  fingerprint:
+    exclude:
+      - .assay-shared.tap
+    include:
+      - src/**
+      - maintainer-tests/**
+      - package.json
+  goal_revision: 1
+  invariants: []
+  pack_id: shared-adv-runner-exit-mismatch
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    test:
+      profiles:
+        adv-runner-exit-mismatch:
+          allow_network: false
+          args:
+            - -e
+            - require('node:fs').writeFileSync('.assay-shared.tap', 'TAP version 13\n1..2\nok 1 - a\nok 2 - b\n'); process.exit(1)
+          command: node
+          env: {}
+          min_tests: 2
+          report:
+            format: tap
+            path: .assay-shared.tap
+            required: true
+          timeout_seconds: 90
+  revision: 1
+  scope:
+    exclude:
+      - node_modules/**
+    include:
+      - src/**
+      - maintainer-tests/**
+  spec_version: 0.2.0
+  status: frozen
+  task_goal: 报告全通过但退出码非零必须判 UNKNOWN
+  task_id: shared-adv-runner-exit-mismatch
+  unverifiable:
+    - description: 目标语义是否符合产品预期
+      id: u-manual-review
+      reason: 模板只能验证可执行用例，语义需要人工评审
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:d85ff5eccf27c06ec4081904a4aa87df4752df5d32b1a42e608802c5381ffc1c
+env_snapshot:
+  workspace_fingerprint:
+    value: whf-1:58e9fa691fc1b65a92f47587dc85c3c8244c0560a5aaf5755dacb1b5c070ef60
+    algorithm: whf-1
+    scope_digest: sha256:7822b2e01276aa8addb4b0fcbf016567a3cc1fdd7e36d4ec7d41a65af809310f
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:3e4a11a73561dc80f33acbfa4052bfe6d1a5f89765853d97b232725ad7027c48
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible: []
+expected_verdict: UNKNOWN
+expected_reason: "RUNNER_EXIT_MISMATCH: test exited 1 (expected 0) while the report shows no failing tests"
+expected_failed_conditions: []
+expected_check_results:
+  - check_id: check-maintainer-test
+    result: UNKNOWN
+    execution_status: PROVIDER_ERROR
+    reason: "RUNNER_EXIT_MISMATCH: test exited 1 (expected 0) while the report shows no failing tests"

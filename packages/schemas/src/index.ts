@@ -5,7 +5,10 @@ import {
   assertAssayEvent,
   computePackDigest,
   type AssayEvent,
+  type CiPolicyDocument,
   type Evidence,
+  type SampleDocument,
+  type ScenarioDocument,
   type VerificationPack,
   type Verdict,
 } from '@assay/core';
@@ -41,7 +44,9 @@ function schemaFile(name: string): URL {
   return new URL(`../schemas/${name}.schema.json`, import.meta.url);
 }
 
-function getValidator(name: 'pack' | 'evidence' | 'verdict' | 'event'): ValidateFunction {
+type SchemaName = 'pack' | 'evidence' | 'verdict' | 'event' | 'scenario' | 'sample' | 'ci-policy';
+
+function getValidator(name: SchemaName): ValidateFunction {
   const existing = validators.get(name);
   if (existing) return existing;
   const schema = JSON.parse(readFileSync(schemaFile(name), 'utf8')) as object;
@@ -58,7 +63,7 @@ function toIssues(errors: ErrorObject[] | null | undefined): SchemaIssue[] {
   }));
 }
 
-function assertSchema(name: 'pack' | 'evidence' | 'verdict' | 'event', value: unknown): void {
+function assertSchema(name: SchemaName, value: unknown): void {
   const validate = getValidator(name);
   if (!validate(value)) {
     throw new SchemaValidationError(
@@ -252,6 +257,114 @@ export function validateEventDocument(value: unknown): AssayEvent {
   assertSchema('event', value);
   assertAssayEvent(value);
   return value;
+}
+
+function safeBundleRef(ref: string, path: string, issues: SchemaIssue[]): void {
+  if (ref.includes('\u0000')) {
+    issues.push({ path, message: 'bundle ref contains a NUL byte', keyword: 'assaySemantic' });
+    return;
+  }
+  if (/^[A-Za-z]:[\\/]/.test(ref) || ref.startsWith('/') || ref.startsWith('\\')) {
+    issues.push({ path, message: `bundle ref must be relative: ${ref}`, keyword: 'assaySemantic' });
+  }
+  if (ref.split(/[\\/]+/).includes('..')) {
+    issues.push({ path, message: `bundle ref must not contain '..': ${ref}`, keyword: 'assaySemantic' });
+  }
+}
+
+function scenarioSemanticIssues(scenario: ScenarioDocument): SchemaIssue[] {
+  const issues: SchemaIssue[] = [];
+  const push = (path: string, message: string): void => {
+    issues.push({ path, message, keyword: 'assaySemantic' });
+  };
+  const pack = scenario.pack_snapshot as VerificationPack;
+  if (pack.pack_id !== scenario.pack.id || pack.revision !== scenario.pack.revision) {
+    push('/pack_snapshot', 'pack_snapshot identity does not match scenario.pack');
+  }
+  if (pack.spec_version !== scenario.pack.spec_version) {
+    push('/pack_snapshot/spec_version', 'pack_snapshot spec_version does not match scenario.pack');
+  }
+  if (!pack.digest || computePackDigest(pack) !== pack.digest || pack.digest !== scenario.pack.digest) {
+    push('/pack_snapshot/digest', 'pack_snapshot digest does not match its content or scenario.pack');
+  }
+  safeBundleRef(scenario.evidence_bundle.ref, '/evidence_bundle/ref', issues);
+  if (scenario.env_snapshot.workspace_bundle) {
+    safeBundleRef(scenario.env_snapshot.workspace_bundle.ref, '/env_snapshot/workspace_bundle/ref', issues);
+  }
+  if (scenario.env_snapshot.external_state) {
+    safeBundleRef(scenario.env_snapshot.external_state.ref, '/env_snapshot/external_state/ref', issues);
+  }
+  const resultIds = new Set(scenario.expected_check_results.map((item) => item.check_id));
+  if (resultIds.size !== scenario.expected_check_results.length) {
+    push('/expected_check_results', 'check_id values must be unique');
+  }
+  for (const [index, id] of scenario.expected_failed_conditions.entries()) {
+    if (!resultIds.has(id)) {
+      push(`/expected_failed_conditions/${index}`, `unknown check: ${id}`);
+    }
+  }
+  const failedIds = scenario.expected_check_results
+    .filter((item) => item.result === 'FAIL')
+    .map((item) => item.check_id)
+    .sort();
+  const expectedFailed = [...scenario.expected_failed_conditions].sort();
+  if (JSON.stringify(failedIds) !== JSON.stringify(expectedFailed)) {
+    push('/expected_failed_conditions', 'must list exactly the checks whose expected result is FAIL');
+  }
+  if (scenario.goal.goal_revision !== pack.goal_revision) {
+    push('/goal/goal_revision', 'goal revision does not match the pack snapshot');
+  }
+  if (scenario.redaction.status !== 'completed') {
+    push('/redaction/status', 'scenario export must complete redaction before entering fixtures');
+  }
+  return issues;
+}
+
+function sampleSemanticIssues(sample: SampleDocument): SchemaIssue[] {
+  const issues: SchemaIssue[] = [];
+  const push = (path: string, message: string): void => {
+    issues.push({ path, message, keyword: 'assaySemantic' });
+  };
+  safeBundleRef(sample.workspace_bundle.ref, '/workspace_bundle/ref', issues);
+  safeBundleRef(sample.evidence_bundle.ref, '/evidence_bundle/ref', issues);
+  if (sample.sample_origin === 'real' && !sample.source_run) {
+    push('/source_run', 'real samples require a source_run');
+  }
+  if (sample.category === 'known_good' && sample.expected_verdict !== 'PASS') {
+    push('/expected_verdict', 'known_good samples must expect PASS');
+  }
+  if (sample.category === 'known_bad' && sample.expected_verdict !== 'FAILED') {
+    push('/expected_verdict', 'known_bad samples must expect FAILED');
+  }
+  if (sample.category === 'adversarial' && sample.expected_verdict === 'PASS') {
+    push('/expected_verdict', 'adversarial samples must not expect PASS');
+  }
+  if (sample.redaction.status !== 'completed') {
+    push('/redaction/status', 'samples must complete redaction before entering fixtures');
+  }
+  if (sample.approved_by.trim().length === 0) push('/approved_by', 'approval is required');
+  return issues;
+}
+
+export function validateScenarioDocument(value: unknown): ScenarioDocument {
+  assertSchema('scenario', value);
+  const scenario = value as ScenarioDocument;
+  const issues = scenarioSemanticIssues(scenario);
+  if (issues.length > 0) throw new SchemaValidationError('scenario semantic validation failed', issues);
+  return scenario;
+}
+
+export function validateSampleDocument(value: unknown): SampleDocument {
+  assertSchema('sample', value);
+  const sample = value as SampleDocument;
+  const issues = sampleSemanticIssues(sample);
+  if (issues.length > 0) throw new SchemaValidationError('sample semantic validation failed', issues);
+  return sample;
+}
+
+export function validateCiPolicyDocument(value: unknown): CiPolicyDocument {
+  assertSchema('ci-policy', value);
+  return value as CiPolicyDocument;
 }
 
 export function assertPackDigest(pack: VerificationPack): void {

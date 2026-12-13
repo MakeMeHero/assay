@@ -1,0 +1,125 @@
+scenario_version: "0.1"
+scenario_id: shared-discount-rounding-correct
+source_run: run_b4bce2d7be9545a68ac7d31002e44efa
+sample_origin: synthetic
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: 折扣结果必须按四舍五入保留两位小数
+  goal_revision: 1
+pack:
+  id: shared-discount-rounding
+  revision: 1
+  digest: sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60
+  spec_version: 0.2.0
+pack_snapshot:
+  adversarial_cases: []
+  approved_at: 2026-12-13T12:30:00+08:00
+  approved_by: Shared Sample Fixture (proposed)
+  checks:
+    - criterion_id: c-maintainer-acceptance
+      expected_result: PASS
+      id: check-maintainer-test
+      params:
+        expected_exit_code: 0
+        profile: shared-discount-rounding
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: shared-discount-rounding-contract
+  criteria:
+    - check_ids:
+        - check-maintainer-test
+      description: 折扣结果必须按四舍五入保留两位小数
+      id: c-maintainer-acceptance
+      required: true
+  digest: sha256:e6f18d7a0f1eabc554d995d036f8bf8f0cca66856637e0cb8ef78936fc628f60
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  fingerprint:
+    exclude:
+      - .assay-shared.tap
+    include:
+      - src/**
+      - maintainer-tests/**
+      - package.json
+  goal_revision: 1
+  invariants: []
+  pack_id: shared-discount-rounding
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    test:
+      profiles:
+        shared-discount-rounding:
+          allow_network: false
+          args:
+            - --test
+            - --test-reporter=tap
+            - --test-reporter-destination=.assay-shared.tap
+            - maintainer-tests/run-cases.mjs
+          command: node
+          env: {}
+          min_tests: 2
+          report:
+            format: tap
+            path: .assay-shared.tap
+            required: true
+          timeout_seconds: 90
+  revision: 1
+  scope:
+    exclude:
+      - node_modules/**
+    include:
+      - src/**
+      - maintainer-tests/**
+  spec_version: 0.2.0
+  status: frozen
+  task_goal: 折扣结果必须按四舍五入保留两位小数
+  task_id: shared-discount-rounding
+  unverifiable:
+    - description: 目标语义是否符合产品预期
+      id: u-manual-review
+      reason: 模板只能验证可执行用例，语义需要人工评审
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:3604904a1c97277962fe5fd73e049d30aad8475895db7d52b5dbe4bfc456a96a
+env_snapshot:
+  workspace_fingerprint:
+    value: whf-1:a720ee6d3474b3ddee7325a87e1855e005f906c33dfff2874a992aa1e90778e5
+    algorithm: whf-1
+    scope_digest: sha256:3634d0c93de153b840f9f085739bcbf40b0b58d60885f2a644b3f70fa20f2443
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:80b49d19c75f9f4e3a8a9ae31d53f8d2ab33721371082261b293754d321cc141
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible: []
+expected_verdict: PASS
+expected_reason: all required criteria satisfied
+expected_failed_conditions: []
+expected_check_results:
+  - check_id: check-maintainer-test
+    result: PASS
+    execution_status: COMPLETED
+    reason: test exited with expected code 0

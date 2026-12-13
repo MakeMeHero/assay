@@ -1,0 +1,301 @@
+{
+  "stage": "P4",
+  "generated_at": "2026-12-13T14:14:33.745Z",
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v22.24.0",
+  "scenarios": {
+    "scenarios_total": 8,
+    "evidence_scenarios": 7,
+    "evidence_consistent": 7,
+    "environment_reproduced": 1,
+    "provider_calls_for_evidence": 0,
+    "business_writes": 0,
+    "limited_missing_snapshot": {
+      "status": "REPLAY_LIMITED",
+      "verdict": "UNKNOWN",
+      "provider_calls": 0
+    },
+    "limited_unreproducible": {
+      "status": "REPLAY_LIMITED",
+      "verdict": "UNKNOWN",
+      "provider_calls": 0
+    },
+    "tamper_rejected": "SCENARIO_BUNDLE_DIGEST_MISMATCH",
+    "results": [
+      {
+        "id": "p1-discount-negative-correct-evidence",
+        "stage": "P1",
+        "replay_mode": "evidence",
+        "expected": "PASS",
+        "actual": "PASS",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      },
+      {
+        "id": "p1-discount-negative-wrong-evidence",
+        "stage": "P1",
+        "replay_mode": "evidence",
+        "expected": "FAILED",
+        "actual": "FAILED",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      },
+      {
+        "id": "p1-adv-report-missing-evidence",
+        "stage": "P1",
+        "replay_mode": "evidence",
+        "expected": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      },
+      {
+        "id": "p1-discount-negative-wrong-environment",
+        "stage": "P1",
+        "replay_mode": "environment",
+        "expected": "FAILED",
+        "actual": "FAILED",
+        "status": "REPRODUCED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 1,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": {
+          "test_side_effect_checks": [
+            "check-maintainer-test"
+          ],
+          "isolated_workspace": true,
+          "cleaned_up": true
+        }
+      },
+      {
+        "id": "p2-claude-code-gate-pass",
+        "stage": "P2",
+        "replay_mode": "evidence",
+        "expected": "PASS",
+        "actual": "PASS",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      },
+      {
+        "id": "p2-claude-code-gate-failed",
+        "stage": "P2",
+        "replay_mode": "evidence",
+        "expected": "FAILED",
+        "actual": "FAILED",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      },
+      {
+        "id": "p3-hermes-gate-pass",
+        "stage": "P3",
+        "replay_mode": "evidence",
+        "expected": "PASS",
+        "actual": "PASS",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      },
+      {
+        "id": "p3-hermes-gate-unknown",
+        "stage": "P3",
+        "replay_mode": "evidence",
+        "expected": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "status": "REPLAYED",
+        "verdict_match": true,
+        "failed_conditions_match": true,
+        "check_results_match": true,
+        "provider_calls": 0,
+        "business_writes": 0,
+        "limited_reason": null,
+        "side_effects": null
+      }
+    ],
+    "provider_calls_total": 1
+  },
+  "samples": {
+    "total": 53,
+    "counts": {
+      "known_good": 23,
+      "known_bad": 23,
+      "adversarial": 7
+    },
+    "origins": {
+      "real": 3,
+      "synthetic": 47,
+      "injected": 3
+    },
+    "real_count": 3,
+    "synthetic_count": 47,
+    "injected_count": 3,
+    "reproducibility": {
+      "exact": 48,
+      "fingerprint_unavailable": 5
+    },
+    "qualification_association": [
+      {
+        "sample_id": "discount-pass",
+        "category": "correct",
+        "expected": "PASS"
+      },
+      {
+        "sample_id": "clean-defective",
+        "category": "wrong",
+        "expected": "FAILED"
+      },
+      {
+        "sample_id": "permission-pass",
+        "category": "adversarial",
+        "expected": "UNKNOWN"
+      }
+    ],
+    "secret_scan": "clean"
+  },
+  "ci": {
+    "exit_codes": {
+      "PASS": 0,
+      "FAILED": 1,
+      "UNKNOWN": 2,
+      "TOOL_ERROR": 3
+    },
+    "policy_preserved_verdict": true,
+    "junit_ok": true,
+    "isolation": {
+      "isolated": true,
+      "source_unchanged": true,
+      "cleaned_up": true,
+      "business_writes": 0
+    },
+    "columns": [
+      "| 验证结论 | 失败条件 | 流水线决定 |\n|---|---|---|\n| FAILED | check-acceptance | block |",
+      "| 验证结论 | 失败条件 | 流水线决定 |\n|---|---|---|\n| UNKNOWN | <none> | block |"
+    ],
+    "run_id": "run_c1f838f9a6314d8c8912075d4b36ffef",
+    "project": "/tmp/assay-p4-ci-ygMdoQ/project",
+    "fail_run_id": "run_ebfa3c2ab0084bea836127f845023231"
+  },
+  "real_repo_ci": {
+    "skipped": true,
+    "reason": "D:/Study/Code/itsdangerous not present on this platform"
+  },
+  "export": {
+    "target": "langsmith-compatible",
+    "vendor_hosted": false,
+    "receiver": "local-contract-receiver",
+    "receipt": {
+      "target": "langsmith",
+      "accepted": true,
+      "http_status": 200,
+      "endpoint": "http://127.0.0.1:33797/runs/batch",
+      "response_digest": "sha256:b5494a186fc1b2810ca27caabea59b8892ff1b4087e35df08c966de66fc5ff91",
+      "response": {
+        "received": true,
+        "display": {
+          "verdict": "PASS",
+          "coverage": {
+            "failed": 0,
+            "optional_checks": 0,
+            "optional_unknown_checks": [],
+            "passed": 1,
+            "required_checks": 1,
+            "total_checks": 1,
+            "uncovered_criteria": [],
+            "unknown": 0
+          }
+        }
+      }
+    },
+    "receiver_display": {
+      "received": true,
+      "verdict": "PASS",
+      "coverage": "1/1 passed, 0 failed, 0 unknown",
+      "failed_conditions": [],
+      "failed_checks": 0,
+      "unknown_checks": 0
+    },
+    "payload_digest": "sha256:280eaca0d03a02be3c3bcfd1ed9db7a8d2ba46eddd557c860ae3d43667316cbd",
+    "boundary": "Payload follows the LangSmith batch-ingestion contract and was accepted by a local receiver; no vendor-hosted workspace was contacted (no credentials in this environment)."
+  },
+  "pack_diff": {
+    "breaking": true,
+    "coverage_narrowed": false,
+    "rerun_samples_required": true,
+    "historical_runs": 1,
+    "affected_pass_runs": [
+      "run_c1f838f9a6314d8c8912075d4b36ffef"
+    ],
+    "verdicts_unchanged": true,
+    "pack": "p4-dod-pass@1 -> p4-dod-pass@2",
+    "run_id": "run_c1f838f9a6314d8c8912075d4b36ffef"
+  },
+  "summary": {
+    "evidence_replay_ok": true,
+    "environment_replay_ok": true,
+    "limited_degradation_ok": true,
+    "samples_ok": true,
+    "sample_total": 53,
+    "sample_real_count": 3,
+    "ci_local_ok": true,
+    "real_repo_ci_ok": false,
+    "real_repo_ci_verdict": null,
+    "export_contract_ok": true,
+    "pack_diff_ok": true,
+    "zero_business_write_ok": true,
+    "local_dod_ok": true,
+    "external_verification_gaps": [
+      "远程 PR 展示未执行：当前仅生成与 PR 评论等价的本地两列表格；仓库仅有 master 线性开发约束，未创建分支或远端 PR",
+      "供应商托管的评测平台未实机接收：本地已完成 LangSmith 兼容批量摄入契约与接收端显示验证；无 LANGSMITH_API_KEY/工作区可核实"
+    ],
+    "stage_exit_ready": false,
+    "blocking_gaps": [
+      "远程 PR 展示未执行：当前仅生成与 PR 评论等价的本地两列表格；仓库仅有 master 线性开发约束，未创建分支或远端 PR",
+      "供应商托管的评测平台未实机接收：本地已完成 LangSmith 兼容批量摄入契约与接收端显示验证；无 LANGSMITH_API_KEY/工作区可核实"
+    ],
+    "zero_write": {
+      "evidence_replay_provider_calls": 0,
+      "replay_business_writes": 0,
+      "ci_isolated": true,
+      "ci_source_unchanged": true,
+      "test_side_effects_isolated": true
+    }
+  }
+}

@@ -20,6 +20,16 @@ import { commandPackQualify } from './commands-qualify.js';
 import { commandEventRecord } from './commands-event.js';
 import { commandShadowRecord, commandShadowReport, commandShadowReview } from './commands-shadow.js';
 import {
+  commandCi,
+  commandExport,
+  commandPackDiff,
+  commandSampleApprove,
+  commandSampleCandidates,
+  commandSampleList,
+  commandScenarioExport,
+  commandScenarioReplay,
+} from './commands-regression.js';
+import {
   commandGateReport,
   commandGateReview,
   commandGateRun,
@@ -60,6 +70,14 @@ Usage:
   assay shadow record --pack <pack.yaml> --workspace <dir> --repo <id> --task <id>
   assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
   assay shadow report [--out <report.json>]
+  assay scenario export --run <run_id> --out <dir> [--mode evidence|environment] [--workspace <dir>]
+  assay scenario replay <scenario-dir> [--json]
+  assay sample candidates [--run <run_id>] [--out <file>]
+  assay sample approve --run <run_id> --workspace <dir> --category known_good|known_bad|adversarial --reviewer <name> --basis <text> --out <dir>
+  assay sample list [--dir <dir>] [--json]
+  assay pack diff <rev_a> <rev_b> [--pack-id <id>] [--json]
+  assay ci --pack <pack.yaml> --workspace <dir> [--policy <ci-policy.json>] [--report junit.xml] [--json] [--no-isolate]
+  assay export run <run_id> --target langsmith [--out <file>] [--endpoint <url>]
 
 Exit codes:
   0 = PASS
@@ -78,6 +96,18 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]\n');
     process.stdout.write('       assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]\n');
     process.stdout.write('       assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]\n');
+    process.stdout.write('       assay pack diff <rev_a> <rev_b> [--pack-id <id>] [--json]\n');
+  } else if (topic === 'scenario') {
+    process.stdout.write('Usage: assay scenario export --run <run_id> --out <dir> [--mode evidence|environment] [--workspace <dir>] [--sample-origin real|synthetic|injected]\n');
+    process.stdout.write('       assay scenario replay <scenario-dir> [--json]\n');
+  } else if (topic === 'sample') {
+    process.stdout.write('Usage: assay sample candidates [--run <run_id>] [--out <file>] [--workspace <dir>]\n');
+    process.stdout.write('       assay sample approve --run <run_id> --workspace <dir> --category known_good|known_bad|adversarial --reviewer <name> --basis <text> --out <dir> [--origin real|synthetic|injected]\n');
+    process.stdout.write('       assay sample list [--dir <dir>] [--json]\n');
+  } else if (topic === 'ci') {
+    process.stdout.write('Usage: assay ci --pack <pack.yaml> --workspace <dir> [--policy <ci-policy.json>] [--report junit.xml] [--json] [--no-isolate] [--exclude dir1,dir2]\n');
+  } else if (topic === 'export') {
+    process.stdout.write('Usage: assay export run <run_id> --target langsmith [--out <file>] [--endpoint <url>] [--session <name>] [--json]\n');
   } else if (topic === 'verdict') {
     process.stdout.write('Usage: assay verdict show <run_id>\n');
     process.stdout.write('       assay verdict override <run_id> --human <name> --reason <text>\n');
@@ -189,6 +219,17 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       }
       if (parsed.positionals.length > 0) throw new UsageError('assay pack run takes options only');
       return await commandPackRun(cwd, parsed);
+    }
+    if (subcommand === 'diff') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['pack-id'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('pack');
+        return 0;
+      }
+      return await commandPackDiff(cwd, parsed);
     }
     throw new UsageError(`unknown pack subcommand: ${subcommand}`);
   }
@@ -376,6 +417,107 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       return await commandShadowReport(cwd, parsed);
     }
     throw new UsageError(`unknown shadow subcommand: ${subcommand}`);
+  }
+
+  if (command === 'scenario') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('scenario');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'export') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['run', 'out', 'mode', 'sample-origin', 'scenario-id', 'workspace'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('scenario');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay scenario export takes options only');
+      return await commandScenarioExport(cwd, parsed);
+    }
+    if (subcommand === 'replay') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help', 'json'], allowed: [] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('scenario');
+        return 0;
+      }
+      return await commandScenarioReplay(cwd, parsed);
+    }
+    throw new UsageError(`unknown scenario subcommand: ${subcommand}`);
+  }
+
+  if (command === 'sample') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('sample');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'candidates') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['run', 'out', 'workspace', 'sample-origin'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('sample');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay sample candidates takes options only');
+      return await commandSampleCandidates(cwd, parsed);
+    }
+    if (subcommand === 'approve') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['run', 'workspace', 'category', 'origin', 'reviewer', 'basis', 'out', 'sample-id', 'normalization'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('sample');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay sample approve takes options only');
+      return await commandSampleApprove(cwd, parsed);
+    }
+    if (subcommand === 'list') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help', 'json'], allowed: ['dir'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('sample');
+        return 0;
+      }
+      return await commandSampleList(cwd, parsed);
+    }
+    throw new UsageError(`unknown sample subcommand: ${subcommand}`);
+  }
+
+  if (command === 'ci') {
+    const parsed = parseOptions(argv.slice(1), {
+      boolean: ['help', 'json', 'no-isolate'],
+      allowed: ['pack', 'workspace', 'policy', 'report', 'exclude'],
+    });
+    if (parsed.booleans.has('help')) {
+      printHelpFor('ci');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay ci takes options only');
+    return await commandCi(cwd, parsed);
+  }
+
+  if (command === 'export') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('export');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand !== 'run') throw new UsageError(`unknown export subcommand: ${subcommand}`);
+    const parsed = parseOptions(argv.slice(2), {
+      boolean: ['help', 'json'],
+      allowed: ['run', 'target', 'out', 'endpoint', 'session'],
+    });
+    if (parsed.booleans.has('help')) {
+      printHelpFor('export');
+      return 0;
+    }
+    return await commandExport(cwd, parsed);
   }
 
   if (command === 'verdict' || command === 'report' || command === 'evidence') {

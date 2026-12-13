@@ -1,0 +1,1 @@
+{"bundle_version":"0.1","excluded_dirs":[],"file_count":2,"files":[{"content":"{\n  \"name\": \"adv-report-missing\",\n  \"private\": true,\n  \"type\": \"module\"\n}\n","encoding":"utf8","path":"package.json","type":"file"},{"content":"export const ok = true;\n","encoding":"utf8","path":"src/module.js","type":"file"}],"total_bytes":98}

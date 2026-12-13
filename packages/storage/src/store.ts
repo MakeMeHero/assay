@@ -67,7 +67,7 @@ interface PackRow {
   created_at: string;
 }
 
-interface RunRow {
+export interface RunRow {
   id: string;
   task_id: string;
   goal_revision: number;
@@ -691,6 +691,20 @@ export class Store {
 
   getRun(runId: string): RunRow | null {
     return (this.db.prepare('SELECT * FROM runs WHERE id = ?').get(runId) as RunRow | undefined) ?? null;
+  }
+
+  listRuns(filter: { pack_id?: string; pack_revision?: number } = {}): RunRow[] {
+    if (filter.pack_id !== undefined && filter.pack_revision !== undefined) {
+      return this.db
+        .prepare('SELECT * FROM runs WHERE pack_id = ? AND pack_revision = ? ORDER BY started_at, id')
+        .all(filter.pack_id, filter.pack_revision) as RunRow[];
+    }
+    if (filter.pack_id !== undefined) {
+      return this.db
+        .prepare('SELECT * FROM runs WHERE pack_id = ? ORDER BY started_at, id')
+        .all(filter.pack_id) as RunRow[];
+    }
+    return this.db.prepare('SELECT * FROM runs ORDER BY started_at, id').all() as RunRow[];
   }
 
   insertEvidence(evidence: Evidence): void {

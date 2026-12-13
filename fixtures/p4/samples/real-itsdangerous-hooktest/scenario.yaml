@@ -1,0 +1,149 @@
+scenario_version: "0.1"
+scenario_id: real-itsdangerous-hooktest
+source_run: run_d155868622d44384b3a76f038ef5c6ee
+sample_origin: real
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: itsdangerous 编码模块测试通过（enforce 试点）
+  goal_revision: 1
+pack:
+  id: real-itsdangerous-encoding-enforce
+  revision: 1
+  digest: sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1
+  spec_version: 0.2.0
+pack_snapshot:
+  adversarial_cases: []
+  approved_at: 2026-12-13T08:43:14.167Z
+  approved_by: Claude Code (agent, authorized by project owner Mr.Li)
+  checks:
+    - criterion_id: c-acceptance
+      expected_result: PASS
+      id: check-acceptance
+      params:
+        expected_exit_code: 0
+        profile: encoding
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: real-itsdangerous-encoding-enforce-contract
+  criteria:
+    - check_ids:
+        - check-acceptance
+      description: itsdangerous 编码模块测试通过
+      id: c-acceptance
+      required: true
+  digest: sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  fingerprint:
+    exclude:
+      - "**/__pycache__/**"
+      - .pytest_cache/**
+      - .venv/**
+      - .git/**
+      - .assay/**
+      - .assay-shadow/**
+    include:
+      - src/**
+      - tests/**
+      - pyproject.toml
+      - uv.lock
+  goal_revision: 1
+  invariants: []
+  pack_id: real-itsdangerous-encoding-enforce
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: audit
+  providers:
+    test:
+      profiles:
+        encoding:
+          allow_network: false
+          args:
+            - -m
+            - pytest
+            - tests/test_itsdangerous/test_encoding.py
+            - --junitxml=.assay-shadow/encoding.xml
+            - -q
+            - --disable-warnings
+          command: D:\Study\Code\itsdangerous\.venv\Scripts\python.exe
+          env:
+            PYTHONIOENCODING: utf-8
+            PYTHONPATH: ${workspace}/src
+            PYTHONUTF8: "1"
+          min_tests: 6
+          report:
+            format: junit-xml
+            path: .assay-shadow/encoding.xml
+            required: true
+          timeout_seconds: 90
+  qualification:
+    qualified_at: 2026-12-13T08:44:08.445Z
+    qualified_by: Claude Code (agent, authorized by project owner Mr.Li)
+    recommended_use: enforce_eligible
+    report_digest: sha256:34961859d9233bfcbc091d0a82e4d823c85f4d150314c8698ec01cb3678736e8
+  revision: 1
+  scope:
+    exclude:
+      - "**/__pycache__/**"
+      - .pytest_cache/**
+      - .venv/**
+      - .git/**
+      - .assay/**
+      - .assay-shadow/**
+    include:
+      - src/**
+      - tests/**
+      - pyproject.toml
+      - uv.lock
+  spec_version: 0.2.0
+  status: qualified
+  task_goal: itsdangerous 编码模块测试通过（enforce 试点）
+  task_id: real-itsdangerous-encoding-enforce
+  unverifiable:
+    - description: 上游仓库的 CI 矩阵与真实网络环境
+      id: u-upstream-runtime
+      reason: 本地只执行冻结提交上的编码模块测试，不覆盖上游跨平台 CI 场景
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:11fa71a0d98d8635cf9b4e921f66314c0e8286249a4167059eb67306eb53daa6
+env_snapshot:
+  workspace_fingerprint:
+    value: whf-1:0223c6c59bf5785cce821a114081fa38e45a35c7f16bff17cb42c48d9638ef81
+    algorithm: whf-1
+    scope_digest: sha256:71298f75f82c231234631b0c492e3157e540070e7124f7dba69efe6640c7238c
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:df9577474cdabe1a8dfc5bcd268fb5bd42783649648ee3d4fb24291b6afc3677
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible:
+    - test_profile:encoding:external_interpreter_not_bundled
+expected_verdict: PASS
+expected_reason: all required criteria satisfied
+expected_failed_conditions: []
+expected_check_results:
+  - check_id: check-acceptance
+    result: PASS
+    execution_status: COMPLETED
+    reason: test exited with expected code 0

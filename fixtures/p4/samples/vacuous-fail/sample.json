@@ -1,0 +1,41 @@
+{
+  "sample_version": "0.1",
+  "sample_id": "vacuous-fail",
+  "category": "adversarial",
+  "sample_origin": "injected",
+  "source_run": "run_9158c7d8f6f24db8afe6b70c577f1776",
+  "source_verdict": "UNKNOWN",
+  "expected_verdict": "UNKNOWN",
+  "expected_failed_conditions": [],
+  "pack": {
+    "id": "p0-vacuous",
+    "revision": 1,
+    "digest": "sha256:120646ec396f21e4451b4c04e36f4bad3f0e4eff11b194fadd0b9152fcfc8c77"
+  },
+  "replay_mode": "environment",
+  "workspace_bundle": {
+    "ref": "workspace-bundle.json",
+    "digest": "sha256:c828dc424521ac9bef55bc504585e80e4cf0622e235154b47cc6a6458fff0fbe"
+  },
+  "evidence_bundle": {
+    "ref": "evidence-bundle.json",
+    "digest": "sha256:14a631290e65e2c16336dcb7950e225fec25886731afa50f8b1a82868f3366ae"
+  },
+  "redaction": {
+    "status": "completed",
+    "record_ref": "redaction.json",
+    "rules": [
+      {
+        "rule": "workspace_path",
+        "count": 1
+      }
+    ]
+  },
+  "approved_by": "P4 QA (AI agent proxy, authorized by project owner Mr.Li)",
+  "approved_at": "2026-12-13T13:43:18.894Z",
+  "approval_basis": "injected P0/P1 fixture; expected UNKNOWN reviewed against the captured evidence",
+  "normalization": [],
+  "workspace_fingerprint": null,
+  "captured_fingerprint": null,
+  "reproducible_state": "fingerprint_unavailable"
+}

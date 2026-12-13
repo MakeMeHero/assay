@@ -1,0 +1,32 @@
+name: Assay verification
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  assay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Assay CI
+        run: |
+          node packages/cli/dist/index.js ci \
+            --pack fixtures/p1/packs/clean.yaml \
+            --workspace fixtures/p1/workspaces/base \
+            --policy fixtures/p4/ci-policy.json \
+            --report assay-junit.xml \
+            --json
+      - name: Publish JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assay-junit
+          path: assay-junit.xml

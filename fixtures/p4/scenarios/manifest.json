@@ -1,0 +1,112 @@
+{
+  "fixture_version": "p4-scenarios-v1",
+  "status": "approved",
+  "approved_by": "P4 QA (AI agent proxy, authorized by project owner Mr.Li)",
+  "approved_at": "2026-12-13T13:42:46.714Z",
+  "scenarios": [
+    {
+      "id": "p1-discount-negative-correct-evidence",
+      "stage": "P1",
+      "replay_mode": "evidence",
+      "expected_verdict": "PASS",
+      "failed_conditions": [],
+      "bundle_digest": "sha256:1c844087b3cd4cfca33393c956361a1b259073890530014bfda36219e8dd8e86",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "workspace_bundle:not_captured"
+      ]
+    },
+    {
+      "id": "p1-discount-negative-wrong-evidence",
+      "stage": "P1",
+      "replay_mode": "evidence",
+      "expected_verdict": "FAILED",
+      "failed_conditions": [
+        "check-maintainer-test"
+      ],
+      "bundle_digest": "sha256:aca0ab0f1f66c7646f8280a4becc384c279df81e112758ac0c207f3e512b986e",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "workspace_bundle:not_captured"
+      ]
+    },
+    {
+      "id": "p1-adv-report-missing-evidence",
+      "stage": "P1",
+      "replay_mode": "evidence",
+      "expected_verdict": "UNKNOWN",
+      "failed_conditions": [],
+      "bundle_digest": "sha256:0eccdfa032736c49b3432f284f25374b428a4541d584b9d0ec6b18f23e2e435f",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "workspace_bundle:not_captured"
+      ]
+    },
+    {
+      "id": "p1-discount-negative-wrong-environment",
+      "stage": "P1",
+      "replay_mode": "environment",
+      "expected_verdict": "FAILED",
+      "failed_conditions": [
+        "check-maintainer-test"
+      ],
+      "bundle_digest": "sha256:2ee7eb8f8167d730ae27f21849472033449b074876896354817e62f4940e4eb1",
+      "workspace_bundle_digest": "sha256:ee040bdcecbf12fc38d8ecb88c876c1f1c80ea997770b1c23e403aaed1c3ad87",
+      "unreproducible": []
+    },
+    {
+      "id": "p2-claude-code-gate-pass",
+      "stage": "P2",
+      "replay_mode": "evidence",
+      "expected_verdict": "PASS",
+      "failed_conditions": [],
+      "bundle_digest": "sha256:b67d4132f7726b40c2c94051dcbf010f34bd47e6ee2eaf68a16dbb83aa42743e",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "pack_dir:not_bundled",
+        "workspace_bundle:not_captured"
+      ]
+    },
+    {
+      "id": "p2-claude-code-gate-failed",
+      "stage": "P2",
+      "replay_mode": "evidence",
+      "expected_verdict": "FAILED",
+      "failed_conditions": [
+        "check-maintainer-test"
+      ],
+      "bundle_digest": "sha256:5864f56b17bb43e76a71aaf0e06bc0b26843f50d2424777926447fd110f1b418",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "pack_dir:not_bundled",
+        "workspace_bundle:not_captured"
+      ]
+    },
+    {
+      "id": "p3-hermes-gate-pass",
+      "stage": "P3",
+      "replay_mode": "evidence",
+      "expected_verdict": "PASS",
+      "failed_conditions": [],
+      "bundle_digest": "sha256:38b96fcd8a0c735bd96fdffbc37d140eff97d6dd65c02f3a237810b20ee1e8fc",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "pack_dir:not_bundled",
+        "workspace_bundle:not_captured"
+      ]
+    },
+    {
+      "id": "p3-hermes-gate-unknown",
+      "stage": "P3",
+      "replay_mode": "evidence",
+      "expected_verdict": "UNKNOWN",
+      "failed_conditions": [],
+      "bundle_digest": "sha256:37dd13c197e6e97d57d5190b21c66eb2e3bb7b29e677bdbf1f4e286b4e74054e",
+      "workspace_bundle_digest": null,
+      "unreproducible": [
+        "pack_dir:not_bundled",
+        "workspace_bundle:not_captured"
+      ]
+    }
+  ]
+}

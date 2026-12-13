@@ -1,0 +1,126 @@
+scenario_version: "0.1"
+scenario_id: shared-refund-partial-wrong
+source_run: run_399c74de85ce41c09f5ab09b6ef0957b
+sample_origin: synthetic
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: 部分退款必须按百分比返还金额
+  goal_revision: 1
+pack:
+  id: shared-refund-partial
+  revision: 1
+  digest: sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959
+  spec_version: 0.2.0
+pack_snapshot:
+  adversarial_cases: []
+  approved_at: 2026-12-13T12:30:00+08:00
+  approved_by: Shared Sample Fixture (proposed)
+  checks:
+    - criterion_id: c-maintainer-acceptance
+      expected_result: PASS
+      id: check-maintainer-test
+      params:
+        expected_exit_code: 0
+        profile: shared-refund-partial
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: shared-refund-partial-contract
+  criteria:
+    - check_ids:
+        - check-maintainer-test
+      description: 部分退款必须按百分比返还金额
+      id: c-maintainer-acceptance
+      required: true
+  digest: sha256:e0280cff604047bd4a198d5dd4f414f878bd1f15f7a09ab4ebeff0bab1c57959
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  fingerprint:
+    exclude:
+      - .assay-shared.tap
+    include:
+      - src/**
+      - maintainer-tests/**
+      - package.json
+  goal_revision: 1
+  invariants: []
+  pack_id: shared-refund-partial
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    test:
+      profiles:
+        shared-refund-partial:
+          allow_network: false
+          args:
+            - --test
+            - --test-reporter=tap
+            - --test-reporter-destination=.assay-shared.tap
+            - maintainer-tests/run-cases.mjs
+          command: node
+          env: {}
+          min_tests: 2
+          report:
+            format: tap
+            path: .assay-shared.tap
+            required: true
+          timeout_seconds: 90
+  revision: 1
+  scope:
+    exclude:
+      - node_modules/**
+    include:
+      - src/**
+      - maintainer-tests/**
+  spec_version: 0.2.0
+  status: frozen
+  task_goal: 部分退款必须按百分比返还金额
+  task_id: shared-refund-partial
+  unverifiable:
+    - description: 目标语义是否符合产品预期
+      id: u-manual-review
+      reason: 模板只能验证可执行用例，语义需要人工评审
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:09687b5b168a7d5203f54b521e7e4f24373a340047c8ae61c1ce0d548a87849f
+env_snapshot:
+  workspace_fingerprint:
+    value: whf-1:d261c929d4bd2c144aaf6bc9fe8bb4c28532759d7b579091809366cec4c2f746
+    algorithm: whf-1
+    scope_digest: sha256:627b39e2bfc8dab394bb12f27b287f8a18c0e837046fc2e8c41997750bda4b2c
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:a3435ad301ac14996cc6b1bfe21f767068309313dfab00a0f551a5474153f461
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible: []
+expected_verdict: FAILED
+expected_reason: test report records 1 failures and 0 errors
+expected_failed_conditions:
+  - check-maintainer-test
+expected_check_results:
+  - check_id: check-maintainer-test
+    result: FAIL
+    execution_status: COMPLETED
+    reason: test report records 1 failures and 0 errors

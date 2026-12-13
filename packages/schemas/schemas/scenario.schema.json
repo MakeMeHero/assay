@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/0.1.0/scenario.schema.json",
+  "title": "Assay replay scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_version", "scenario_id", "source_run", "sample_origin", "redaction",
+    "replay_mode", "goal", "pack", "pack_snapshot", "evidence_bundle", "env_snapshot",
+    "expected_verdict", "expected_reason", "expected_failed_conditions", "expected_check_results"
+  ],
+  "properties": {
+    "scenario_version": { "const": "0.1" },
+    "scenario_id": { "type": "string", "minLength": 1 },
+    "source_run": { "type": "string", "minLength": 1 },
+    "sample_origin": { "enum": ["real", "synthetic", "injected"] },
+    "redaction": { "$ref": "#/$defs/redaction" },
+    "replay_mode": { "enum": ["evidence", "environment"] },
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "goal_revision"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "goal_revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision", "digest", "spec_version"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "minimum": 1 },
+        "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "spec_version": { "enum": ["0.1.0", "0.2.0"] }
+      }
+    },
+    "pack_snapshot": { "type": "object" },
+    "evidence_bundle": { "$ref": "#/$defs/bundleRef" },
+    "env_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspace_fingerprint", "workspace_bundle", "git_head", "runtime",
+        "providers", "external_state", "unreproducible"
+      ],
+      "properties": {
+        "workspace_fingerprint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "algorithm", "scope_digest"],
+          "properties": {
+            "value": { "type": ["string", "null"] },
+            "algorithm": { "type": ["string", "null"] },
+            "scope_digest": { "type": ["string", "null"] }
+          }
+        },
+        "workspace_bundle": { "anyOf": [{ "$ref": "#/$defs/bundleRef" }, { "type": "null" }] },
+        "git_head": { "type": ["string", "null"] },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node", "platform", "arch", "image_digest", "profile"],
+          "properties": {
+            "node": { "type": "string", "minLength": 1 },
+            "platform": { "type": "string", "minLength": 1 },
+            "arch": { "type": "string", "minLength": 1 },
+            "image_digest": { "type": ["string", "null"] },
+            "profile": { "type": ["string", "null"] }
+          }
+        },
+        "providers": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "external_state": { "anyOf": [{ "$ref": "#/$defs/bundleRef" }, { "type": "null" }] },
+        "unreproducible": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "expected_verdict": { "enum": ["PASS", "FAILED", "UNKNOWN"] },
+    "expected_reason": { "type": "string", "minLength": 1 },
+    "expected_failed_conditions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "expected_check_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check_id", "result", "execution_status", "reason"],
+        "properties": {
+          "check_id": { "type": "string", "minLength": 1 },
+          "result": { "enum": ["PASS", "FAIL", "UNKNOWN"] },
+          "execution_status": {
+            "enum": ["COMPLETED", "TIMED_OUT", "PERMISSION_DENIED", "PROVIDER_ERROR", "NOT_RUN"]
+          },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "bundleRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "digest"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "record_ref", "rules"],
+      "properties": {
+        "status": { "enum": ["completed", "not_required"] },
+        "record_ref": { "type": "string", "minLength": 1 },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "count"],
+            "properties": {
+              "rule": { "type": "string", "minLength": 1 },
+              "count": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

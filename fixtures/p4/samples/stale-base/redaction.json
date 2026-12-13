@@ -1,0 +1,1 @@
+{"notes":["pack_snapshot is kept byte-exact so its digest remains verifiable","evidence payloads are redacted before the bundle digest is computed"],"record_ref":"redaction.json","rules":[{"count":2,"rule":"workspace_path"}],"status":"completed"}

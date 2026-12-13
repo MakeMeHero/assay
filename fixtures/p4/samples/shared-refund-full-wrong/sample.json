@@ -1,0 +1,43 @@
+{
+  "sample_version": "0.1",
+  "sample_id": "shared-refund-full-wrong",
+  "category": "known_bad",
+  "sample_origin": "synthetic",
+  "source_run": "run_3ef7536b4d424101a71c8efbf0d0f900",
+  "source_verdict": "FAILED",
+  "expected_verdict": "FAILED",
+  "expected_failed_conditions": [
+    "check-maintainer-test"
+  ],
+  "pack": {
+    "id": "shared-refund-full",
+    "revision": 1,
+    "digest": "sha256:ab47c0231e4030492704b244f58d454c5ca1eca42da4a6b1631dc12f17722e69"
+  },
+  "replay_mode": "environment",
+  "workspace_bundle": {
+    "ref": "workspace-bundle.json",
+    "digest": "sha256:1f7028c15e7d8798e809ea94abf9ebbe787ef059cdcf043132206e9ebd51b919"
+  },
+  "evidence_bundle": {
+    "ref": "evidence-bundle.json",
+    "digest": "sha256:9a6184727e99e788b0f2f6b193588a3cd8d66eaca3f07878092d0c900dd028f9"
+  },
+  "redaction": {
+    "status": "completed",
+    "record_ref": "redaction.json",
+    "rules": [
+      {
+        "rule": "workspace_path",
+        "count": 1
+      }
+    ]
+  },
+  "approved_by": "P4 QA (AI agent proxy, authorized by project owner Mr.Li)",
+  "approved_at": "2026-12-13T13:42:57.224Z",
+  "approval_basis": "Versioned p1-shared-v1 sample; expected FAILED and machine verdict FAILED reviewed",
+  "normalization": [],
+  "workspace_fingerprint": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+  "captured_fingerprint": "whf-1:9b7b180a48253343125bee2909d90b2be3d079c5db604f2d1a29363a193e451f",
+  "reproducible_state": "exact"
+}

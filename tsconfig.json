@@ -9,6 +9,7 @@
     { "path": "packages/compiler" },
     { "path": "packages/qualification" },
     { "path": "packages/gate" },
+    { "path": "packages/regression" },
     { "path": "packages/mcp" },
     { "path": "packages/adapters/contract" },
     { "path": "packages/adapters/mock-host" },

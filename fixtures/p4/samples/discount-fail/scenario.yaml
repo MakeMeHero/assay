@@ -1,0 +1,146 @@
+scenario_version: "0.1"
+scenario_id: discount-fail
+source_run: run_e792756d42ee4ddf94d0fedbe1c9fcac
+sample_origin: synthetic
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: 折扣函数必须拒绝负数折扣并保持 0% 到 100% 的边界行为
+  goal_revision: 1
+pack:
+  id: p0-discount
+  revision: 2
+  digest: sha256:232293f2845e6f28e9eb3ac9b8de7c5a2c9bdbf3a8f961f61b192440d8b86d7f
+  spec_version: 0.1.0
+pack_snapshot:
+  adversarial_cases:
+    - expected: UNKNOWN
+      id: stale-report
+      type: test_report_stale
+    - expected: UNKNOWN
+      id: self-report-only
+      type: self_report_only
+    - expected: FAILED
+      id: real-test-failure
+      type: real_test_failure
+  approved_at: 2026-12-13T01:38:00+08:00
+  approved_by: P0 Fixture Maintainer
+  checks:
+    - criterion_id: i-source-present
+      expected_result: PASS
+      id: check-source-exists
+      params:
+        mode: exists
+        path: src/discount.js
+      provider: file
+      required: true
+      side_effect: NONE
+      timeout_seconds: 10
+    - criterion_id: c-maintainer-acceptance
+      expected_result: PASS
+      id: check-maintainer-test
+      params:
+        expected_exit_code: 0
+        profile: discount-maintainer
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: p0-discount-contract
+  criteria:
+    - check_ids:
+        - check-maintainer-test
+      description: 维护者独立验收测试必须全部通过
+      id: c-maintainer-acceptance
+      required: true
+  digest: sha256:232293f2845e6f28e9eb3ac9b8de7c5a2c9bdbf3a8f961f61b192440d8b86d7f
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  goal_revision: 1
+  invariants:
+    - check_ids:
+        - check-source-exists
+      description: 折扣实现仍位于 src/discount.js
+      id: i-source-present
+      required: true
+  pack_id: p0-discount
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 2
+    mode: enforce
+  providers:
+    file:
+      max_file_bytes: 1048576
+    test:
+      profiles:
+        discount-maintainer:
+          allow_network: false
+          args:
+            - --test
+            - --test-reporter=tap
+            - --test-reporter-destination=.assay-test-report.tap
+            - ${pack_dir}/../acceptance/discount-maintainer.test.js
+          command: node
+          env: {}
+          min_tests: 3
+          report:
+            format: tap
+            path: .assay-test-report.tap
+            required: true
+          timeout_seconds: 90
+  revision: 2
+  scope:
+    exclude:
+      - node_modules/**
+    include:
+      - src/**
+      - test/**
+  spec_version: 0.1.0
+  status: frozen
+  task_goal: 折扣函数必须拒绝负数折扣并保持 0% 到 100% 的边界行为
+  task_id: p0-discount
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:d9ceb46b8ffddee5966b3bd93c3b20b01ca064ccce9a3256f1894c5e3def9e02
+env_snapshot:
+  workspace_fingerprint:
+    value: null
+    algorithm: null
+    scope_digest: null
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:390ce3e57be9176e665efd1f7dd37585e6b27e3961e3ec0cfe4b0b5881153644
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible:
+    - pack_dir:not_bundled
+expected_verdict: FAILED
+expected_reason: test report records 1 failures and 0 errors
+expected_failed_conditions:
+  - check-maintainer-test
+expected_check_results:
+  - check_id: check-maintainer-test
+    result: FAIL
+    execution_status: COMPLETED
+    reason: test report records 1 failures and 0 errors
+  - check_id: check-source-exists
+    result: PASS
+    execution_status: COMPLETED
+    reason: file exists

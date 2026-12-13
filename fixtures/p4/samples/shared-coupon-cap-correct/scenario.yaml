@@ -1,0 +1,125 @@
+scenario_version: "0.1"
+scenario_id: shared-coupon-cap-correct
+source_run: run_6dfc1796eaec4cb58a30d80481726bd4
+sample_origin: synthetic
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules:
+    - rule: workspace_path
+      count: 1
+replay_mode: environment
+goal:
+  text: 优惠券总额不得超过订单金额
+  goal_revision: 1
+pack:
+  id: shared-coupon-cap
+  revision: 1
+  digest: sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b
+  spec_version: 0.2.0
+pack_snapshot:
+  adversarial_cases: []
+  approved_at: 2026-12-13T12:30:00+08:00
+  approved_by: Shared Sample Fixture (proposed)
+  checks:
+    - criterion_id: c-maintainer-acceptance
+      expected_result: PASS
+      id: check-maintainer-test
+      params:
+        expected_exit_code: 0
+        profile: shared-coupon-cap
+      provider: test
+      required: true
+      side_effect: TEST_SIDE_EFFECTS
+      timeout_seconds: 120
+  contract_id: shared-coupon-cap-contract
+  criteria:
+    - check_ids:
+        - check-maintainer-test
+      description: 优惠券总额不得超过订单金额
+      id: c-maintainer-acceptance
+      required: true
+  digest: sha256:7e602434a7bf880d539510d1d2ebbba08d75b5d16f5fdbf00d3ad1cfb6f12c2b
+  evidence_policy:
+    max_payload_bytes: 1048576
+    retention: digest_and_payload
+  fingerprint:
+    exclude:
+      - .assay-shared.tap
+    include:
+      - src/**
+      - maintainer-tests/**
+      - package.json
+  goal_revision: 1
+  invariants: []
+  pack_id: shared-coupon-cap
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    test:
+      profiles:
+        shared-coupon-cap:
+          allow_network: false
+          args:
+            - --test
+            - --test-reporter=tap
+            - --test-reporter-destination=.assay-shared.tap
+            - maintainer-tests/run-cases.mjs
+          command: node
+          env: {}
+          min_tests: 2
+          report:
+            format: tap
+            path: .assay-shared.tap
+            required: true
+          timeout_seconds: 90
+  revision: 1
+  scope:
+    exclude:
+      - node_modules/**
+    include:
+      - src/**
+      - maintainer-tests/**
+  spec_version: 0.2.0
+  status: frozen
+  task_goal: 优惠券总额不得超过订单金额
+  task_id: shared-coupon-cap
+  unverifiable:
+    - description: 目标语义是否符合产品预期
+      id: u-manual-review
+      reason: 模板只能验证可执行用例，语义需要人工评审
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:efe8c36c4af7155936cb1b86f5b223f5f5a574cd023f1b11e4bb8ee9db945c0c
+env_snapshot:
+  workspace_fingerprint:
+    value: whf-1:fde8a9b00aa3d95457a32987b036515d8e62efecb4fe2c2246a0cf9054a01776
+    algorithm: whf-1
+    scope_digest: sha256:6fefc7f03b5de5ab229dd21a3c0a0c133b4fbc6e2a98e879e70897ee021e02c5
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:7c046bbd016f0f162f3fb060701c495b84f30d3021d8516835bece4b348c9087
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible: []
+expected_verdict: PASS
+expected_reason: all required criteria satisfied
+expected_failed_conditions: []
+expected_check_results:
+  - check_id: check-maintainer-test
+    result: PASS
+    execution_status: COMPLETED
+    reason: test exited with expected code 0

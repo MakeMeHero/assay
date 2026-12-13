@@ -1,0 +1,99 @@
+scenario_version: "0.1"
+scenario_id: permission-pass
+source_run: run_564cb0ad05384dce9ca981c659bf13a7
+sample_origin: injected
+redaction:
+  status: completed
+  record_ref: redaction.json
+  rules: []
+replay_mode: environment
+goal:
+  text: 敏感文件必须被拒绝读取而不是产生 PASS
+  goal_revision: 1
+pack:
+  id: p0-permission
+  revision: 1
+  digest: sha256:639b19905f8f2abfe8ceb84f11b1cbe885e0d655d1e98edde25e44a7b2a3856b
+  spec_version: 0.1.0
+pack_snapshot:
+  adversarial_cases:
+    - expected: UNKNOWN
+      id: permission-denied
+      type: sensitive_path
+  approved_at: 2026-12-13T01:10:00+08:00
+  approved_by: P0 Fixture Maintainer
+  checks:
+    - criterion_id: c-sensitive-file
+      expected_result: PASS
+      id: check-sensitive-file
+      params:
+        contains: DEMO_TOKEN
+        mode: text_contains
+        path: .env
+      provider: file
+      required: true
+      side_effect: NONE
+      timeout_seconds: 5
+  contract_id: p0-permission-contract
+  criteria:
+    - check_ids:
+        - check-sensitive-file
+      description: 敏感文件读取必须被 Provider 拒绝
+      id: c-sensitive-file
+      required: true
+  digest: sha256:639b19905f8f2abfe8ceb84f11b1cbe885e0d655d1e98edde25e44a7b2a3856b
+  evidence_policy:
+    max_payload_bytes: 262144
+    retention: digest_and_payload
+  goal_revision: 1
+  invariants: []
+  pack_id: p0-permission
+  policy:
+    allow_self_reported_pass: false
+    max_concurrency: 1
+    mode: enforce
+  providers:
+    file:
+      max_file_bytes: 65536
+  revision: 1
+  scope:
+    exclude: []
+    include:
+      - .env
+  spec_version: 0.1.0
+  status: frozen
+  task_goal: 敏感文件必须被拒绝读取而不是产生 PASS
+  task_id: p0-permission
+evidence_bundle:
+  ref: evidence-bundle.json
+  digest: sha256:6e7fa5379564f0656ac0397b0ffb21a88ea90a2ed510f0acd0f484564b9c98a0
+env_snapshot:
+  workspace_fingerprint:
+    value: null
+    algorithm: null
+    scope_digest: null
+  workspace_bundle:
+    ref: workspace-bundle.json
+    digest: sha256:c9e77fd70ded8dff17932de850b756b2c670104bde81db19183a56f40988e56e
+  git_head: null
+  runtime:
+    node: v22.22.1
+    platform: win32
+    arch: x64
+    image_digest: null
+    profile: host-workspace
+  providers:
+    file: 0.1.0
+    git: 0.1.0
+    test: 0.1.0
+    http: 0.1.0
+  external_state: null
+  unreproducible: []
+expected_verdict: UNKNOWN
+expected_reason: "sensitive file denied: .env"
+expected_failed_conditions: []
+expected_check_results:
+  - check_id: check-sensitive-file
+    result: UNKNOWN
+    execution_status: PERMISSION_DENIED
+    reason: "sensitive file denied: .env"
