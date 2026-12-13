@@ -95,6 +95,7 @@ test('timeout kills the entire process tree', async (t) => {
     env: minimalEnv(),
     timeoutMs: 1000,
     maxOutputBytes: 4096,
+    useJobObject: true,
   });
 
   assert.equal(result.timedOut, true);

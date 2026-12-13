@@ -71,6 +71,7 @@ function semanticIssues(pack: VerificationPack): SchemaIssue[] {
   const push = (path: string, message: string): void => {
     issues.push({ path, message, keyword: 'assaySemantic' });
   };
+  const pointerSegment = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 
   if (pack.spec_version !== '0.1.0') {
     push('/spec_version', `unsupported spec_version: ${String(pack.spec_version)}`);
@@ -127,6 +128,15 @@ function semanticIssues(pack: VerificationPack): SchemaIssue[] {
       }
     } else if (check.side_effect !== 'NONE') {
       push(`/checks/${index}/side_effect`, `${check.provider} provider must be NONE side_effect`);
+    }
+  }
+
+  for (const [name, profile] of Object.entries(pack.providers.test?.profiles ?? {})) {
+    if (profile.report.required && profile.min_tests === undefined) {
+      push(
+        `/providers/test/profiles/${pointerSegment(name)}/min_tests`,
+        `report-required test profile ${name} must declare min_tests`,
+      );
     }
   }
 

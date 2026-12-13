@@ -12,6 +12,7 @@ import {
 import {
   commandEvidenceShow,
   commandReportShow,
+  commandVerdictOverride,
   commandVerdictShow,
 } from './commands-show.js';
 import { EvidenceStoreError } from '@assay/runtime';
@@ -27,6 +28,7 @@ Usage:
   assay pack lint <pack.yaml> [--workspace <dir>]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
   assay verdict show <run_id>
+  assay verdict override <run_id> --human <name> --reason <text>
   assay report show <run_id>
   assay evidence show <evidence_id>
 
@@ -45,7 +47,10 @@ function printHelpFor(topic: string): void {
   if (topic === 'pack') {
     process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
     process.stdout.write('       assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]\n');
-  } else if (topic === 'verdict' || topic === 'report' || topic === 'evidence') {
+  } else if (topic === 'verdict') {
+    process.stdout.write('Usage: assay verdict show <run_id>\n');
+    process.stdout.write('       assay verdict override <run_id> --human <name> --reason <text>\n');
+  } else if (topic === 'report' || topic === 'evidence') {
     process.stdout.write(`Usage: assay ${topic} show <id>\n`);
   } else {
     process.stdout.write(HELP);
@@ -120,6 +125,18 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     if (!subcommand || subcommand === '--help' || subcommand === '-h') {
       printHelpFor(command);
       return subcommand ? 0 : 3;
+    }
+    if (command === 'verdict' && subcommand === 'override') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['human', 'reason'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('verdict');
+        return 0;
+      }
+      onePositional(parsed, 'run_id');
+      return await commandVerdictOverride(cwd, parsed);
     }
     if (subcommand !== 'show') throw new UsageError(`unknown ${command} subcommand: ${subcommand}`);
     const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });

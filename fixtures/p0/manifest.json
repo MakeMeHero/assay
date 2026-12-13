@@ -1,9 +1,10 @@
 {
-  "fixture_version": "p0-v2",
-  "frozen_at": "2026-12-13T01:38:00+08:00",
-  "supersedes": "p0-v1",
+  "fixture_version": "p0-v3",
+  "frozen_at": "2026-12-13T09:30:00+08:00",
+  "supersedes": "p0-v2",
   "revision_notes": [
-    "p0-v2 (2026-12-13): added the vacuous-report adversarial sample (packs/vacuous.yaml + acceptance/vacuous.test.js); the discount pack declares min_tests: 3 and, being a change to a frozen pack, is published as revision 2 (p0-discount@1 of p0-v1 is not modified or reused); every digest was re-frozen. Expected results of the p0-v1 scenarios were not changed."
+    "p0-v2 (2026-12-13): added the vacuous-report adversarial sample (packs/vacuous.yaml + acceptance/vacuous.test.js); the discount pack declares min_tests: 3 and, being a change to a frozen pack, is published as revision 2 (p0-discount@1 of p0-v1 is not modified or reused); every digest was re-frozen. Expected results of the p0-v1 scenarios were not changed.",
+    "p0-v3 (2026-12-13): report-required test profiles must now declare min_tests, so invalid-packs/tampered.yaml was given min_tests: 3 to remain a valid-otherwise tampered sample. Documentation and provider capabilities were updated for Windows Job Object containment, the human override command, and SIGINT/SIGTERM cancellation. No scenario expectations changed."
   ],
   "environment": {
     "node": ">=22.16.0",

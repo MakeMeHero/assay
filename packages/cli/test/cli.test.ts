@@ -153,6 +153,31 @@ test('CLI end-to-end: verdicts, exit codes, tamper detection and bound evidence'
     assert.match(shown.stdout, /digest: verified/);
   });
 
+  await t.test('human override is recorded without changing the machine verdict', () => {
+    const override = run(project, [
+      'verdict',
+      'override',
+      passRunId,
+      '--human',
+      'reviewer',
+      '--reason',
+      'manual review requested',
+    ]);
+    assert.equal(override.status, 0, override.stderr);
+    assert.match(override.stdout, /HUMAN_OVERRIDDEN/);
+    withStore(project, (store) => {
+      assert.equal(store.getVerdict(passRunId)?.verdict, 'PASS');
+      const overrides = store.listOverrides(passRunId);
+      assert.equal(overrides.length, 1);
+      assert.equal(overrides[0]?.human, 'reviewer');
+      assert.equal(overrides[0]?.original_verdict, 'PASS');
+      assert.ok(store.listAudit().some((entry) => entry.action === 'HUMAN_OVERRIDDEN'));
+    });
+    const show = run(project, ['verdict', 'show', passRunId]);
+    assert.equal(show.status, 0, show.stderr);
+    assert.match(show.stdout, /machine verdict remains PASS/);
+  });
+
   await t.test('tampered frozen pack is rejected and audited', () => {
     const result = run(project, ['pack', 'run', '--pack', 'invalid-packs/tampered.yaml', '--workspace', 'workspaces/pass']);
     assert.equal(result.status, 3);

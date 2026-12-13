@@ -102,6 +102,7 @@ async function harness(
   t: TestContext,
   pack: VerificationPack,
   handler: (check: Check, ctx: ProviderContext) => Promise<CheckOutput> | CheckOutput,
+  signal?: AbortSignal,
 ) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-runtime-'));
   const workspace = path.join(root, 'workspace');
@@ -116,6 +117,7 @@ async function harness(
     runId: 'run_test',
     evidenceStore,
     providers: new Map([['file', new FakeProvider(handler)]]),
+    signal,
   });
   t.after(async () => {
     await rm(root, { recursive: true, force: true });
@@ -174,6 +176,36 @@ test('provider timeout becomes UNKNOWN + TIMED_OUT', async (t) => {
   assert.ok(Date.now() - started < 4000);
   assert.equal(outcome.verdict.verdict, 'UNKNOWN');
   assert.equal(outcome.outcomes[0]?.record.execution_status, 'TIMED_OUT');
+});
+
+test('run cancellation aborts pending checks as UNKNOWN', async (t) => {
+  const cancel = new AbortController();
+  const pack = makePack({ checks: [check({ timeout_seconds: 5 })] });
+  const { verifier } = await harness(
+    t,
+    pack,
+    async (_check, ctx) => {
+      await new Promise<never>((_resolve, reject) => {
+        if (ctx.signal.aborted) {
+          reject(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
+          return;
+        }
+        ctx.signal.addEventListener(
+          'abort',
+          () => reject(Object.assign(new Error('cancelled'), { name: 'AbortError' })),
+          { once: true },
+        );
+      });
+      throw new Error('unreachable');
+    },
+    cancel.signal,
+  );
+  setTimeout(() => cancel.abort(), 100);
+  const outcome = await verifier.run();
+  assert.equal(outcome.verdict.verdict, 'UNKNOWN');
+  assert.equal(outcome.outcomes[0]?.record.execution_status, 'TIMED_OUT');
+  assert.equal(outcome.outcomes[0]?.record.result, 'UNKNOWN');
+  assert.match(outcome.outcomes[0]?.record.reason ?? '', /RUN_CANCELLED/);
 });
 
 test('PASS without observations becomes UNKNOWN + NOT_RUN', async (t) => {

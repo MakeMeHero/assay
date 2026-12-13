@@ -108,7 +108,7 @@
         "side_effects": [
           "TEST_SIDE_EFFECTS"
         ],
-        "timeout_and_retry": "per-check timeout, no retry; process tree is terminated on timeout/cancellation",
+        "timeout_and_retry": "per-check timeout; Windows uses a Job Object, POSIX uses a process group; no retry",
         "evidence_provenance": [
           "HOST_OBSERVED"
         ],
@@ -123,8 +123,8 @@
           "Windows child processes also receive SYSTEMROOT/TEMP/TMP for OS runtime support",
           "workspace_fingerprint is reserved and null in P0",
           "report mtime is a coarse P0 demo check, not strict freshness",
+          "a report-required profile must declare min_tests; lint rejects Packs that omit it",
           "a required report with 0 tests or all tests skipped yields UNKNOWN + NOT_RUN (VACUOUS_TEST_REPORT); pass requires at least one executed test",
-          "declare min_tests in the profile: Node counts an empty test file as one passing test, which the report count alone cannot reveal",
           "when the report is not required, PASS rests on the exit code alone and no test-count check is possible"
         ]
       }

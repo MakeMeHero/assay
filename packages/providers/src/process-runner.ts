@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { runInJobObject } from './win-job.js';
 
 export interface ProcessCommand {
   command: string;
@@ -11,6 +12,7 @@ export interface ProcessCommand {
   signal?: AbortSignal;
   maxOutputBytes?: number;
   trustedPathLookup?: boolean;
+  useJobObject?: boolean;
 }
 
 export interface ProcessResult {
@@ -78,6 +80,15 @@ function killTree(pid: number | undefined, childPid: number | undefined): void {
 }
 
 export function runProcess(spec: ProcessCommand): Promise<ProcessResult> {
+  if (process.platform === 'win32' && spec.useJobObject === true) {
+    try {
+      const command = resolveCommand(spec.command, spec.trustedPathLookup ?? false);
+      return runInJobObject({ ...spec, command });
+    } catch {
+      // Fall through so the direct path reports INVALID_COMMAND consistently.
+    }
+  }
+
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
   const maxOutput = spec.maxOutputBytes ?? 131072;
