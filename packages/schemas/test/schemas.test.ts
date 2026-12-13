@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import {
   loadPackFile,
   PackIntegrityError,
   SchemaValidationError,
   validateEvidenceDocument,
+  validatePackDocument,
   validateVerdictDocument,
 } from '../src/index.js';
 
@@ -56,6 +59,18 @@ test('tampered frozen pack is rejected by digest', () => {
   assert.throws(
     () => loadPackFile(path.join(root, 'fixtures/p0/invalid-packs/tampered.yaml'), { requireFrozen: true }),
     (error) => error instanceof PackIntegrityError && error.code === 'PACK_DIGEST_MISMATCH',
+  );
+});
+
+test('report-required test profiles must declare min_tests', () => {
+  const document = parseYaml(
+    readFileSync(path.join(root, 'fixtures/p0/packs/discount.yaml'), 'utf8'),
+  ) as Record<string, any>;
+  delete document.providers.test.profiles['discount-maintainer'].min_tests;
+  assert.throws(
+    () => validatePackDocument(document),
+    (error) =>
+      issuePaths(error).includes('/providers/test/profiles/discount-maintainer/min_tests'),
   );
 });
 

@@ -1,9 +1,9 @@
 {
   "ok": true,
-  "fixture_version": "p0-v2",
-  "generated_at": "2026-12-12T17:42:08.398Z",
+  "fixture_version": "p0-v3",
+  "generated_at": "2026-12-13T01:58:41.261Z",
   "environment": {
-    "node": "v22.23.4",
+    "node": "v22.22.1",
     "platform": "win32",
     "arch": "x64"
   },
@@ -78,7 +78,7 @@
       "id": "failed-verdict",
       "ok": true,
       "detail": {
-        "run_id": "run_bd9643b852d94444a080b3d2a70bb297",
+        "run_id": "run_6f4435fd8e0c446f9df266d86a18e3e3",
         "verdict": "FAILED",
         "check_result": "FAIL",
         "execution_status": "COMPLETED"
@@ -88,7 +88,7 @@
       "id": "pass-verdict-and-evidence",
       "ok": true,
       "detail": {
-        "run_id": "run_8b1bab5ca48f455b85b26dca259c3d90",
+        "run_id": "run_7b4f686631a84da393ef6d1eaf85a768",
         "verdict": "PASS",
         "task_state": "VERIFIED_CLOSED",
         "evidence_count": 2,
@@ -118,7 +118,7 @@
       "id": "timeout-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_826a7f61242f4930a9eebae129452acf",
+        "run_id": "run_4c13aa7daf13441b9f5b1feee7cd183a",
         "verdict": "UNKNOWN",
         "execution_status": "TIMED_OUT"
       }
@@ -127,7 +127,7 @@
       "id": "permission-denied-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_9dec135ad5064f34b7f3f9f0a51dfc33",
+        "run_id": "run_3726ae42e686437198e89222a24949bc",
         "verdict": "UNKNOWN",
         "execution_status": "PERMISSION_DENIED"
       }
@@ -136,7 +136,7 @@
       "id": "vacuous-report-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_a9d51de503d343788db8e70457a8675d",
+        "run_id": "run_ddd31680ae4a421b8ad983be7fe45b54",
         "verdict": "UNKNOWN",
         "execution_status": "NOT_RUN",
         "reason": "VACUOUS_TEST_REPORT: .assay-test-report.tap test report records 3 tests, all skipped"
@@ -170,7 +170,7 @@
       "id": "evidence-digest-tamper-detected",
       "ok": true,
       "detail": {
-        "evidence_id": "ev_b54cb00611ec4a9287a7744d11f4cc78",
+        "evidence_id": "ev_400bd910955247b6b0ed9ef06fd97eaa",
         "exit": 3,
         "audit": "EVIDENCE_DIGEST_MISMATCH"
       }
@@ -184,5 +184,5 @@
       }
     }
   ],
-  "fixture_aggregate_digest": "sha256:4f1db5de9ef3321795c11dc4b8555c37abfd5b553a8a4fbf8b52364757204b83"
+  "fixture_aggregate_digest": "sha256:452abaff7aceafb5c24aa776f4222917c5852633a727e74520d84dfb66da36f0"
 }

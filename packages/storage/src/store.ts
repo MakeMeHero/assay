@@ -543,7 +543,28 @@ export class Store {
         'INSERT INTO overrides (run_id, human, reason, original_verdict, created_at) VALUES (?, ?, ?, ?, ?)',
       )
       .run(runId, human, reason, verdict.verdict, this.now());
-    this.audit(human, 'VERDICT_OVERRIDE', runId, { original_verdict: verdict.verdict, reason });
+    this.audit(human, 'HUMAN_OVERRIDDEN', runId, {
+      original_verdict: verdict.verdict,
+      reason,
+    });
+  }
+
+  listOverrides(runId: string): Array<{
+    human: string;
+    reason: string;
+    original_verdict: VerdictState;
+    created_at: string;
+  }> {
+    return this.db
+      .prepare(
+        'SELECT human, reason, original_verdict, created_at FROM overrides WHERE run_id = ? ORDER BY id',
+      )
+      .all(runId) as Array<{
+      human: string;
+      reason: string;
+      original_verdict: VerdictState;
+      created_at: string;
+    }>;
   }
 
   getReport(runId: string): RunReport | null {

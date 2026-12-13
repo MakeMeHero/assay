@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 实现完成，Windows 与 Linux（Docker）自动化验收通过；macOS 经四位签字人确认豁免。P0 出口阻断项已清零，遗留项见《P0 验收记录》§9。P1 尚未启动。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围并关闭阻断项，过程见《P0 验收记录》§8–§10。不得把 P1+ 规划能力表述为已实现。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 实现与方案 A 技术收口完成，Windows 与 Linux（Docker）均 70/70 测试通过、DoD 12/12 通过；macOS 经四位签字人确认豁免。P0 验收记录 §9 的 Job Object、人工覆盖/取消、空测试误放项已在 §11 修复并复验。P1 尚未启动。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11。不得把 P1+ 规划能力表述为已实现。
 
 ## 威胁模型（先读）
 
@@ -23,9 +23,9 @@ P0 的证据新鲜度字段仅作预留，不能冒充 P1 的受控工作区指�
 
 ## 当前工作范围
 
-Gate 0 已完成五个 Coding 任务的竞品实测、Gap 报告及四角色签核，结论为有条件 Go。P0 已按 Gap 报告约束实现本地三态内核：手写 Pack、受控 Provider、证据摘要、SQLite 绑定、CLI 与异常注入 fixtures。Windows 与 Linux（Docker）均 66/66 测试通过、DoD 场景 12/12 通过；空测试套件与低于 `min_tests` 的报告判 `UNKNOWN`，不会 PASS。macOS 未执行，经四位签字人确认豁免。
+Gate 0 已完成五个 Coding 任务的竞品实测、Gap 报告及四角色签核，结论为有条件 Go。P0 已按 Gap 报告约束实现本地三态内核：手写 Pack、受控 Provider、证据摘要、SQLite 绑定、CLI 与异常注入 fixtures。Windows 与 Linux（Docker）均 70/70 测试通过、DoD 场景 12/12 通过；空测试套件与低于 `min_tests` 的报告判 `UNKNOWN`，且报告必需的 Profile 未声明 `min_tests` 会被语义校验拒绝。macOS 未执行，经四位签字人确认豁免。
 
-小赵、小钱、小孙、小李已确认 macOS 豁免；Windows 进程树终止（`taskkill` 而非 Job Object）与人工覆盖命令入口仍是遗留项。P1 尚未启动，是否启动由项目负责人决定。
+方案 A 已收口：Windows Test Provider 使用 Job Object 约束测试进程树；新增 `assay verdict override` 记录 `HUMAN_OVERRIDDEN` 且不改机器判定；`pack run` 支持 SIGINT/SIGTERM 取消并按已完成检查聚合。P1 尚未启动，是否启动由项目负责人决定。
 
 ## 快速开始
 
@@ -38,6 +38,9 @@ npm test
 npm run assay -- doctor
 npm run assay -- pack lint demo/coding-negative-discount/pack.yaml --workspace demo/coding-negative-discount
 npm run assay -- pack run  --pack demo/coding-negative-discount/pack.yaml --workspace demo/coding-negative-discount
+
+# 人工复核记录：保留机器 verdict，只追加 HUMAN_OVERRIDDEN 审计事实
+npm run assay -- verdict override <run_id> --human <name> --reason "<text>"
 ```
 
 `assay pack run` 退出码：`0=PASS`、`1=FAILED`、`2=UNKNOWN`、`3=工具自身错误`。
@@ -49,7 +52,7 @@ npm run assay -- pack run  --pack demo/coding-negative-discount/pack.yaml --work
 - `packages/core`：Task / Contract / Pack / Check / Evidence / Verdict、三态与执行状态拆分、规范化 JSON 与摘要。
 - `packages/schemas`：`spec_version 0.1.0` 的 Pack / Evidence / Verdict Schema，字段级错误定位。
 - `packages/storage`：SQLite 外键、唯一约束、Pack 不可变、目标版本绑定、证据引用、审计与人工覆盖记录。
-- `packages/runtime`：并发调度、超时/取消、证据落盘与摘要复核、三态聚合、自述/缺证据降级。
-- `packages/providers`：File / Git / Test / HTTP，能力声明、路径约束、凭据与网络边界。
-- `packages/cli`：`init / doctor / pack lint / pack run / verdict show / report show / evidence show`。
-- `fixtures/p0` + `demo/coding-negative-discount`：三态、异常注入、篡改、目标失效与进程树终止样本。
+- `packages/runtime`：并发调度、超时/取消、证据落盘与摘要复核、三态聚合、自述/缺证据降级；`pack run` 可用 SIGINT/SIGTERM 取消。
+- `packages/providers`：File / Git / Test / HTTP，能力声明、路径约束、凭据与网络边界；Windows Test 进程由 Job Object 约束，POSIX 使用独立进程组。
+- `packages/cli`：`init / doctor / pack lint / pack run / verdict show / verdict override / report show / evidence show`。
+- `fixtures/p0` + `demo/coding-negative-discount`：三态、异常注入、篡改、目标失效、空测试误放与进程树终止样本。

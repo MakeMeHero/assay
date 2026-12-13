@@ -150,6 +150,10 @@ test('result_evidence unique constraint and verdict preservation', () => {
     store.saveVerdict(verdict);
     store.addOverride(runId, 'human reviewer', 'manual review requested');
     assert.equal(store.getVerdict(runId)?.verdict, 'UNKNOWN');
+    const overrides = store.listOverrides(runId);
+    assert.equal(overrides.length, 1);
+    assert.equal(overrides[0]?.original_verdict, 'UNKNOWN');
+    assert.ok(store.listAudit().some((entry) => entry.action === 'HUMAN_OVERRIDDEN'));
     assert.equal(store.getReport(runId)?.checks.length, 1);
   } finally {
     store.close();

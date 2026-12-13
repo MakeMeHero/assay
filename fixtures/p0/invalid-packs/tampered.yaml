@@ -57,6 +57,7 @@ providers:
         env: {}
         timeout_seconds: 90
         allow_network: false
+        min_tests: 3
         report:
           format: tap
           path: .assay-test-report.tap

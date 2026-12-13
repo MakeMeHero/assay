@@ -1,7 +1,7 @@
 import { EvidenceStore, EvidenceStoreError } from '@assay/runtime';
 import { Store } from '@assay/storage';
 import { loadConfig } from './config.js';
-import { onePositional, type ParsedArgs } from './args.js';
+import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { verdictExit } from './commands-manage.js';
 
 export async function commandVerdictShow(cwd: string, parsed: ParsedArgs): Promise<number> {
@@ -33,7 +33,38 @@ export async function commandVerdictShow(cwd: string, parsed: ParsedArgs): Promi
       process.stdout.write(`optional unknown: ${verdict.coverage.optional_unknown_checks.join(', ')}\n`);
     }
     process.stdout.write(`evidence:   ${verdict.evidence_scope.evidence_ids.length} item(s), freshness=${verdict.evidence_scope.freshness}\n`);
+    for (const override of store.listOverrides(runId)) {
+      process.stdout.write(
+        `override:   HUMAN_OVERRIDDEN by ${override.human} at ${override.created_at}; ` +
+          `machine verdict remains ${override.original_verdict} (${override.reason})\n`,
+      );
+    }
     return verdictExit(verdict.verdict);
+  } finally {
+    store.close();
+  }
+}
+
+export async function commandVerdictOverride(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const runId = onePositional(parsed, 'run_id');
+  const human = requireFlag(parsed, 'human').trim();
+  const reason = requireFlag(parsed, 'reason').trim();
+  if (human.length === 0) throw new UsageError('--human must not be empty');
+  if (reason.length === 0) throw new UsageError('--reason must not be empty');
+  const config = loadConfig(cwd);
+  const store = new Store(config.database);
+  try {
+    const verdict = store.getVerdict(runId);
+    if (!verdict) {
+      process.stderr.write(`No verdict for run ${runId}\n`);
+      return 3;
+    }
+    store.addOverride(runId, human, reason);
+    process.stdout.write(`run_id:          ${runId}\n`);
+    process.stdout.write(`machine verdict: ${verdict.verdict} (unchanged)\n`);
+    process.stdout.write(`override:        HUMAN_OVERRIDDEN by ${human}\n`);
+    process.stdout.write(`reason:          ${reason}\n`);
+    return 0;
   } finally {
     store.close();
   }

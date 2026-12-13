@@ -214,6 +214,11 @@ export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<n
       mode,
     });
 
+    const cancelController = new AbortController();
+    const onSignal = (): void => cancelController.abort();
+    process.once('SIGINT', onSignal);
+    process.once('SIGTERM', onSignal);
+
     const verifier = new Verifier({
       pack,
       workspace,
@@ -222,6 +227,7 @@ export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<n
       runId,
       evidenceStore,
       providers: createDefaultProviders(),
+      signal: cancelController.signal,
     });
 
     try {
@@ -260,6 +266,9 @@ export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<n
         process.stdout.write(`uncovered criteria: ${outcome.verdict.coverage.uncovered_criteria.join(', ')}\n`);
       }
       process.stdout.write(`evidence: ${config.evidenceDir}\n`);
+      if (cancelController.signal.aborted) {
+        process.stdout.write('cancelled: run aborted by SIGINT/SIGTERM; verdict reflects completed checks only\n');
+      }
       return verdictExit(outcome.verdict.verdict);
     } catch (error) {
       store.finishRun(runId);
@@ -271,6 +280,9 @@ export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<n
         }
       }
       throw error;
+    } finally {
+      process.removeListener('SIGINT', onSignal);
+      process.removeListener('SIGTERM', onSignal);
     }
   } finally {
     store.close();

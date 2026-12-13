@@ -163,7 +163,7 @@ export class TestProvider implements EvidenceProvider {
       read_only: false,
       network_access: true,
       side_effects: ['TEST_SIDE_EFFECTS'],
-      timeout_and_retry: 'per-check timeout, no retry; process tree is terminated on timeout/cancellation',
+      timeout_and_retry: 'per-check timeout; Windows uses a Job Object, POSIX uses a process group; no retry',
       evidence_provenance: ['HOST_OBSERVED'],
       supported_platforms: ['win32', 'darwin', 'linux'],
       limits: [
@@ -172,8 +172,8 @@ export class TestProvider implements EvidenceProvider {
         'Windows child processes also receive SYSTEMROOT/TEMP/TMP for OS runtime support',
         'workspace_fingerprint is reserved and null in P0',
         'report mtime is a coarse P0 demo check, not strict freshness',
+        'a report-required profile must declare min_tests; lint rejects Packs that omit it',
         'a required report with 0 tests or all tests skipped yields UNKNOWN + NOT_RUN (VACUOUS_TEST_REPORT); pass requires at least one executed test',
-        'declare min_tests in the profile: Node counts an empty test file as one passing test, which the report count alone cannot reveal',
         'when the report is not required, PASS rests on the exit code alone and no test-count check is possible',
       ],
     };
@@ -222,6 +222,7 @@ export class TestProvider implements EvidenceProvider {
       timeoutMs: Math.min(profile.timeout_seconds, check.timeout_seconds) * 1000,
       signal: ctx.signal,
       maxOutputBytes: 131072,
+      useJobObject: true,
     });
 
     const stdout = redactText(result.stdout);
@@ -234,11 +235,16 @@ export class TestProvider implements EvidenceProvider {
     let executionStatus: CheckOutput['execution_status'] = 'COMPLETED';
     let reason = 'test completed';
 
-    if (result.timedOut || result.aborted) {
+    if (result.timedOut) {
       executionStatus = 'TIMED_OUT';
       resultValue = 'UNKNOWN';
       reason = `test profile ${profileName} timed out`;
       collectionError = { code: 'TIMED_OUT', message: reason };
+    } else if (result.aborted) {
+      executionStatus = 'TIMED_OUT';
+      resultValue = 'UNKNOWN';
+      reason = `test profile ${profileName} was cancelled`;
+      collectionError = { code: 'RUN_CANCELLED', message: reason };
     } else if (result.spawnError) {
       const permission = result.spawnError.code === 'EACCES' || result.spawnError.code === 'EPERM';
       executionStatus = permission ? 'PERMISSION_DENIED' : 'PROVIDER_ERROR';

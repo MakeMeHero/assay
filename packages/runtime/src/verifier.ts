@@ -54,6 +54,7 @@ export interface VerifierOptions {
   evidenceStore: EvidenceStore;
   providers: Map<string, CollectingProvider>;
   now?: () => string;
+  signal?: AbortSignal;
 }
 
 export interface VerificationOutcome {
@@ -105,6 +106,7 @@ export class Verifier {
     const concurrency = Math.max(1, Math.min(pack.policy.max_concurrency, pack.checks.length));
     const workers = Array.from({ length: concurrency }, async () => {
       while (true) {
+        if (this.options.signal?.aborted) return;
         const index = cursor;
         cursor += 1;
         if (index >= pack.checks.length) return;
@@ -313,6 +315,12 @@ export class Verifier {
     }
 
     const controller = new AbortController();
+    const runSignal = this.options.signal;
+    const onRunAbort = (): void => controller.abort();
+    if (runSignal) {
+      if (runSignal.aborted) controller.abort();
+      else runSignal.addEventListener('abort', onRunAbort, { once: true });
+    }
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
@@ -331,8 +339,9 @@ export class Verifier {
       ]);
       return await this.finalize(check, output, output.observations ?? [], provider.version);
     } catch (error) {
-      const { status, code } = classifyError(error);
-      const synthetic = this.syntheticObservation(check, status, code, errorMessage(error));
+      const classified = classifyError(error);
+      const code = runSignal?.aborted ? 'RUN_CANCELLED' : classified.code;
+      const synthetic = this.syntheticObservation(check, classified.status, code, errorMessage(error));
       const evidence: Evidence[] = [];
       try {
         evidence.push(await this.makeEvidence(check, synthetic, provider.version));
@@ -344,7 +353,7 @@ export class Verifier {
           run_id: this.options.runId,
           check_id: check.id,
           result: 'UNKNOWN',
-          execution_status: status,
+          execution_status: classified.status,
           reason: `${code}: ${errorMessage(error)}`,
         },
         check,
@@ -352,6 +361,7 @@ export class Verifier {
       };
     } finally {
       if (timer) clearTimeout(timer);
+      runSignal?.removeEventListener('abort', onRunAbort);
     }
   }
 }

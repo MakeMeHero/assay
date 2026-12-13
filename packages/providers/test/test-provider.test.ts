@@ -145,6 +145,28 @@ test('hanging test times out and returns UNKNOWN + TIMED_OUT', async (t) => {
   assert.equal(result.execution_status, 'TIMED_OUT');
 });
 
+test('cancellation terminates the test process tree as UNKNOWN', async (t) => {
+  const spec = profile({
+    args: ['--test', 'test/hang.test.js'],
+    timeout_seconds: 30,
+    report: { format: 'tap', path: 'report.tap', required: false },
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'hang.test.js'),
+    "import test from 'node:test'; test('hang', async () => { await new Promise((r) => setTimeout(r, 30000)); });\n",
+  );
+  const controller = new AbortController();
+  const started = Date.now();
+  const pending = new TestProvider().collect(testCheck(30), { ...ctx, signal: controller.signal });
+  setTimeout(() => controller.abort(), 200);
+  const result = await pending;
+  assert.ok(Date.now() - started < 5000);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'TIMED_OUT');
+  assert.equal(result.observations[0]?.collection_error?.code, 'RUN_CANCELLED');
+});
+
 test('environment is cleared and secrets in output are redacted', async (t) => {
   const spec = profile({
     args: ['-e', "console.log('password=hunter2'); console.log(Object.keys(process.env).sort().join(','))"],
