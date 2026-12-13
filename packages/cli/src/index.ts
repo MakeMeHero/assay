@@ -39,7 +39,23 @@ import {
   commandMcpServe,
   commandTaskShow,
 } from './commands-gate.js';
+import {
+  commandCredentialAssert,
+  commandCredentialContractValidate,
+  commandCredentialDerivedAdd,
+  commandCredentialDerivedList,
+  commandCredentialIssue,
+  commandCredentialKeyExport,
+  commandCredentialKeyGenerate,
+  commandCredentialKeyList,
+  commandCredentialKeyRotate,
+  commandCredentialRevoke,
+  commandCredentialShow,
+  commandCredentialSnapshot,
+  commandCredentialVerify,
+} from './commands-credential.js';
 import { EvidenceStoreError } from '@assay/runtime';
+import { CredentialError } from '@assay/credential';
 import { GateInputError } from '@assay/gate';
 import { PackIntegrityError, SchemaValidationError } from '@assay/schemas';
 import { StorageError } from '@assay/storage';
@@ -78,6 +94,19 @@ Usage:
   assay pack diff <rev_a> <rev_b> [--pack-id <id>] [--json]
   assay ci --pack <pack.yaml> --workspace <dir> [--policy <ci-policy.json>] [--report junit.xml] [--json] [--no-isolate]
   assay export run <run_id> --target langsmith [--out <file>] [--endpoint <url>]
+  assay credential key generate [--key-id <id>] [--keys <dir>]
+  assay credential key rotate [--key-id <id>] [--keys <dir>]
+  assay credential key list [--json] [--keys <dir>]
+  assay credential key export <key_id> [--out <file>] [--keys <dir>]
+  assay credential issue --run <run_id> [--usage-scope CURRENT_TASK|EXPERIENCE_SOURCE] [--expires-in <seconds>] [--human-attestation <name>] [--out <file>] [--keys <dir>] [--now <iso>]
+  assay credential verify <credential.json> [--keys <dir>] [--public-key <file1,file2>] [--snapshot <file>] [--previous-snapshot <file>] [--now <iso>] [--json]
+  assay credential assert <credential.json> --dimension <name> --context <json|file> [--snapshot <file>] [--previous-snapshot <file>] [--keys <dir>] [--public-key <file1,file2>] [--now <iso>] [--json]
+  assay credential revoke <credential_id> --reason <text> --by <name> [--status revoked|superseded] [--snapshot-out <dir>] [--interval-seconds <n>] [--now <iso>]
+  assay credential snapshot [--out <dir>] [--interval-seconds <n>] [--json]
+  assay credential derived add <credential_id> --kind <kind> --ref <ref>
+  assay credential derived list <credential_id> [--json]
+  assay credential show <credential_id> [--json]
+  assay credential contract validate <file> [--json]
 
 Exit codes:
   0 = PASS
@@ -108,6 +137,16 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay ci --pack <pack.yaml> --workspace <dir> [--policy <ci-policy.json>] [--report junit.xml] [--json] [--no-isolate] [--exclude dir1,dir2]\n');
   } else if (topic === 'export') {
     process.stdout.write('Usage: assay export run <run_id> --target langsmith [--out <file>] [--endpoint <url>] [--session <name>] [--json]\n');
+  } else if (topic === 'credential') {
+    process.stdout.write('Usage: assay credential key generate|rotate|list|export ...\n');
+    process.stdout.write('       assay credential issue --run <run_id> [--usage-scope CURRENT_TASK|EXPERIENCE_SOURCE] [--expires-in <seconds>] [--human-attestation <name>] [--out <file>]\n');
+    process.stdout.write('       assay credential verify <credential.json> [--keys <dir>] [--public-key <files>] [--snapshot <file>] [--previous-snapshot <file>] [--now <iso>] [--json]\n');
+    process.stdout.write('       assay credential assert <credential.json> --dimension <name> --context <json|file> [--snapshot <file>] [--previous-snapshot <file>] [--json]\n');
+    process.stdout.write('       assay credential revoke <credential_id> --reason <text> --by <name> [--status revoked|superseded] [--snapshot-out <dir>]\n');
+    process.stdout.write('       assay credential snapshot [--out <dir>] [--interval-seconds <n>] [--json]\n');
+    process.stdout.write('       assay credential derived add|list <credential_id> ...\n');
+    process.stdout.write('       assay credential show <credential_id> [--json]\n');
+    process.stdout.write('       assay credential contract validate <file> [--json]\n');
   } else if (topic === 'verdict') {
     process.stdout.write('Usage: assay verdict show <run_id>\n');
     process.stdout.write('       assay verdict override <run_id> --human <name> --reason <text>\n');
@@ -520,6 +559,166 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     return await commandExport(cwd, parsed);
   }
 
+  if (command === 'credential') {
+    const group = argv[1];
+    const action = argv[2];
+    if (!group || group === '--help' || group === '-h') {
+      printHelpFor('credential');
+      return group ? 0 : 3;
+    }
+    if (group === 'key') {
+      if (!action || action === '--help' || action === '-h') {
+        printHelpFor('credential');
+        return action ? 0 : 3;
+      }
+      if (action === 'generate') {
+        const parsed = parseOptions(argv.slice(3), { boolean: ['help'], allowed: ['key-id', 'keys'] });
+        if (parsed.booleans.has('help')) {
+          printHelpFor('credential');
+          return 0;
+        }
+        if (parsed.positionals.length > 0) throw new UsageError('assay credential key generate takes options only');
+        return await commandCredentialKeyGenerate(cwd, parsed);
+      }
+      if (action === 'rotate') {
+        const parsed = parseOptions(argv.slice(3), { boolean: ['help'], allowed: ['key-id', 'keys'] });
+        if (parsed.booleans.has('help')) {
+          printHelpFor('credential');
+          return 0;
+        }
+        if (parsed.positionals.length > 0) throw new UsageError('assay credential key rotate takes options only');
+        return await commandCredentialKeyRotate(cwd, parsed);
+      }
+      if (action === 'list') {
+        const parsed = parseOptions(argv.slice(3), { boolean: ['help', 'json'], allowed: ['keys'] });
+        if (parsed.booleans.has('help')) {
+          printHelpFor('credential');
+          return 0;
+        }
+        if (parsed.positionals.length > 0) throw new UsageError('assay credential key list takes options only');
+        return await commandCredentialKeyList(cwd, parsed);
+      }
+      if (action === 'export') {
+        const parsed = parseOptions(argv.slice(3), { boolean: ['help'], allowed: ['keys', 'out'] });
+        if (parsed.booleans.has('help')) {
+          printHelpFor('credential');
+          return 0;
+        }
+        onePositional(parsed, 'key_id');
+        return await commandCredentialKeyExport(cwd, parsed);
+      }
+      throw new UsageError(`unknown credential key action: ${action}`);
+    }
+    if (group === 'issue') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['run', 'usage-scope', 'expires-in', 'out', 'human-attestation', 'keys', 'now', 'registry'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay credential issue takes options only');
+      return await commandCredentialIssue(cwd, parsed);
+    }
+    if (group === 'verify') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['keys', 'public-key', 'snapshot', 'previous-snapshot', 'now'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      onePositional(parsed, 'credential');
+      return await commandCredentialVerify(cwd, parsed);
+    }
+    if (group === 'assert') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['dimension', 'context', 'snapshot', 'previous-snapshot', 'keys', 'public-key', 'now'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      onePositional(parsed, 'credential');
+      return await commandCredentialAssert(cwd, parsed);
+    }
+    if (group === 'revoke') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['reason', 'by', 'status', 'snapshot-out', 'interval-seconds', 'keys', 'now'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      onePositional(parsed, 'credential_id');
+      return await commandCredentialRevoke(cwd, parsed);
+    }
+    if (group === 'snapshot') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['out', 'interval-seconds', 'keys', 'now', 'registry'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay credential snapshot takes options only');
+      return await commandCredentialSnapshot(cwd, parsed);
+    }
+    if (group === 'derived') {
+      if (!action || action === '--help' || action === '-h') {
+        printHelpFor('credential');
+        return action ? 0 : 3;
+      }
+      if (action === 'add') {
+        const parsed = parseOptions(argv.slice(3), {
+          boolean: ['help'],
+          allowed: ['kind', 'ref'],
+        });
+        if (parsed.booleans.has('help')) {
+          printHelpFor('credential');
+          return 0;
+        }
+        onePositional(parsed, 'credential_id');
+        return await commandCredentialDerivedAdd(cwd, parsed);
+      }
+      if (action === 'list') {
+        const parsed = parseOptions(argv.slice(3), { boolean: ['help', 'json'], allowed: [] });
+        if (parsed.booleans.has('help')) {
+          printHelpFor('credential');
+          return 0;
+        }
+        onePositional(parsed, 'credential_id');
+        return await commandCredentialDerivedList(cwd, parsed);
+      }
+      throw new UsageError(`unknown credential derived action: ${action}`);
+    }
+    if (group === 'show') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help', 'json'], allowed: ['now'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      onePositional(parsed, 'credential_id');
+      return await commandCredentialShow(cwd, parsed);
+    }
+    if (group === 'contract') {
+      if (action !== 'validate') throw new UsageError(`unknown credential contract action: ${action ?? '<missing>'}`);
+      const parsed = parseOptions(argv.slice(3), { boolean: ['help', 'json'], allowed: [] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('credential');
+        return 0;
+      }
+      onePositional(parsed, 'file');
+      return await commandCredentialContractValidate(cwd, parsed);
+    }
+    throw new UsageError(`unknown credential group: ${group}`);
+  }
+
   if (command === 'verdict' || command === 'report' || command === 'evidence') {
     const subcommand = argv[1];
     if (!subcommand || subcommand === '--help' || subcommand === '-h') {
@@ -566,6 +765,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       error instanceof PackIntegrityError ||
       error instanceof StorageError ||
       error instanceof GateInputError ||
+      error instanceof CredentialError ||
       error instanceof EvidenceStoreError
     ) {
       process.stderr.write(`assay: ${error.message}\n`);

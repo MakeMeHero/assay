@@ -1,6 +1,6 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确的门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux，不表示 macOS 已通过验证。P2 的完成门禁代码能力已实现（`packages/gate`、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、事件样本与 19 项 DoD 场景；Claude Code 2.1.346 headless 实测确认 Stop 阻断与同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 13/13，全量测试 161 项：Windows 160 通过 + 1 平台跳过、Linux 161/161）；P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；**P2 出口已关闭（附条件）**：`enforce` 仅在试点仓库与单个 `qualified` Pack 上开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、Hermes L2 Python 插件、MCP/CLI L1 路径、`doctor --host`；跨宿主一致性在已发布路径上完成 20 组 × 3 次 × 4 路径：CLI、MCP-only、Claude Code、Hermes，verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12；真实 Hermes `2026.9.24` + 真实模型实测 PASS 放行与 FAILED → `deny_continue` 同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 14/14，Linux 全量测试 190/190、P3 跨宿主 240/240）。**P3 本阶段验证范围限定为 Claude Code + Hermes，两家必需宿主均已发布，阶段出口已关闭**；Hermes 的 L2 真实模型证据平台为 Windows，Linux 只验证确定性契约与跨宿主驱动，不得表述为“Linux 已实机验证 L2”；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口。P4 回归资产已实现并完成本地 DoD 复验（证据回放 7/7 一致且 Provider 调用 0、环境复跑 1 个真实 FAILED 并显式降级不可复现项、样本 53 条含真实 3 条、CI 退出码 0/1/2/3 与 JUnit、Pack diff、LangSmith 兼容导出契约、零业务写；Windows 与 Linux `verify:platform` 均 16/16），远端 PR 展示与供应商托管评测平台实机接收两项外部证据未取得，已由项目所有者于 2026-12-13 批准为范围例外并据此关闭 P4 阶段出口；两项仍是遗留观察项，不得宣称已对接供应商评测平台或已在远端 PR 上展示。**
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确的门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux，不表示 macOS 已通过验证。P2 的完成门禁代码能力已实现（`packages/gate`、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、事件样本与 19 项 DoD 场景；Claude Code 2.1.346 headless 实测确认 Stop 阻断与同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 13/13，全量测试 161 项：Windows 160 通过 + 1 平台跳过、Linux 161/161）；P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；**P2 出口已关闭（附条件）**：`enforce` 仅在试点仓库与单个 `qualified` Pack 上开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、Hermes L2 Python 插件、MCP/CLI L1 路径、`doctor --host`；跨宿主一致性在已发布路径上完成 20 组 × 3 次 × 4 路径：CLI、MCP-only、Claude Code、Hermes，verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12；真实 Hermes `2026.9.24` + 真实模型实测 PASS 放行与 FAILED → `deny_continue` 同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 14/14，Linux 全量测试 190/190、P3 跨宿主 240/240）。**P3 本阶段验证范围限定为 Claude Code + Hermes，两家必需宿主均已发布，阶段出口已关闭**；Hermes 的 L2 真实模型证据平台为 Windows，Linux 只验证确定性契约与跨宿主驱动，不得表述为“Linux 已实机验证 L2”；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口。P4 回归资产已实现并完成本地 DoD 复验（证据回放 7/7 一致且 Provider 调用 0、环境复跑 1 个真实 FAILED 并显式降级不可复现项、样本 53 条含真实 3 条、CI 退出码 0/1/2/3 与 JUnit、Pack diff、LangSmith 兼容导出契约、零业务写；Windows 与 Linux `verify:platform` 均 16/16），远端 PR 展示与供应商托管评测平台实机接收两项外部证据未取得，已由项目所有者于 2026-12-13 批准为范围例外并据此关闭 P4 阶段出口；两项仍是遗留观察项，不得宣称已对接供应商评测平台或已在远端 PR 上展示。P5 可信经验输出已实现并完成本地 DoD（Ed25519 结果凭证与离线校验、覆盖范围四段语义、签名撤销快照与派生级联、机器可读下游消费契约；25/25 构造反例拦截、误复用 25 → 0、43/43 受签名字段/结构注入篡改拒绝、私钥扫描干净），本地 DoD 通过（Windows 与 Linux `verify:platform` 均 17/17），但真实 Claude-Mem / Zep 生产接入未取得，P5 阶段出口未关闭；不得宣称“已接入下游”或“可信经验层已实现”。**
 > 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》，P2 证据见《P2 验收记录》，P3 证据见《P3 验收记录》与《P3 能力核实》，P4 证据见《P4 验收记录》与 `fixtures/p4/`。共享样本集签字、P2 宿主实测与 P2 出口签核、P3 协议底座验收同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1/P2/P3 剩余项及后续规划表述为已实现，不得宣称 macOS 支持或 `enforce` 已在生产项目启用，不得宣称 Hermes 在 Linux 已完成真实模型 L2 验证（其 Windows 实机证据与平台边界见《P3 验收记录》§3.8/§5），也不得把 DeepSeek Harness、WorkBuddy、pi 的 MCP/CLI 兼容写成“已支持/已强制”；`enforce` 目前仅在试点仓库与单个 `qualified` Pack 上开启，默认仍为 `audit`，P2 的遗留观察项见《P2 验收记录》§11，P3 的平台边界与观察项见《P3 验收记录》§5，P4 的外部证据缺口见《P4 验收记录》§5；不得把本地 LangSmith 兼容接收端写成供应商平台已接收，也不得把 `ci-pr-report.md` 写成远端 PR 已展示。
 
 ## 威胁模型（先读）
@@ -35,6 +35,10 @@ P0 Pack 的 `workspace_fingerprint` 仍为 `null`；只有显式声明 `fingerpr
 - [P4 — 回归资产](doc/P4_回归资产.md)
 - [P4 验收记录](doc/P4_验收记录.md)
 - [P4 fixtures](fixtures/p4/README.md)
+- [P5 — 可信经验输出](doc/P5_可信经验输出.md)
+- [P5 验收记录](doc/P5_验收记录.md)
+- [P5 凭证使用说明（下游必读）](doc/P5_凭证使用说明.md)
+- [P5 fixtures](fixtures/p5/README.md)
 
 ## 当前工作范围
 
@@ -49,6 +53,8 @@ P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` P
 Contract Compiler 的纯模板路径已实现：`assay pack compile` 能生成 `spec_version 0.2.0` 的 draft Pack，包含测试 Profile、指纹范围、锁文件、维护者测试保护与 `unverifiable` 声明；锁文件默认只报告，`--forbid-lockfile-changes` 可提升为强制保护；`--draft` 接受外部模型草案，必须通过 Schema 与 Provider 参数校验，且不会自动冻结。共享样本集 `p1-shared-v1` 已由项目所有者授权的 AI 代理签字为 approved：20 个独立任务族的正确/错误实现 + 10 个对抗样本；Qualification 库与 `qualify:p1:shared` 得到 20/20/10、误放/误拒 0、静态反例 10/10 拒绝，`recommended_use=enforce_eligible`。签字不等同于具名人类签字，不替代组织内独立评审。`assay pack qualify` 支持 per-Pack manifest、误拒/误放报告、`--out-qualified` 与 `--register` 写回 `qualified` Pack。`assay shadow record/review/report` 已提供 P1-C 的非阻断记录工具；真实仓库比例验收已在 4 个开源仓库完成（`shadow/real-repos`：33 条请求、33 条复核正确、误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确门槛）；早先的 `D:\Study\buy-der` 单仓库 6 条试点保留为工具可用性证据，未并入比例验收。两个演示 `demo/p1-coding` 与 `demo/p1-devops` 已可一键运行，不接真实宿主或生产环境。
 
 P4 回归资产已实现并完成本地复验：历史版本化 run 可导出为自包含场景；证据回放离线重聚合 7/7 与原始 verdict、失败条件集合、逐检查结果一致且 Provider 调用为 0；环境复跑在一次性工作区复现 1 个真实 FAILED，缺失快照或存在不可复现维度时返回 `REPLAY_LIMITED + UNKNOWN`；失败转数据集产出 53 条已脱敏、已审批样本（`known_good 23 / known_bad 23 / adversarial 7`，真实样本 3 条单独报告）；`assay pack diff` 识别破坏性变更并给出历史影响；`assay ci` 固定退出码 0/1/2/3，输出 JUnit XML，策略只决定流水线阻断而不得改写 verdict，默认在一次性工作区运行；LangSmith 兼容导出被本地接收端接收并正确显示 verdict/coverage。Windows 与 Linux `verify:platform` 均 16/16。远端 PR 展示与供应商托管评测平台实机接收两项外部证据未取得，已由项目所有者于 2026-12-13 批准为范围例外并据此关闭 P4 阶段出口；两项保留为遗留观察项。
+
+P5 可信经验输出已实现并完成本地 DoD：`MACHINE_PASS` 仅在原始 `PASS` 且全部 required check 具备独立证据时签发；人工覆盖只能签 `HUMAN_ATTESTATION`，原始机器 Verdict 保留；`coverage` 的 `verified / self_reported / unverified / excluded` 四段与 `context_requirements` 参与 `assert_usable_for` 判定；Ed25519 签名、可选口令加密、密钥轮换与签名撤销快照已落地，本地快照窗口 300 秒；25 个构造反例全部拦截、误复用从 25 降至 0，43/43 受签名字段/结构注入篡改被拒绝，私钥扫描干净。Windows 与 Linux `verify:platform` 均 17/17（Linux 最终测试 227/227）。真实 Claude-Mem / Zep 生产接入尚未取得，P5 阶段出口未关闭；不得把本地参考消费者或契约文件写成“已接入下游”。详见《P5 验收记录》与《P5 凭证使用说明》。
 
 P1 的版本化报告、共享样本集和修复建议现可被 P2 门禁直接消费。P2 代码能力已实现：`packages/gate` 提供统一 `decide(request) → { action, mode, enforced, verdict, feedback, coverage, remediation_round, idempotency_key }`；完整任务状态机（含 `HUMAN_OVERRIDDEN`）；每任务最多 2 轮自动修复、失败签名去重、时间/Token/轮数超限转 `request_review`；完成请求幂等（task + goal revision + pack digest + request id + 工作区指纹）；人工覆盖保留原 Verdict 并写审计。`packages/adapters/claude-code` 映射五类 Claude Hook，Stop 输出顶层 `decision:"block"` 或 `systemMessage`；`packages/mcp` 暴露 7 个 Agent 工具并拒绝 `pack_approve` 等 4 个禁用工具；CLI 增加 `gate run/show/review/report`、`hook install/claude`、`task show`、`mcp serve`。`fixtures/p2/run-dod.mjs` 的 19 个场景全部通过；Claude Code 2.1.346 headless 实测确认 Stop 阻断、同会话继续与重复失败转人工（证据见 `fixtures/p2/host-e2e-report.json`）。默认 `audit`，`enforce` 仅对 `qualified` Pack 开放且安装时需 `--acknowledge-enforce`；enforce 已在真实 `itsdangerous` 试点仓库与单个 qualified Pack 上开启（见《P2 enforce 签核与试点》），默认仍为 `audit`，P2 出口已关闭（附条件，遗留观察项见《P2 验收记录》§11）。
 
@@ -90,6 +96,16 @@ npm run assay -- ci --pack fixtures/p1/packs/clean.yaml --workspace fixtures/p1/
 npm run assay -- export run <run_id> --target langsmith --out .assay/export.json
 node fixtures/p4/run-dod.mjs
 node fixtures/p4/hash-fixtures.mjs --check
+
+# P5 可信经验输出：结果凭证、覆盖范围、离线校验与撤销快照
+npm run assay -- credential key generate
+npm run assay -- credential issue --run <run_id> --usage-scope EXPERIENCE_SOURCE --out .assay/credentials/cred.json
+npm run assay -- credential snapshot --out .assay/revocations
+npm run assay -- credential verify .assay/credentials/cred.json --keys .assay/keys --snapshot .assay/revocations/latest.json --json
+npm run assay -- credential assert .assay/credentials/cred.json --dimension <dimension> --context '{"workspace-fingerprint":"whf-1:..."}' --keys .assay/keys --snapshot .assay/revocations/latest.json --json
+npm run assay -- credential revoke <credential_id> --reason "<text>" --by <name>
+npm run assay -- credential contract validate fixtures/p5/consumption-contract.claude-mem.json
+node fixtures/p5/run-dod.mjs
 
 # 安装 Claude Code Hook 到项目级 .claude/settings.json（--write 才会写文件）
 npm run assay -- hook install --pack <pack.yaml> --workspace <dir> --mode audit --write
@@ -171,3 +187,14 @@ npm run assay -- mcp serve
 - `fixtures/p4`：8 个冻结场景（7 evidence + 1 environment）、53 条样本、DoD runner、fixture hash、本地等价 PR 表格与导出证据。
 - **取证口径**：证据回放 7/7 一致、Provider 调用 0；环境复跑 1 个真实 FAILED；样本 53 条（真实 3 条）；CI 退出码 0/1/2/3、策略不改写 verdict、JUnit 带失败条件与流水线决定；Pack diff 不改写历史 verdict；replay/CI 业务写 0。Windows 与 Linux `verify:platform` 均 16/16。
 - **外部证据范围例外**：远端 PR 展示未创建；供应商托管 LangSmith/Braintrust/Kitaru 未实机接收。项目所有者于 2026-12-13 批准将两项降级为遗留观察项并关闭 P4 阶段出口；本地接收端结果与等价表格不替代外部证据，不得写成已对接/已展示。详见《P4 验收记录》§5。
+
+## P5 已实现（可信经验输出；本地 DoD 通过，阶段出口未关闭）
+
+- `packages/core`：结果凭证、覆盖描述符、上下文要求、撤销快照、消费契约类型；规范化摘要与 `dimension=` 条目解析。
+- `packages/schemas`：`credential.schema.json`、`revocation-snapshot.schema.json`、`consumption-contract.schema.json` 与语义校验（MACHINE_PASS/HUMAN_ATTESTATION 分型、用途/上下文约束、快照间隔与链元数据）。
+- `packages/storage`：migration 6 新增 `credential_registry`、`credential_revocations`、`credential_derived`、`revocation_snapshots`；提供结果/证据链接读取，撤销追加不改写原凭证。
+- `packages/credential`：Ed25519 密钥生成/轮换/可选口令加密；从 run 派生覆盖范围并签发凭证；离线校验摘要/签名/用途/过期/撤销；`assert_usable_for` 统一判定；撤销级联、签名快照与序列连续性检查。
+- `packages/cli`：`credential key generate/rotate/list/export`、`credential issue/verify/assert/revoke/snapshot/derived/show`、`credential contract validate`。
+- `fixtures/p5`：DoD runner、机器可读消费契约参考、DoD 报告与口径说明。
+- **取证口径**：25/25 构造反例拦截并给出原因；朴素复用误用 25 次，契约判定 0 次；43/43 受签名字段/结构注入篡改失败；本地撤销快照 300 秒；派生 Skill/记忆条目可追溯；私钥扫描干净；`HUMAN_ATTESTATION` 与 `MACHINE_PASS` 在 Schema、签名用途、下游消费三处分离。Windows 与 Linux `verify:platform` 均 17/17；最终测试 Windows 226 通过 + 1 平台跳过、Linux 227/227。
+- **阶段出口未关闭**：P5 进入前提要求至少一个真实下游按契约接入；本轮完成机器可读契约与本地参考消费者，但未取得 Claude-Mem / Zep 生产接入证据。不得写成“已接入下游”或“可信经验层已实现”。详见《P5 验收记录》§5。

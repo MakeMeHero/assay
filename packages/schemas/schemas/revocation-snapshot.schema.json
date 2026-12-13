@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/p5/revocation-snapshot.schema.json",
+  "title": "Assay Revocation Snapshot",
+  "description": "Signed revocation state. Downstream must also check signature, sequence continuity and next_update_before freshness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot_version", "snapshot_id", "registry_id", "sequence", "issued_at",
+    "next_update_before", "previous_snapshot_id", "previous_snapshot_digest",
+    "entries", "issuer", "signature"
+  ],
+  "properties": {
+    "snapshot_version": { "const": "1.0.0" },
+    "snapshot_id": { "type": "string", "pattern": "^snap_[A-Za-z0-9]+$" },
+    "registry_id": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "issued_at": { "$ref": "#/$defs/timestamp" },
+    "next_update_before": { "$ref": "#/$defs/timestamp" },
+    "previous_snapshot_id": { "type": ["string", "null"] },
+    "previous_snapshot_digest": { "type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["credential_id", "status", "revoked_at", "reason", "revoked_by", "derived_artifacts"],
+        "properties": {
+          "credential_id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["revoked", "superseded"] },
+          "revoked_at": { "$ref": "#/$defs/timestamp" },
+          "reason": { "type": "string", "minLength": 1 },
+          "revoked_by": { "type": "string", "minLength": 1 },
+          "derived_artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "ref"],
+              "properties": {
+                "kind": { "type": "string", "minLength": 1 },
+                "ref": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "issuer": { "type": "string", "minLength": 1 },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "key_id", "purpose", "payload_digest", "value"],
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "key_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+        "purpose": { "const": "REVOCATION_SNAPSHOT" },
+        "payload_digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    }
+  }
+}

@@ -19,6 +19,7 @@
     "test:dod:p2": "node fixtures/p2/run-dod.mjs",
     "test:dod:p3": "node fixtures/p3/run-dod.mjs",
     "test:dod:p4": "node fixtures/p4/run-dod.mjs",
+    "test:dod:p5": "node fixtures/p5/run-dod.mjs",
     "fixtures:check:p4": "node fixtures/p4/hash-fixtures.mjs --check",
     "test:dod:p1:compiler": "node fixtures/p1/shared/compiler-acceptance.mjs --check",
     "report:p1:compiler": "node fixtures/p1/shared/compiler-acceptance.mjs",

@@ -3,10 +3,17 @@ import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.
 import { parse as parseYaml } from 'yaml';
 import {
   assertAssayEvent,
+  computeCredentialDigest,
   computePackDigest,
+  computeRevocationSnapshotDigest,
+  LOCAL_REGISTRY_ID,
+  MAX_LOCAL_SNAPSHOT_INTERVAL_SECONDS,
   type AssayEvent,
   type CiPolicyDocument,
+  type ConsumptionContract,
   type Evidence,
+  type ResultCredential,
+  type RevocationSnapshot,
   type SampleDocument,
   type ScenarioDocument,
   type VerificationPack,
@@ -44,7 +51,17 @@ function schemaFile(name: string): URL {
   return new URL(`../schemas/${name}.schema.json`, import.meta.url);
 }
 
-type SchemaName = 'pack' | 'evidence' | 'verdict' | 'event' | 'scenario' | 'sample' | 'ci-policy';
+type SchemaName =
+  | 'pack'
+  | 'evidence'
+  | 'verdict'
+  | 'event'
+  | 'scenario'
+  | 'sample'
+  | 'ci-policy'
+  | 'credential'
+  | 'revocation-snapshot'
+  | 'consumption-contract';
 
 function getValidator(name: SchemaName): ValidateFunction {
   const existing = validators.get(name);
@@ -365,6 +382,183 @@ export function validateSampleDocument(value: unknown): SampleDocument {
 export function validateCiPolicyDocument(value: unknown): CiPolicyDocument {
   assertSchema('ci-policy', value);
   return value as CiPolicyDocument;
+}
+
+function credentialSemanticIssues(credential: ResultCredential): SchemaIssue[] {
+  const issues: SchemaIssue[] = [];
+  const push = (path: string, message: string): void => {
+    issues.push({ path, message, keyword: 'assaySemantic' });
+  };
+
+  const issuedAt = Date.parse(credential.issued_at);
+  const expiresAt = Date.parse(credential.expires_at);
+  if (!Number.isFinite(issuedAt) || !Number.isFinite(expiresAt)) {
+    push('/expires_at', 'issued_at and expires_at must be valid timestamps');
+  } else if (expiresAt <= issuedAt) {
+    push('/expires_at', 'expires_at must be later than issued_at');
+  }
+
+  const digest = computeCredentialDigest(credential);
+  if (credential.signature.payload_digest !== digest) {
+    push('/signature/payload_digest', 'declared payload digest does not match credential content');
+  }
+  if (credential.signature.purpose !== credential.credential_type) {
+    push('/signature/purpose', 'signature purpose must match credential_type');
+  }
+
+  if (credential.credential_type === 'MACHINE_PASS') {
+    if (credential.verdict !== 'PASS') push('/verdict', 'MACHINE_PASS requires the original verdict PASS');
+    if (credential.attestation) push('/attestation', 'MACHINE_PASS must not carry human attestation');
+    if (credential.coverage.verified.length === 0) {
+      push('/coverage/verified', 'MACHINE_PASS requires at least one independently verified condition');
+    }
+    if (
+      credential.usage_scope === 'EXPERIENCE_SOURCE' &&
+      !credential.context_requirements.some(
+        (item) => item.required && item.dimension === 'workspace-fingerprint',
+      )
+    ) {
+      push(
+        '/context_requirements',
+        'EXPERIENCE_SOURCE requires a required workspace-fingerprint context dimension',
+      );
+    }
+  } else {
+    if (!credential.attestation) push('/attestation', 'HUMAN_ATTESTATION requires attestation');
+    else if (credential.attestation.original_verdict !== credential.verdict) {
+      push('/attestation/original_verdict', 'attestation must preserve the original machine verdict');
+    }
+    if (credential.usage_scope !== 'CURRENT_TASK') {
+      push('/usage_scope', 'HUMAN_ATTESTATION is limited to CURRENT_TASK');
+    }
+  }
+
+  const dimensions = new Set<string>();
+  for (const [index, requirement] of credential.context_requirements.entries()) {
+    if (dimensions.has(requirement.dimension)) {
+      push(`/context_requirements/${index}/dimension`, `duplicate dimension: ${requirement.dimension}`);
+    }
+    dimensions.add(requirement.dimension);
+  }
+
+  const verified = new Set<string>();
+  for (const [index, item] of credential.coverage.verified.entries()) {
+    const key = `${item.criterion}\u0000${item.check}`;
+    if (verified.has(key)) {
+      push(`/coverage/verified/${index}`, `duplicate verified condition: ${item.criterion}/${item.check}`);
+    }
+    verified.add(key);
+  }
+
+  const digests = new Set<string>();
+  for (const [index, digestValue] of credential.evidence_digests.entries()) {
+    if (digests.has(digestValue)) {
+      push(`/evidence_digests/${index}`, `duplicate evidence digest: ${digestValue}`);
+    }
+    digests.add(digestValue);
+  }
+
+  return issues;
+}
+
+export function validateCredentialDocument(value: unknown): ResultCredential {
+  assertSchema('credential', value);
+  const credential = value as ResultCredential;
+  const issues = credentialSemanticIssues(credential);
+  if (issues.length > 0) throw new SchemaValidationError('credential semantic validation failed', issues);
+  return credential;
+}
+
+function revocationSnapshotSemanticIssues(snapshot: RevocationSnapshot): SchemaIssue[] {
+  const issues: SchemaIssue[] = [];
+  const push = (path: string, message: string): void => {
+    issues.push({ path, message, keyword: 'assaySemantic' });
+  };
+
+  const digest = computeRevocationSnapshotDigest(snapshot);
+  if (snapshot.signature.payload_digest !== digest) {
+    push('/signature/payload_digest', 'declared payload digest does not match snapshot content');
+  }
+
+  const issuedAt = Date.parse(snapshot.issued_at);
+  const nextUpdate = Date.parse(snapshot.next_update_before);
+  if (!Number.isFinite(issuedAt) || !Number.isFinite(nextUpdate)) {
+    push('/next_update_before', 'issued_at and next_update_before must be valid timestamps');
+  } else {
+    if (nextUpdate <= issuedAt) push('/next_update_before', 'next_update_before must be later than issued_at');
+    const interval = (nextUpdate - issuedAt) / 1000;
+    if (snapshot.registry_id === LOCAL_REGISTRY_ID && interval > MAX_LOCAL_SNAPSHOT_INTERVAL_SECONDS) {
+      push(
+        '/next_update_before',
+        `local registry snapshot interval ${interval}s exceeds ${MAX_LOCAL_SNAPSHOT_INTERVAL_SECONDS}s`,
+      );
+    }
+  }
+
+  if (snapshot.sequence === 1) {
+    if (snapshot.previous_snapshot_id !== null || snapshot.previous_snapshot_digest !== null) {
+      push('/previous_snapshot_id', 'first snapshot must not declare a previous snapshot');
+    }
+  } else if (!snapshot.previous_snapshot_id || !snapshot.previous_snapshot_digest) {
+    push('/previous_snapshot_id', 'non-first snapshot must reference the previous snapshot');
+  }
+
+  const ids = new Set<string>();
+  for (const [index, entry] of snapshot.entries.entries()) {
+    if (ids.has(entry.credential_id)) {
+      push(`/entries/${index}/credential_id`, `duplicate credential entry: ${entry.credential_id}`);
+    }
+    ids.add(entry.credential_id);
+  }
+
+  return issues;
+}
+
+export function validateRevocationSnapshotDocument(value: unknown): RevocationSnapshot {
+  assertSchema('revocation-snapshot', value);
+  const snapshot = value as RevocationSnapshot;
+  const issues = revocationSnapshotSemanticIssues(snapshot);
+  if (issues.length > 0) throw new SchemaValidationError('revocation snapshot semantic validation failed', issues);
+  return snapshot;
+}
+
+function consumptionContractSemanticIssues(contract: ConsumptionContract): SchemaIssue[] {
+  const issues: SchemaIssue[] = [];
+  const push = (path: string, message: string): void => {
+    issues.push({ path, message, keyword: 'assaySemantic' });
+  };
+
+  const dimensions = new Set<string>();
+  for (const [index, item] of contract.required_dimensions.entries()) {
+    if (dimensions.has(item.dimension)) {
+      push(`/required_dimensions/${index}/dimension`, `duplicate dimension: ${item.dimension}`);
+    }
+    dimensions.add(item.dimension);
+  }
+
+  if (contract.long_term_memory) {
+    if (!contract.allowed_usage_scopes.includes('EXPERIENCE_SOURCE')) {
+      push('/allowed_usage_scopes', 'long-term memory requires EXPERIENCE_SOURCE');
+    }
+    if (contract.on_unverified !== 'reject') {
+      push('/on_unverified', 'long-term memory must reject unverified dimensions');
+    }
+    if (contract.on_excluded !== 'reject') {
+      push('/on_excluded', 'long-term memory must reject excluded dimensions');
+    }
+  }
+
+  return issues;
+}
+
+export function validateConsumptionContractDocument(value: unknown): ConsumptionContract {
+  assertSchema('consumption-contract', value);
+  const contract = value as ConsumptionContract;
+  const issues = consumptionContractSemanticIssues(contract);
+  if (issues.length > 0) {
+    throw new SchemaValidationError('consumption contract semantic validation failed', issues);
+  }
+  return contract;
 }
 
 export function assertPackDigest(pack: VerificationPack): void {

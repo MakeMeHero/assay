@@ -1,0 +1,561 @@
+{
+  "generated_at": "2026-12-13T16:10:07.454Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v22.22.1",
+  "project": "C:\\Users\\11518\\AppData\\Local\\Temp\\assay-p5-dod-ZqDWRp",
+  "issuance": {
+    "machine_pass": true,
+    "human_attestation": true,
+    "self_reported_refused": true,
+    "failed_refused": true,
+    "unknown_refused": true,
+    "overridden_machine_refused": true,
+    "experience_without_fingerprint_refused": true,
+    "human_experience_scope_refused": true
+  },
+  "counterexamples": {
+    "total": 25,
+    "blocked": 25,
+    "mismatches": [],
+    "wrong_reuse_naive": 25,
+    "wrong_reuse_contract": 0,
+    "control_usable": true,
+    "results": [
+      {
+        "id": "control-usable",
+        "expected": "USABLE",
+        "naive_accepts": true,
+        "usable": true,
+        "reason": "USABLE",
+        "reasons": []
+      },
+      {
+        "id": "unverified-dimension",
+        "expected": "DIMENSION_UNVERIFIED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "DIMENSION_UNVERIFIED",
+        "reasons": [
+          "DIMENSION_UNVERIFIED: perf"
+        ]
+      },
+      {
+        "id": "excluded-dimension",
+        "expected": "DIMENSION_EXCLUDED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "DIMENSION_EXCLUDED",
+        "reasons": [
+          "DIMENSION_EXCLUDED: scope-exclude"
+        ]
+      },
+      {
+        "id": "unlisted-dimension",
+        "expected": "DIMENSION_NOT_VERIFIED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "DIMENSION_NOT_VERIFIED",
+        "reasons": [
+          "DIMENSION_NOT_VERIFIED: shipping-core"
+        ]
+      },
+      {
+        "id": "context-workspace-mismatch",
+        "expected": "CONTEXT_MISMATCH",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CONTEXT_MISMATCH",
+        "reasons": [
+          "CONTEXT_MISMATCH: workspace-fingerprint"
+        ]
+      },
+      {
+        "id": "context-test-profile-mismatch",
+        "expected": "CONTEXT_MISMATCH",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CONTEXT_MISMATCH",
+        "reasons": [
+          "CONTEXT_MISMATCH: test-profile"
+        ]
+      },
+      {
+        "id": "context-dimension-missing",
+        "expected": "CONTEXT_DIMENSION_MISSING",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CONTEXT_DIMENSION_MISSING",
+        "reasons": [
+          "CONTEXT_DIMENSION_MISSING: fingerprint-scope"
+        ]
+      },
+      {
+        "id": "expired",
+        "expected": "CREDENTIAL_EXPIRED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CREDENTIAL_EXPIRED",
+        "reasons": [
+          "CREDENTIAL_EXPIRED",
+          "CREDENTIAL_EXPIRED"
+        ]
+      },
+      {
+        "id": "snapshot-stale",
+        "expected": "REVOCATION_SNAPSHOT_STALE",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_STALE",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_STALE"
+        ]
+      },
+      {
+        "id": "snapshot-gap",
+        "expected": "REVOCATION_SNAPSHOT_GAP",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_GAP",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_GAP",
+          "REVOCATION_SNAPSHOT_INVALID: revocation-snapshot schema validation failed"
+        ]
+      },
+      {
+        "id": "snapshot-signature-tampered",
+        "expected": "REVOCATION_SNAPSHOT_SIGNATURE_INVALID",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_SIGNATURE_INVALID",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_SIGNATURE_INVALID"
+        ]
+      },
+      {
+        "id": "snapshot-digest-mismatch",
+        "expected": "REVOCATION_SNAPSHOT_DIGEST_MISMATCH",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_DIGEST_MISMATCH",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_DIGEST_MISMATCH",
+          "REVOCATION_SNAPSHOT_INVALID: revocation snapshot semantic validation failed"
+        ]
+      },
+      {
+        "id": "snapshot-interval-too-long",
+        "expected": "REVOCATION_SNAPSHOT_INVALID",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_INVALID",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_INVALID: revocation snapshot semantic validation failed"
+        ]
+      },
+      {
+        "id": "snapshot-untrusted-key",
+        "expected": "REVOCATION_SNAPSHOT_KEY_UNTRUSTED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_KEY_UNTRUSTED",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_KEY_UNTRUSTED"
+        ]
+      },
+      {
+        "id": "snapshot-wrong-registry",
+        "expected": "REVOCATION_SNAPSHOT_REGISTRY_MISMATCH",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_REGISTRY_MISMATCH",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_REGISTRY_MISMATCH: credential assay-local vs snapshot other-registry"
+        ]
+      },
+      {
+        "id": "snapshot-not-yet-valid",
+        "expected": "REVOCATION_SNAPSHOT_NOT_YET_VALID",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_NOT_YET_VALID",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_NOT_YET_VALID"
+        ]
+      },
+      {
+        "id": "snapshot-rollback",
+        "expected": "REVOCATION_SNAPSHOT_ROLLBACK",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_ROLLBACK",
+        "reasons": [
+          "REVOCATION_SNAPSHOT_CHAIN_MISMATCH",
+          "REVOCATION_SNAPSHOT_ROLLBACK"
+        ]
+      },
+      {
+        "id": "usage-scope-current-task",
+        "expected": "USAGE_SCOPE_NOT_EXPERIENCE_SOURCE",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "USAGE_SCOPE_NOT_EXPERIENCE_SOURCE",
+        "reasons": [
+          "USAGE_SCOPE_NOT_EXPERIENCE_SOURCE"
+        ]
+      },
+      {
+        "id": "human-attestation",
+        "expected": "NOT_MACHINE_PASS",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "NOT_MACHINE_PASS",
+        "reasons": [
+          "NOT_MACHINE_PASS"
+        ]
+      },
+      {
+        "id": "missing-snapshot",
+        "expected": "MISSING_INPUT",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "MISSING_INPUT",
+        "reasons": [
+          "MISSING_INPUT: revocation_snapshot"
+        ]
+      },
+      {
+        "id": "missing-trust-material",
+        "expected": "TRUST_MATERIAL_MISSING",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "TRUST_MATERIAL_MISSING",
+        "reasons": [
+          "TRUST_MATERIAL_MISSING: no trusted public keys supplied"
+        ]
+      },
+      {
+        "id": "tampered-credential",
+        "expected": "CREDENTIAL_INVALID",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CREDENTIAL_INVALID",
+        "reasons": [
+          "CREDENTIAL_DIGEST_MISMATCH",
+          "CREDENTIAL_INVALID: credential semantic validation failed",
+          "SIGNATURE_INVALID"
+        ]
+      },
+      {
+        "id": "signature-purpose-swapped",
+        "expected": "CREDENTIAL_INVALID",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CREDENTIAL_INVALID",
+        "reasons": [
+          "CREDENTIAL_INVALID: credential schema validation failed",
+          "SIGNATURE_INVALID",
+          "SIGNATURE_PURPOSE_MISMATCH"
+        ]
+      },
+      {
+        "id": "untrusted-credential-key",
+        "expected": "CREDENTIAL_INVALID",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CREDENTIAL_INVALID",
+        "reasons": [
+          "KEY_UNTRUSTED",
+          "REVOCATION_SNAPSHOT_KEY_UNTRUSTED",
+          "SIGNATURE_INVALID"
+        ]
+      },
+      {
+        "id": "revoked",
+        "expected": "CREDENTIAL_REVOKED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CREDENTIAL_REVOKED",
+        "reasons": [
+          "CREDENTIAL_REVOKED"
+        ],
+        "derived_artifacts": [
+          {
+            "kind": "memory",
+            "ref": "memory://discount-core-fact"
+          },
+          {
+            "kind": "skill",
+            "ref": "skill://discount-core"
+          }
+        ]
+      },
+      {
+        "id": "superseded",
+        "expected": "CREDENTIAL_SUPERSEDED",
+        "naive_accepts": true,
+        "usable": false,
+        "reason": "CREDENTIAL_SUPERSEDED",
+        "reasons": [
+          "CREDENTIAL_SUPERSEDED"
+        ],
+        "derived_artifacts": []
+      }
+    ]
+  },
+  "tamper": {
+    "cases": 43,
+    "rejected": 43,
+    "details": [
+      {
+        "id": "credential_version",
+        "rejected": true
+      },
+      {
+        "id": "credential_id",
+        "rejected": true
+      },
+      {
+        "id": "registry_id",
+        "rejected": true
+      },
+      {
+        "id": "credential_type",
+        "rejected": true
+      },
+      {
+        "id": "task_id",
+        "rejected": true
+      },
+      {
+        "id": "goal_revision",
+        "rejected": true
+      },
+      {
+        "id": "pack.id",
+        "rejected": true
+      },
+      {
+        "id": "pack.revision",
+        "rejected": true
+      },
+      {
+        "id": "pack.digest",
+        "rejected": true
+      },
+      {
+        "id": "pack.spec_version",
+        "rejected": true
+      },
+      {
+        "id": "run.run_id",
+        "rejected": true
+      },
+      {
+        "id": "run.created_at",
+        "rejected": true
+      },
+      {
+        "id": "verdict",
+        "rejected": true
+      },
+      {
+        "id": "usage_scope",
+        "rejected": true
+      },
+      {
+        "id": "coverage.verified.0.criterion",
+        "rejected": true
+      },
+      {
+        "id": "coverage.verified.0.check",
+        "rejected": true
+      },
+      {
+        "id": "coverage.verified.0.provider",
+        "rejected": true
+      },
+      {
+        "id": "coverage.self_reported",
+        "rejected": true
+      },
+      {
+        "id": "coverage.unverified.0",
+        "rejected": true
+      },
+      {
+        "id": "coverage.excluded.0",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.0.dimension",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.0.workspace_fingerprint",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.0.required",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.1.dimension",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.1.value",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.1.required",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.2.dimension",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.2.profile_digest",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.2.required",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.3.dimension",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.3.value",
+        "rejected": true
+      },
+      {
+        "id": "context_requirements.3.required",
+        "rejected": true
+      },
+      {
+        "id": "evidence_digests.0",
+        "rejected": true
+      },
+      {
+        "id": "issued_at",
+        "rejected": true
+      },
+      {
+        "id": "expires_at",
+        "rejected": true
+      },
+      {
+        "id": "issuer",
+        "rejected": true
+      },
+      {
+        "id": "signature.alg",
+        "rejected": true
+      },
+      {
+        "id": "signature.key_id",
+        "rejected": true
+      },
+      {
+        "id": "signature.purpose",
+        "rejected": true
+      },
+      {
+        "id": "signature.payload_digest",
+        "rejected": true
+      },
+      {
+        "id": "signature.value",
+        "rejected": true
+      },
+      {
+        "id": "attestation-injected",
+        "rejected": true
+      },
+      {
+        "id": "verified-duplicate",
+        "rejected": true
+      }
+    ]
+  },
+  "revocation": {
+    "revoked_status": "revoked",
+    "superseded_status": "superseded",
+    "snapshot_sequence": 5,
+    "snapshot_interval_seconds": 300,
+    "derived_traceable": true,
+    "derived_artifacts": [
+      {
+        "kind": "memory",
+        "ref": "memory://discount-core-fact"
+      },
+      {
+        "kind": "skill",
+        "ref": "skill://discount-core"
+      }
+    ],
+    "chain_ok": true,
+    "chain_reasons": [],
+    "registry_unavailable_long_term_memory": "unusable"
+  },
+  "human_attestation": {
+    "type_separated": true,
+    "signature_purpose_separated": true,
+    "schema_separated": true,
+    "consumer_rejects": true
+  },
+  "contract": {
+    "valid": true,
+    "downstream_id": "claude-mem",
+    "long_term_memory": true,
+    "rejects_reference_only": true
+  },
+  "cli": {
+    "issue_ok": true,
+    "verify_before": 0,
+    "assert_before": 0,
+    "revoke_ok": true,
+    "verify_after": 2,
+    "assert_after": 2,
+    "assert_without_snapshot": 2,
+    "snapshot_interval_seconds": 300,
+    "derived_traceable": true,
+    "snapshot_chain_ok": true,
+    "contract_validate": true
+  },
+  "private_key_scan": {
+    "artifacts_scanned": 14,
+    "private_key_file_contains_key_material": true,
+    "leaked": false,
+    "repo_matches": [],
+    "gitignore_covers_assay": true,
+    "clean": true
+  },
+  "docs_honesty": {
+    "signature_not_authority": true,
+    "offline_not_live_revocation": true,
+    "ok": true
+  },
+  "summary": {
+    "credential_verification_ok": true,
+    "coverage_semantics_ok": true,
+    "revocation_loop_ok": true,
+    "wrong_reuse_before": 25,
+    "wrong_reuse_after": 0,
+    "wrong_reuse_ok": true,
+    "human_attestation_separated": true,
+    "private_key_scan_ok": true,
+    "docs_honesty_ok": true,
+    "local_dod_ok": true,
+    "external_verification_gaps": [
+      "真实 Claude-Mem / Zep Agent Skills 生产接入未执行：本轮完成机器可读消费契约与本地参考消费者验证，未取得下游书面接入确认"
+    ],
+    "stage_exit_ready": false,
+    "blocking_gaps": [
+      "真实 Claude-Mem / Zep Agent Skills 生产接入未执行：本轮完成机器可读消费契约与本地参考消费者验证，未取得下游书面接入确认"
+    ]
+  }
+}

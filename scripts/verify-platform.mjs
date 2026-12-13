@@ -28,6 +28,7 @@ const steps = [
   { id: 'p3-dod', command: 'node fixtures/p3/run-dod.mjs' },
   { id: 'p4-dod', command: 'node fixtures/p4/run-dod.mjs' },
   { id: 'p4-hash', command: 'node fixtures/p4/hash-fixtures.mjs --check' },
+  { id: 'p5-dod', command: 'node fixtures/p5/run-dod.mjs' },
   { id: 'coding-demo', command: 'node demo/p1-coding/run.mjs' },
   { id: 'devops-demo', command: 'node demo/p1-devops/run.mjs' },
 ];
@@ -71,6 +72,7 @@ if (results.every((item) => item.ok)) {
   await archive('fixtures/p2/dod-report.json', `fixtures/p2/${archiveName('dod-report', platform)}`);
   await archive('fixtures/p3/dod-report.json', `fixtures/p3/${archiveName('dod-report', platform)}`);
   await archive('fixtures/p4/dod-report.json', `fixtures/p4/${archiveName('dod-report', platform)}`);
+  await archive('fixtures/p5/dod-report.json', `fixtures/p5/${archiveName('dod-report', platform)}`);
 }
 
 const summary = {

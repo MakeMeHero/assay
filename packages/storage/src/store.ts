@@ -4,14 +4,24 @@ import Database from 'better-sqlite3';
 import {
   canonicalJson,
   computeContractDigest,
+  computeCredentialDigest,
+  computeRevocationSnapshotDigest,
   eventDedupeKey,
   newId,
   type AssayEvent,
   type CheckResultRecord,
+  type CredentialStatus,
+  type CredentialType,
+  type CredentialUsageScope,
+  type DerivedArtifact,
   type Evidence,
   type ExecutionStatus,
   type FingerprintRecord,
   type Result,
+  type ResultCredential,
+  type RevocationEntry,
+  type RevocationSnapshot,
+  type RevocationStatus,
   type RunMode,
   type Task,
   type TaskContract,
@@ -131,6 +141,76 @@ interface ResultRow {
   result: Result;
   execution_status: ExecutionStatus;
   reason: string;
+}
+
+interface CredentialRow {
+  credential_id: string;
+  credential_type: CredentialType;
+  registry_id: string;
+  sequence: number;
+  run_id: string;
+  task_id: string;
+  pack_id: string;
+  pack_revision: number;
+  pack_digest: string;
+  usage_scope: CredentialUsageScope;
+  status: Exclude<CredentialStatus, 'expired'>;
+  issued_at: string;
+  expires_at: string;
+  key_id: string;
+  credential_json: string;
+  credential_digest: string;
+  created_at: string;
+}
+
+export interface CredentialRecord {
+  credential_id: string;
+  credential_type: CredentialType;
+  registry_id: string;
+  sequence: number;
+  run_id: string;
+  task_id: string;
+  pack_id: string;
+  pack_revision: number;
+  pack_digest: string;
+  usage_scope: CredentialUsageScope;
+  status: 'active' | 'revoked' | 'superseded';
+  issued_at: string;
+  expires_at: string;
+  key_id: string;
+  credential: ResultCredential;
+  credential_digest: string;
+  created_at: string;
+}
+
+export interface CredentialRevocationRecord {
+  id: number;
+  credential_id: string;
+  status: RevocationStatus;
+  reason: string;
+  revoked_by: string;
+  revoked_at: string;
+}
+
+export interface CredentialDerivedRecord extends DerivedArtifact {
+  id: string;
+  credential_id: string;
+  created_at: string;
+}
+
+export interface RevocationSnapshotRecord {
+  snapshot_id: string;
+  registry_id: string;
+  sequence: number;
+  issued_at: string;
+  next_update_before: string;
+  previous_snapshot_id: string | null;
+  previous_snapshot_digest: string | null;
+  key_id: string;
+  entries: RevocationEntry[];
+  snapshot: RevocationSnapshot;
+  snapshot_digest: string;
+  created_at: string;
 }
 
 interface CompletionRequestRow {
@@ -909,6 +989,332 @@ export class Store {
       original_verdict: VerdictState;
       created_at: string;
     }>;
+  }
+
+  listResults(runId: string): CheckResultRecord[] {
+    return this.db
+      .prepare(
+        'SELECT run_id, check_id, result, execution_status, reason FROM results WHERE run_id = ? ORDER BY check_id',
+      )
+      .all(runId) as ResultRow[];
+  }
+
+  listResultEvidence(runId: string): Array<{ check_id: string; evidence_id: string; role: string }> {
+    return this.db
+      .prepare(
+        'SELECT check_id, evidence_id, role FROM result_evidence WHERE run_id = ? ORDER BY check_id, evidence_id',
+      )
+      .all(runId) as Array<{ check_id: string; evidence_id: string; role: string }>;
+  }
+
+  registerCredential(credential: ResultCredential, registryId: string): CredentialRecord {
+    if (this.getCredentialRecord(credential.credential_id)) {
+      throw new StorageError('CREDENTIAL_EXISTS', `Credential already exists: ${credential.credential_id}`);
+    }
+    if (credential.registry_id !== registryId) {
+      throw new StorageError(
+        'CREDENTIAL_REGISTRY_MISMATCH',
+        `Credential registry ${credential.registry_id} does not match ${registryId}`,
+      );
+    }
+    const sequence = this.db.transaction(() => {
+      const row = this.db
+        .prepare('SELECT MAX(sequence) AS max_sequence FROM credential_registry WHERE registry_id = ?')
+        .get(registryId) as { max_sequence: number | null };
+      const next = (row.max_sequence ?? 0) + 1;
+      this.db
+        .prepare(
+          `INSERT INTO credential_registry (
+            credential_id, credential_type, registry_id, sequence, run_id, task_id,
+            pack_id, pack_revision, pack_digest, usage_scope, status, issued_at,
+            expires_at, key_id, credential_json, credential_digest, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          credential.credential_id,
+          credential.credential_type,
+          registryId,
+          next,
+          credential.run.run_id,
+          credential.task_id,
+          credential.pack.id,
+          credential.pack.revision,
+          credential.pack.digest,
+          credential.usage_scope,
+          credential.issued_at,
+          credential.expires_at,
+          credential.signature.key_id,
+          canonicalJson(credential),
+          computeCredentialDigest(credential),
+          this.now(),
+        );
+      return next;
+    })();
+    this.audit('assay', 'CREDENTIAL_ISSUED', credential.credential_id, {
+      credential_type: credential.credential_type,
+      usage_scope: credential.usage_scope,
+      registry_id: registryId,
+      sequence,
+      run_id: credential.run.run_id,
+    });
+    return this.getCredentialRecord(credential.credential_id) as CredentialRecord;
+  }
+
+  getCredentialRecord(credentialId: string): CredentialRecord | null {
+    const row = this.db
+      .prepare('SELECT * FROM credential_registry WHERE credential_id = ?')
+      .get(credentialId) as CredentialRow | undefined;
+    return row ? this.parseCredentialRow(row) : null;
+  }
+
+  listCredentialRecords(): CredentialRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM credential_registry ORDER BY registry_id, sequence')
+      .all() as CredentialRow[];
+    return rows.map((row) => this.parseCredentialRow(row));
+  }
+
+  listCredentialsForRun(runId: string): CredentialRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM credential_registry WHERE run_id = ? ORDER BY registry_id, sequence')
+      .all(runId) as CredentialRow[];
+    return rows.map((row) => this.parseCredentialRow(row));
+  }
+
+  private parseCredentialRow(row: CredentialRow): CredentialRecord {
+    let credential: ResultCredential;
+    try {
+      credential = JSON.parse(row.credential_json) as ResultCredential;
+    } catch (error) {
+      throw new StorageError(
+        'CREDENTIAL_JSON_INVALID',
+        `Credential ${row.credential_id} has invalid JSON: ${(error as Error).message}`,
+      );
+    }
+    return {
+      credential_id: row.credential_id,
+      credential_type: row.credential_type,
+      registry_id: row.registry_id,
+      sequence: row.sequence,
+      run_id: row.run_id,
+      task_id: row.task_id,
+      pack_id: row.pack_id,
+      pack_revision: row.pack_revision,
+      pack_digest: row.pack_digest,
+      usage_scope: row.usage_scope,
+      status: row.status,
+      issued_at: row.issued_at,
+      expires_at: row.expires_at,
+      key_id: row.key_id,
+      credential,
+      credential_digest: row.credential_digest,
+      created_at: row.created_at,
+    };
+  }
+
+  setCredentialStatus(
+    credentialId: string,
+    status: Exclude<CredentialStatus, 'active' | 'expired'>,
+  ): void {
+    const result = this.db
+      .prepare("UPDATE credential_registry SET status = ? WHERE credential_id = ? AND status = 'active'")
+      .run(status, credentialId);
+    if (result.changes === 0) {
+      const existing = this.getCredentialRecord(credentialId);
+      if (!existing) throw new StorageError('CREDENTIAL_NOT_FOUND', `Unknown credential: ${credentialId}`);
+      throw new StorageError(
+        'CREDENTIAL_NOT_ACTIVE',
+        `Credential ${credentialId} is ${existing.status}, not active`,
+      );
+    }
+  }
+
+  insertCredentialRevocation(input: {
+    credential_id: string;
+    status: RevocationStatus;
+    reason: string;
+    revoked_by: string;
+    revoked_at: string;
+  }): CredentialRevocationRecord {
+    const result = this.db
+      .prepare(
+        'INSERT INTO credential_revocations (credential_id, status, reason, revoked_by, revoked_at) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(input.credential_id, input.status, input.reason, input.revoked_by, input.revoked_at);
+    return {
+      id: Number(result.lastInsertRowid),
+      ...input,
+    };
+  }
+
+  getCredentialRevocation(credentialId: string): CredentialRevocationRecord | null {
+    const row = this.db
+      .prepare(
+        'SELECT id, credential_id, status, reason, revoked_by, revoked_at FROM credential_revocations WHERE credential_id = ?',
+      )
+      .get(credentialId) as CredentialRevocationRecord | undefined;
+    return row ?? null;
+  }
+
+  listCredentialRevocations(): CredentialRevocationRecord[] {
+    return this.db
+      .prepare(
+        'SELECT id, credential_id, status, reason, revoked_by, revoked_at FROM credential_revocations ORDER BY id',
+      )
+      .all() as CredentialRevocationRecord[];
+  }
+
+  addDerivedArtifact(input: {
+    credential_id: string;
+    kind: string;
+    ref: string;
+  }): CredentialDerivedRecord {
+    if (!this.getCredentialRecord(input.credential_id)) {
+      throw new StorageError('CREDENTIAL_NOT_FOUND', `Unknown credential: ${input.credential_id}`);
+    }
+    const id = newId('der');
+    this.db
+      .prepare(
+        'INSERT OR IGNORE INTO credential_derived (id, credential_id, artifact_kind, artifact_ref, created_at) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(id, input.credential_id, input.kind, input.ref, this.now());
+    const row = this.db
+      .prepare(
+        'SELECT id, credential_id, artifact_kind, artifact_ref, created_at FROM credential_derived WHERE credential_id = ? AND artifact_kind = ? AND artifact_ref = ?',
+      )
+      .get(input.credential_id, input.kind, input.ref) as
+      | { id: string; credential_id: string; artifact_kind: string; artifact_ref: string; created_at: string }
+      | undefined;
+    if (!row) throw new StorageError('DERIVED_WRITE_FAILED', 'Derived artifact was not persisted');
+    this.audit('assay', 'CREDENTIAL_DERIVED', input.credential_id, {
+      artifact_kind: input.kind,
+      artifact_ref: input.ref,
+    });
+    return {
+      id: row.id,
+      credential_id: row.credential_id,
+      kind: row.artifact_kind,
+      ref: row.artifact_ref,
+      created_at: row.created_at,
+    };
+  }
+
+  listDerivedArtifacts(credentialId?: string): CredentialDerivedRecord[] {
+    const rows = credentialId
+      ? (this.db
+          .prepare(
+            'SELECT id, credential_id, artifact_kind, artifact_ref, created_at FROM credential_derived WHERE credential_id = ? ORDER BY created_at, id',
+          )
+          .all(credentialId) as Array<{
+          id: string;
+          credential_id: string;
+          artifact_kind: string;
+          artifact_ref: string;
+          created_at: string;
+        }>)
+      : (this.db
+          .prepare(
+            'SELECT id, credential_id, artifact_kind, artifact_ref, created_at FROM credential_derived ORDER BY created_at, id',
+          )
+          .all() as Array<{
+          id: string;
+          credential_id: string;
+          artifact_kind: string;
+          artifact_ref: string;
+          created_at: string;
+        }>);
+    return rows.map((row) => ({
+      id: row.id,
+      credential_id: row.credential_id,
+      kind: row.artifact_kind,
+      ref: row.artifact_ref,
+      created_at: row.created_at,
+    }));
+  }
+
+  insertRevocationSnapshot(snapshot: RevocationSnapshot): RevocationSnapshotRecord {
+    const digest = computeRevocationSnapshotDigest(snapshot);
+    this.db
+      .prepare(
+        `INSERT INTO revocation_snapshots (
+          snapshot_id, registry_id, sequence, issued_at, next_update_before,
+          previous_snapshot_id, previous_snapshot_digest, key_id, entries_json,
+          snapshot_json, snapshot_digest, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        snapshot.snapshot_id,
+        snapshot.registry_id,
+        snapshot.sequence,
+        snapshot.issued_at,
+        snapshot.next_update_before,
+        snapshot.previous_snapshot_id,
+        snapshot.previous_snapshot_digest,
+        snapshot.signature.key_id,
+        canonicalJson(snapshot.entries),
+        canonicalJson(snapshot),
+        digest,
+        this.now(),
+      );
+    this.audit('assay', 'REVOCATION_SNAPSHOT_ISSUED', snapshot.snapshot_id, {
+      registry_id: snapshot.registry_id,
+      sequence: snapshot.sequence,
+      entries: snapshot.entries.length,
+      next_update_before: snapshot.next_update_before,
+    });
+    return this.getRevocationSnapshot(snapshot.snapshot_id) as RevocationSnapshotRecord;
+  }
+
+  getRevocationSnapshot(snapshotId: string): RevocationSnapshotRecord | null {
+    const row = this.db
+      .prepare('SELECT * FROM revocation_snapshots WHERE snapshot_id = ?')
+      .get(snapshotId) as
+      | {
+          snapshot_id: string;
+          registry_id: string;
+          sequence: number;
+          issued_at: string;
+          next_update_before: string;
+          previous_snapshot_id: string | null;
+          previous_snapshot_digest: string | null;
+          key_id: string;
+          entries_json: string;
+          snapshot_json: string;
+          snapshot_digest: string;
+          created_at: string;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      snapshot_id: row.snapshot_id,
+      registry_id: row.registry_id,
+      sequence: row.sequence,
+      issued_at: row.issued_at,
+      next_update_before: row.next_update_before,
+      previous_snapshot_id: row.previous_snapshot_id,
+      previous_snapshot_digest: row.previous_snapshot_digest,
+      key_id: row.key_id,
+      entries: JSON.parse(row.entries_json) as RevocationEntry[],
+      snapshot: JSON.parse(row.snapshot_json) as RevocationSnapshot,
+      snapshot_digest: row.snapshot_digest,
+      created_at: row.created_at,
+    };
+  }
+
+  getLatestRevocationSnapshot(registryId: string): RevocationSnapshotRecord | null {
+    const row = this.db
+      .prepare('SELECT snapshot_id FROM revocation_snapshots WHERE registry_id = ? ORDER BY sequence DESC LIMIT 1')
+      .get(registryId) as { snapshot_id: string } | undefined;
+    return row ? this.getRevocationSnapshot(row.snapshot_id) : null;
+  }
+
+  listRevocationSnapshots(registryId: string): RevocationSnapshotRecord[] {
+    const rows = this.db
+      .prepare('SELECT snapshot_id FROM revocation_snapshots WHERE registry_id = ? ORDER BY sequence')
+      .all(registryId) as Array<{ snapshot_id: string }>;
+    return rows
+      .map((row) => this.getRevocationSnapshot(row.snapshot_id))
+      .filter((item): item is RevocationSnapshotRecord => item !== null);
   }
 
   recordHostEvent(input: {

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assay.local/schemas/p5/consumption-contract.schema.json",
+  "title": "Assay Downstream Consumption Contract",
+  "description": "Machine-readable declaration of how a downstream consumes result credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version", "downstream_id", "downstream_version", "credential_versions",
+    "allowed_usage_scopes", "required_dimensions", "long_term_memory",
+    "on_unverified", "on_excluded", "on_snapshot_stale", "on_snapshot_gap"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "downstream_id": { "type": "string", "minLength": 1 },
+    "downstream_version": { "type": "string", "minLength": 1 },
+    "credential_versions": { "type": "array", "items": { "const": "0.2" }, "minItems": 1 },
+    "allowed_usage_scopes": {
+      "type": "array",
+      "items": { "enum": ["CURRENT_TASK", "EXPERIENCE_SOURCE"] },
+      "minItems": 1
+    },
+    "required_dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dimension", "required"],
+        "properties": {
+          "dimension": { "type": "string", "minLength": 1 },
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "long_term_memory": { "type": "boolean" },
+    "on_unverified": { "enum": ["reject", "reference_only"] },
+    "on_excluded": { "enum": ["reject", "reference_only"] },
+    "on_snapshot_stale": { "const": "reject" },
+    "on_snapshot_gap": { "const": "reject" }
+  }
+}

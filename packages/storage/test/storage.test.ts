@@ -240,7 +240,7 @@ test('fingerprint records are stored per evidence and listed for the run', () =>
     const migration = store.db
       .prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
       .get() as { version: number };
-    assert.equal(migration.version, 5);
+    assert.equal(migration.version, 6);
   } finally {
     store.close();
   }

@@ -311,4 +311,71 @@ export const migrations: Migration[] = [
         ON protocol_event_conflicts(event_id, idempotency_key, at);
     `,
   },
+  {
+    version: 6,
+    sql: `
+      -- P5 result credentials and revocation registry. Signed credential and
+      -- snapshot JSON is stored verbatim so revocation never rewrites history.
+      CREATE TABLE IF NOT EXISTS credential_registry (
+        credential_id TEXT PRIMARY KEY,
+        credential_type TEXT NOT NULL CHECK (credential_type IN ('MACHINE_PASS', 'HUMAN_ATTESTATION')),
+        registry_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL CHECK (sequence >= 1),
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        task_id TEXT NOT NULL,
+        pack_id TEXT NOT NULL,
+        pack_revision INTEGER NOT NULL,
+        pack_digest TEXT NOT NULL,
+        usage_scope TEXT NOT NULL CHECK (usage_scope IN ('CURRENT_TASK', 'EXPERIENCE_SOURCE')),
+        status TEXT NOT NULL CHECK (status IN ('active', 'revoked', 'superseded')),
+        issued_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        key_id TEXT NOT NULL,
+        credential_json TEXT NOT NULL,
+        credential_digest TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (registry_id, sequence)
+      );
+
+      CREATE TABLE IF NOT EXISTS credential_revocations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        credential_id TEXT NOT NULL UNIQUE REFERENCES credential_registry(credential_id),
+        status TEXT NOT NULL CHECK (status IN ('revoked', 'superseded')),
+        reason TEXT NOT NULL,
+        revoked_by TEXT NOT NULL,
+        revoked_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS credential_derived (
+        id TEXT PRIMARY KEY,
+        credential_id TEXT NOT NULL REFERENCES credential_registry(credential_id),
+        artifact_kind TEXT NOT NULL,
+        artifact_ref TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (credential_id, artifact_kind, artifact_ref)
+      );
+
+      CREATE TABLE IF NOT EXISTS revocation_snapshots (
+        snapshot_id TEXT PRIMARY KEY,
+        registry_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL CHECK (sequence >= 1),
+        issued_at TEXT NOT NULL,
+        next_update_before TEXT NOT NULL,
+        previous_snapshot_id TEXT,
+        previous_snapshot_digest TEXT,
+        key_id TEXT NOT NULL,
+        entries_json TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        snapshot_digest TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (registry_id, sequence)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_credentials_run ON credential_registry(run_id);
+      CREATE INDEX IF NOT EXISTS idx_credentials_task ON credential_registry(task_id, issued_at);
+      CREATE INDEX IF NOT EXISTS idx_credentials_status ON credential_registry(status);
+      CREATE INDEX IF NOT EXISTS idx_derived_credential ON credential_derived(credential_id);
+      CREATE INDEX IF NOT EXISTS idx_snapshots_registry ON revocation_snapshots(registry_id, sequence);
+    `,
+  },
 ];

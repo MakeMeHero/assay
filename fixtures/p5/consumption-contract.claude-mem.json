@@ -1,0 +1,15 @@
+{
+  "contract_version": "1.0.0",
+  "downstream_id": "claude-mem",
+  "downstream_version": "0.1.0-reference",
+  "credential_versions": ["0.2"],
+  "allowed_usage_scopes": ["CURRENT_TASK", "EXPERIENCE_SOURCE"],
+  "required_dimensions": [
+    { "dimension": "discount-core", "required": true }
+  ],
+  "long_term_memory": true,
+  "on_unverified": "reject",
+  "on_excluded": "reject",
+  "on_snapshot_stale": "reject",
+  "on_snapshot_gap": "reject"
+}
