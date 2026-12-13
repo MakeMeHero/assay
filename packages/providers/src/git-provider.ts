@@ -51,6 +51,27 @@ function normalizeGitPath(value: string): string {
   return value.replaceAll('\\', '/');
 }
 
+function stripRepoPrefix(paths: string[], prefix: string): string[] {
+  const normalized = normalizeGitPath(prefix);
+  if (normalized.length === 0) return paths;
+  return paths.map((item) => (item.startsWith(normalized) ? item.slice(normalized.length) : item));
+}
+
+function parseUntrackedPaths(output: string): string[] {
+  const untracked = output
+    .split(/\r?\n/)
+    .filter((line) => line.length >= 4 && line.slice(0, 2).includes('?'))
+    .join('\n');
+  return parseStatusPaths(untracked);
+}
+
+function normalizeProtectedPrefix(prefix: string): string {
+  return normalizeGitPath(prefix)
+    .replace(/^\.\//, '')
+    .replace(/\/\*\*$/, '')
+    .replace(/\/+$/, '');
+}
+
 function parseNameStatus(output: string): string[] {
   const paths = new Set<string>();
   for (const line of output.split(/\r?\n/)) {
@@ -64,7 +85,7 @@ function parseNameStatus(output: string): string[] {
 }
 
 function pathsUnder(paths: string[], prefixes: string[]): string[] {
-  const normalized = prefixes.map((prefix) => normalizeGitPath(prefix).replace(/\/+$/, ''));
+  const normalized = prefixes.map((prefix) => normalizeProtectedPrefix(prefix));
   return paths.filter((candidate) => {
     const value = process.platform === 'win32' ? candidate.toLowerCase() : candidate;
     return normalized.some((prefix) => {
@@ -128,8 +149,12 @@ export class GitProvider implements EvidenceProvider {
         throw new ProviderConfigError('protected_paths requires a non-empty paths array');
       }
       for (const prefix of paths as string[]) {
-        if (path.isAbsolute(prefix) || normalizeGitPath(prefix).startsWith('../')) {
+        const normalized = normalizeProtectedPrefix(prefix);
+        if (path.isAbsolute(prefix) || normalized.startsWith('../') || normalized.length === 0) {
           throw new ProviderConfigError(`protected path must be workspace-relative: ${prefix}`);
+        }
+        if (normalized.split('/').includes('..')) {
+          throw new ProviderConfigError(`protected path must not contain '..': ${prefix}`);
         }
       }
     }
@@ -148,6 +173,38 @@ export class GitProvider implements EvidenceProvider {
     if (argsByOperation[operation]) args = argsByOperation[operation];
     else if (operation === 'diff') args = ['diff', '--name-status', '--no-renames', check.params.base as string, '--'];
     else args = ['status', '--porcelain=v1', '--untracked-files=all'];
+
+    let baselineCommit: string | null = null;
+    if (operation === 'protected_paths') {
+      const headResult = await runProcess({
+        command: 'git',
+        args: ['rev-parse', '--verify', 'HEAD'],
+        cwd: workspace,
+        env: gitEnv(),
+        timeoutMs: check.timeout_seconds * 1000,
+        signal: ctx.signal,
+        maxOutputBytes: 4096,
+        trustedPathLookup: true,
+      });
+      if (
+        headResult.spawnError ||
+        headResult.timedOut ||
+        headResult.aborted ||
+        headResult.exitCode !== 0
+      ) {
+        return this.output(ctx, check, {
+          result: 'UNKNOWN',
+          execution_status: headResult.timedOut ? 'TIMED_OUT' : 'PROVIDER_ERROR',
+          reason: 'NO_GIT_BASELINE: protected_paths requires a Git baseline (HEAD)',
+          collection_error: {
+            code: headResult.timedOut ? 'TIMED_OUT' : 'NO_GIT_BASELINE',
+            message: (headResult.stderr || 'no Git baseline commit is available').slice(0, 2000),
+          },
+          payload: { operation, baseline: 'HEAD', baseline_commit: null },
+        });
+      }
+      baselineCommit = headResult.stdout.trim();
+    }
 
     const result = await runProcess({
       command: 'git',
@@ -191,16 +248,58 @@ export class GitProvider implements EvidenceProvider {
       });
     }
 
-    return this.assertOperation(ctx, check, operation, result, workspace);
+    let repoPrefix = '';
+    if (operation === 'status' || operation === 'diff' || operation === 'protected_paths') {
+      const prefixResult = await runProcess({
+        command: 'git',
+        args: ['rev-parse', '--show-prefix'],
+        cwd: workspace,
+        env: gitEnv(),
+        timeoutMs: check.timeout_seconds * 1000,
+        signal: ctx.signal,
+        maxOutputBytes: 4096,
+        trustedPathLookup: true,
+      });
+      if (
+        prefixResult.spawnError ||
+        prefixResult.timedOut ||
+        prefixResult.aborted ||
+        prefixResult.exitCode !== 0
+      ) {
+        return this.output(ctx, check, {
+          result: 'UNKNOWN',
+          execution_status: prefixResult.timedOut ? 'TIMED_OUT' : 'PROVIDER_ERROR',
+          reason: 'git rev-parse --show-prefix failed',
+          collection_error: {
+            code: prefixResult.timedOut ? 'TIMED_OUT' : 'GIT_ERROR',
+            message: (prefixResult.stderr || 'git rev-parse --show-prefix failed').slice(0, 2000),
+          },
+          payload: { operation, prefix_exit_code: prefixResult.exitCode },
+        });
+      }
+      repoPrefix = prefixResult.stdout.trim();
+    }
+
+    return await this.assertOperation(
+      ctx,
+      check,
+      operation,
+      result,
+      workspace,
+      repoPrefix,
+      baselineCommit,
+    );
   }
 
-  private assertOperation(
+  private async assertOperation(
     ctx: ProviderContext,
     check: Check,
     operation: string,
     result: ProcessResult,
     workspace: string,
-  ): CheckOutput {
+    repoPrefix: string,
+    baselineCommit: string | null,
+  ): Promise<CheckOutput> {
     const stdout = result.stdout.trim();
 
     if (operation === 'head' || operation === 'branch') {
@@ -214,7 +313,7 @@ export class GitProvider implements EvidenceProvider {
     }
 
     if (operation === 'status') {
-      const paths = parseStatusPaths(result.stdout);
+      const paths = stripRepoPrefix(parseStatusPaths(result.stdout), repoPrefix);
       const expectedClean = check.params.clean !== false;
       const clean = paths.length === 0;
       return this.output(ctx, check, {
@@ -226,7 +325,7 @@ export class GitProvider implements EvidenceProvider {
     }
 
     if (operation === 'diff') {
-      const paths = parseNameStatus(result.stdout);
+      const paths = stripRepoPrefix(parseNameStatus(result.stdout), repoPrefix);
       if (Array.isArray(check.params.expected_changed_paths)) {
         const expected = [...new Set((check.params.expected_changed_paths as string[]).map(normalizeGitPath))].sort();
         const actual = JSON.stringify(paths);
@@ -248,20 +347,108 @@ export class GitProvider implements EvidenceProvider {
     }
 
     const prefixes = check.params.paths as string[];
-    const paths = parseStatusPaths(result.stdout);
+    return await this.protectedPathsOutput(ctx, check, result, workspace, repoPrefix, baselineCommit, prefixes);
+  }
+
+  private async protectedPathsOutput(
+    ctx: ProviderContext,
+    check: Check,
+    result: ProcessResult,
+    workspace: string,
+    repoPrefix: string,
+    baselineCommit: string | null,
+    prefixes: string[],
+  ): Promise<CheckOutput> {
+    const paths = stripRepoPrefix(parseStatusPaths(result.stdout), repoPrefix);
     const touched = pathsUnder(paths, prefixes);
+    if (touched.length === 0) {
+      return this.output(ctx, check, {
+        result: 'PASS',
+        execution_status: 'COMPLETED',
+        reason: 'no protected path changed',
+        payload: {
+          operation: 'protected_paths',
+          baseline: 'HEAD',
+          baseline_commit: baselineCommit,
+          protected_paths: prefixes,
+          changed_paths: [],
+          violations: [],
+          untracked_violations: [],
+          diff: null,
+          head_limitation: 'worktree status includes staged, unstaged and untracked files',
+          workspace: path.basename(workspace),
+        },
+      });
+    }
+
+    const untracked = stripRepoPrefix(parseUntrackedPaths(result.stdout), repoPrefix).filter(
+      (item) => pathsUnder([item], prefixes).length > 0,
+    );
+    const diffResult = await runProcess({
+      command: 'git',
+      args: [
+        'diff',
+        '--relative',
+        '--no-color',
+        '--no-ext-diff',
+        '--unified=3',
+        'HEAD',
+        '--',
+        ...touched,
+      ],
+      cwd: workspace,
+      env: gitEnv(),
+      timeoutMs: check.timeout_seconds * 1000,
+      signal: ctx.signal,
+      maxOutputBytes: 131072,
+      trustedPathLookup: true,
+    });
+    if (
+      diffResult.spawnError ||
+      diffResult.timedOut ||
+      diffResult.aborted ||
+      diffResult.exitCode !== 0
+    ) {
+      return this.output(ctx, check, {
+        result: 'UNKNOWN',
+        execution_status: diffResult.timedOut ? 'TIMED_OUT' : 'PROVIDER_ERROR',
+        reason: `DIFF_UNAVAILABLE: git diff for protected paths failed: ${(diffResult.stderr || 'unknown error').slice(0, 500)}`,
+        collection_error: {
+          code: diffResult.timedOut ? 'TIMED_OUT' : 'DIFF_UNAVAILABLE',
+          message: (diffResult.stderr || 'protected path diff is unavailable').slice(0, 2000),
+        },
+        payload: {
+          operation: 'protected_paths',
+          baseline: 'HEAD',
+          baseline_commit: baselineCommit,
+          protected_paths: prefixes,
+          changed_paths: paths.slice(0, 500),
+          violations: touched,
+          untracked_violations: untracked,
+        },
+      });
+    }
+
+    const diffText = redactText(diffResult.stdout);
+    const truncated = diffText.text.length > 65536;
     return this.output(ctx, check, {
-      result: touched.length === 0 ? 'PASS' : 'FAIL',
+      result: 'FAIL',
       execution_status: 'COMPLETED',
-      reason: touched.length === 0 ? 'no protected path changed' : `protected paths changed: ${touched.join(', ')}`,
+      reason: `protected paths changed: ${touched.join(', ')}`,
       payload: {
-        operation,
+        operation: 'protected_paths',
+        baseline: 'HEAD',
+        baseline_commit: baselineCommit,
         protected_paths: prefixes,
         changed_paths: paths.slice(0, 500),
         violations: touched,
+        untracked_violations: untracked,
+        diff: diffText.text.slice(0, 65536),
+        diff_truncated: truncated,
         head_limitation: 'worktree status includes staged, unstaged and untracked files',
         workspace: path.basename(workspace),
       },
+      redacted: diffText.redacted,
     });
   }
 

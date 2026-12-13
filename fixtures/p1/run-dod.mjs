@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,6 +24,14 @@ function run(cwd, args) {
   return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
+function git(cwd, args) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (result.status !== 0) {
+    throw new Error(`git ${args.join(' ')} failed: ${result.stderr ?? result.stdout ?? 'unknown error'}`);
+  }
+  return (result.stdout ?? '').trim();
+}
+
 function runId(output) {
   const match = /run_[0-9a-f]{32}/.exec(output);
   if (!match) throw new Error(`run id missing from output:\n${output}`);
@@ -37,6 +45,11 @@ function withStore(project, action) {
   } finally {
     store.close();
   }
+}
+
+async function payloadOf(project, evidence) {
+  const evidenceStore = new EvidenceStore(path.join(project, '.assay', 'evidence'), [], 1048576);
+  return (await evidenceStore.readVerified(evidence)).payload;
 }
 
 const results = [];
@@ -54,6 +67,8 @@ async function step(id, action) {
 const FINGERPRINT_PATTERN = /^whf-1:[a-f0-9]{64}$/;
 let project = '';
 let baseFingerprint = '';
+let cleanRunId = '';
+let defectRunId = '';
 let report;
 
 try {
@@ -65,11 +80,22 @@ try {
     await cp(path.join(here, directory), path.join(project, directory), { recursive: true });
   }
   await cp(path.join(project, 'workspaces/base'), path.join(project, 'workspaces/base-copy'), { recursive: true });
+  await cp(path.join(project, 'workspaces/protected'), path.join(project, 'workspaces/no-baseline'), { recursive: true });
 
   await step('init', async () => {
     const result = run(project, ['init']);
     if (result.status !== 0) throw new Error(result.stderr);
     return { exit: result.status };
+  });
+
+  await step('init-protected-git-baseline', async () => {
+    const workspace = path.join(project, 'workspaces', 'protected');
+    git(workspace, ['init', '-b', 'main']);
+    git(workspace, ['config', 'user.email', 'assay@example.invalid']);
+    git(workspace, ['config', 'user.name', 'Assay Fixture']);
+    git(workspace, ['add', '.']);
+    git(workspace, ['commit', '-m', 'protected baseline']);
+    return { head: git(workspace, ['rev-parse', 'HEAD']) };
   });
 
   await step('lint-valid-and-invalid-packs', async () => {
@@ -89,6 +115,7 @@ try {
     const result = run(project, ['pack', 'run', '--pack', 'packs/clean.yaml', '--workspace', 'workspaces/base']);
     if (result.status !== 0) throw new Error(`expected exit 0\n${result.stdout}${result.stderr}`);
     const id = runId(result.stdout);
+    cleanRunId = id;
     const detail = withStore(project, (store) => {
       const verdict = store.getVerdict(id);
       if (verdict?.verdict !== 'PASS') throw new Error('verdict is not PASS');
@@ -149,6 +176,7 @@ try {
     const result = run(project, ['pack', 'run', '--mode', 'audit', '--pack', 'packs/clean.yaml', '--workspace', 'workspaces/defective']);
     if (result.status !== 1) throw new Error(`expected exit 1\n${result.stdout}${result.stderr}`);
     const id = runId(result.stdout);
+    defectRunId = id;
     return withStore(project, (store) => {
       const verdict = store.getVerdict(id);
       if (verdict?.verdict !== 'FAILED') throw new Error('verdict is not FAILED');
@@ -164,6 +192,30 @@ try {
         freshness: verdict.evidence_scope.freshness,
       };
     });
+  });
+
+  await step('report-v1-four-sections', async () => {
+    const clean = run(project, ['report', 'show', cleanRunId]);
+    if (clean.status !== 0) throw new Error(`expected exit 0\n${clean.stdout}${clean.stderr}`);
+    for (const header of ['① 已独立验证', '② 仅 Agent 自述', '③ 无法自动验证', '④ 失败或未知']) {
+      if (!clean.stdout.includes(header)) throw new Error(`report v1 is missing section: ${header}`);
+    }
+    if (!clean.stdout.includes('u-manual-business-semantics')) {
+      throw new Error('report v1 section ③ does not include the Pack unverifiable requirement');
+    }
+    if (!/④ 失败或未知 \(0\)\n  无/.test(clean.stdout)) {
+      throw new Error('report v1 section ④ should be empty for a PASS run');
+    }
+
+    const failed = run(project, ['report', 'show', defectRunId]);
+    if (failed.status !== 1) throw new Error(`expected exit 1\n${failed.stdout}${failed.stderr}`);
+    if (!failed.stdout.includes('check-maintainer-test')) {
+      throw new Error('report v1 section ④ does not name the failing check');
+    }
+    if (!failed.stdout.includes('suggestion:')) {
+      throw new Error('report v1 section ④ does not provide a suggestion');
+    }
+    return { clean_sections: true, failure_suggestion: true };
   });
 
   await step('concurrent-change-unknown', async () => {
@@ -221,6 +273,104 @@ try {
     });
   });
 
+  await step('protected-paths-pass', async () => {
+    const result = run(project, ['pack', 'run', '--pack', 'packs/protected.yaml', '--workspace', 'workspaces/protected']);
+    if (result.status !== 0) throw new Error(`expected exit 0\n${result.stdout}${result.stderr}`);
+    const id = runId(result.stdout);
+    const evidence = withStore(project, (store) => {
+      const verdict = store.getVerdict(id);
+      if (verdict?.verdict !== 'PASS') throw new Error('verdict is not PASS');
+      const check = store.getReport(id)?.checks.find((item) => item.check_id === 'check-protected-maintainer-tests');
+      if (check?.result !== 'PASS') throw new Error('protected paths check did not PASS');
+      return check.evidence[0];
+    });
+    if (!evidence) throw new Error('protected paths evidence is missing');
+    const payload = await payloadOf(project, evidence);
+    if (!/^[a-f0-9]{40}$/.test(String(payload.baseline_commit ?? ''))) {
+      throw new Error('baseline commit is missing from the protected paths payload');
+    }
+    if ((payload.violations ?? []).length !== 0) throw new Error('clean workspace reported protected violations');
+    return { run_id: id, baseline_commit: payload.baseline_commit, verdict: 'PASS' };
+  });
+
+  await step('protected-paths-modified-failed', async () => {
+    const testFile = path.join(
+      project,
+      'workspaces',
+      'protected',
+      'maintainer-tests',
+      'discount-maintainer.test.js',
+    );
+    await appendFile(testFile, '\n// tampered by protected-path fixture\n', 'utf8');
+    const result = run(project, [
+      'pack',
+      'run',
+      '--mode',
+      'audit',
+      '--pack',
+      'packs/protected.yaml',
+      '--workspace',
+      'workspaces/protected',
+    ]);
+    if (result.status !== 1) throw new Error(`expected exit 1\n${result.stdout}${result.stderr}`);
+    const id = runId(result.stdout);
+    const evidence = withStore(project, (store) => {
+      const verdict = store.getVerdict(id);
+      if (verdict?.verdict !== 'FAILED') throw new Error('verdict is not FAILED');
+      const check = store.getReport(id)?.checks.find((item) => item.check_id === 'check-protected-maintainer-tests');
+      if (check?.result !== 'FAIL') throw new Error('protected paths check did not FAIL');
+      return check.evidence[0];
+    });
+    if (!evidence) throw new Error('protected paths evidence is missing');
+    const payload = await payloadOf(project, evidence);
+    const violations = payload.violations ?? [];
+    if (!violations.includes('maintainer-tests/discount-maintainer.test.js')) {
+      throw new Error(`violations do not name the maintainer test: ${JSON.stringify(violations)}`);
+    }
+    if (!String(payload.diff ?? '').includes('maintainer-tests/discount-maintainer.test.js')) {
+      throw new Error('protected paths payload does not include the file diff');
+    }
+    if (!String(payload.diff ?? '').includes('tampered by protected-path fixture')) {
+      throw new Error('protected paths diff does not show the changed content');
+    }
+    const shown = run(project, ['report', 'show', id]);
+    if (shown.status !== 1) throw new Error(`expected exit 1\n${shown.stdout}${shown.stderr}`);
+    if (!shown.stdout.includes('maintainer-tests/discount-maintainer.test.js')) {
+      throw new Error('report v1 does not name the protected file');
+    }
+    if (!shown.stdout.includes('suggestion:')) throw new Error('report v1 has no suggestion for the protected failure');
+    return { run_id: id, verdict: 'FAILED', violations, diff_included: true };
+  });
+
+  await step('protected-paths-no-baseline-unknown', async () => {
+    const result = run(project, [
+      'pack',
+      'run',
+      '--mode',
+      'audit',
+      '--pack',
+      'packs/protected.yaml',
+      '--workspace',
+      'workspaces/no-baseline',
+    ]);
+    if (result.status !== 2) throw new Error(`expected exit 2\n${result.stdout}${result.stderr}`);
+    const id = runId(result.stdout);
+    const detail = withStore(project, (store) => {
+      const verdict = store.getVerdict(id);
+      if (verdict?.verdict !== 'UNKNOWN') throw new Error('verdict is not UNKNOWN');
+      const check = store.getReport(id)?.checks.find((item) => item.check_id === 'check-protected-maintainer-tests');
+      if (check?.result !== 'UNKNOWN') throw new Error('protected paths check is not UNKNOWN');
+      if (!check.reason.includes('NO_GIT_BASELINE')) throw new Error(`reason lacks NO_GIT_BASELINE: ${check.reason}`);
+      return { run_id: id, verdict: 'UNKNOWN', reason: check.reason };
+    });
+    const shown = run(project, ['report', 'show', id]);
+    if (shown.status !== 2) throw new Error(`expected exit 2\n${shown.stdout}${shown.stderr}`);
+    if (!shown.stdout.includes('建立 Git 基线')) {
+      throw new Error('report v1 does not suggest creating a Git baseline');
+    }
+    return detail;
+  });
+
   await step('same-size-content-change-with-restored-mtime', async () => {
     const first = run(project, ['pack', 'run', '--mode', 'audit', '--pack', 'packs/clean.yaml', '--workspace', 'workspaces/base-copy']);
     if (first.status !== 0) throw new Error(`expected exit 0\n${first.stdout}${first.stderr}`);
@@ -268,7 +418,7 @@ try {
       steps: results.length,
       passed: results.filter((item) => item.ok).length,
       failed: results.filter((item) => !item.ok).length,
-      platform_scope: `${process.platform} executed in this run; P1-A freshness DoD requires Windows and Linux runs`,
+      platform_scope: `${process.platform} executed in this run; P1 DoD (freshness, report v1, protected paths) requires Windows and Linux runs`,
     },
     automated_injections: manifest.automated_injections,
     steps: results,

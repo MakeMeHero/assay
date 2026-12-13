@@ -16,6 +16,10 @@ fingerprint:
     - "package.json"
   exclude:
     - ".assay-test-report.tap"
+unverifiable:
+  - id: u-manual-business-semantics
+    description: "折扣业务语义是否符合产品预期"
+    reason: "主观判断，需要人工评审，无法由本地 Provider 自动验证"
 criteria:
   - id: c-maintainer-acceptance
     description: "维护者独立验收测试必须全部通过"
@@ -83,7 +87,7 @@ policy:
   max_concurrency: 1
   mode: enforce
   allow_self_reported_pass: false
-digest: "sha256:4cb1b6978463f25c7a66b6dc2d584d736860a37cdf84e24b76dd4d67363a3a0e"
+digest: "sha256:881d513c28b4dd4be75f7da7382b2afc6f8852a0b6f7c5fb6b639bb6ca3a1025"
 status: frozen
 approved_by: "P1-A Fixture Maintainer"
 approved_at: "2026-12-13T10:30:00+08:00"

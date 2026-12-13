@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度内核已实现并在 Windows + Linux 复验（全量 92 项测试：Windows 91 通过 + 1 平台跳过，Linux 92/92；P1-A DoD 9/9）。macOS 仅有 P0 豁免，P1 三平台一致性尚未满足；P1-B / P1-C 未开始。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1-A 证据见《P1 验收记录》。不得把 P1-B/P1-C 及后续规划表述为已实现，也不得宣称 macOS 支持。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度内核、四段式报告 v1 与 `protected_paths` 已实现并在 Windows + Linux 复验（全量 100 项测试：Windows 99 通过 + 1 平台跳过，Linux 100/100；P1 DoD 14/14）。macOS 仅有 P0 豁免，P1 三平台一致性尚未满足；P1-B 剩余 Compiler / Qualification / 两个演示，P1-C 未开始。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。不得把 P1-B 剩余部分、P1-C 及后续规划表述为已实现，也不得宣称 macOS 支持。
 
 ## 威胁模型（先读）
 
@@ -30,7 +30,9 @@ Gate 0 已完成五个 Coding 任务的竞品实测、Gap 报告及四角色签�
 
 方案 A 已收口：Windows Test Provider 使用 Job Object 约束测试进程树；新增 `assay verdict override` 记录 `HUMAN_OVERRIDDEN` 且不改机器判定；`pack run` 支持 SIGINT/SIGTERM 取消并按已完成检查聚合。
 
-P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` Pack 会在测试前后与全部检查结束后计算 `whf-1` 工作区指纹；测试期间修改工作区判 `WORKSPACE_CHANGED_DURING_TEST`，证据指纹与最终状态不一致判 `STALE_EVIDENCE`，Verdict 记录 `FRESH / STALE / NOT_EVALUATED`；指纹记录按 `evidence_id` 持久化到 SQLite。Windows 与 Linux 对同一 fixture 的指纹一致。P1-B（Compiler / Qualification / 报告 v1）与 P1-C（真实项目 CLI Shadow）未开始。
+P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` Pack 会在测试前后与全部检查结束后计算 `whf-1` 工作区指纹；测试期间修改工作区判 `WORKSPACE_CHANGED_DURING_TEST`，证据指纹与最终状态不一致判 `STALE_EVIDENCE`，Verdict 记录 `FRESH / STALE / NOT_EVALUATED`；指纹记录按 `evidence_id` 持久化到 SQLite。Windows 与 Linux 对同一 fixture 的指纹一致。
+
+报告 v1 与保护不变量已实现：`assay report show` 输出四段式报告，③ 段始终存在并写入 `unverifiable` 与指纹覆盖缺口，④ 段带修复建议；`protected_paths` 以 Git HEAD 为基线，修改 `maintainer-tests/**` 判 `FAILED` 并携带具体文件与 diff，无基线判 `UNKNOWN`。P1-B（Compiler / Qualification / 两个演示）与 P1-C（真实项目 CLI Shadow）未开始。
 
 ## 快速开始
 
@@ -66,11 +68,12 @@ node fixtures/p1/hash-fixtures.mjs --check
 - `packages/cli`：`init / doctor / pack lint / pack run / verdict show / verdict override / report show / evidence show`。
 - `fixtures/p0` + `demo/coding-negative-discount`：三态、异常注入、篡改、目标失效、空测试误放与进程树终止样本。
 
-## P1-A 已实现（P1 整体未完成）
+## P1 已实现（部分，整体未完成）
 
 - `packages/runtime`：`whf-1` 工作区指纹（相对路径、内容、文件类型、符号链接目标；内置忽略目录；同大小且恢复 mtime 的修改仍可检测）；最终指纹比对与 `STALE_EVIDENCE` 降级。
-- `packages/providers`：TestProvider 运行前后指纹、`WORKSPACE_CHANGED_DURING_TEST`、结构化 junit-xml/json/tap 用例映射、`RUNNER_EXIT_MISMATCH` 安全失败。
-- `packages/schemas`：接受 `spec_version 0.2.0`，要求显式 `fingerprint.include/exclude`；Verdict `freshness` 支持 `FRESH / STALE / NOT_EVALUATED`。
+- `packages/providers`：TestProvider 运行前后指纹、`WORKSPACE_CHANGED_DURING_TEST`、结构化 junit-xml/json/tap 用例映射、`RUNNER_EXIT_MISMATCH` 安全失败；GitProvider `protected_paths` 带 HEAD 基线、具体违规文件与 diff，无基线/无 diff 安全失败为 `UNKNOWN`。
+- `packages/schemas`：接受 `spec_version 0.2.0`，要求显式 `fingerprint.include/exclude`；支持 Pack `unverifiable` 声明；Verdict `freshness` 支持 `FRESH / STALE / NOT_EVALUATED`。
 - `packages/storage`：migration 2 新增 `fingerprints` 表，按 `run_id` / `evidence_id` 绑定算法版本、范围摘要、文件数与覆盖缺口。
-- `fixtures/p1`：干净 PASS、真实 FAILED、测试期间修改、跨检查过期证据、同大小回填 mtime 五类样本；Windows 与 Linux 指纹一致。
+- `packages/cli`：`report show` 输出四段式报告 v1；③ 段始终存在，④ 段带修复建议与人工覆盖记录。
+- `fixtures/p1`：干净 PASS、真实 FAILED、测试期间修改、跨检查过期证据、同大小回填 mtime、`protected_paths` 修改/无基线样本；Windows 与 Linux 指纹一致。
 - `.gitattributes`：文本文件统一 LF，避免 Windows CRLF 检出改变内容指纹。

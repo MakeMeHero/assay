@@ -102,6 +102,12 @@ export interface FingerprintScope {
   exclude: string[];
 }
 
+export interface UnverifiableRequirement {
+  id: string;
+  description: string;
+  reason: string;
+}
+
 export interface WorkspaceFingerprint {
   fingerprint: string;
   version: string;
@@ -127,6 +133,7 @@ export interface VerificationPack {
   goal_revision: number;
   scope: { include: string[]; exclude: string[] };
   fingerprint?: FingerprintScope;
+  unverifiable?: UnverifiableRequirement[];
   criteria: Criterion[];
   invariants: Criterion[];
   checks: Check[];

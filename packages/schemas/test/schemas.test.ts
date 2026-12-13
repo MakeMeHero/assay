@@ -103,6 +103,21 @@ test('fingerprint patterns must stay workspace-relative', () => {
   );
 });
 
+test('unverifiable requirements are accepted and ids stay unique', () => {
+  const document = parseYaml(
+    readFileSync(path.join(root, 'fixtures/p0/packs/discount.yaml'), 'utf8'),
+  ) as Record<string, any>;
+  document.unverifiable = [
+    { id: 'u-manual', description: '主观满意度', reason: '需要人工评审' },
+  ];
+  assert.equal(validatePackDocument(document).unverifiable?.length, 1);
+  document.unverifiable.push({ id: 'u-manual', description: '重复', reason: '重复 id' });
+  assert.throws(
+    () => validatePackDocument(document),
+    (error) => issuePaths(error).includes('/unverifiable/1/id'),
+  );
+});
+
 test('evidence and verdict schemas accept the frozen field sets', () => {
   const evidence = validateEvidenceDocument({
     spec_version: '0.1.0',

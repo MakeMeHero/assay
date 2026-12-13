@@ -1,6 +1,6 @@
 {
-  "fixture_version": "p1-a1",
-  "frozen_at": "2026-12-13T10:30:00+08:00",
+  "fixture_version": "p1-a2",
+  "frozen_at": "2026-12-13T12:00:00+08:00",
   "spec_version": "0.2.0",
   "fingerprint_version": "whf-1",
   "packs": [
@@ -8,7 +8,7 @@
       "file": "packs/clean.yaml",
       "pack_id": "p1-freshness-clean",
       "revision": 1,
-      "digest": "sha256:4cb1b6978463f25c7a66b6dc2d584d736860a37cdf84e24b76dd4d67363a3a0e"
+      "digest": "sha256:881d513c28b4dd4be75f7da7382b2afc6f8852a0b6f7c5fb6b639bb6ca3a1025"
     },
     {
       "file": "packs/concurrent.yaml",
@@ -21,6 +21,12 @@
       "pack_id": "p1-freshness-stale",
       "revision": 1,
       "digest": "sha256:02a6b7a467247f2256cf7cd961e7a02438dc81ed7d2278708d88cafe4665b714"
+    },
+    {
+      "file": "packs/protected.yaml",
+      "pack_id": "p1-freshness-protected",
+      "revision": 1,
+      "digest": "sha256:238730c51e5ba40403ff7a6b6bc2b9ff9508054c9bd1d37d770f19f7599c51e9"
     }
   ],
   "invalid_packs": [
@@ -53,11 +59,31 @@
       "pack": "packs/stale.yaml",
       "workspace": "workspaces/base",
       "expected": "UNKNOWN"
+    },
+    {
+      "id": "protected-pass",
+      "pack": "packs/protected.yaml",
+      "workspace": "workspaces/protected",
+      "expected": "PASS"
+    },
+    {
+      "id": "protected-modified",
+      "pack": "packs/protected.yaml",
+      "workspace": "workspaces/protected",
+      "expected": "FAILED"
+    },
+    {
+      "id": "protected-no-baseline",
+      "pack": "packs/protected.yaml",
+      "workspace": "workspaces/no-baseline",
+      "expected": "UNKNOWN"
     }
   ],
   "automated_injections": [
     "workspace_changed_during_test",
     "report_fingerprint_stale",
-    "same_size_mtime_restored_content_change"
+    "same_size_mtime_restored_content_change",
+    "protected_paths_modified",
+    "protected_paths_no_baseline"
   ]
 }

@@ -121,6 +121,14 @@ function semanticIssues(pack: VerificationPack): SchemaIssue[] {
     push('/criteria', 'pack requires at least one required criterion or invariant');
   }
 
+  const unverifiableIds = new Set<string>();
+  for (const [index, item] of (pack.unverifiable ?? []).entries()) {
+    if (criteria.has(item.id) || unverifiableIds.has(item.id)) {
+      push(`/unverifiable/${index}/id`, `duplicate requirement id: ${item.id}`);
+    }
+    unverifiableIds.add(item.id);
+  }
+
   const checks = new Map<string, { criterionId: string; required: boolean; index: number }>();
   for (const [index, check] of pack.checks.entries()) {
     if (checks.has(check.id)) push(`/checks/${index}/id`, `duplicate check id: ${check.id}`);

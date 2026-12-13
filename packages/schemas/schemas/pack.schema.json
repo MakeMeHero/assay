@@ -28,6 +28,10 @@
       }
     },
     "fingerprint": { "$ref": "#/$defs/fingerprint" },
+    "unverifiable": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/unverifiable" }
+    },
     "criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/criterion" } },
     "invariants": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
     "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } },
@@ -87,6 +91,16 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         }
+      }
+    },
+    "unverifiable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "reason"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "description": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
       }
     },
     "criterion": {

@@ -119,4 +119,108 @@ test('git provider detects protected path changes', async (t) => {
   const denied = await provider.collect(gitCheck({ operation: 'protected_paths', paths: ['src'] }), ctx);
   assert.equal(denied.result, 'FAIL');
   assert.match(denied.reason, /protected paths changed/);
+  const payload = denied.observations[0]?.payload as {
+    baseline_commit: string;
+    violations: string[];
+    diff: string;
+    untracked_violations: string[];
+  };
+  assert.match(payload.baseline_commit, /^[a-f0-9]{40}$/);
+  assert.deepEqual(payload.violations, ['src/a.js']);
+  assert.match(payload.diff, /src\/a\.js/);
+  assert.match(payload.diff, /export const a = 3/);
+  assert.deepEqual(payload.untracked_violations, []);
+});
+
+test('protected paths support ./dir/** syntax and report untracked additions', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  const check = gitCheck({ operation: 'protected_paths', paths: ['./maintainer-tests/**'] });
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS');
+  await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(workspace, 'maintainer-tests', 'new.test.js'), 'test\n');
+  const denied = await provider.collect(check, ctx);
+  assert.equal(denied.result, 'FAIL');
+  const payload = denied.observations[0]?.payload as {
+    violations: string[];
+    untracked_violations: string[];
+    diff: string;
+  };
+  assert.deepEqual(payload.violations, ['maintainer-tests/new.test.js']);
+  assert.deepEqual(payload.untracked_violations, ['maintainer-tests/new.test.js']);
+  assert.equal(payload.diff, '');
+});
+
+test('protected paths without a Git baseline fail closed as UNKNOWN', async (t) => {
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+  } catch {
+    t.skip('git is not available');
+    return;
+  }
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-git-empty-'));
+  const workspace = path.join(root, 'workspace');
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  git(workspace, ['init', '-b', 'main']);
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 1;\n');
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const ctx: ProviderContext = {
+    workspace,
+    allowed_roots: [root],
+    pack_dir: root,
+    run_id: 'run_git',
+    task_id: 'git-test',
+    pack: makePack(),
+    signal: new AbortController().signal,
+    now: () => new Date().toISOString(),
+  };
+  const result = await new GitProvider().collect(
+    gitCheck({ operation: 'protected_paths', paths: ['src/**'] }),
+    ctx,
+  );
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'PROVIDER_ERROR');
+  assert.equal(result.observations[0]?.collection_error?.code, 'NO_GIT_BASELINE');
+});
+
+test('protected paths in a nested workspace are reported relative to the workspace', async (t) => {
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+  } catch {
+    t.skip('git is not available');
+    return;
+  }
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-git-nested-'));
+  const workspace = path.join(root, 'sub', 'workspace');
+  await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+  git(root, ['init', '-b', 'main']);
+  git(root, ['config', 'user.email', 'assay@example.invalid']);
+  git(root, ['config', 'user.name', 'Assay Test']);
+  await writeFile(path.join(workspace, 'maintainer-tests', 'baseline.test.js'), 'baseline\n');
+  git(root, ['add', '.']);
+  git(root, ['commit', '-m', 'init']);
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const ctx: ProviderContext = {
+    workspace,
+    allowed_roots: [root],
+    pack_dir: root,
+    run_id: 'run_git',
+    task_id: 'git-test',
+    pack: makePack(),
+    signal: new AbortController().signal,
+    now: () => new Date().toISOString(),
+  };
+  const provider = new GitProvider();
+  const check = gitCheck({ operation: 'protected_paths', paths: ['./maintainer-tests/**'] });
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS');
+  await writeFile(path.join(workspace, 'maintainer-tests', 'baseline.test.js'), 'changed\n');
+  const denied = await provider.collect(check, ctx);
+  assert.equal(denied.result, 'FAIL');
+  const payload = denied.observations[0]?.payload as { violations: string[]; diff: string };
+  assert.deepEqual(payload.violations, ['maintainer-tests/baseline.test.js']);
+  assert.match(payload.diff, /maintainer-tests\/baseline\.test\.js/);
 });

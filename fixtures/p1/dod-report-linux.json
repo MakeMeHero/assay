@@ -1,22 +1,24 @@
 {
   "ok": true,
-  "fixture_version": "p1-a1",
-  "generated_at": "2026-12-13T02:58:10.354Z",
+  "fixture_version": "p1-a2",
+  "generated_at": "2026-12-13T03:55:55.523Z",
   "environment": {
     "node": "v22.24.0",
     "platform": "linux",
     "arch": "x64"
   },
   "summary": {
-    "steps": 9,
-    "passed": 9,
+    "steps": 14,
+    "passed": 14,
     "failed": 0,
-    "platform_scope": "linux executed in this run; P1-A freshness DoD requires Windows and Linux runs"
+    "platform_scope": "linux executed in this run; P1 DoD (freshness, report v1, protected paths) requires Windows and Linux runs"
   },
   "automated_injections": [
     "workspace_changed_during_test",
     "report_fingerprint_stale",
-    "same_size_mtime_restored_content_change"
+    "same_size_mtime_restored_content_change",
+    "protected_paths_modified",
+    "protected_paths_no_baseline"
   ],
   "steps": [
     {
@@ -24,6 +26,13 @@
       "ok": true,
       "detail": {
         "exit": 0
+      }
+    },
+    {
+      "id": "init-protected-git-baseline",
+      "ok": true,
+      "detail": {
+        "head": "cef466d4ed9d36c65f4b87f52d3b1a287e140ca0"
       }
     },
     {
@@ -40,7 +49,7 @@
       "id": "clean-pass-with-fresh-evidence",
       "ok": true,
       "detail": {
-        "run_id": "run_b72e62ceb6dd4cfd939ab99d2fd25fca",
+        "run_id": "run_5828931978454f07b9820466a2185ddc",
         "verdict": "PASS",
         "freshness": "FRESH",
         "fingerprint": "whf-1:f8026e382ed9e97dc37096515eb74264d93148accf0dc25654f39d2a4c41698d",
@@ -52,7 +61,7 @@
       "id": "fingerprint-stable-across-runs",
       "ok": true,
       "detail": {
-        "run_id": "run_b37c9ec62194445db30974e9b26f3936",
+        "run_id": "run_8962849b8fc549c892a6d22ad97f989c",
         "fingerprint": "whf-1:f8026e382ed9e97dc37096515eb74264d93148accf0dc25654f39d2a4c41698d",
         "stable": true
       }
@@ -61,17 +70,25 @@
       "id": "defect-failed-by-maintainer-test",
       "ok": true,
       "detail": {
-        "run_id": "run_2d86f1750488431aba1ca022d9b5fdf1",
+        "run_id": "run_0bc44792a6264f619045f0d012d4de3a",
         "verdict": "FAILED",
         "check_result": "FAIL",
         "freshness": "FRESH"
       }
     },
     {
+      "id": "report-v1-four-sections",
+      "ok": true,
+      "detail": {
+        "clean_sections": true,
+        "failure_suggestion": true
+      }
+    },
+    {
       "id": "concurrent-change-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_118286a0e5a44f29ad7a48c1b5489aeb",
+        "run_id": "run_3f7d3247b7884fdcbc08ac3bf7c2cfd7",
         "verdict": "UNKNOWN",
         "reason": "WORKSPACE_CHANGED_DURING_TEST: whf-1:8a1d173e3225dbc8ba746a7283c3e3dd3420a63d4cd4f567daa0a3a846976e49 -> whf-1:d5a8ef3fc74874971df4983cc0a512268f8685fb62e7d27eb571523f9fac3059",
         "freshness": "STALE"
@@ -81,12 +98,42 @@
       "id": "stale-evidence-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_51cc7091f65542cc8135dfc2883d3384",
+        "run_id": "run_c3513d37399f4de68feca49408cdcfd1",
         "verdict": "UNKNOWN",
         "freshness": "STALE",
         "first_reason": "STALE_EVIDENCE: evidence fingerprint whf-1:88ade245fd85cf4ee4e4fdbc32a660705d066d1f6694771535d230e024ba6e3c does not match final workspace fingerprint whf-1:0fea648c0acfe25b0c5e05a250d0f882686ece334a91ba40251fbe89f719f4c8",
         "second_reason": "WORKSPACE_CHANGED_DURING_TEST: whf-1:88ade245fd85cf4ee4e4fdbc32a660705d066d1f6694771535d230e024ba6e3c -> whf-1:0fea648c0acfe25b0c5e05a250d0f882686ece334a91ba40251fbe89f719f4c8",
         "fingerprint_records": 2
+      }
+    },
+    {
+      "id": "protected-paths-pass",
+      "ok": true,
+      "detail": {
+        "run_id": "run_aec6b6f70d8a4278ae9308f3b27d0cfb",
+        "baseline_commit": "cef466d4ed9d36c65f4b87f52d3b1a287e140ca0",
+        "verdict": "PASS"
+      }
+    },
+    {
+      "id": "protected-paths-modified-failed",
+      "ok": true,
+      "detail": {
+        "run_id": "run_497cc943d3244d61b2eaadcb2cd64944",
+        "verdict": "FAILED",
+        "violations": [
+          "maintainer-tests/discount-maintainer.test.js"
+        ],
+        "diff_included": true
+      }
+    },
+    {
+      "id": "protected-paths-no-baseline-unknown",
+      "ok": true,
+      "detail": {
+        "run_id": "run_2aab9bf150b84ab4a345dc8eb18e644c",
+        "verdict": "UNKNOWN",
+        "reason": "NO_GIT_BASELINE: protected_paths requires a Git baseline (HEAD)"
       }
     },
     {
@@ -105,7 +152,7 @@
         "packs": [
           {
             "pack_id": "p1-freshness-clean",
-            "digest": "sha256:4cb1b6978463f25c7a66b6dc2d584d736860a37cdf84e24b76dd4d67363a3a0e"
+            "digest": "sha256:881d513c28b4dd4be75f7da7382b2afc6f8852a0b6f7c5fb6b639bb6ca3a1025"
           },
           {
             "pack_id": "p1-freshness-concurrent",
@@ -114,10 +161,14 @@
           {
             "pack_id": "p1-freshness-stale",
             "digest": "sha256:02a6b7a467247f2256cf7cd961e7a02438dc81ed7d2278708d88cafe4665b714"
+          },
+          {
+            "pack_id": "p1-freshness-protected",
+            "digest": "sha256:238730c51e5ba40403ff7a6b6bc2b9ff9508054c9bd1d37d770f19f7599c51e9"
           }
         ]
       }
     }
   ],
-  "fixture_aggregate_digest": "sha256:7a31f0dcc0cce6a62ae564995ffca2cffc1c240f826b6334b98e13642e92da9a"
+  "fixture_aggregate_digest": "sha256:3a1017b2848ad66816ef9149d7d0a5bd355013a4c6c21315fe7167ce4c2ab8bc"
 }

@@ -3,6 +3,7 @@ import { Store } from '@assay/storage';
 import { loadConfig } from './config.js';
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { verdictExit } from './commands-manage.js';
+import { buildReportV1, renderReportV1 } from './report-v1.js';
 
 export async function commandVerdictShow(cwd: string, parsed: ParsedArgs): Promise<number> {
   const runId = onePositional(parsed, 'run_id');
@@ -80,41 +81,24 @@ export async function commandReportShow(cwd: string, parsed: ParsedArgs): Promis
       process.stderr.write(`No run found: ${runId}\n`);
       return 3;
     }
-    process.stdout.write(`Run ${report.run.id}\n`);
-    process.stdout.write(`  task:       ${report.run.task_id} (goal revision ${report.run.goal_revision})\n`);
-    process.stdout.write(`  pack:       ${report.run.pack_id}@${report.run.pack_revision} (${report.run.pack_digest})\n`);
-    process.stdout.write(`  mode:       ${report.run.mode}\n`);
-    process.stdout.write(`  started:    ${report.run.started_at}\n`);
-    process.stdout.write(`  finished:   ${report.run.finished_at ?? '<running>'}\n`);
-    if (report.verdict) {
-      process.stdout.write(`  verdict:    ${report.verdict.verdict}\n`);
-      process.stdout.write(
-        `  coverage:   ${report.verdict.coverage.passed} passed, ${report.verdict.coverage.failed} failed, ` +
-          `${report.verdict.coverage.unknown} unknown of ${report.verdict.coverage.total_checks} checks\n`,
-      );
-    } else {
-      process.stdout.write('  verdict:    <none>\n');
-    }
-
-    const checks = new Map(report.pack?.checks.map((check) => [check.id, check]) ?? []);
-    const criteria = new Map(
-      [...(report.pack?.criteria ?? []), ...(report.pack?.invariants ?? [])].map((item) => [item.id, item]),
-    );
-    process.stdout.write('\nChecks:\n');
-    for (const check of report.checks) {
-      const definition = checks.get(check.check_id);
-      const criterion = definition ? criteria.get(definition.criterion_id) : undefined;
-      process.stdout.write(
-        `  ${check.check_id}: ${check.result}/${check.execution_status} (${definition?.required ? 'required' : 'optional'})\n`,
-      );
-      process.stdout.write(`    criterion: ${definition?.criterion_id ?? '?'} - ${criterion?.description ?? '?'}\n`);
-      process.stdout.write(`    reason:    ${check.reason}\n`);
-      for (const evidence of check.evidence) {
-        process.stdout.write(
-          `    evidence:  ${evidence.evidence_id} [${evidence.provenance}] ${evidence.payload_digest}\n`,
-        );
-      }
-    }
+    const model = buildReportV1({
+      run: {
+        run_id: report.run.id,
+        task_id: report.run.task_id,
+        goal_revision: report.run.goal_revision,
+        pack_id: report.run.pack_id,
+        pack_revision: report.run.pack_revision,
+        pack_digest: report.run.pack_digest,
+        mode: report.run.mode,
+        started_at: report.run.started_at,
+        finished_at: report.run.finished_at,
+      },
+      pack: report.pack,
+      verdict: report.verdict,
+      checks: report.checks,
+      overrides: store.listOverrides(runId),
+    });
+    process.stdout.write(renderReportV1(model));
     return report.verdict ? verdictExit(report.verdict.verdict) : 3;
   } finally {
     store.close();

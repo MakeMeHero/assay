@@ -1,6 +1,8 @@
-# P1-A fixtures — p1-a1
+# P1 fixtures — p1-a2
 
-本目录冻结 P1-A“新鲜度内核”的验收样本。样本只用于定性验收，不代表统计比例。
+本目录冻结 P1-A/P1-B 基础能力的验收样本。样本只用于定性验收，不代表统计比例。
+
+`p1-a2` 相对 `p1-a1` 的变化（2026-12-13）：新增四段式报告 v1 的验收断言；新增 `protected_paths` 样本（`packs/protected.yaml`、`workspaces/protected`、无 Git 基线的 `workspaces/no-baseline`），覆盖维护者测试被修改判 `FAILED`、无基线判 `UNKNOWN`，并提供具体文件与 diff。
 
 覆盖的行为：
 
@@ -21,8 +23,11 @@
 | `packs/clean.yaml` | 单检查、干净通过/缺陷失败的基准 Pack |
 | `packs/concurrent.yaml` | 测试执行期间修改 `src/` 的对抗 Pack |
 | `packs/stale.yaml` | 两个顺序检查：第二个检查在第一次测试后修改 `src/`，用于触发 `STALE_EVIDENCE` |
+| `packs/protected.yaml` | 维护者测试 + `protected_paths` 不变量；修改 `maintainer-tests/**` 判 `FAILED` |
 | `workspaces/base` | 正确实现 |
 | `workspaces/defective` | 保留负数折扣缺陷 |
+| `workspaces/protected` | 带 `maintainer-tests/` 的工作区，DoD 运行时建立 Git 基线 |
+| `workspaces/no-baseline` | 同一工作区但没有 Git 基线，用于 `UNKNOWN + NO_GIT_BASELINE` |
 | `acceptance/` | 独立维护者验收测试 |
 | `scripts/run-acceptance.mjs` | 运行验收测试，并按 Pack 指定的模式修改工作区 |
 | `invalid-packs/` | 指纹范围非法的反例 |
