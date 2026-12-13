@@ -1,0 +1,61 @@
+spec_version: "0.2.0"
+pack_id: p1-fingerprint-invalid
+revision: 1
+task_id: p1-freshness
+task_goal: "非法指纹范围必须被 lint 拒绝"
+contract_id: p1-fingerprint-invalid-contract
+goal_revision: 1
+scope:
+  include:
+    - "src/**"
+  exclude:
+    - "node_modules/**"
+fingerprint:
+  include:
+    - "/etc/passwd"
+  exclude: []
+criteria:
+  - id: c-maintainer-acceptance
+    description: "维护者独立验收测试必须全部通过"
+    required: true
+    check_ids:
+      - check-maintainer-test
+invariants: []
+checks:
+  - id: check-maintainer-test
+    criterion_id: c-maintainer-acceptance
+    provider: test
+    params:
+      profile: clean-maintainer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 120
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      clean-maintainer:
+        command: node
+        args:
+          - "--version"
+        env: {}
+        timeout_seconds: 30
+        allow_network: false
+        min_tests: 1
+        report:
+          format: tap
+          path: .assay-invalid.tap
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: null
+status: draft
+approved_by: null
+approved_at: null

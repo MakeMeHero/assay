@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 实现与方案 A 技术收口完成，Windows 与 Linux（Docker）均 70/70 测试通过、DoD 12/12 通过；macOS 经四位签字人确认豁免。P0 验收记录 §9 的 Job Object、人工覆盖/取消、空测试误放项已在 §11 修复并复验。P1 尚未启动。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11。不得把 P1+ 规划能力表述为已实现。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度内核已实现并在 Windows + Linux 复验（全量 92 项测试：Windows 91 通过 + 1 平台跳过，Linux 92/92；P1-A DoD 9/9）。macOS 仅有 P0 豁免，P1 三平台一致性尚未满足；P1-B / P1-C 未开始。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1-A 证据见《P1 验收记录》。不得把 P1-B/P1-C 及后续规划表述为已实现，也不得宣称 macOS 支持。
 
 ## 威胁模型（先读）
 
@@ -9,7 +9,7 @@ Assay 的 MVP 是**可信本地开发环境中的防误判、防漏验工具**�
 
 **“独立进程”≠“强隔离”。** 当 Agent 与 Assay 使用同一操作系统用户运行时，即使证据目录位于工作区之外，Agent 仍可能修改 Pack、测试、证据、进程或配置。目录约定和摘要校验只能帮助检测篡改，不能提供操作系统级防写或不可否认性；需要强隔离时必须使用独立用户、只读挂载、沙箱或独立 Runner。
 
-P0 的证据新鲜度字段仅作预留，不能冒充 P1 的受控工作区指纹。任何 Provider 异常、超时、权限不足或证据缺失都不得产生 `PASS`。
+P0 Pack 的 `workspace_fingerprint` 仍为 `null`；只有显式声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` Pack 才计算工作区指纹并评估 `freshness`。任何 Provider 异常、超时、权限不足或证据缺失都不得产生 `PASS`。
 
 ## 文档入口
 
@@ -19,13 +19,18 @@ P0 的证据新鲜度字段仅作预留，不能冒充 P1 的受控工作区指�
 - [P0 — 本地验证内核](doc/P0_本地验证内核.md)
 - [P0 验收记录](doc/P0_验收记录.md)
 - [P0 → P1 迁移说明](doc/P0_迁移说明.md)
+- [P1 — Coding 闭环](doc/P1_Coding闭环.md)
+- [P1 验收记录（P1-A）](doc/P1_验收记录.md)
 - [P0 fixtures](fixtures/p0/README.md)
+- [P1 fixtures](fixtures/p1/README.md)
 
 ## 当前工作范围
 
-Gate 0 已完成五个 Coding 任务的竞品实测、Gap 报告及四角色签核，结论为有条件 Go。P0 已按 Gap 报告约束实现本地三态内核：手写 Pack、受控 Provider、证据摘要、SQLite 绑定、CLI 与异常注入 fixtures。Windows 与 Linux（Docker）均 70/70 测试通过、DoD 场景 12/12 通过；空测试套件与低于 `min_tests` 的报告判 `UNKNOWN`，且报告必需的 Profile 未声明 `min_tests` 会被语义校验拒绝。macOS 未执行，经四位签字人确认豁免。
+Gate 0 已完成五个 Coding 任务的竞品实测、Gap 报告及四角色签核，结论为有条件 Go。P0 已按 Gap 报告约束实现本地三态内核：手写 Pack、受控 Provider、证据摘要、SQLite 绑定、CLI 与异常注入 fixtures。P0 DoD 在 Windows 与 Linux（Docker）均 12/12；空测试套件与低于 `min_tests` 的报告判 `UNKNOWN`，且报告必需的 Profile 未声明 `min_tests` 会被语义校验拒绝。macOS 未执行，经四位签字人确认 P0 豁免。
 
-方案 A 已收口：Windows Test Provider 使用 Job Object 约束测试进程树；新增 `assay verdict override` 记录 `HUMAN_OVERRIDDEN` 且不改机器判定；`pack run` 支持 SIGINT/SIGTERM 取消并按已完成检查聚合。P1 尚未启动，是否启动由项目负责人决定。
+方案 A 已收口：Windows Test Provider 使用 Job Object 约束测试进程树；新增 `assay verdict override` 记录 `HUMAN_OVERRIDDEN` 且不改机器判定；`pack run` 支持 SIGINT/SIGTERM 取消并按已完成检查聚合。
+
+P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` Pack 会在测试前后与全部检查结束后计算 `whf-1` 工作区指纹；测试期间修改工作区判 `WORKSPACE_CHANGED_DURING_TEST`，证据指纹与最终状态不一致判 `STALE_EVIDENCE`，Verdict 记录 `FRESH / STALE / NOT_EVALUATED`；指纹记录按 `evidence_id` 持久化到 SQLite。Windows 与 Linux 对同一 fixture 的指纹一致。P1-B（Compiler / Qualification / 报告 v1）与 P1-C（真实项目 CLI Shadow）未开始。
 
 ## 快速开始
 
@@ -41,6 +46,10 @@ npm run assay -- pack run  --pack demo/coding-negative-discount/pack.yaml --work
 
 # 人工复核记录：保留机器 verdict，只追加 HUMAN_OVERRIDDEN 审计事实
 npm run assay -- verdict override <run_id> --human <name> --reason "<text>"
+
+# P1-A 新鲜度 DoD 与冻结样本校验
+node fixtures/p1/run-dod.mjs
+node fixtures/p1/hash-fixtures.mjs --check
 ```
 
 `assay pack run` 退出码：`0=PASS`、`1=FAILED`、`2=UNKNOWN`、`3=工具自身错误`。
@@ -56,3 +65,12 @@ npm run assay -- verdict override <run_id> --human <name> --reason "<text>"
 - `packages/providers`：File / Git / Test / HTTP，能力声明、路径约束、凭据与网络边界；Windows Test 进程由 Job Object 约束，POSIX 使用独立进程组。
 - `packages/cli`：`init / doctor / pack lint / pack run / verdict show / verdict override / report show / evidence show`。
 - `fixtures/p0` + `demo/coding-negative-discount`：三态、异常注入、篡改、目标失效、空测试误放与进程树终止样本。
+
+## P1-A 已实现（P1 整体未完成）
+
+- `packages/runtime`：`whf-1` 工作区指纹（相对路径、内容、文件类型、符号链接目标；内置忽略目录；同大小且恢复 mtime 的修改仍可检测）；最终指纹比对与 `STALE_EVIDENCE` 降级。
+- `packages/providers`：TestProvider 运行前后指纹、`WORKSPACE_CHANGED_DURING_TEST`、结构化 junit-xml/json/tap 用例映射、`RUNNER_EXIT_MISMATCH` 安全失败。
+- `packages/schemas`：接受 `spec_version 0.2.0`，要求显式 `fingerprint.include/exclude`；Verdict `freshness` 支持 `FRESH / STALE / NOT_EVALUATED`。
+- `packages/storage`：migration 2 新增 `fingerprints` 表，按 `run_id` / `evidence_id` 绑定算法版本、范围摘要、文件数与覆盖缺口。
+- `fixtures/p1`：干净 PASS、真实 FAILED、测试期间修改、跨检查过期证据、同大小回填 mtime 五类样本；Windows 与 Linux 指纹一致。
+- `.gitattributes`：文本文件统一 LF，避免 Windows CRLF 检出改变内容指纹。

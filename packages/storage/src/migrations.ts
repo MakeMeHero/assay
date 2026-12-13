@@ -141,4 +141,25 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_log(target);
     `,
   },
+  {
+    version: 2,
+    sql: `
+      ALTER TABLE evidence ADD COLUMN spec_version TEXT NOT NULL DEFAULT '0.1.0';
+
+      CREATE TABLE IF NOT EXISTS fingerprints (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        evidence_id TEXT NOT NULL REFERENCES evidence(id),
+        fingerprint TEXT NOT NULL,
+        fingerprint_version TEXT NOT NULL,
+        scope_digest TEXT NOT NULL,
+        file_count INTEGER NOT NULL,
+        coverage_gaps_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_fingerprints_run ON fingerprints(run_id);
+      CREATE INDEX IF NOT EXISTS idx_fingerprints_evidence ON fingerprints(evidence_id);
+    `,
+  },
 ];

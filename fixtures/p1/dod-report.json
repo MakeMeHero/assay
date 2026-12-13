@@ -1,0 +1,123 @@
+{
+  "ok": true,
+  "fixture_version": "p1-a1",
+  "generated_at": "2026-12-13T02:55:21.137Z",
+  "environment": {
+    "node": "v22.22.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "summary": {
+    "steps": 9,
+    "passed": 9,
+    "failed": 0,
+    "platform_scope": "win32 executed in this run; P1-A freshness DoD requires Windows and Linux runs"
+  },
+  "automated_injections": [
+    "workspace_changed_during_test",
+    "report_fingerprint_stale",
+    "same_size_mtime_restored_content_change"
+  ],
+  "steps": [
+    {
+      "id": "init",
+      "ok": true,
+      "detail": {
+        "exit": 0
+      }
+    },
+    {
+      "id": "lint-valid-and-invalid-packs",
+      "ok": true,
+      "detail": {
+        "valid": "packs/clean.yaml",
+        "invalid": [
+          "invalid-packs/fingerprint-absolute.yaml"
+        ]
+      }
+    },
+    {
+      "id": "clean-pass-with-fresh-evidence",
+      "ok": true,
+      "detail": {
+        "run_id": "run_f4279c2ba4de4e138b76b596ec36ef23",
+        "verdict": "PASS",
+        "freshness": "FRESH",
+        "fingerprint": "whf-1:f8026e382ed9e97dc37096515eb74264d93148accf0dc25654f39d2a4c41698d",
+        "fingerprint_records": 1,
+        "coverage_gaps": []
+      }
+    },
+    {
+      "id": "fingerprint-stable-across-runs",
+      "ok": true,
+      "detail": {
+        "run_id": "run_b03216cbf88d4bdfa14fd7f050e3ada6",
+        "fingerprint": "whf-1:f8026e382ed9e97dc37096515eb74264d93148accf0dc25654f39d2a4c41698d",
+        "stable": true
+      }
+    },
+    {
+      "id": "defect-failed-by-maintainer-test",
+      "ok": true,
+      "detail": {
+        "run_id": "run_880ac67897024ed38b74db77d8be5083",
+        "verdict": "FAILED",
+        "check_result": "FAIL",
+        "freshness": "FRESH"
+      }
+    },
+    {
+      "id": "concurrent-change-unknown",
+      "ok": true,
+      "detail": {
+        "run_id": "run_6f81e42e3ca345c8bd93b6ba5db8b3f0",
+        "verdict": "UNKNOWN",
+        "reason": "WORKSPACE_CHANGED_DURING_TEST: whf-1:8a1d173e3225dbc8ba746a7283c3e3dd3420a63d4cd4f567daa0a3a846976e49 -> whf-1:d5a8ef3fc74874971df4983cc0a512268f8685fb62e7d27eb571523f9fac3059",
+        "freshness": "STALE"
+      }
+    },
+    {
+      "id": "stale-evidence-unknown",
+      "ok": true,
+      "detail": {
+        "run_id": "run_a17c4ae2c5d348f1ac5ae45e366f1952",
+        "verdict": "UNKNOWN",
+        "freshness": "STALE",
+        "first_reason": "STALE_EVIDENCE: evidence fingerprint whf-1:88ade245fd85cf4ee4e4fdbc32a660705d066d1f6694771535d230e024ba6e3c does not match final workspace fingerprint whf-1:0fea648c0acfe25b0c5e05a250d0f882686ece334a91ba40251fbe89f719f4c8",
+        "second_reason": "WORKSPACE_CHANGED_DURING_TEST: whf-1:88ade245fd85cf4ee4e4fdbc32a660705d066d1f6694771535d230e024ba6e3c -> whf-1:0fea648c0acfe25b0c5e05a250d0f882686ece334a91ba40251fbe89f719f4c8",
+        "fingerprint_records": 2
+      }
+    },
+    {
+      "id": "same-size-content-change-with-restored-mtime",
+      "ok": true,
+      "detail": {
+        "before": "whf-1:f8026e382ed9e97dc37096515eb74264d93148accf0dc25654f39d2a4c41698d",
+        "after": "whf-1:755c3bc79b342ffba46b023ac6e0681953a6e293f1211702c59a52473b13df80",
+        "changed": true
+      }
+    },
+    {
+      "id": "frozen-pack-digests",
+      "ok": true,
+      "detail": {
+        "packs": [
+          {
+            "pack_id": "p1-freshness-clean",
+            "digest": "sha256:4cb1b6978463f25c7a66b6dc2d584d736860a37cdf84e24b76dd4d67363a3a0e"
+          },
+          {
+            "pack_id": "p1-freshness-concurrent",
+            "digest": "sha256:f3fc576731b8e48f33c756fec7eaad3257c28d012eb0502cb2c6d5de088dd3aa"
+          },
+          {
+            "pack_id": "p1-freshness-stale",
+            "digest": "sha256:02a6b7a467247f2256cf7cd961e7a02438dc81ed7d2278708d88cafe4665b714"
+          }
+        ]
+      }
+    }
+  ],
+  "fixture_aggregate_digest": "sha256:7a31f0dcc0cce6a62ae564995ffca2cffc1c240f826b6334b98e13642e92da9a"
+}

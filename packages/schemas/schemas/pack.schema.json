@@ -11,7 +11,7 @@
     "policy", "digest", "status", "approved_by", "approved_at"
   ],
   "properties": {
-    "spec_version": { "const": "0.1.0" },
+    "spec_version": { "enum": ["0.1.0", "0.2.0"] },
     "pack_id": { "$ref": "#/$defs/id" },
     "revision": { "type": "integer", "minimum": 1 },
     "task_id": { "$ref": "#/$defs/id" },
@@ -27,6 +27,7 @@
         "exclude": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       }
     },
+    "fingerprint": { "$ref": "#/$defs/fingerprint" },
     "criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/criterion" } },
     "invariants": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
     "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } },
@@ -70,6 +71,24 @@
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include", "exclude"],
+      "properties": {
+        "include": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "exclude": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "criterion": {
       "type": "object",
       "additionalProperties": false,

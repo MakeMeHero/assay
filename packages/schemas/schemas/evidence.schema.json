@@ -12,7 +12,7 @@
     "redaction_status", "collection_error"
   ],
   "properties": {
-    "spec_version": { "const": "0.1.0" },
+    "spec_version": { "enum": ["0.1.0", "0.2.0"] },
     "evidence_id": { "type": "string", "pattern": "^ev_[A-Za-z0-9._-]+$" },
     "run_id": { "type": "string", "minLength": 1 },
     "task_id": { "type": "string", "minLength": 1 },

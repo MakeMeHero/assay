@@ -71,6 +71,9 @@ function sampleVerdict(runId: string): Verdict {
       observed_at_end: null,
       includes_self_reported: false,
       workspace_fingerprint: null,
+      fingerprint_version: null,
+      fingerprint_scope_digest: null,
+      fingerprint_coverage_gaps: [],
       freshness: 'P0_NOT_EVALUATED',
     },
     created_at: '2026-01-01T00:00:00Z',
@@ -173,6 +176,37 @@ test('task state machine rejects impossible transitions', () => {
     store.transitionTask(task.task_id, 'VERIFYING');
     store.transitionTask(task.task_id, 'NEEDS_REVIEW');
     assert.equal(store.getTask(task.task_id)?.state, 'NEEDS_REVIEW');
+  } finally {
+    store.close();
+  }
+});
+
+test('fingerprint records are stored per evidence and listed for the run', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    const runId = seed(store, pack);
+    store.insertEvidence(sampleEvidence(runId));
+    store.insertFingerprint({
+      fingerprint_id: 'fp_test_1',
+      run_id: runId,
+      evidence_id: 'ev_test_1',
+      fingerprint: `whf-1:${'a'.repeat(64)}`,
+      version: 'whf-1',
+      scope_digest: `sha256:${'b'.repeat(64)}`,
+      file_count: 3,
+      coverage_gaps: ['SYMLINK_NOT_FOLLOWED:src/linked.js'],
+      created_at: '2026-01-01T00:00:01Z',
+    });
+    const records = store.listFingerprints(runId);
+    assert.equal(records.length, 1);
+    assert.equal(records[0]?.evidence_id, 'ev_test_1');
+    assert.equal(records[0]?.version, 'whf-1');
+    assert.deepEqual(records[0]?.coverage_gaps, ['SYMLINK_NOT_FOLLOWED:src/linked.js']);
+    const migration = store.db
+      .prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
+      .get() as { version: number };
+    assert.equal(migration.version, 2);
   } finally {
     store.close();
   }

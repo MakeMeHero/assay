@@ -9,11 +9,25 @@ import {
   type ProviderHealth,
   type ProviderObservation,
   type TestProfile,
+  type WorkspaceFingerprint,
 } from '@assay/core';
-import { ProviderConfigError } from '@assay/runtime';
+import {
+  ProviderConfigError,
+  computePackEnvironmentDigest,
+  computeWorkspaceFingerprint,
+  packFingerprintScope,
+} from '@assay/runtime';
 import { resolveWorkspacePath } from './path-safety.js';
 import { runProcess } from './process-runner.js';
 import { redactText } from './redact.js';
+
+type ReportCaseStatus = 'passed' | 'failed' | 'error' | 'skipped';
+
+interface ReportCase {
+  suite: string;
+  case: string;
+  status: ReportCaseStatus;
+}
 
 interface ReportSummary {
   format: string;
@@ -22,6 +36,70 @@ interface ReportSummary {
   errors: number | null;
   skipped: number | null;
   message: string | null;
+  cases: ReportCase[];
+}
+
+function countsFromCases(cases: ReportCase[]): {
+  tests: number;
+  failures: number;
+  errors: number;
+  skipped: number;
+} {
+  return {
+    tests: cases.length,
+    failures: cases.filter((item) => item.status === 'failed').length,
+    errors: cases.filter((item) => item.status === 'error').length,
+    skipped: cases.filter((item) => item.status === 'skipped').length,
+  };
+}
+
+function jsonCaseStatus(value: unknown): ReportCaseStatus | null {
+  if (typeof value !== 'string') return null;
+  const normalized = value.toLowerCase();
+  if (['pass', 'passed', 'ok', 'success'].includes(normalized)) return 'passed';
+  if (['fail', 'failed', 'failure'].includes(normalized)) return 'failed';
+  if (normalized === 'error') return 'error';
+  if (['skip', 'skipped', 'pending', 'todo'].includes(normalized)) return 'skipped';
+  return null;
+}
+
+function jsonCases(parsed: Record<string, unknown>): ReportCase[] {
+  const items: Array<Record<string, unknown>> = [];
+  const collect = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item && typeof item === 'object') items.push(item as Record<string, unknown>);
+      }
+    }
+  };
+  collect(parsed.tests);
+  collect(parsed.cases);
+  if (Array.isArray(parsed.testResults)) {
+    for (const result of parsed.testResults) {
+      if (!result || typeof result !== 'object') continue;
+      const record = result as Record<string, unknown>;
+      const suite = typeof record.name === 'string' ? record.name : '';
+      collect(
+        Array.isArray(record.assertionResults)
+          ? record.assertionResults.map((item) =>
+              item && typeof item === 'object' ? { ...(item as object), suite } : item,
+            )
+          : [],
+      );
+    }
+  }
+  const cases: ReportCase[] = [];
+  for (const item of items) {
+    const status = jsonCaseStatus(item.status ?? item.result ?? item.outcome);
+    if (!status) continue;
+    const name = item.name ?? item.test ?? item.title ?? item.fullName;
+    cases.push({
+      suite: typeof item.suite === 'string' ? item.suite : '',
+      case: typeof name === 'string' ? name : '',
+      status,
+    });
+  }
+  return cases;
 }
 
 function parseJsonReport(text: string): ReportSummary {
@@ -41,48 +119,91 @@ function parseJsonReport(text: string): ReportSummary {
     }
     return null;
   };
+  const cases = jsonCases(parsed);
+  const counts = countsFromCases(cases);
   return {
     format: 'json',
-    tests: numeric('tests', 'total', 'passes', 'testCount'),
-    failures: numeric('failures', 'failed', 'fail'),
-    errors: numeric('errors', 'errorCount'),
-    skipped: numeric('skipped', 'pending'),
+    tests: numeric('tests', 'total', 'passes', 'testCount') ?? (cases.length > 0 ? counts.tests : null),
+    failures: numeric('failures', 'failed', 'fail') ?? (cases.length > 0 ? counts.failures : null),
+    errors: numeric('errors', 'errorCount') ?? (cases.length > 0 ? counts.errors : null),
+    skipped: numeric('skipped', 'pending') ?? (cases.length > 0 ? counts.skipped : null),
     message: null,
+    cases,
   };
 }
 
+function xmlAttribute(attributes: string, name: string): string | null {
+  const match = new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i').exec(attributes);
+  return match?.[1] ?? null;
+}
+
 function parseJunit(text: string): ReportSummary {
-  const tests = Number(/(?:tests|testcase)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
-  const failures = Number(/(?:failures)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
-  const errors = Number(/(?:errors)\s*=\s*"(\d+)"/i.exec(text)?.[1] ?? NaN);
-  const skippedAttribute = /skipped\s*=\s*"(\d+)"/i.exec(text)?.[1];
-  const skipped = Number(skippedAttribute ?? NaN);
+  const cases: ReportCase[] = [];
+  const testcasePattern = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = testcasePattern.exec(text)) !== null) {
+    const attributes = match[1] ?? '';
+    const body = match[2] ?? '';
+    let status: ReportCaseStatus = 'passed';
+    if (/<failure\b/i.test(body)) status = 'failed';
+    else if (/<error\b/i.test(body)) status = 'error';
+    else if (/<skipped\b/i.test(body) || xmlAttribute(attributes, 'status')?.toLowerCase() === 'skipped') {
+      status = 'skipped';
+    }
+    cases.push({
+      suite: xmlAttribute(attributes, 'classname') ?? xmlAttribute(attributes, 'class') ?? '',
+      case: xmlAttribute(attributes, 'name') ?? '',
+      status,
+    });
+  }
+  const attributeNumber = (name: string): number | null => {
+    const value = xmlAttribute(text, name);
+    return value === null ? null : Number(value);
+  };
+  const tests = attributeNumber('tests');
+  const counts = countsFromCases(cases);
+  const failures = attributeNumber('failures');
+  const errors = attributeNumber('errors');
+  const skipped = attributeNumber('skipped');
   const message = /<(?:failure|error)[^>]*message="([^"]*)"/i.exec(text)?.[1] ?? null;
-  if (!Number.isFinite(tests)) throw new Error('JUnit report has no tests attribute');
   return {
     format: 'junit-xml',
-    tests,
-    failures: Number.isFinite(failures) ? failures : 0,
-    errors: Number.isFinite(errors) ? errors : 0,
-    skipped: Number.isFinite(skipped) ? skipped : (text.match(/<skipped[\s/>]/gi) ?? []).length,
+    tests: tests !== null && Number.isFinite(tests) ? tests : cases.length > 0 ? counts.tests : null,
+    failures: failures !== null && Number.isFinite(failures) ? failures : cases.length > 0 ? counts.failures : null,
+    errors: errors !== null && Number.isFinite(errors) ? errors : cases.length > 0 ? counts.errors : null,
+    skipped: skipped !== null && Number.isFinite(skipped) ? skipped : cases.length > 0 ? counts.skipped : 0,
     message,
+    cases,
   };
 }
 
 function parseTap(text: string): ReportSummary {
   const lines = text.split(/\r?\n/);
+  const cases: ReportCase[] = [];
+  const casePattern = /^(not\s+)?ok\b(?:\s+\d+)?\s*(.*?)(?:\s+#\s*(SKIP|TODO)\b.*)?$/i;
+  for (const line of lines) {
+    const match = casePattern.exec(line.trim());
+    if (!match) continue;
+    const directive = (match[3] ?? '').toUpperCase();
+    cases.push({
+      suite: '',
+      case: (match[2] ?? '').trim().replace(/^-\s*/, ''),
+      status: match[1] ? 'failed' : directive === 'SKIP' || directive === 'TODO' ? 'skipped' : 'passed',
+    });
+  }
+  const counts = countsFromCases(cases);
   const notOk = lines.filter((line) => /^not ok\b/i.test(line.trim())).length;
   const failSummary = /^#\s*fail\s+(\d+)/im.exec(text)?.[1];
   const tests = /^1\.\.(\d+)/m.exec(text)?.[1];
   const skippedSummary = /^#\s*skipped\s+(\d+)/im.exec(text)?.[1];
-  const skippedDirective = lines.filter((line) => /^\s*ok\b.*#\s*(?:SKIP|TODO)\b/i.test(line)).length;
   return {
     format: 'tap',
-    tests: tests ? Number(tests) : null,
-    failures: failSummary ? Number(failSummary) : notOk,
-    errors: 0,
-    skipped: skippedSummary ? Number(skippedSummary) : skippedDirective,
+    tests: tests ? Number(tests) : cases.length > 0 ? counts.tests : null,
+    failures: failSummary ? Number(failSummary) : cases.length > 0 ? counts.failures : notOk,
+    errors: cases.length > 0 ? counts.errors : 0,
+    skipped: skippedSummary ? Number(skippedSummary) : cases.length > 0 ? counts.skipped : 0,
     message: notOk > 0 ? lines.find((line) => /^not ok\b/i.test(line.trim())) ?? null : null,
+    cases,
   };
 }
 
@@ -170,8 +291,10 @@ export class TestProvider implements EvidenceProvider {
         'only approved profiles; no shell string execution',
         'environment is cleared except profile whitelist plus ASSAY_WORKSPACE/ASSAY_TASK',
         'Windows child processes also receive SYSTEMROOT/TEMP/TMP for OS runtime support',
-        'workspace_fingerprint is reserved and null in P0',
-        'report mtime is a coarse P0 demo check, not strict freshness',
+        'when the Pack declares fingerprint.include/exclude, workspace content is hashed before and after the run; a change yields UNKNOWN (WORKSPACE_CHANGED_DURING_TEST)',
+        'the final workspace fingerprint is compared with each test evidence fingerprint by the Verifier; a mismatch yields UNKNOWN (STALE_EVIDENCE)',
+        'whf-1 hashes relative paths, file types, symlink targets and content, not executable bits; runtime platform/version is recorded in scope_digest so the same fixture has the same fingerprint on Windows/Linux/macOS',
+        'report mtime is a coarse guard against reusing a pre-existing report; content fingerprints are the strict freshness mechanism',
         'a report-required profile must declare min_tests; lint rejects Packs that omit it',
         'a required report with 0 tests or all tests skipped yields UNKNOWN + NOT_RUN (VACUOUS_TEST_REPORT); pass requires at least one executed test',
         'when the report is not required, PASS rests on the exit code alone and no test-count check is possible',
@@ -212,6 +335,71 @@ export class TestProvider implements EvidenceProvider {
     const expectedExit = typeof check.params.expected_exit_code === 'number'
       ? check.params.expected_exit_code
       : 0;
+    const fingerprintScope = packFingerprintScope(ctx.pack);
+    const environmentDigest = computePackEnvironmentDigest(ctx.pack);
+    let beforeFingerprint: WorkspaceFingerprint | null = null;
+    let afterFingerprint: WorkspaceFingerprint | null = null;
+    let fingerprintError: { code: string; message: string } | null = null;
+
+    const fingerprintFailure = (
+      code: string,
+      message: string,
+      status: CheckOutput['execution_status'],
+      knownBefore: WorkspaceFingerprint | null = null,
+    ): CheckOutput => ({
+      result: 'UNKNOWN',
+      execution_status: status,
+      reason: `${code}: ${message}`,
+      observations: [
+        {
+          provider_version: this.version,
+          observer: 'assay-test-provider',
+          subject: `workspace:${ctx.workspace}`,
+          observed_at: ctx.now(),
+          collection_method: 'host_process_execution',
+          provenance: 'HOST_OBSERVED',
+          workspace_fingerprint: knownBefore?.fingerprint ?? null,
+          fingerprint: knownBefore,
+          payload: {
+            profile: profileName,
+            error: { code, message },
+            fingerprint: { before: knownBefore, after: null, error: { code, message } },
+          },
+          independently_observed: true,
+          self_reported: false,
+          redaction_status: 'NOT_REQUIRED',
+          collection_error: { code, message },
+        },
+      ],
+    });
+
+    if (fingerprintScope) {
+      try {
+        beforeFingerprint = await computeWorkspaceFingerprint({
+          workspace: ctx.workspace,
+          allowedRoots: ctx.allowed_roots,
+          include: fingerprintScope.include,
+          exclude: fingerprintScope.exclude,
+          environmentDigest,
+          signal: ctx.signal,
+        });
+      } catch (error) {
+        return fingerprintFailure(
+          'FINGERPRINT_UNAVAILABLE',
+          (error as Error).message,
+          'PROVIDER_ERROR',
+        );
+      }
+      if (beforeFingerprint.file_count === 0) {
+        return fingerprintFailure(
+          'FINGERPRINT_EMPTY_SCOPE',
+          'fingerprint.include matched no files; test evidence cannot be bound to workspace content',
+          'NOT_RUN',
+          beforeFingerprint,
+        );
+      }
+    }
+
     const report = await reportState(profile, ctx.workspace, ctx.allowed_roots);
     const args = profile.args.map((arg) => expandArg(arg, ctx));
     const result = await runProcess({
@@ -224,6 +412,21 @@ export class TestProvider implements EvidenceProvider {
       maxOutputBytes: 131072,
       useJobObject: true,
     });
+
+    if (fingerprintScope && !result.aborted) {
+      try {
+        afterFingerprint = await computeWorkspaceFingerprint({
+          workspace: ctx.workspace,
+          allowedRoots: ctx.allowed_roots,
+          include: fingerprintScope.include,
+          exclude: fingerprintScope.exclude,
+          environmentDigest,
+          signal: ctx.signal,
+        });
+      } catch (error) {
+        fingerprintError = { code: 'FINGERPRINT_UNAVAILABLE', message: (error as Error).message };
+      }
+    }
 
     const stdout = redactText(result.stdout);
     const stderr = redactText(result.stderr);
@@ -298,7 +501,9 @@ export class TestProvider implements EvidenceProvider {
         const vacuous = profile.report.required
           ? vacuousReportReason(reportSummary, profile.min_tests ?? null)
           : null;
-        if (reportSummary && ((reportSummary.failures ?? 0) > 0 || (reportSummary.errors ?? 0) > 0)) {
+        const failingCases =
+          reportSummary?.cases.some((item) => item.status === 'failed' || item.status === 'error') ?? false;
+        if (reportSummary && ((reportSummary.failures ?? 0) > 0 || (reportSummary.errors ?? 0) > 0 || failingCases)) {
           resultValue = 'FAIL';
           reason = `test report records ${reportSummary.failures ?? 0} failures and ${reportSummary.errors ?? 0} errors`;
         } else if (vacuous) {
@@ -309,11 +514,34 @@ export class TestProvider implements EvidenceProvider {
         } else if (result.exitCode === expectedExit) {
           resultValue = 'PASS';
           reason = `test exited with expected code ${expectedExit}`;
-        } else {
+        } else if (check.params.exit_code_is_contract === true) {
           resultValue = 'FAIL';
-          reason = `test exited ${String(result.exitCode)} (expected ${expectedExit})`;
+          reason = `test exited ${String(result.exitCode)} (expected ${expectedExit}; exit code is a contract condition)`;
+        } else {
+          executionStatus = 'PROVIDER_ERROR';
+          resultValue = 'UNKNOWN';
+          reason = `RUNNER_EXIT_MISMATCH: test exited ${String(result.exitCode)} (expected ${expectedExit}) while the report shows no failing tests`;
+          collectionError = { code: 'RUNNER_EXIT_MISMATCH', message: reason };
         }
       }
+    }
+
+    if (fingerprintError && collectionError === null) {
+      executionStatus = 'PROVIDER_ERROR';
+      resultValue = 'UNKNOWN';
+      reason = `FINGERPRINT_UNAVAILABLE: ${fingerprintError.message}`;
+      collectionError = fingerprintError;
+    } else if (
+      fingerprintError === null &&
+      beforeFingerprint &&
+      afterFingerprint &&
+      beforeFingerprint.fingerprint !== afterFingerprint.fingerprint &&
+      collectionError === null
+    ) {
+      executionStatus = 'PROVIDER_ERROR';
+      resultValue = 'UNKNOWN';
+      reason = `WORKSPACE_CHANGED_DURING_TEST: ${beforeFingerprint.fingerprint} -> ${afterFingerprint.fingerprint}`;
+      collectionError = { code: 'WORKSPACE_CHANGED_DURING_TEST', message: reason };
     }
 
     const payload = {
@@ -343,6 +571,13 @@ export class TestProvider implements EvidenceProvider {
         summary: reportSummary,
         min_tests: profile.min_tests ?? null,
       },
+      fingerprint: {
+        required: fingerprintScope !== null,
+        environment_digest: fingerprintScope ? environmentDigest : null,
+        before: beforeFingerprint,
+        after: afterFingerprint,
+        error: fingerprintError,
+      },
       network_allowed: profile.allow_network,
     };
 
@@ -353,7 +588,10 @@ export class TestProvider implements EvidenceProvider {
       observed_at: result.finishedAt,
       collection_method: 'host_process_execution',
       provenance: 'HOST_OBSERVED',
-      workspace_fingerprint: null,
+      // Bind the evidence to the workspace state the test was launched against.
+      // The post-run state is compared by the Verifier against the final state.
+      workspace_fingerprint: beforeFingerprint?.fingerprint ?? afterFingerprint?.fingerprint ?? null,
+      fingerprint: beforeFingerprint ?? afterFingerprint,
       payload,
       independently_observed: true,
       self_reported: false,

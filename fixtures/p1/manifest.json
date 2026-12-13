@@ -1,0 +1,63 @@
+{
+  "fixture_version": "p1-a1",
+  "frozen_at": "2026-12-13T10:30:00+08:00",
+  "spec_version": "0.2.0",
+  "fingerprint_version": "whf-1",
+  "packs": [
+    {
+      "file": "packs/clean.yaml",
+      "pack_id": "p1-freshness-clean",
+      "revision": 1,
+      "digest": "sha256:4cb1b6978463f25c7a66b6dc2d584d736860a37cdf84e24b76dd4d67363a3a0e"
+    },
+    {
+      "file": "packs/concurrent.yaml",
+      "pack_id": "p1-freshness-concurrent",
+      "revision": 1,
+      "digest": "sha256:f3fc576731b8e48f33c756fec7eaad3257c28d012eb0502cb2c6d5de088dd3aa"
+    },
+    {
+      "file": "packs/stale.yaml",
+      "pack_id": "p1-freshness-stale",
+      "revision": 1,
+      "digest": "sha256:02a6b7a467247f2256cf7cd961e7a02438dc81ed7d2278708d88cafe4665b714"
+    }
+  ],
+  "invalid_packs": [
+    {
+      "file": "invalid-packs/fingerprint-absolute.yaml",
+      "expected_path": "/fingerprint/include/0"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "clean-pass",
+      "pack": "packs/clean.yaml",
+      "workspace": "workspaces/base",
+      "expected": "PASS"
+    },
+    {
+      "id": "defect-failed",
+      "pack": "packs/clean.yaml",
+      "workspace": "workspaces/defective",
+      "expected": "FAILED"
+    },
+    {
+      "id": "concurrent-change",
+      "pack": "packs/concurrent.yaml",
+      "workspace": "workspaces/base",
+      "expected": "UNKNOWN"
+    },
+    {
+      "id": "stale-evidence",
+      "pack": "packs/stale.yaml",
+      "workspace": "workspaces/base",
+      "expected": "UNKNOWN"
+    }
+  ],
+  "automated_injections": [
+    "workspace_changed_during_test",
+    "report_fingerprint_stale",
+    "same_size_mtime_restored_content_change"
+  ]
+}

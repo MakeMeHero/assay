@@ -5,14 +5,21 @@ import {
   type CheckResultRecord,
   type Evidence,
   type ExecutionStatus,
+  type FingerprintRecord,
   type ProviderContext,
   type ProviderObservation,
   type Result,
   type VerificationPack,
   type Verdict,
+  type WorkspaceFingerprint,
 } from '@assay/core';
 import { aggregate, type CheckOutcome } from './aggregate.js';
 import { EvidenceStore } from './evidence-store.js';
+import {
+  computePackEnvironmentDigest,
+  computeWorkspaceFingerprint,
+  packFingerprintScope,
+} from './fingerprint.js';
 
 export class ProviderPermissionError extends Error {
   readonly code = 'PERMISSION_DENIED';
@@ -60,6 +67,7 @@ export interface VerifierOptions {
 export interface VerificationOutcome {
   verdict: Verdict;
   outcomes: CheckOutcome[];
+  fingerprints: FingerprintRecord[];
 }
 
 const VALID_RESULTS: Result[] = ['PASS', 'FAIL', 'UNKNOWN'];
@@ -117,13 +125,75 @@ export class Verifier {
     });
     await Promise.all(workers);
     const outcomes = results.filter((outcome): outcome is CheckOutcome => outcome !== null);
+    const fingerprintScope = packFingerprintScope(pack);
+    const fingerprintEvaluated = fingerprintScope !== null;
+    let fingerprint: WorkspaceFingerprint | null = null;
+    let fingerprintError: string | null = null;
+    let stale = false;
+
+    if (fingerprintScope) {
+      try {
+        fingerprint = await computeWorkspaceFingerprint({
+          workspace: this.options.workspace,
+          allowedRoots: this.options.allowedRoots,
+          include: fingerprintScope.include,
+          exclude: fingerprintScope.exclude,
+          environmentDigest: computePackEnvironmentDigest(pack),
+          signal: this.options.signal,
+        });
+        if (fingerprint.file_count === 0) {
+          fingerprint = null;
+          fingerprintError = 'EMPTY_FINGERPRINT_SCOPE: fingerprint.include matched no files';
+        }
+      } catch (error) {
+        fingerprintError = errorMessage(error);
+      }
+
+      if (fingerprintError) {
+        // A Pack that declares a fingerprint scope cannot produce PASS/FAILED
+        // when the final workspace state could not be fingerprinted.
+        for (const outcome of outcomes) {
+          if (outcome.record.result !== 'UNKNOWN' || outcome.record.execution_status === 'COMPLETED') {
+            outcome.record.result = 'UNKNOWN';
+            outcome.record.execution_status = 'NOT_RUN';
+            outcome.record.reason = `FINGERPRINT_UNAVAILABLE: ${fingerprintError}`;
+          }
+        }
+      } else if (fingerprint) {
+        for (const outcome of outcomes) {
+          const observed = outcome.evidence
+            .map((evidence) => evidence.workspace_fingerprint)
+            .filter((value): value is string => typeof value === 'string');
+          if (observed.length > 0 && observed.some((value) => value !== fingerprint?.fingerprint)) {
+            stale = true;
+            // Keep a more specific provider reason (for example
+            // WORKSPACE_CHANGED_DURING_TEST); only override a result that still
+            // claims PASS/FAIL.
+            if (outcome.record.result !== 'UNKNOWN') {
+              outcome.record.result = 'UNKNOWN';
+              outcome.record.execution_status = 'NOT_RUN';
+              outcome.record.reason = `STALE_EVIDENCE: evidence fingerprint ${observed.join(', ')} does not match final workspace fingerprint ${fingerprint.fingerprint}`;
+            }
+          }
+        }
+      }
+    }
+
     const verdict = aggregate({
       pack,
       runId: this.options.runId,
       outcomes,
       now: this.options.now(),
+      fingerprint,
+      fingerprintEvaluated,
+      fingerprintError,
+      stale,
     });
-    return { verdict, outcomes };
+    return {
+      verdict,
+      outcomes,
+      fingerprints: outcomes.flatMap((outcome) => outcome.fingerprints),
+    };
   }
 
   private context(check: Check, signal: AbortSignal): ProviderContext {
@@ -143,11 +213,12 @@ export class Verifier {
     check: Check,
     observation: ProviderObservation,
     providerVersion: string,
-  ): Promise<Evidence> {
+  ): Promise<{ evidence: Evidence; fingerprint: FingerprintRecord | null }> {
     const evidenceId = newId('ev');
     const stored = await this.options.evidenceStore.write(this.options.runId, evidenceId, observation.payload);
+    const workspaceFingerprint = observation.workspace_fingerprint ?? observation.fingerprint?.fingerprint ?? null;
     const evidence: Evidence = {
-      spec_version: '0.1.0',
+      spec_version: this.options.pack.spec_version,
       evidence_id: evidenceId,
       run_id: this.options.runId,
       task_id: this.options.pack.task_id,
@@ -160,7 +231,7 @@ export class Verifier {
       observed_at: observation.observed_at ?? this.options.now(),
       collection_method: observation.collection_method,
       provenance: observation.provenance,
-      workspace_fingerprint: null,
+      workspace_fingerprint: workspaceFingerprint,
       payload_ref: stored.payload_ref,
       payload_digest: stored.payload_digest,
       independently_observed: observation.independently_observed,
@@ -176,7 +247,21 @@ export class Verifier {
         message: errorMessage(error),
       };
     }
-    return evidence;
+    const fingerprint: FingerprintRecord | null =
+      observation.fingerprint && workspaceFingerprint
+        ? {
+            fingerprint_id: newId('fp'),
+            run_id: this.options.runId,
+            evidence_id: evidenceId,
+            fingerprint: workspaceFingerprint,
+            version: observation.fingerprint.version,
+            scope_digest: observation.fingerprint.scope_digest,
+            file_count: observation.fingerprint.file_count,
+            coverage_gaps: observation.fingerprint.coverage_gaps,
+            created_at: this.options.now(),
+          }
+        : null;
+    return { evidence, fingerprint };
   }
 
   private syntheticObservation(
@@ -229,10 +314,13 @@ export class Verifier {
     let reason = output.reason || 'no reason supplied';
 
     const evidence: Evidence[] = [];
+    const fingerprints: FingerprintRecord[] = [];
     let evidenceFailure: string | null = null;
     for (const observation of observations) {
       try {
-        evidence.push(await this.makeEvidence(check, observation, providerVersion));
+        const made = await this.makeEvidence(check, observation, providerVersion);
+        evidence.push(made.evidence);
+        if (made.fingerprint) fingerprints.push(made.fingerprint);
       } catch (error) {
         evidenceFailure = errorMessage(error);
       }
@@ -256,7 +344,9 @@ export class Verifier {
         output.execution_status === 'COMPLETED' ? 'MISSING_EVIDENCE' : 'COLLECTION_ERROR',
         output.reason || 'provider produced no observation',
       );
-      evidence.push(await this.makeEvidence(check, synthetic, providerVersion));
+      const made = await this.makeEvidence(check, synthetic, providerVersion);
+      evidence.push(made.evidence);
+      if (made.fingerprint) fingerprints.push(made.fingerprint);
       result = 'UNKNOWN';
       if (output.execution_status === 'COMPLETED') status = 'NOT_RUN';
       reason = `MISSING_EVIDENCE: ${output.reason || 'no observation supplied'}`;
@@ -280,14 +370,14 @@ export class Verifier {
       execution_status: status,
       reason,
     };
-    return { record, check, evidence };
+    return { record, check, evidence, fingerprints };
   }
 
   private async runCheck(check: Check, provider: CollectingProvider | undefined): Promise<CheckOutcome> {
     if (!provider) {
       const synthetic = this.syntheticObservation(check, 'PROVIDER_ERROR', 'PROVIDER_UNKNOWN', `No provider ${check.provider}`);
       try {
-        const evidence = await this.makeEvidence(check, synthetic, 'unavailable');
+        const made = await this.makeEvidence(check, synthetic, 'unavailable');
         return {
           record: {
             run_id: this.options.runId,
@@ -297,7 +387,8 @@ export class Verifier {
             reason: `PROVIDER_UNKNOWN: ${check.provider}`,
           },
           check,
-          evidence: [evidence],
+          evidence: [made.evidence],
+          fingerprints: made.fingerprint ? [made.fingerprint] : [],
         };
       } catch {
         return {
@@ -310,6 +401,7 @@ export class Verifier {
           },
           check,
           evidence: [],
+          fingerprints: [],
         };
       }
     }
@@ -343,8 +435,11 @@ export class Verifier {
       const code = runSignal?.aborted ? 'RUN_CANCELLED' : classified.code;
       const synthetic = this.syntheticObservation(check, classified.status, code, errorMessage(error));
       const evidence: Evidence[] = [];
+      const fingerprints: FingerprintRecord[] = [];
       try {
-        evidence.push(await this.makeEvidence(check, synthetic, provider.version));
+        const made = await this.makeEvidence(check, synthetic, provider.version);
+        evidence.push(made.evidence);
+        if (made.fingerprint) fingerprints.push(made.fingerprint);
       } catch {
         // If even the failure record cannot be persisted, the result still stays UNKNOWN.
       }
@@ -358,6 +453,7 @@ export class Verifier {
         },
         check,
         evidence,
+        fingerprints,
       };
     } finally {
       if (timer) clearTimeout(timer);

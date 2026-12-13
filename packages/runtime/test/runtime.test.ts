@@ -16,6 +16,8 @@ import {
   EvidenceStoreError,
   ProviderPermissionError,
   Verifier,
+  computePackEnvironmentDigest,
+  computeWorkspaceFingerprint,
   type CollectingProvider,
 } from '../src/index.js';
 
@@ -348,4 +350,94 @@ test('evidence payload tampering is detected by digest', async (t) => {
     () => evidenceStore.readVerified(evidence),
     (error) => error instanceof EvidenceStoreError && error.code === 'EVIDENCE_DIGEST_MISMATCH',
   );
+});
+
+test('matching evidence and final fingerprints produce PASS with FRESH scope and a fingerprint record', async (t) => {
+  const pack = makePack({
+    spec_version: '0.2.0',
+    fingerprint: { include: ['src/**'], exclude: [] },
+  });
+  const { verifier, workspace } = await harness(t, pack, async (_check, ctx) => {
+    const fingerprint = await computeWorkspaceFingerprint({
+      workspace: ctx.workspace,
+      allowedRoots: ctx.allowed_roots,
+      include: ['src/**'],
+      exclude: [],
+      environmentDigest: computePackEnvironmentDigest(pack),
+    });
+    return output({
+      observations: [
+        observation({
+          workspace_fingerprint: fingerprint.fingerprint,
+          fingerprint,
+        }),
+      ],
+    });
+  });
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 1;\n');
+
+  const outcome = await verifier.run();
+  assert.equal(outcome.verdict.verdict, 'PASS');
+  assert.equal(outcome.verdict.spec_version, '0.2.0');
+  assert.equal(outcome.verdict.evidence_scope.freshness, 'FRESH');
+  assert.match(outcome.verdict.evidence_scope.workspace_fingerprint ?? '', /^whf-1:/);
+  assert.equal(outcome.fingerprints.length, 1);
+  assert.equal(outcome.fingerprints[0]?.evidence_id, outcome.outcomes[0]?.evidence[0]?.evidence_id);
+  assert.equal(outcome.fingerprints[0]?.version, 'whf-1');
+});
+
+test('an evidence fingerprint that differs from the final workspace state becomes STALE_EVIDENCE', async (t) => {
+  const pack = makePack({
+    spec_version: '0.2.0',
+    fingerprint: { include: ['src/**'], exclude: [] },
+  });
+  const { verifier, workspace } = await harness(t, pack, () =>
+    output({
+      observations: [
+        observation({
+          workspace_fingerprint: `whf-1:${'0'.repeat(64)}`,
+          fingerprint: {
+            fingerprint: `whf-1:${'0'.repeat(64)}`,
+            version: 'whf-1',
+            scope_digest: 'sha256:stale',
+            file_count: 1,
+            coverage_gaps: [],
+          },
+        }),
+      ],
+    }),
+  );
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 1;\n');
+
+  const outcome = await verifier.run();
+  assert.equal(outcome.verdict.verdict, 'UNKNOWN');
+  assert.equal(outcome.verdict.evidence_scope.freshness, 'STALE');
+  assert.equal(outcome.outcomes[0]?.record.result, 'UNKNOWN');
+  assert.equal(outcome.outcomes[0]?.record.execution_status, 'NOT_RUN');
+  assert.match(outcome.outcomes[0]?.record.reason ?? '', /STALE_EVIDENCE/);
+});
+
+test('failing to compute the final fingerprint downgrades PASS to UNKNOWN', async (t) => {
+  const pack = makePack({
+    spec_version: '0.2.0',
+    fingerprint: { include: [], exclude: [] },
+  });
+  const { verifier } = await harness(t, pack, () => output());
+  const outcome = await verifier.run();
+  assert.equal(outcome.verdict.verdict, 'UNKNOWN');
+  assert.equal(outcome.verdict.evidence_scope.freshness, 'NOT_EVALUATED');
+  assert.match(outcome.outcomes[0]?.record.reason ?? '', /FINGERPRINT_UNAVAILABLE/);
+});
+
+test('a final fingerprint scope that matches no files downgrades PASS to UNKNOWN', async (t) => {
+  const pack = makePack({
+    spec_version: '0.2.0',
+    fingerprint: { include: ['missing/**'], exclude: [] },
+  });
+  const { verifier } = await harness(t, pack, () => output());
+  const outcome = await verifier.run();
+  assert.equal(outcome.verdict.verdict, 'UNKNOWN');
+  assert.match(outcome.outcomes[0]?.record.reason ?? '', /EMPTY_FINGERPRINT_SCOPE/);
 });

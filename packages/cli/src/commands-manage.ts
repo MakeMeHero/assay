@@ -235,6 +235,7 @@ export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<n
       const persist = store.db.transaction(() => {
         for (const item of outcome.outcomes) {
           for (const evidence of item.evidence) store.insertEvidence(evidence);
+          for (const fingerprint of item.fingerprints) store.insertFingerprint(fingerprint);
           store.insertResult(item.record);
           for (const evidence of item.evidence) {
             store.linkResultEvidence(runId, item.check.id, evidence.evidence_id, 'supporting');

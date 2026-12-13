@@ -1,5 +1,7 @@
 # P1 — Coding 闭环
 
+> **实施状态（2026-12-13）**：P1-A 新鲜度内核、TestProvider 升级与固定样本已完成 Windows + Linux 技术复验，见《P1 验收记录》；P1-B（Compiler / Qualification / 报告 v1）与 P1-C（真实项目 CLI Shadow）尚未开始。
+
 > **阶段定位**：让判定从“能跑”变成“可信”。这一阶段聚焦证据新鲜度、任务特定验收和可测量 Pack 质量。
 > **阶段终态**：通过 CLI/脚本/人工触发验证时，Assay 能识别“测试报告早于最后一次改动”，判 `UNKNOWN`；再由维护者验收测试查出真实缺陷，判 `FAILED`；修复后重跑，才给 `PASS`。真实宿主的自动拦截属于 P2。
 > **对应原文档**：§7 Verification Pack、§9.3 测试新鲜度、§13.4 Coding 完整演示、§15 P1 行

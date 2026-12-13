@@ -14,8 +14,10 @@
     "test": "npm run build && node scripts/test.mjs",
     "test:only": "node scripts/test.mjs",
     "test:dod": "node fixtures/p0/run-dod.mjs",
+    "test:dod:p1": "node fixtures/p1/run-dod.mjs",
     "fixtures:hash": "node fixtures/p0/hash-fixtures.mjs",
     "fixtures:check": "node fixtures/p0/hash-fixtures.mjs --check",
+    "fixtures:check:p1": "node fixtures/p1/hash-fixtures.mjs --check",
     "capabilities": "node scripts/dump-capabilities.mjs",
     "assay": "node packages/cli/dist/index.js"
   },

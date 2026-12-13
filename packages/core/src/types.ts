@@ -1,6 +1,7 @@
-export const SPEC_VERSION = '0.1.0' as const;
+export const SPEC_VERSION = '0.2.0' as const;
+export const LEGACY_SPEC_VERSION = '0.1.0' as const;
 
-export type SpecVersion = typeof SPEC_VERSION;
+export type SpecVersion = typeof LEGACY_SPEC_VERSION | typeof SPEC_VERSION;
 export type TaskState =
   | 'DRAFT'
   | 'ACTIVE'
@@ -96,6 +97,26 @@ export interface ProviderConfig {
   };
 }
 
+export interface FingerprintScope {
+  include: string[];
+  exclude: string[];
+}
+
+export interface WorkspaceFingerprint {
+  fingerprint: string;
+  version: string;
+  scope_digest: string;
+  file_count: number;
+  coverage_gaps: string[];
+}
+
+export interface FingerprintRecord extends WorkspaceFingerprint {
+  fingerprint_id: string;
+  run_id: string;
+  evidence_id: string;
+  created_at: string;
+}
+
 export interface VerificationPack {
   spec_version: SpecVersion;
   pack_id: string;
@@ -105,6 +126,7 @@ export interface VerificationPack {
   contract_id: string;
   goal_revision: number;
   scope: { include: string[]; exclude: string[] };
+  fingerprint?: FingerprintScope;
   criteria: Criterion[];
   invariants: Criterion[];
   checks: Check[];
@@ -160,7 +182,8 @@ export interface ProviderObservation {
   observed_at?: string;
   collection_method: string;
   provenance: Provenance;
-  workspace_fingerprint?: null;
+  workspace_fingerprint?: string | null;
+  fingerprint?: WorkspaceFingerprint | null;
   payload: unknown;
   independently_observed: boolean;
   self_reported: boolean;
@@ -240,7 +263,10 @@ export interface EvidenceScope {
   observed_at_end: string | null;
   includes_self_reported: boolean;
   workspace_fingerprint: string | null;
-  freshness: 'P0_NOT_EVALUATED';
+  fingerprint_version: string | null;
+  fingerprint_scope_digest: string | null;
+  fingerprint_coverage_gaps: string[];
+  freshness: 'FRESH' | 'STALE' | 'NOT_EVALUATED' | 'P0_NOT_EVALUATED';
 }
 
 export interface Verdict {

@@ -1,0 +1,69 @@
+spec_version: "0.2.0"
+pack_id: p1-freshness-concurrent
+revision: 1
+task_id: p1-freshness-concurrent
+task_goal: "测试执行期间修改工作区必须使证据失效"
+contract_id: p1-freshness-concurrent-contract
+goal_revision: 1
+scope:
+  include:
+    - "src/**"
+  exclude:
+    - "node_modules/**"
+fingerprint:
+  include:
+    - "src/**"
+    - "package.json"
+  exclude:
+    - ".assay-concurrent.tap"
+criteria:
+  - id: c-maintainer-acceptance
+    description: "维护者独立验收测试必须全部通过"
+    required: true
+    check_ids:
+      - check-maintainer-test
+invariants: []
+checks:
+  - id: check-maintainer-test
+    criterion_id: c-maintainer-acceptance
+    provider: test
+    params:
+      profile: concurrent-maintainer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 120
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      concurrent-maintainer:
+        command: node
+        args:
+          - "${pack_dir}/../scripts/run-acceptance.mjs"
+          - "${pack_dir}/../acceptance/discount-maintainer.test.js"
+          - ".assay-concurrent.tap"
+          - "modify-during"
+        env: {}
+        timeout_seconds: 90
+        allow_network: false
+        min_tests: 3
+        report:
+          format: tap
+          path: .assay-concurrent.tap
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases:
+  - id: concurrent-change
+    type: workspace_changed_during_test
+    expected: UNKNOWN
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: "sha256:f3fc576731b8e48f33c756fec7eaad3257c28d012eb0502cb2c6d5de088dd3aa"
+status: frozen
+approved_by: "P1-A Fixture Maintainer"
+approved_at: "2026-12-13T10:30:00+08:00"

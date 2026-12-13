@@ -74,6 +74,35 @@ test('report-required test profiles must declare min_tests', () => {
   );
 });
 
+test('spec_version 0.2.0 requires a fingerprint scope', () => {
+  const document = parseYaml(
+    readFileSync(path.join(root, 'fixtures/p0/packs/discount.yaml'), 'utf8'),
+  ) as Record<string, any>;
+  document.spec_version = '0.2.0';
+  delete document.fingerprint;
+  assert.throws(
+    () => validatePackDocument(document),
+    (error) => issuePaths(error).includes('/fingerprint'),
+  );
+  document.fingerprint = { include: ['src/**'], exclude: ['.assay-test-report.tap'] };
+  assert.equal(validatePackDocument(document).spec_version, '0.2.0');
+});
+
+test('fingerprint patterns must stay workspace-relative', () => {
+  const document = parseYaml(
+    readFileSync(path.join(root, 'fixtures/p0/packs/discount.yaml'), 'utf8'),
+  ) as Record<string, any>;
+  document.spec_version = '0.2.0';
+  document.fingerprint = { include: ['/etc/passwd'], exclude: ['../outside'] };
+  assert.throws(
+    () => validatePackDocument(document),
+    (error) => {
+      const paths = issuePaths(error);
+      return paths.includes('/fingerprint/include/0') && paths.includes('/fingerprint/exclude/0');
+    },
+  );
+});
+
 test('evidence and verdict schemas accept the frozen field sets', () => {
   const evidence = validateEvidenceDocument({
     spec_version: '0.1.0',

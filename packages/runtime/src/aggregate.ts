@@ -3,16 +3,19 @@ import type {
   CheckResultRecord,
   Criterion,
   Evidence,
+  FingerprintRecord,
   VerificationPack,
   Verdict,
   VerdictCoverage,
   VerdictState,
+  WorkspaceFingerprint,
 } from '@assay/core';
 
 export interface CheckOutcome {
   record: CheckResultRecord;
   check: Check;
   evidence: Evidence[];
+  fingerprints: FingerprintRecord[];
 }
 
 export interface AggregationInput {
@@ -20,6 +23,10 @@ export interface AggregationInput {
   runId: string;
   outcomes: CheckOutcome[];
   now: string;
+  fingerprint: WorkspaceFingerprint | null;
+  fingerprintEvaluated: boolean;
+  fingerprintError: string | null;
+  stale: boolean;
 }
 
 type CriterionState = 'PASS' | 'FAIL' | 'UNKNOWN';
@@ -127,8 +134,18 @@ export function aggregate(input: AggregationInput): Verdict {
     .sort();
   const providers = [...new Set(allEvidence.map((evidence) => evidence.provider))].sort();
 
+  const freshness: Verdict['evidence_scope']['freshness'] = input.fingerprintEvaluated
+    ? input.stale
+      ? 'STALE'
+      : input.fingerprintError
+        ? 'NOT_EVALUATED'
+        : 'FRESH'
+    : pack.spec_version === '0.1.0'
+      ? 'P0_NOT_EVALUATED'
+      : 'NOT_EVALUATED';
+
   return {
-    spec_version: '0.1.0',
+    spec_version: pack.spec_version,
     run_id: runId,
     task_id: pack.task_id,
     goal_revision: pack.goal_revision,
@@ -144,8 +161,11 @@ export function aggregate(input: AggregationInput): Verdict {
       observed_at_start: observedTimes[0] ?? null,
       observed_at_end: observedTimes.at(-1) ?? null,
       includes_self_reported: allEvidence.some((evidence) => evidence.self_reported),
-      workspace_fingerprint: null,
-      freshness: 'P0_NOT_EVALUATED',
+      workspace_fingerprint: input.fingerprint?.fingerprint ?? null,
+      fingerprint_version: input.fingerprint?.version ?? null,
+      fingerprint_scope_digest: input.fingerprint?.scope_digest ?? null,
+      fingerprint_coverage_gaps: input.fingerprint?.coverage_gaps ?? [],
+      freshness,
     },
     created_at: now,
   };

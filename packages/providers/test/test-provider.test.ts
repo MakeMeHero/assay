@@ -262,3 +262,111 @@ test('JUnit and JSON reports with every test skipped are vacuous', async (t) => 
   const second = await setup(t, json);
   assert.equal((await new TestProvider().collect(testCheck(), second.ctx)).result, 'UNKNOWN');
 });
+
+test('reports are normalized to suite/case/status entries', async (t) => {
+  const tap = profile({
+    args: ['-e', "require('node:fs').writeFileSync('report.tap', 'TAP version 13\\n1..2\\nok 1 - first\\nnot ok 2 - second\\n# fail 1\\n'); process.exit(1)"],
+  });
+  const { ctx } = await setup(t, tap);
+  await writeFile(path.join(ctx.workspace, 'src.js'), '');
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'FAIL');
+  const payload = result.observations[0]?.payload as {
+    report: { summary: { cases: Array<{ case: string; status: string }> } };
+  };
+  assert.deepEqual(
+    payload.report.summary.cases.map((item) => [item.case, item.status]),
+    [
+      ['first', 'passed'],
+      ['second', 'failed'],
+    ],
+  );
+});
+
+test('JSON reports without numeric counts derive failures from case statuses', async (t) => {
+  const spec = profile({
+    args: [
+      '-e',
+      "require('node:fs').writeFileSync('report.json', JSON.stringify({tests:[{name:'a',status:'passed'},{name:'b',status:'failed'}]})); process.exit(0)",
+    ],
+    report: { format: 'json', path: 'report.json', required: true },
+  });
+  const { ctx } = await setup(t, spec);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'FAIL');
+});
+
+test('nonzero exit with an all-pass report is a runner anomaly, not a business failure', async (t) => {
+  const spec = profile({
+    args: [
+      '-e',
+      "require('node:fs').writeFileSync('report.tap', 'TAP version 13\\n1..1\\nok 1 - fine\\n'); process.exit(1)",
+    ],
+  });
+  const { ctx } = await setup(t, spec);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'PROVIDER_ERROR');
+  assert.equal(result.observations[0]?.collection_error?.code, 'RUNNER_EXIT_MISMATCH');
+});
+
+test('an explicit contract exit-code condition may turn a nonzero exit into FAIL', async (t) => {
+  const spec = profile({
+    args: [
+      '-e',
+      "require('node:fs').writeFileSync('report.tap', 'TAP version 13\\n1..1\\nok 1 - fine\\n'); process.exit(1)",
+    ],
+  });
+  const { ctx } = await setup(t, spec);
+  const check = { ...testCheck(), params: { profile: 'p', expected_exit_code: 0, exit_code_is_contract: true } };
+  const result = await new TestProvider().collect(check, ctx);
+  assert.equal(result.result, 'FAIL');
+  assert.equal(result.execution_status, 'COMPLETED');
+});
+
+test('a declared fingerprint scope is written to the observation and evidence', async (t) => {
+  const spec = profile({
+    args: [...tapRun, 'test/pass.test.js'],
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  ctx.pack.fingerprint = { include: ['src/**'], exclude: [] };
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await writeFile(path.join(workspace, 'src', 'discount.js'), 'export const discount = 1;\n');
+  await writeFile(path.join(workspace, 'test', 'pass.test.js'), "import test from 'node:test'; test('ok', () => {});\n");
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'PASS');
+  const observation = result.observations[0];
+  assert.match(observation?.workspace_fingerprint ?? '', /^whf-1:[a-f0-9]{64}$/);
+  assert.equal(observation?.fingerprint?.version, 'whf-1');
+  assert.ok((observation?.fingerprint?.coverage_gaps.length ?? 0) >= 0);
+});
+
+test('changes to fingerprinted files during the test yield UNKNOWN', async (t) => {
+  const spec = profile({
+    args: [
+      '-e',
+      "const fs=require('node:fs'); fs.appendFileSync('src/discount.js','// changed during test\\n'); fs.writeFileSync('report.tap','TAP version 13\\n1..1\\nok 1 - fine\\n'); process.exit(0)",
+    ],
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  ctx.pack.fingerprint = { include: ['src/**'], exclude: [] };
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await writeFile(path.join(workspace, 'src', 'discount.js'), 'export const discount = 1;\n');
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'PROVIDER_ERROR');
+  assert.equal(result.observations[0]?.collection_error?.code, 'WORKSPACE_CHANGED_DURING_TEST');
+});
+
+test('a fingerprint scope that matches no files fails closed', async (t) => {
+  const spec = profile({
+    args: [...tapRun, 'test/pass.test.js'],
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  ctx.pack.fingerprint = { include: ['missing/**'], exclude: [] };
+  await writeFile(path.join(workspace, 'test', 'pass.test.js'), "import test from 'node:test'; test('ok', () => {});\n");
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+  assert.equal(result.observations[0]?.collection_error?.code, 'FINGERPRINT_EMPTY_SCOPE');
+});

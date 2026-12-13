@@ -8,6 +8,7 @@ import {
   type CheckResultRecord,
   type Evidence,
   type ExecutionStatus,
+  type FingerprintRecord,
   type Result,
   type RunMode,
   type Task,
@@ -77,6 +78,7 @@ interface RunRow {
 
 interface EvidenceRow {
   id: string;
+  spec_version: string;
   run_id: string;
   provider: string;
   provider_version: string;
@@ -92,6 +94,18 @@ interface EvidenceRow {
   self_reported: number;
   redaction_status: Evidence['redaction_status'];
   collection_error: string | null;
+}
+
+interface FingerprintRow {
+  id: string;
+  run_id: string;
+  evidence_id: string;
+  fingerprint: string;
+  fingerprint_version: string;
+  scope_digest: string;
+  file_count: number;
+  coverage_gaps_json: string;
+  created_at: string;
 }
 
 interface VerdictRow {
@@ -413,13 +427,14 @@ export class Store {
   insertEvidence(evidence: Evidence): void {
     this.db
       .prepare(
-        `INSERT INTO evidence (id, run_id, provider, provider_version, observer, subject, observed_at,
+        `INSERT INTO evidence (id, spec_version, run_id, provider, provider_version, observer, subject, observed_at,
           collection_method, provenance, workspace_fingerprint, payload_ref, payload_digest,
           independently_observed, self_reported, redaction_status, collection_error)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         evidence.evidence_id,
+        evidence.spec_version,
         evidence.run_id,
         evidence.provider,
         evidence.provider_version,
@@ -442,7 +457,7 @@ export class Store {
     const run = this.getRun(row.run_id);
     if (!run) throw new StorageError('RUN_NOT_FOUND', `Unknown run for evidence: ${row.run_id}`);
     return {
-      spec_version: '0.1.0',
+      spec_version: row.spec_version as Evidence['spec_version'],
       evidence_id: row.id,
       run_id: row.run_id,
       task_id: run.task_id,
@@ -479,6 +494,43 @@ export class Store {
       .prepare('SELECT * FROM evidence WHERE run_id = ? ORDER BY observed_at, id')
       .all(runId) as EvidenceRow[];
     return rows.map((row) => this.parseEvidence(row));
+  }
+
+  insertFingerprint(record: FingerprintRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO fingerprints (id, run_id, evidence_id, fingerprint, fingerprint_version,
+          scope_digest, file_count, coverage_gaps_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        record.fingerprint_id,
+        record.run_id,
+        record.evidence_id,
+        record.fingerprint,
+        record.version,
+        record.scope_digest,
+        record.file_count,
+        canonicalJson(record.coverage_gaps),
+        record.created_at,
+      );
+  }
+
+  listFingerprints(runId: string): FingerprintRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM fingerprints WHERE run_id = ? ORDER BY created_at, id')
+      .all(runId) as FingerprintRow[];
+    return rows.map((row) => ({
+      fingerprint_id: row.id,
+      run_id: row.run_id,
+      evidence_id: row.evidence_id,
+      fingerprint: row.fingerprint,
+      version: row.fingerprint_version,
+      scope_digest: row.scope_digest,
+      file_count: row.file_count,
+      coverage_gaps: JSON.parse(row.coverage_gaps_json) as string[],
+      created_at: row.created_at,
+    }));
   }
 
   insertResult(result: CheckResultRecord): void {

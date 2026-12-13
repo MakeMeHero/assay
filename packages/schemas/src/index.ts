@@ -73,12 +73,38 @@ function semanticIssues(pack: VerificationPack): SchemaIssue[] {
   };
   const pointerSegment = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 
-  if (pack.spec_version !== '0.1.0') {
+  if (pack.spec_version !== '0.1.0' && pack.spec_version !== '0.2.0') {
     push('/spec_version', `unsupported spec_version: ${String(pack.spec_version)}`);
   }
   if (pack.revision < 1) push('/revision', 'revision must be positive');
   if (pack.evidence_policy.retention !== 'digest_and_payload') {
     push('/evidence_policy/retention', 'digest_only retention is reserved for P1');
+  }
+  if (pack.spec_version === '0.2.0' && !pack.fingerprint) {
+    push('/fingerprint', 'spec_version 0.2.0 requires fingerprint.include and fingerprint.exclude');
+  }
+  if (pack.fingerprint) {
+    const validatePatterns = (base: 'include' | 'exclude', patterns: string[]): void => {
+      if (base === 'include' && patterns.length === 0) {
+        push('/fingerprint/include', 'fingerprint.include must not be empty');
+      }
+      for (const [index, pattern] of patterns.entries()) {
+        if (pattern.includes('\u0000')) {
+          push(`/fingerprint/${base}/${index}`, 'fingerprint pattern contains a NUL byte');
+        }
+        if (pattern.trim().length === 0) {
+          push(`/fingerprint/${base}/${index}`, 'fingerprint pattern must not be empty');
+        }
+        if (/^[A-Za-z]:[\\/]/.test(pattern) || pattern.startsWith('/') || pattern.startsWith('\\')) {
+          push(`/fingerprint/${base}/${index}`, `fingerprint pattern must be workspace-relative: ${pattern}`);
+        }
+        if (pattern.split(/[\\/]+/).includes('..')) {
+          push(`/fingerprint/${base}/${index}`, `fingerprint pattern must not contain '..': ${pattern}`);
+        }
+      }
+    };
+    validatePatterns('include', pack.fingerprint.include);
+    validatePatterns('exclude', pack.fingerprint.exclude);
   }
 
   const criteria = new Map<string, { required: boolean; checkIds: string[]; index: number }>();
