@@ -2,6 +2,8 @@
 
 本目录冻结 P0 本地验证内核的验收样本。样本只用于定性验收，不代表统计比例。
 
+`p0-v3` 基线复冻（2026-12-13，P1-A 期间）：Windows 默认 `core.autocrlf=true` 会把文本 fixture 检出为 CRLF，导致同一提交在不同平台得到不同哈希。`hash-fixtures.mjs` 现对 LF 归一化后的内容计算摘要，本文件与 `baseline-sha256.json` 的聚合摘要因此重新冻结；Pack、场景与预期结果未改动。
+
 `p0-v3` 相对 `p0-v2` 的变化（2026-12-13）：报告必需的测试 Profile 现在必须在 Pack 中声明 `min_tests`，否则 `pack lint` / `pack run` 在语义校验阶段拒绝；`invalid-packs/tampered.yaml` 因此补了 `min_tests: 3`，以继续保持“除摘要外有效”的篡改样本。Provider capabilities 文档同步更新了 Windows Job Object、人工覆盖命令与取消语义。场景预期未改动。
 `p0-v2` 相对 `p0-v1` 的变化（2026-12-13）：新增“空报告”对抗样本（`packs/vacuous.yaml` + `acceptance/vacuous.test.js`）；discount Pack 声明 `min_tests: 3`，因属于对已冻结 Pack 的修改，按“变更必须产生新 revision”发布为 `p0-discount@2`；全部摘要重新冻结。`p0-v1` 各场景的预期结果未改动。变更原因见 `manifest.json` 的 `revision_notes`。
 

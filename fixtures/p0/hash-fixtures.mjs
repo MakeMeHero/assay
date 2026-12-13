@@ -29,7 +29,10 @@ const manifest = JSON.parse(await readFile(path.join(root, 'manifest.json'), 'ut
 const hashes = {};
 for (const relative of files) {
   const content = await readFile(path.join(root, relative));
-  hashes[relative] = `sha256:${createHash('sha256').update(content).digest('hex')}`;
+  // Hashes are defined over LF-normalized bytes so a CRLF checkout on Windows
+  // does not change the frozen fixture digest.
+  const normalized = content.toString('utf8').replaceAll('\r\n', '\n');
+  hashes[relative] = `sha256:${createHash('sha256').update(normalized, 'utf8').digest('hex')}`;
 }
 const aggregate = createHash('sha256');
 for (const relative of files) aggregate.update(`${relative}\0${hashes[relative]}\n`);

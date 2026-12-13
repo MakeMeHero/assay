@@ -1,0 +1,10 @@
+# Keep text fixtures byte-identical across Windows/Linux/macOS checkouts.
+# Workspace fingerprints hash file content, so CRLF conversion would make the
+# same fixture produce a different fingerprint on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.db binary
