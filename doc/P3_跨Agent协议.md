@@ -1,6 +1,6 @@
 # P3 — 跨 Agent 协议
 
-> **实施状态（2026-12-13，范围调整）**：协议底座、Mock Host、Adapter Contract Test、Claude Code L2 参考适配器、MCP/CLI L1 路径与 `assay doctor --host` 已完成并通过 `fixtures/p3/run-dod.mjs`；已发布路径跨宿主一致性 20 组 × 3 次 × 3 路径，verdict、失败条件集合与工作区指纹均 60/60 一致；Windows 与 Linux（Docker node:22）的 `verify:platform` 均 14/14（含 P3）。**本阶段验证范围限定为 Claude Code + Hermes**：Claude Code 已发布；Hermes 本机未安装、能力未实机核实、适配器未实现，因此 **P3 阶段出口未关闭**。DeepSeek Harness、WorkBuddy、pi 等其他 Agent 只保留 MCP/CLI 兼容路径，不在本阶段验证、不计入出口统计。证据见《P3_验收记录》与《P3_能力核实》。
+> **实施状态（2026-12-13，范围调整）**：协议底座、Mock Host、Adapter Contract Test、Claude Code L2 参考适配器、Hermes L2 Python 插件、MCP/CLI L1 路径与 `assay doctor --host` 已完成并通过 `fixtures/p3/run-dod.mjs`。**本阶段验证范围限定为 Claude Code + Hermes**：两家必需宿主均已发布；跨宿主一致性为 20 组 × 3 次 × 4 条路径（CLI、MCP-only、Claude Code、Hermes），verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12。Hermes 在真实宿主 + 真实模型上验证了 PASS 放行与 FAILED → `deny_continue` 同会话继续（Windows 实机；Linux 走确定性契约与跨宿主驱动）。Windows 与 Linux（Docker `node:22`）的 `verify:platform` 均 14/14。**P3 阶段出口已关闭**。DeepSeek Harness、WorkBuddy、pi 等其他 Agent 只保留 MCP/CLI 兼容路径，不在本阶段验证、不计入出口统计。证据见《P3_验收记录》《P3_能力核实》与 `fixtures/p3/hermes/host-e2e-report.json`。
 
 > **阶段定位**：不是"支持更多 Agent"，而是**"同一环境、同一 Pack，在不同宿主上判定一致"**。适配器数量是廉价指标，一致性才是产品指标。
 > **阶段终态**：Claude Code 与 Hermes 完成适用能力接入与降级验证；Mock Host 作为契约基座；其他 Agent（DeepSeek Harness、WorkBuddy、pi 等）保持 MCP/CLI 兼容，不在本阶段验证。同一受控 fixture 上已发布宿主路径的 verdict 完全一致。L1 宿主只承诺主动验证，不被包装成强制门禁。
@@ -19,10 +19,10 @@
 
 ## 2. 进入前提
 
-- [ ] P2 出口通过，Gate 接口、模式、修复预算与幂等语义稳定
-- [ ] Claude Code 与 Hermes 的生命周期能力已**实机核实**（尤其“能否阻止结束并恢复同一任务”）；其他 Agent 不作核实要求
-- [ ] 已冻结 Claude Code 与 Hermes 的支持版本、能力矩阵和适用契约用例；其他 Agent 只保留兼容性观察，不进入发布承诺
-- [ ] 无法核实的必需宿主不进入发布承诺；兼容 Agent 不得被写成“已支持/已强制”
+- [x] P2 出口通过，Gate 接口、模式、修复预算与幂等语义稳定
+- [x] Claude Code 与 Hermes 的生命周期能力已**实机核实**（尤其“能否阻止结束并恢复同一任务”）；其他 Agent 不作核实要求
+- [x] 已冻结 Claude Code 与 Hermes 的支持版本、能力矩阵和适用契约用例；其他 Agent 只保留兼容性观察，不进入发布承诺
+- [x] 无法核实的必需宿主不进入发布承诺；兼容 Agent 不得被写成“已支持/已强制”
 
 ### 实施卡
 
@@ -89,14 +89,15 @@ human.override
 - P3 完成统一事件迁移、Adapter Contract Test 与版本防护。
 - 适配器只做事件映射与返回值翻译，不复制验证逻辑。
 
-**② Hermes（本阶段唯一待接入的必需宿主，L1 起步）**
-- Python 薄插件，调用 Assay REST/MCP，不复制验证逻辑。
-- 必须产出《`pre_verify` 能力核实报告》，回答三问：
-  1. 准确调用时机？
-  2. 返回结构能否阻止结束？
-  3. 能否驱动同一上下文继续执行？
-- `agent_loop_stopped` 默认只作观察事件，**未核实前不得宣称可阻止结束**。
-- 若 `pre_verify` 不足以承担门禁 → 由宿主外层拦截完成并调用 Gate。
+**② Hermes（已发布，L2）**
+- Python 薄插件（`packages/adapters/hermes`），调用 Assay CLI，不复制验证逻辑。
+- 已产出《`pre_verify` 能力核实报告》，回答三问：
+  1. 调用时机：agent 编辑代码后、准备结束前，位于内置 verify-on-stop 之后；
+  2. 返回结构：`{"decision":"block","reason":...}` 或 `{"action":"continue","message":...}` 可阻止结束；
+  3. 同一上下文：合成用户消息回灌，同一 session 继续；受 `agent.max_verify_nudges` 与 Assay 修复预算双重约束。
+- 真实宿主 e2e：PASS 放行并记录 `verified`；FAILED → `deny_continue`；重复失败 → `request_review`。
+- `agent_loop_stopped` 仍是 observer-only，**不用于**阻断结束。
+- 版本范围 `>=2026.9.24 <2027.0.0`，已验证 `2026.9.24`；插件支持可选 `hermes_version_range`。
 
 ### 3.4.1 兼容但不验证的 Agent
 
@@ -115,7 +116,7 @@ human.override
 | 平台 | P3 范围 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本 |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|
 | Claude Code | **必需（已发布）** | L2 | 否 | 是 | 是 | 是 | L1 MCP | 中 |
-| Hermes | **必需（待核实）** | L1→L2 待核实 | 视宿主 | 是 | 待核实 | 待核实 | L1 MCP | 中至高 |
+| Hermes | **必需（已发布）** | L2 | 否 | 是（插件钩子） | 是 | 是 | L1 MCP/CLI | 中 |
 | DeepSeek Harness | 兼容（不验证） | L1 兼容 | 否 | 待核实 | 待核实 | 待核实 | L1 MCP | 高（预览期） |
 | WorkBuddy | 兼容（不验证） | L1 兼容 | 需接线 | 待核实 | 待核实 | 待核实 | L1 / 审计 | 中 |
 | 仅支持 MCP / CLI | 兼容基座 | L1 | 否 | 否/有限 | 否 | 否 | 仅主动验证 | 低 |
@@ -180,14 +181,14 @@ P3 之后，"验证"这件事已经跨宿主稳定发生。P4 要回答：**这�
 - 统一事件模型与 Mock Host（P4 回放的基础）
 - 版本化真实 run 记录及宿主/适配器/Provider 版本矩阵（P4 的数据源）
 - 稳定的 Pack revision 体系（P4 导出的前提）
-- 每个已发布适配器（本阶段为 Claude Code；Hermes 接入后加入）的契约测试、降级证据和能力核实报告；其他 Agent 单列兼容说明，不混入完成统计
+- 每个已发布适配器（本阶段为 Claude Code 与 Hermes）的契约测试、降级证据和能力核实报告；其他 Agent 单列兼容说明，不混入完成统计
 
 ---
 
 ## 9. 范围变更记录（2026-12-13）
 
 - **决定**：P3 本阶段只需验证 **Claude Code + Hermes**。DeepSeek Harness、WorkBuddy、pi 等其他 Agent 保留 MCP/CLI 兼容路径，但**不要求验证**、不纳入发布承诺与出口统计。
-- **影响**：必需适配器从 3 家收窄为 2 家；DSH/WorkBuddy 不再是 P3 阻断项；**Hermes 仍是唯一待接入的必需宿主**（当前本机未安装、能力未实机核实），因此 P3 阶段出口仍未关闭。
-- **口径**：兼容 ≠ 已验证，兼容 ≠ 强制门禁。未验证 Agent 不得写成“已支持”或“已接入宿主”。
+- **影响**：必需适配器从 3 家收窄为 2 家；DSH/WorkBuddy 不再是 P3 阻断项；Hermes 已完成 L2 适配器、真实宿主实测与契约测试，阶段出口已关闭。
+- **口径**：兼容 ≠ 已验证，兼容 ≠ 强制门禁。未验证 Agent 不得写成“已支持”或“已接入宿主”。Hermes 的 L2 真实模型证据平台为 Windows；Linux 只验证确定性协议、契约与跨宿主驱动，不表述为“Linux 已实机验证 L2”。
 - **机器可读口径**：`fixtures/p3/run-dod.mjs` 的 `summary.p3_required_hosts = ["claude-code", "hermes"]`；DSH/WorkBuddy/pi 列入 `p3_out_of_scope_hosts`，不参与 `stage_exit_ready`。
 - **授权**：本范围调整由项目所有者决定；验收记录中的代理签字仍标注为 AI 代理，不是具名人类签字。

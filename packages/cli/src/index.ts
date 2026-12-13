@@ -17,6 +17,7 @@ import {
   commandVerdictShow,
 } from './commands-show.js';
 import { commandPackQualify } from './commands-qualify.js';
+import { commandEventRecord } from './commands-event.js';
 import { commandShadowRecord, commandShadowReport, commandShadowReview } from './commands-shadow.js';
 import {
   commandGateReport,
@@ -43,11 +44,12 @@ Usage:
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
-  assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|cli|mcp-only] [--completion-request-id <id>] [--repo <id>]
+  assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
   assay gate show <completion_request_id>
   assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
   assay gate report [--out <report.json>]
   assay task show <task_id>
+  assay event record [--file <event.json>]
   assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
   assay hook claude
   assay mcp serve
@@ -86,10 +88,12 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay shadow report [--out <report.json>]\n');
   } else if (topic === 'gate') {
-    process.stdout.write('Usage: assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|cli|mcp-only] [--completion-request-id <id>] [--repo <id>]\n');
+    process.stdout.write('Usage: assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]\n');
     process.stdout.write('       assay gate show <completion_request_id>\n');
     process.stdout.write('       assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay gate report [--out <report.json>]\n');
+  } else if (topic === 'event') {
+    process.stdout.write('Usage: assay event record [--file <event.json>]   (reads stdin when --file is omitted)\n');
   } else if (topic === 'hook') {
     process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]\n');
     process.stdout.write('       assay hook claude   (reads a Claude Code hook event from stdin)\n');
@@ -197,7 +201,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (subcommand === 'run') {
       const parsed = parseOptions(argv.slice(2), {
-        boolean: ['help'],
+        boolean: ['help', 'json'],
         allowed: [
           'pack',
           'workspace',
@@ -266,6 +270,22 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     onePositional(parsed, 'task_id');
     return await commandTaskShow(cwd, parsed);
+  }
+
+  if (command === 'event') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('event');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand !== 'record') throw new UsageError(`unknown event subcommand: ${subcommand}`);
+    const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: ['file'] });
+    if (parsed.booleans.has('help')) {
+      printHelpFor('event');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay event record takes options only');
+    return await commandEventRecord(cwd, parsed);
   }
 
   if (command === 'hook') {

@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -630,6 +630,21 @@ function makeProjectConfig(root) {
   return { database, evidenceDir };
 }
 
+function findPython() {
+  const candidates = process.env.ASSAY_PYTHON
+    ? [process.env.ASSAY_PYTHON]
+    : process.platform === 'win32'
+      ? ['python', 'py']
+      : ['python3', 'python'];
+  for (const candidate of candidates) {
+    const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8', timeout: 15000 });
+    if (probe.status === 0) return candidate;
+  }
+  throw new Error(
+    'Hermes cross-host path requires Python 3 (set ASSAY_PYTHON or install python3); the Hermes adapter is a Python plugin',
+  );
+}
+
 function normaliseResult(verdict, decision, workspaceFingerprint = null) {
   const conditions = (decision?.feedback?.missing_conditions ?? [])
     .map((condition) => {
@@ -650,7 +665,26 @@ async function runCrossHost() {
   const config = makeProjectConfig(projectRoot);
   const store = new storage.Store(config.database);
   const gateConfig = { ...config, workspaceRoots: [sharedRoot] };
-  const hosts = ['cli', 'mcp-only', 'claude-code'];
+  const hosts = ['cli', 'mcp-only', 'claude-code', 'hermes'];
+  const python = findPython();
+  const hermesVersion = contract.findHostCatalogEntry('hermes')?.verified_host_versions[0] ?? 'unknown';
+  const hermesDriver = path.join(repo, 'packages/adapters/hermes/host_driver.py');
+  writeFileSync(
+    path.join(projectRoot, 'assay.config.json'),
+    `${JSON.stringify(
+      {
+        spec_version: '0.1.0',
+        database: config.database,
+        evidence_dir: config.evidenceDir,
+        workspace_roots: [sharedRoot],
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  const hermesConfigPath = path.join(projectRoot, '.assay', 'hermes-host.json');
+  mkdirSync(path.dirname(hermesConfigPath), { recursive: true });
   const details = [];
   let verdictConsistent = 0;
   let conditionsConsistent = 0;
@@ -739,6 +773,52 @@ async function runCrossHost() {
             verdict?.evidence_scope.workspace_fingerprint ?? null,
           );
         }
+        {
+          writeFileSync(
+            hermesConfigPath,
+            `${JSON.stringify(
+              {
+                assay_cli: path.join(repo, 'packages/cli/dist/index.js'),
+                node: process.execPath,
+                project_root: projectRoot,
+                task_id: pack.task_id,
+                pack: packPath,
+                workspace,
+                mode: 'audit',
+                repo_id: 'default',
+                timeout_seconds: 120,
+                hermes_version: hermesVersion,
+              },
+              null,
+              2,
+            )}\n`,
+            'utf8',
+          );
+          const driver = spawnSync(
+            python,
+            ['-I', hermesDriver, `crq-${baseId}-hermes`],
+            {
+              cwd: sharedRoot,
+              encoding: 'utf8',
+              timeout: 120000,
+              env: { ...process.env, ASSAY_HERMES_CONFIG: hermesConfigPath },
+            },
+          );
+          const lines = (driver.stdout ?? '').split(/\r?\n/).filter((line) => line.trim().length > 0);
+          if (driver.status !== 0 || lines.length === 0) {
+            throw new Error(
+              `Hermes adapter gate failed for ${sample.id}: exit ${String(driver.status)} ${(driver.stderr || driver.stdout || '').slice(-500)}`,
+            );
+          }
+          let she = null;
+          try {
+            she = JSON.parse(lines.at(-1));
+          } catch (error) {
+            throw new Error(`Hermes adapter produced invalid JSON for ${sample.id}: ${String(error)}`);
+          }
+          runIds.hermes = she.run_id;
+          perHost.hermes = normaliseResult(she.verdict, she.decision, she.workspace_fingerprint ?? null);
+        }
 
         const verdicts = hosts.map((host) => perHost[host].verdict);
         const verdictsAgree = verdicts.every((verdict) => verdict === verdicts[0]);
@@ -801,11 +881,16 @@ async function runCrossHost() {
 function runDoctorChecks() {
   const cli = path.join(repo, 'packages/cli/dist/index.js');
   const checks = [];
+  const env = { ...process.env };
+  if (process.env.HERMES_HOME) {
+    env.PATH = `${path.join(process.env.HERMES_HOME, 'bin')}${path.delimiter}${env.PATH ?? ''}`;
+  }
   function check(host) {
     const result = spawnSync(process.execPath, [cli, 'doctor', '--host', host], {
       cwd: repo,
       encoding: 'utf8',
       timeout: 30000,
+      env,
     });
     return { host, status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
   }
@@ -826,16 +911,29 @@ function runDoctorChecks() {
   });
   const hermes = check('hermes');
   const hermesReleased = /status:\s+released/.test(hermes.stdout);
+  const hermesInstalled = /probe:\s+installed/.test(hermes.stdout);
+  const hermesNotInstalled = /probe:\s+not installed/.test(hermes.stdout);
   checks.push({
     id: 'doctor-hermes',
     required: true,
     ok: hermesReleased
-      ? hermes.status === 0 && /installed\s+\d+\.\d+\.\d+|2\.\d+\.\d+/.test(hermes.stdout)
+      ? (hermes.status === 0 && hermesInstalled && /installed\s+\d+\.\d+\.\d+/.test(hermes.stdout)) ||
+        (process.platform !== 'win32' && hermes.status === 3 && hermesNotInstalled)
       : hermes.status === 3 &&
         /status:\s+unverified/.test(hermes.stdout) &&
         /待核实/.test(hermes.stdout) &&
         /未发布/.test(hermes.stdout),
-    details: { status: hermes.status, released: hermesReleased, stdout: hermes.stdout },
+    details: {
+      status: hermes.status,
+      released: hermesReleased,
+      installed: hermesInstalled,
+      platform: process.platform,
+      platform_scope:
+        process.platform === 'win32'
+          ? 'Hermes L2 real-host evidence is recorded on win32; this platform must have the host installed'
+          : 'Hermes L2 real-host evidence is win32-scoped; this platform verifies the adapter via the Python contract suite and cross-host driver',
+      stdout: hermes.stdout,
+    },
   });
   for (const host of contract.P3_COMPATIBILITY_HOSTS) {
     const result = check(host);
@@ -1073,9 +1171,70 @@ async function main() {
       rendered: contract.renderContractSuite(suite),
     };
   });
+  await scenario('p3-hermes-contract', 'Hermes L2 adapter contract suite', async () => {
+    const python = findPython();
+    const result = spawnSync(python, ['-I', path.join(repo, 'packages/adapters/hermes/test_contract.py')], {
+      cwd: repo,
+      encoding: 'utf8',
+      timeout: 120000,
+    });
+    const lines = (result.stdout ?? '').split(/\r?\n/).filter((line) => line.trim().length > 0);
+    if (lines.length === 0) {
+      throw new Error(`Hermes contract suite produced no JSON (exit ${String(result.status)}): ${(result.stderr ?? '').slice(-800)}`);
+    }
+    let summary;
+    try {
+      summary = JSON.parse(lines.at(-1));
+    } catch (error) {
+      throw new Error(`Hermes contract suite produced invalid JSON: ${String(error)}`);
+    }
+    const suite = {
+      host: 'hermes',
+      adapter: 'packages/adapters/hermes',
+      adapter_version: '0.1.0',
+      level: 'L2',
+      ok: result.status === 0 && summary.ok === true,
+      passed: summary.passed,
+      total: summary.total,
+      cases: (summary.failures ?? []).map((failure) => ({ id: 'hermes-contract', ok: false, error: failure })),
+      rendered: `contract hermes (packages/adapters/hermes 0.1.0) level=L2: ${summary.passed}/${summary.total}`,
+    };
+    contractSuites.push(suite);
+    return suite;
+  });
+  await scenario('p3-hermes-host-e2e', 'real Hermes pre_verify PASS and deny_continue evidence', async () => {
+    const reportFile = path.join(fixtureRoot, 'hermes/host-e2e-report.json');
+    if (!existsSync(reportFile)) {
+      throw new Error('fixtures/p3/hermes/host-e2e-report.json is missing; run node fixtures/p3/hermes/run-host-e2e.mjs');
+    }
+    const report = JSON.parse(readFileSync(reportFile, 'utf8'));
+    const pass = report.scenarios?.find((item) => item.name === 'pass');
+    const block = report.scenarios?.find((item) => item.name === 'block');
+    const problems = [];
+    if (report.ok !== true) problems.push('the recorded Hermes e2e report is not ok');
+    if (!pass?.ok) problems.push('the real Hermes PASS scenario did not pass');
+    if (!block?.ok) problems.push('the real Hermes block scenario did not pass');
+    const passRequest = pass?.completion_requests?.at(-1);
+    if (passRequest?.verdict !== 'PASS' || passRequest?.action !== 'allow') {
+      problems.push('the PASS scenario did not record allow/verified');
+    }
+    if (passRequest?.decision?.completion_status !== 'verified') problems.push('the PASS completion was not verified');
+    const actions = (block?.completion_requests ?? []).map((request) => request.action);
+    if (!actions.includes('deny_continue')) problems.push('the block scenario did not record deny_continue');
+    if (block?.completion_requests?.length < 2) problems.push('the block scenario did not resume the same session');
+    return {
+      ok: problems.length === 0,
+      host_version: report.host_version,
+      generated_at: report.generated_at,
+      platform: report.platform,
+      pass_requests: pass?.completion_requests?.length ?? 0,
+      block_actions: actions,
+      problems,
+    };
+  });
 
   let crossHost = null;
-  await scenario('p3-cross-host-consistency', '20 cases x 3 runs x 3 released host paths', async () => {
+  await scenario('p3-cross-host-consistency', '20 cases x 3 runs x 4 released host paths', async () => {
     crossHost = await runCrossHost();
     return crossHost;
   });

@@ -39,13 +39,21 @@ function hostFromName(name: string): GateHost {
       can_resume_same_context: true,
     };
   }
+  if (name === 'hermes') {
+    return {
+      host: 'hermes',
+      hook_enabled: true,
+      can_block_stop: true,
+      can_resume_same_context: true,
+    };
+  }
   if (name === 'mcp-only') {
     return { host: 'mcp-only', hook_enabled: false, can_block_stop: false, can_resume_same_context: false };
   }
   if (name === 'cli') {
     return { host: 'cli', hook_enabled: false, can_block_stop: false, can_resume_same_context: false };
   }
-  throw new UsageError(`--host must be claude-code, cli or mcp-only, got: ${name}`);
+  throw new UsageError(`--host must be claude-code, hermes, cli or mcp-only, got: ${name}`);
 }
 
 function printFeedback(feedback: {
@@ -119,6 +127,19 @@ export async function commandGateRun(cwd: string, parsed: ParsedArgs): Promise<n
   };
   const result = await runGate(input);
   const decision = result.decision;
+  if (parsed.booleans.has('json')) {
+    process.stdout.write(
+      `${JSON.stringify({
+        run_id: result.run_id,
+        completion_request_id: result.completion_request.completion_request_id,
+        reused: result.reused,
+        verdict: decision.verdict,
+        workspace_fingerprint: result.verdict.evidence_scope.workspace_fingerprint,
+        decision,
+      })}\n`,
+    );
+    return verdictExit(decision.verdict);
+  }
   process.stdout.write(`run_id:             ${result.run_id}\n`);
   process.stdout.write(`completion_request: ${result.completion_request.completion_request_id}\n`);
   process.stdout.write(`reused:             ${result.reused ? 'yes (idempotent completion request)' : 'no'}\n`);

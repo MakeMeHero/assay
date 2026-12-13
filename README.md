@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确的门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux，不表示 macOS 已通过验证。P2 的完成门禁代码能力已实现（`packages/gate`、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、事件样本与 19 项 DoD 场景；Claude Code 2.1.346 headless 实测确认 Stop 阻断与同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 13/13，全量测试 161 项：Windows 160 通过 + 1 平台跳过、Linux 161/161）；P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；**P2 出口已关闭（附条件）**：`enforce` 仅在试点仓库与单个 `qualified` Pack 上开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、MCP/CLI L1 路径、`doctor --host`；跨宿主一致性在已发布路径上完成 20 组 × 3 次 × 3 路径，verdict、失败条件集合与工作区指纹均 60/60 一致；Windows 与 Linux（Docker node:22）的 `verify:platform` 均 14/14（含 P3））。**P3 本阶段验证范围收窄为 Claude Code + Hermes**：Claude Code 已发布；Hermes 本机未安装、生命周期能力未实机核实、适配器未实现，是唯一待接入的必需宿主，**P3 阶段出口因此未关闭**；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》，P2 证据见《P2 验收记录》，P3 证据见《P3 验收记录》与《P3 能力核实》。共享样本集签字、P2 宿主实测与 P2 出口签核、P3 协议底座验收同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1/P2/P3 剩余项及后续规划表述为已实现，不得宣称 macOS 支持或 `enforce` 已在生产项目启用，不得宣称 Hermes 已接入（P3 必需但未完成），也不得把 DeepSeek Harness、WorkBuddy、pi 的 MCP/CLI 兼容写成“已支持/已强制”；`enforce` 目前仅在试点仓库与单个 `qualified` Pack 上开启，默认仍为 `audit`，P2 的遗留观察项见《P2 验收记录》§11，P3 的阶段出口阻断见《P3 验收记录》§5。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确的门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux，不表示 macOS 已通过验证。P2 的完成门禁代码能力已实现（`packages/gate`、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、事件样本与 19 项 DoD 场景；Claude Code 2.1.346 headless 实测确认 Stop 阻断与同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 13/13，全量测试 161 项：Windows 160 通过 + 1 平台跳过、Linux 161/161）；P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；**P2 出口已关闭（附条件）**：`enforce` 仅在试点仓库与单个 `qualified` Pack 上开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、Hermes L2 Python 插件、MCP/CLI L1 路径、`doctor --host`；跨宿主一致性在已发布路径上完成 20 组 × 3 次 × 4 路径：CLI、MCP-only、Claude Code、Hermes，verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12；真实 Hermes `2026.9.24` + 真实模型实测 PASS 放行与 FAILED → `deny_continue` 同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 14/14，Linux 全量测试 190/190、P3 跨宿主 240/240）。**P3 本阶段验证范围限定为 Claude Code + Hermes，两家必需宿主均已发布，阶段出口已关闭**；Hermes 的 L2 真实模型证据平台为 Windows，Linux 只验证确定性契约与跨宿主驱动，不得表述为“Linux 已实机验证 L2”；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》，P2 证据见《P2 验收记录》，P3 证据见《P3 验收记录》与《P3 能力核实》。共享样本集签字、P2 宿主实测与 P2 出口签核、P3 协议底座验收同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1/P2/P3 剩余项及后续规划表述为已实现，不得宣称 macOS 支持或 `enforce` 已在生产项目启用，不得宣称 Hermes 在 Linux 已完成真实模型 L2 验证（其 Windows 实机证据与平台边界见《P3 验收记录》§3.8/§5），也不得把 DeepSeek Harness、WorkBuddy、pi 的 MCP/CLI 兼容写成“已支持/已强制”；`enforce` 目前仅在试点仓库与单个 `qualified` Pack 上开启，默认仍为 `audit`，P2 的遗留观察项见《P2 验收记录》§11，P3 的平台边界与观察项见《P3 验收记录》§5。
 
 ## 威胁模型（先读）
 
@@ -128,7 +128,7 @@ npm run assay -- mcp serve
 - `doc/P2_验收记录.md`：逐项 DoD、宿主实测、P2-A 数据、enforce 试点、边界与遗留观察项。
 - `doc/P2_enforce_签核与试点.md`：产品/技术/QA/安全四角色代理代签、试点范围限制与再审条件。
 
-## P3 已实现（协议底座；阶段出口未关闭）
+## P3 已实现（协议底座 + Claude Code / Hermes；阶段出口已关闭）
 
 - `packages/core`：统一事件模型 `AssayEvent`（`event_id`、`idempotency_key`、`host`、`host_version`、`adapter_version`、`occurred_at`、`trust=HOST_OBSERVED`、Pack 绑定字段）、事件摘要、宿主适配器描述与版本范围比较。
 - `packages/schemas`：独立版本化的 `event` JSON Schema（`spec_version 1.0.0`），与 Pack `spec_version` 解耦；`validateEventDocument` 同时校验 payload 摘要与 completion 事件必填字段。
@@ -137,10 +137,12 @@ npm run assay -- mcp serve
 - `packages/adapters/mock-host`：可编程宿主模拟器（生命周期回放、工具失败注入、不调用验证器、无 Hook 降级、重复完成、协议冲突、门禁异常、六类事件样本），作为 CI 契约测试基座。
 - `packages/adapters/contract`：Adapter Contract Test 运行器（9 个适配器场景 + 事件 Schema + 自述不升级为证据）、能力矩阵 catalog 与宿主版本探测；`assay doctor --host` 使用同一 catalog。
 - `packages/adapters/claude-code`：迁移到统一事件层；声明 `>=2.1.0 <3.0.0` 版本范围与 `2.1.346` 已验证版本；版本越界拒绝加载；冲突事件不调用门禁；无 Hook 能力时标记降级。
+- `packages/adapters/hermes`：Hermes L2 Python 薄插件（`on_session_start` / `post_tool_call` / `pre_verify` / `on_session_end`）；`pre_verify` 调用 Assay Gate，FAILED → `{"decision":"block"}` 同会话继续；声明 `>=2026.9.24 <2027.0.0`；12 项 Python 契约测试。
 - `packages/cli`：`doctor --host <name>` 输出实测能力矩阵；`hook install` 通过 `claude --version` 探测并写入宿主版本。
-- `fixtures/p3`：统一事件/幂等/冲突校验、工作区变化幂等、Mock Host 8 场景、Claude Code 契约 11/11、跨宿主一致性 20 组 × 3 次 × 3 路径（verdict 60/60、失败条件集合 60/60、工作区指纹 60/60、期望匹配 180/180）、`doctor` 诚实性检查。
-- `doc/P3_验收记录.md`：DoD 对照、Claude Code + Hermes 本阶段范围、Hermes 阻断与遗留观察项。
-- `doc/P3_能力核实.md`：Claude Code / Mock Host / MCP / CLI 的已核实能力，Hermes 必需但未核实，DSH/WorkBuddy/pi 兼容但不验证。
-- **本阶段范围**：P3 只验证 Claude Code + Hermes；Hermes 未接入，阶段出口未关闭。
-- **未实现/未发布（阻断）**：Hermes 适配器。Hermes 本机未安装、`pre_verify` 三问未实机核实；接入后需完成契约测试并加入跨宿主一致性分母。
+- `fixtures/p3`：统一事件/幂等/冲突校验、工作区变化幂等、Mock Host 8 场景、Claude Code 契约 11/11、Hermes 契约 12/12、跨宿主一致性 20 组 × 3 次 × 4 路径（verdict 60/60、失败条件集合 60/60、工作区指纹 60/60、期望匹配 240/240）、`doctor` 诚实性检查。
+- `fixtures/p3/hermes`：真实 Hermes `2026.9.24` + 真实模型 e2e；PASS 放行并 `verified`，FAILED → `deny_continue` 同会话继续，重复失败升级 `request_review`。
+- `doc/P3_验收记录.md`：DoD 对照、Claude Code + Hermes 均发布、阶段出口已关闭、平台边界与观察项。
+- `doc/P3_能力核实.md`：Claude Code / Hermes / Mock Host / MCP / CLI 的已核实能力；DSH/WorkBuddy/pi 兼容但不验证。
+- **本阶段范围**：P3 只验证 Claude Code + Hermes；两家必需宿主均已发布，阶段出口已关闭。
+- **平台边界**：Hermes 的 L2 真实模型证据记录于 Windows；Linux 验证确定性契约与跨宿主驱动，不调用模型。
 - **兼容但不验证（不阻断）**：DeepSeek Harness、WorkBuddy、pi 及其他 MCP/CLI Agent。只保留 L1 主动验证路径，不实现适配器、不发布承诺、不计入 P3 出口；不得写成“已支持/已强制”。

@@ -1,0 +1,9 @@
+name: assay
+version: "0.1.0"
+description: "Assay completion gate for Hermes: maps Hermes lifecycle hooks to Assay unified events and calls the Assay CLI. Thin adapter only; all verification logic stays in Assay."
+author: "Assay"
+provides_hooks:
+  - on_session_start
+  - post_tool_call
+  - pre_verify
+  - on_session_end
