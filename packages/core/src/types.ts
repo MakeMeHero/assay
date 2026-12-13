@@ -10,7 +10,8 @@ export type TaskState =
   | 'VERIFIED_CLOSED'
   | 'REMEDIATING'
   | 'NEEDS_REVIEW'
-  | 'UNVERIFIED_CLOSED';
+  | 'UNVERIFIED_CLOSED'
+  | 'HUMAN_OVERRIDDEN';
 export type PackStatus = 'draft' | 'qualified' | 'frozen' | 'revoked';
 export type RunMode = 'audit' | 'enforce';
 export type Result = 'PASS' | 'FAIL' | 'UNKNOWN';

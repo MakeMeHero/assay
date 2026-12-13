@@ -1,0 +1,12 @@
+{
+  "hook_event_name": "PostToolUseFailure",
+  "session_id": "sample-session",
+  "transcript_path": "/tmp/assay-sample-transcript.jsonl",
+  "cwd": ".",
+  "tool_name": "Bash",
+  "tool_use_id": "toolu_sample_2",
+  "tool_input": {
+    "command": "node --test"
+  },
+  "error": "Command failed with exit code 1"
+}

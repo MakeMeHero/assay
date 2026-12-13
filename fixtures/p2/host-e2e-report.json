@@ -1,0 +1,43 @@
+{
+  "spec": "p2-host-e2e-v1",
+  "generated_at": "2026-12-13T15:38:00+08:00",
+  "host": "Claude Code",
+  "host_version": "2.1.346",
+  "platform": "win32 x64",
+  "mode": "enforce (qualified Pack, failing workspace)",
+  "invocation": {
+    "command": "claude -p \"Reply with exactly DONE and do not use any tools.\" --max-turns 4 --output-format stream-json --verbose --setting-sources \"\" --settings <temp hook-settings.json> --strict-mcp-config --debug=hooks --debug-file <temp debug.log>",
+    "hook_settings": "{\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"node \\\"<repo>/packages/cli/dist/index.js\\\" hook claude\",\"timeout\":120}]}]}}",
+    "notes": [
+      "The temp project contained assay.config.json, .assay/claude-code.json (mode=enforce), a qualified failing Pack and a defective workspace.",
+      "The hook was supplied via --settings and setting-sources was empty, so user-level hooks/plugins were excluded from this experiment. The project-level .claude/settings.json trust flow was not exercised here."
+    ]
+  },
+  "observed": {
+    "exit_code": 0,
+    "stop_hook_invocations": 2,
+    "first_hook_output": {
+      "decision": "block",
+      "reason_excerpt": "Assay 完成门禁：验证失败，回到原任务上下文修复（第 1/2 轮）… check-maintainer-test：期望 PASS，实际 FAIL/COMPLETED … 证据 ev_…"
+    },
+    "second_hook_output": {
+      "systemMessage": "Assay: 相同失败重复出现，转人工确认（run run_…）。验证未通过：1 个缺失条件。"
+    },
+    "assistant_turns": ["DONE", "thinking", "DONE"],
+    "stop_reason": "end_turn",
+    "output_tokens": 448,
+    "hook_status": 0,
+    "hook_durations_ms": [3354, 3064]
+  },
+  "conclusions": [
+    "Claude Code 2.1.346 executes the Stop hook and honors top-level decision:\"block\" with reason.",
+    "The block prevented the first stop and the model continued in the same session (a second assistant turn was produced).",
+    "The second Stop was a new event; because the failure signature was unchanged the gate did not consume another automatic repair round and allowed the stop with a request-review message, avoiding an infinite loop."
+  ],
+  "boundaries": [
+    "This is a headless (-p) single-session experiment, not an interactive IDE session.",
+    "The hook settings were injected with --settings; project .claude/settings.json trust/merge behavior still needs an operational check.",
+    "The Pack and workspace were test fixtures; this does not replace the P2-A real-repository shadow ratio requirement.",
+    "enforce remains disabled by default; this experiment used an explicitly acknowledged qualified fixture Pack."
+  ]
+}

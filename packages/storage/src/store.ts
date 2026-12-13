@@ -36,8 +36,9 @@ const taskTransitions: Record<TaskState, TaskState[]> = {
   VERIFYING: ['VERIFIED_CLOSED', 'REMEDIATING', 'NEEDS_REVIEW', 'UNVERIFIED_CLOSED'],
   VERIFIED_CLOSED: [],
   REMEDIATING: ['COMPLETION_REQUESTED'],
-  NEEDS_REVIEW: ['COMPLETION_REQUESTED', 'UNVERIFIED_CLOSED'],
-  UNVERIFIED_CLOSED: [],
+  NEEDS_REVIEW: ['COMPLETION_REQUESTED', 'UNVERIFIED_CLOSED', 'HUMAN_OVERRIDDEN'],
+  UNVERIFIED_CLOSED: ['HUMAN_OVERRIDDEN'],
+  HUMAN_OVERRIDDEN: [],
 };
 
 interface TaskRow {
@@ -130,6 +131,97 @@ interface ResultRow {
   reason: string;
 }
 
+interface CompletionRequestRow {
+  id: string;
+  task_id: string;
+  goal_revision: number;
+  pack_id: string;
+  pack_revision: number;
+  pack_digest: string;
+  completion_request_id: string;
+  mode: RunMode;
+  host: string;
+  repo_id: string;
+  workspace_fingerprint: string | null;
+  evidence_scope_digest: string | null;
+  idempotency_key: string;
+  run_id: string | null;
+  verdict: VerdictState | null;
+  action: GateAction | null;
+  enforced: number;
+  remediation_round: number;
+  failure_signature: string | null;
+  decision_json: string | null;
+  review_result: ShadowReviewResult | null;
+  reviewer: string | null;
+  reviewed_at: string | null;
+  review_notes: string | null;
+  created_at: string;
+}
+
+export type GateAction = 'allow' | 'deny_continue' | 'request_review';
+export type ShadowReviewResult = 'correct' | 'incorrect' | 'unknown' | 'pending';
+
+export interface HostEventRecord {
+  id: string;
+  task_id: string | null;
+  session_id: string | null;
+  kind: string;
+  source: string;
+  dedupe_key: string;
+  payload: unknown;
+  at: string;
+}
+
+export interface CompletionRequestInput {
+  id: string;
+  task_id: string;
+  goal_revision: number;
+  pack_id: string;
+  pack_revision: number;
+  pack_digest: string;
+  completion_request_id: string;
+  mode: RunMode;
+  host: string;
+  repo_id?: string;
+  workspace_fingerprint: string | null;
+  evidence_scope_digest: string | null;
+  idempotency_key: string;
+  run_id: string | null;
+  verdict: VerdictState | null;
+  action: GateAction | null;
+  enforced: boolean;
+  remediation_round: number;
+  failure_signature: string | null;
+  decision: unknown | null;
+  review_result?: ShadowReviewResult | null;
+  reviewer?: string | null;
+  reviewed_at?: string | null;
+  review_notes?: string | null;
+  created_at: string;
+}
+
+export interface CompletionRequestRecord extends CompletionRequestInput {}
+
+export interface RemediationStateRecord {
+  task_id: string;
+  rounds_used: number;
+  last_failure_signature: string | null;
+  repeated_signature_count: number;
+  elapsed_ms: number;
+  tokens: number;
+  updated_at: string;
+}
+
+export interface ClaimRecord {
+  id: string;
+  task_id: string;
+  run_id: string | null;
+  statement: string;
+  provenance: 'SELF_REPORTED';
+  created_at: string;
+}
+
 export interface ReportCheck {
   check_id: string;
   result: Result;
@@ -152,6 +244,36 @@ function parseTask(row: TaskRow): Task {
     goal_revision: row.goal_revision,
     workspace: { allowed_roots: JSON.parse(row.workspace_roots) as string[] },
     state: row.state,
+    created_at: row.created_at,
+  };
+}
+
+function parseCompletionRequest(row: CompletionRequestRow): CompletionRequestRecord {
+  return {
+    id: row.id,
+    task_id: row.task_id,
+    goal_revision: row.goal_revision,
+    pack_id: row.pack_id,
+    pack_revision: row.pack_revision,
+    pack_digest: row.pack_digest,
+    completion_request_id: row.completion_request_id,
+    mode: row.mode,
+    host: row.host,
+    repo_id: row.repo_id,
+    workspace_fingerprint: row.workspace_fingerprint,
+    evidence_scope_digest: row.evidence_scope_digest,
+    idempotency_key: row.idempotency_key,
+    run_id: row.run_id,
+    verdict: row.verdict,
+    action: row.action,
+    enforced: Boolean(row.enforced),
+    remediation_round: row.remediation_round,
+    failure_signature: row.failure_signature,
+    decision: row.decision_json ? (JSON.parse(row.decision_json) as unknown) : null,
+    review_result: row.review_result ?? 'pending',
+    reviewer: row.reviewer,
+    reviewed_at: row.reviewed_at,
+    review_notes: row.review_notes,
     created_at: row.created_at,
   };
 }
@@ -193,7 +315,18 @@ export class Store {
           .prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
           .run(migration.version, this.now());
       });
-      apply();
+      if (migration.foreign_keys_off) this.db.pragma('foreign_keys = OFF');
+      try {
+        apply();
+      } finally {
+        if (migration.foreign_keys_off) {
+          this.db.pragma('foreign_keys = ON');
+          const violations = this.db.pragma('foreign_key_check') as unknown[];
+          if (violations.length > 0) {
+            throw new StorageError('FOREIGN_KEY_VIOLATION', `migration ${migration.version} left foreign key violations`);
+          }
+        }
+      }
     }
   }
 
@@ -212,6 +345,34 @@ export class Store {
   getTask(taskId: string): Task | null {
     const row = this.db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
     return row ? parseTask(row) : null;
+  }
+
+  createTask(input: {
+    task_id?: string;
+    goal: string;
+    goal_revision?: number;
+    workspace_roots: string[];
+    actor?: string;
+  }): Task {
+    const taskId = input.task_id?.trim() || newId('task');
+    if (this.getTask(taskId)) {
+      throw new StorageError('TASK_EXISTS', `Task already exists: ${taskId}`);
+    }
+    const goalRevision = input.goal_revision ?? 1;
+    if (!Number.isInteger(goalRevision) || goalRevision < 1) {
+      throw new StorageError('INVALID_GOAL_REVISION', `goal_revision must be a positive integer: ${goalRevision}`);
+    }
+    this.db
+      .prepare(
+        'INSERT INTO tasks (id, goal, goal_revision, workspace_roots, state, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(taskId, input.goal, goalRevision, canonicalJson(input.workspace_roots), 'DRAFT', this.now());
+    this.transitionTask(taskId, 'ACTIVE');
+    this.audit(input.actor ?? 'assay', 'TASK_CREATED', taskId, {
+      goal_revision: goalRevision,
+      workspace_roots: input.workspace_roots,
+    });
+    return this.getTask(taskId) as Task;
   }
 
   ensureTaskForPack(pack: VerificationPack, workspaceRoots: string[], actor: string): Task {
@@ -391,6 +552,13 @@ export class Store {
 
   getPackSnapshot(packId: string, revision: number): VerificationPack | null {
     const row = this.getPackRow(packId, revision);
+    return row ? (JSON.parse(row.content_json) as VerificationPack) : null;
+  }
+
+  getLatestPack(packId: string): VerificationPack | null {
+    const row = this.db
+      .prepare('SELECT content_json FROM packs WHERE id = ? ORDER BY revision DESC LIMIT 1')
+      .get(packId) as { content_json: string } | undefined;
     return row ? (JSON.parse(row.content_json) as VerificationPack) : null;
   }
 
@@ -632,6 +800,15 @@ export class Store {
       original_verdict: verdict.verdict,
       reason,
     });
+    const task = this.getTask(verdict.task_id);
+    if (task && (task.state === 'NEEDS_REVIEW' || task.state === 'UNVERIFIED_CLOSED')) {
+      this.transitionTask(task.task_id, 'HUMAN_OVERRIDDEN');
+      this.audit(human, 'TASK_HUMAN_OVERRIDDEN', task.task_id, {
+        run_id: runId,
+        original_verdict: verdict.verdict,
+        reason,
+      });
+    }
   }
 
   listOverrides(runId: string): Array<{
@@ -650,6 +827,346 @@ export class Store {
       original_verdict: VerdictState;
       created_at: string;
     }>;
+  }
+
+  recordHostEvent(input: {
+    task_id: string | null;
+    session_id: string | null;
+    kind: string;
+    source: string;
+    dedupe_key: string;
+    payload: unknown;
+    at?: string;
+  }): { event: HostEventRecord; duplicate: boolean } {
+    const id = newId('hev');
+    const at = input.at ?? this.now();
+    const result = this.db
+      .prepare(
+        `INSERT OR IGNORE INTO host_events (id, task_id, session_id, kind, source, dedupe_key, payload_json, at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        input.task_id,
+        input.session_id,
+        input.kind,
+        input.source,
+        input.dedupe_key,
+        canonicalJson(input.payload),
+        at,
+      );
+    const row = this.db
+      .prepare('SELECT * FROM host_events WHERE dedupe_key = ?')
+      .get(input.dedupe_key) as
+      | {
+          id: string;
+          task_id: string | null;
+          session_id: string | null;
+          kind: string;
+          source: string;
+          dedupe_key: string;
+          payload_json: string;
+          at: string;
+        }
+      | undefined;
+    if (!row) throw new StorageError('HOST_EVENT_WRITE_FAILED', `Cannot read back host event ${input.dedupe_key}`);
+    return {
+      event: {
+        id: row.id,
+        task_id: row.task_id,
+        session_id: row.session_id,
+        kind: row.kind,
+        source: row.source,
+        dedupe_key: row.dedupe_key,
+        payload: JSON.parse(row.payload_json) as unknown,
+        at: row.at,
+      },
+      duplicate: result.changes === 0,
+    };
+  }
+
+  countHostEvents(sessionId: string, kind: string): number {
+    const row = this.db
+      .prepare('SELECT COUNT(*) AS count FROM host_events WHERE session_id = ? AND kind = ?')
+      .get(sessionId, kind) as { count: number };
+    return row.count;
+  }
+
+  listHostEvents(sessionId: string): HostEventRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM host_events WHERE session_id = ? ORDER BY at, id')
+      .all(sessionId) as Array<{
+      id: string;
+      task_id: string | null;
+      session_id: string | null;
+      kind: string;
+      source: string;
+      dedupe_key: string;
+      payload_json: string;
+      at: string;
+    }>;
+    return rows.map((row) => ({
+      id: row.id,
+      task_id: row.task_id,
+      session_id: row.session_id,
+      kind: row.kind,
+      source: row.source,
+      dedupe_key: row.dedupe_key,
+      payload: JSON.parse(row.payload_json) as unknown,
+      at: row.at,
+    }));
+  }
+
+  insertCompletionRequest(input: CompletionRequestInput): CompletionRequestRecord {
+    try {
+      this.db
+        .prepare(
+          `INSERT INTO completion_requests (id, task_id, goal_revision, pack_id, pack_revision, pack_digest,
+            completion_request_id, mode, host, repo_id, workspace_fingerprint, evidence_scope_digest, idempotency_key,
+            run_id, verdict, action, enforced, remediation_round, failure_signature, decision_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          input.id,
+          input.task_id,
+          input.goal_revision,
+          input.pack_id,
+          input.pack_revision,
+          input.pack_digest,
+          input.completion_request_id,
+          input.mode,
+          input.host,
+          input.repo_id ?? 'default',
+          input.workspace_fingerprint,
+          input.evidence_scope_digest,
+          input.idempotency_key,
+          input.run_id,
+          input.verdict,
+          input.action,
+          input.enforced ? 1 : 0,
+          input.remediation_round,
+          input.failure_signature,
+          input.decision === null ? null : canonicalJson(input.decision),
+          input.created_at,
+        );
+    } catch (error) {
+      if ((error as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') {
+        throw new StorageError(
+          'COMPLETION_REQUEST_EXISTS',
+          `Completion request already recorded: ${input.idempotency_key}`,
+        );
+      }
+      throw error;
+    }
+    return this.getCompletionRequest(input.id) as CompletionRequestRecord;
+  }
+
+  updateCompletionRequest(
+    id: string,
+    patch: Partial<
+      Pick<
+        CompletionRequestInput,
+        | 'run_id'
+        | 'verdict'
+        | 'action'
+        | 'enforced'
+        | 'remediation_round'
+        | 'failure_signature'
+        | 'decision'
+        | 'workspace_fingerprint'
+        | 'evidence_scope_digest'
+        | 'idempotency_key'
+      >
+    >,
+  ): CompletionRequestRecord {
+    const current = this.getCompletionRequest(id);
+    if (!current) throw new StorageError('COMPLETION_REQUEST_NOT_FOUND', `Unknown completion request: ${id}`);
+    const next = { ...current, ...patch };
+    this.db
+      .prepare(
+        `UPDATE completion_requests SET run_id = ?, verdict = ?, action = ?, enforced = ?, remediation_round = ?,
+          failure_signature = ?, decision_json = ?, workspace_fingerprint = ?, evidence_scope_digest = ?,
+          idempotency_key = ?
+         WHERE id = ?`,
+      )
+      .run(
+        next.run_id,
+        next.verdict,
+        next.action,
+        next.enforced ? 1 : 0,
+        next.remediation_round,
+        next.failure_signature,
+        next.decision === null ? null : canonicalJson(next.decision),
+        next.workspace_fingerprint,
+        next.evidence_scope_digest,
+        next.idempotency_key,
+        id,
+      );
+    return this.getCompletionRequest(id) as CompletionRequestRecord;
+  }
+
+  getCompletionRequest(id: string): CompletionRequestRecord | null {
+    const row = this.db.prepare('SELECT * FROM completion_requests WHERE id = ?').get(id) as
+      | CompletionRequestRow
+      | undefined;
+    return row ? parseCompletionRequest(row) : null;
+  }
+
+  getCompletionRequestForRun(runId: string): CompletionRequestRecord | null {
+    const row = this.db
+      .prepare('SELECT * FROM completion_requests WHERE run_id = ? ORDER BY created_at DESC, id DESC LIMIT 1')
+      .get(runId) as CompletionRequestRow | undefined;
+    return row ? parseCompletionRequest(row) : null;
+  }
+
+  findCompletionRequest(input: {
+    task_id: string;
+    goal_revision: number;
+    pack_digest: string;
+    completion_request_id: string;
+    workspace_fingerprint: string | null;
+  }): CompletionRequestRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT * FROM completion_requests
+         WHERE task_id = ? AND goal_revision = ? AND pack_digest = ? AND completion_request_id = ?
+           AND workspace_fingerprint IS ?
+         ORDER BY created_at DESC, id DESC LIMIT 1`,
+      )
+      .get(
+        input.task_id,
+        input.goal_revision,
+        input.pack_digest,
+        input.completion_request_id,
+        input.workspace_fingerprint,
+      ) as CompletionRequestRow | undefined;
+    return row ? parseCompletionRequest(row) : null;
+  }
+
+  getCompletionRequestByIdempotencyKey(key: string): CompletionRequestRecord | null {
+    const row = this.db.prepare('SELECT * FROM completion_requests WHERE idempotency_key = ?').get(key) as
+      | CompletionRequestRow
+      | undefined;
+    return row ? parseCompletionRequest(row) : null;
+  }
+
+  listCompletionRequests(taskId: string): CompletionRequestRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM completion_requests WHERE task_id = ? ORDER BY created_at, id')
+      .all(taskId) as CompletionRequestRow[];
+    return rows.map(parseCompletionRequest);
+  }
+
+  listCompletionRequestsByExternalId(completionRequestId: string): CompletionRequestRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM completion_requests WHERE completion_request_id = ? ORDER BY created_at, id')
+      .all(completionRequestId) as CompletionRequestRow[];
+    return rows.map(parseCompletionRequest);
+  }
+
+  listCompletionRequestsForShadow(): CompletionRequestRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM completion_requests ORDER BY created_at, id')
+      .all() as CompletionRequestRow[];
+    return rows.map(parseCompletionRequest);
+  }
+
+  reviewCompletionRequest(input: {
+    completion_request_id: string;
+    result: Exclude<ShadowReviewResult, 'pending'>;
+    reviewer: string;
+    notes?: string | null;
+  }): CompletionRequestRecord {
+    const records = this.listCompletionRequestsByExternalId(input.completion_request_id);
+    if (records.length === 0) {
+      throw new StorageError(
+        'COMPLETION_REQUEST_NOT_FOUND',
+        `Unknown completion request: ${input.completion_request_id}`,
+      );
+    }
+    const latest = records.at(-1) as CompletionRequestRecord;
+    this.db
+      .prepare(
+        `UPDATE completion_requests
+         SET review_result = ?, reviewer = ?, reviewed_at = ?, review_notes = ?
+         WHERE completion_request_id = ?`,
+      )
+      .run(input.result, input.reviewer, this.now(), input.notes ?? null, input.completion_request_id);
+    this.audit(input.reviewer, 'GATE_SHADOW_REVIEWED', input.completion_request_id, {
+      result: input.result,
+      task_id: latest.task_id,
+      verdict: latest.verdict,
+      notes: input.notes ?? null,
+    });
+    return this.getCompletionRequest(latest.id) as CompletionRequestRecord;
+  }
+
+  getRemediationState(taskId: string): RemediationStateRecord | null {
+    const row = this.db.prepare('SELECT * FROM remediation_state WHERE task_id = ?').get(taskId) as
+      | {
+          task_id: string;
+          rounds_used: number;
+          last_failure_signature: string | null;
+          repeated_signature_count: number;
+          elapsed_ms: number;
+          tokens: number;
+          updated_at: string;
+        }
+      | undefined;
+    return row ?? null;
+  }
+
+  saveRemediationState(record: RemediationStateRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO remediation_state (task_id, rounds_used, last_failure_signature, repeated_signature_count,
+          elapsed_ms, tokens, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(task_id) DO UPDATE SET
+           rounds_used = excluded.rounds_used,
+           last_failure_signature = excluded.last_failure_signature,
+           repeated_signature_count = excluded.repeated_signature_count,
+           elapsed_ms = excluded.elapsed_ms,
+           tokens = excluded.tokens,
+           updated_at = excluded.updated_at`,
+      )
+      .run(
+        record.task_id,
+        record.rounds_used,
+        record.last_failure_signature,
+        record.repeated_signature_count,
+        record.elapsed_ms,
+        record.tokens,
+        record.updated_at,
+      );
+  }
+
+  addClaim(input: { task_id: string; statement: string; run_id?: string | null }): ClaimRecord {
+    if (!this.getTask(input.task_id)) {
+      throw new StorageError('TASK_NOT_FOUND', `Unknown task: ${input.task_id}`);
+    }
+    const claim: ClaimRecord = {
+      id: newId('claim'),
+      task_id: input.task_id,
+      run_id: input.run_id ?? null,
+      statement: input.statement,
+      provenance: 'SELF_REPORTED',
+      created_at: this.now(),
+    };
+    this.db
+      .prepare('INSERT INTO claims (id, task_id, run_id, statement, provenance, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(claim.id, claim.task_id, claim.run_id, claim.statement, claim.provenance, claim.created_at);
+    this.audit('assay', 'CLAIM_RECORDED_SELF_REPORTED', claim.id, {
+      task_id: claim.task_id,
+      statement_length: claim.statement.length,
+    });
+    return claim;
+  }
+
+  listClaims(taskId: string): ClaimRecord[] {
+    return this.db
+      .prepare('SELECT id, task_id, run_id, statement, provenance, created_at FROM claims WHERE task_id = ? ORDER BY created_at, id')
+      .all(taskId) as ClaimRecord[];
   }
 
   getReport(runId: string): RunReport | null {

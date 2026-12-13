@@ -1,6 +1,7 @@
 export interface Migration {
   version: number;
   sql: string;
+  foreign_keys_off?: boolean;
 }
 
 export const migrations: Migration[] = [
@@ -160,6 +161,101 @@ export const migrations: Migration[] = [
 
       CREATE INDEX IF NOT EXISTS idx_fingerprints_run ON fingerprints(run_id);
       CREATE INDEX IF NOT EXISTS idx_fingerprints_evidence ON fingerprints(evidence_id);
+    `,
+  },
+  {
+    version: 3,
+    foreign_keys_off: true,
+    sql: `
+      CREATE TABLE tasks_v3 (
+        id TEXT PRIMARY KEY,
+        goal TEXT NOT NULL,
+        goal_revision INTEGER NOT NULL CHECK (goal_revision >= 1),
+        workspace_roots TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN (
+          'DRAFT', 'ACTIVE', 'COMPLETION_REQUESTED', 'VERIFYING',
+          'VERIFIED_CLOSED', 'REMEDIATING', 'NEEDS_REVIEW', 'UNVERIFIED_CLOSED',
+          'HUMAN_OVERRIDDEN'
+        )),
+        created_at TEXT NOT NULL
+      );
+      INSERT INTO tasks_v3 (id, goal, goal_revision, workspace_roots, state, created_at)
+        SELECT id, goal, goal_revision, workspace_roots, state, created_at FROM tasks;
+      DROP TABLE tasks;
+      ALTER TABLE tasks_v3 RENAME TO tasks;
+
+      CREATE TABLE IF NOT EXISTS host_events (
+        id TEXT PRIMARY KEY,
+        task_id TEXT REFERENCES tasks(id),
+        session_id TEXT,
+        kind TEXT NOT NULL,
+        source TEXT NOT NULL,
+        dedupe_key TEXT NOT NULL UNIQUE,
+        payload_json TEXT NOT NULL,
+        at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS completion_requests (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        goal_revision INTEGER NOT NULL,
+        pack_id TEXT NOT NULL,
+        pack_revision INTEGER NOT NULL,
+        pack_digest TEXT NOT NULL,
+        completion_request_id TEXT NOT NULL,
+        mode TEXT NOT NULL CHECK (mode IN ('audit', 'enforce')),
+        host TEXT NOT NULL,
+        workspace_fingerprint TEXT,
+        evidence_scope_digest TEXT,
+        idempotency_key TEXT NOT NULL UNIQUE,
+        run_id TEXT REFERENCES runs(id),
+        verdict TEXT CHECK (verdict IN ('PASS', 'FAILED', 'UNKNOWN')),
+        action TEXT CHECK (action IN ('allow', 'deny_continue', 'request_review')),
+        enforced INTEGER NOT NULL DEFAULT 0 CHECK (enforced IN (0, 1)),
+        remediation_round INTEGER NOT NULL DEFAULT 0,
+        failure_signature TEXT,
+        decision_json TEXT,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS remediation_state (
+        task_id TEXT PRIMARY KEY REFERENCES tasks(id),
+        rounds_used INTEGER NOT NULL DEFAULT 0 CHECK (rounds_used >= 0),
+        last_failure_signature TEXT,
+        repeated_signature_count INTEGER NOT NULL DEFAULT 0 CHECK (repeated_signature_count >= 0),
+        elapsed_ms INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_ms >= 0),
+        tokens INTEGER NOT NULL DEFAULT 0 CHECK (tokens >= 0),
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS claims (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        run_id TEXT REFERENCES runs(id),
+        statement TEXT NOT NULL,
+        provenance TEXT NOT NULL CHECK (provenance = 'SELF_REPORTED'),
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_host_events_session ON host_events(session_id, at);
+      CREATE INDEX IF NOT EXISTS idx_host_events_task ON host_events(task_id, at);
+      CREATE INDEX IF NOT EXISTS idx_completion_requests_task ON completion_requests(task_id, created_at);
+      CREATE INDEX IF NOT EXISTS idx_completion_requests_lookup
+        ON completion_requests(task_id, goal_revision, pack_digest, completion_request_id);
+      CREATE INDEX IF NOT EXISTS idx_claims_task ON claims(task_id, created_at);
+    `,
+  },
+  {
+    version: 4,
+    sql: `
+      ALTER TABLE completion_requests ADD COLUMN repo_id TEXT NOT NULL DEFAULT 'default';
+      ALTER TABLE completion_requests ADD COLUMN review_result TEXT
+        CHECK (review_result IS NULL OR review_result IN ('correct', 'incorrect', 'unknown', 'pending'));
+      ALTER TABLE completion_requests ADD COLUMN reviewer TEXT;
+      ALTER TABLE completion_requests ADD COLUMN reviewed_at TEXT;
+      ALTER TABLE completion_requests ADD COLUMN review_notes TEXT;
+
+      CREATE INDEX IF NOT EXISTS idx_completion_requests_repo ON completion_requests(repo_id, created_at);
     `,
   },
 ];

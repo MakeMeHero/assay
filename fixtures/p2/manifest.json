@@ -1,0 +1,26 @@
+{
+  "version": "p2-a-v1",
+  "generated_at": "2026-12-13T00:00:00+08:00",
+  "description": "P2 completion gate fixtures: audit/enforce decisions, state machine, remediation budget, Claude Code Stop hook contract and MCP permission isolation.",
+  "scenarios": [
+    "p2-a1-audit-failed-non-blocking",
+    "p2-a2-audit-unknown-non-blocking",
+    "p2-a3-idempotent-completion-request",
+    "p2-a4-workspace-change-new-run",
+    "p2-a5-gate-shadow-review-and-ratio-report",
+    "p2-b1-enforce-failed-deny-continue",
+    "p2-b2-repeated-signature-review",
+    "p2-b3-bounded-rounds",
+    "p2-b4-human-override-preserves-verdict",
+    "p2-b5-enforce-pass-verified-and-no-write-replay",
+    "p2-c1-host-degraded-allow-unverified",
+    "p2-c2-nonqualified-pack-audit-only",
+    "p2-c3-gate-error-never-pass",
+    "p2-c4-claims-are-self-reported",
+    "p2-d1-claude-stop-hook-blocks",
+    "p2-d2-claude-stop-hook-audit-pass",
+    "p2-d3-hook-degraded-without-config",
+    "p2-d4-mcp-forbidden-tools-rejected",
+    "p2-d5-mcp-degrades-without-config"
+  ]
+}

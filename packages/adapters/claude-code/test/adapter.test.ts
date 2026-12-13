@@ -1,0 +1,260 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Store } from '@assay/storage';
+import type { GateDecision, GateRunInput, GateRunResult } from '@assay/gate';
+import { handleClaudeHook, type AdapterRuntime } from '../src/index.js';
+
+function tempDir(t: TestContext): string {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'assay-adapter-'));
+  t.after(() => {
+    // Best-effort cleanup; the OS temp directory is disposable.
+  });
+  return directory;
+}
+
+function decision(overrides: Partial<GateDecision> = {}): GateDecision {
+  return {
+    action: 'deny_continue',
+    mode: 'enforce',
+    enforced: true,
+    verdict: 'FAILED',
+    feedback: {
+      summary: '验证未通过：1 个缺失条件。',
+      missing_conditions: [
+        {
+          check_id: 'check-maintainer-test',
+          criterion_id: 'c-maintainer-acceptance',
+          expected: 'PASS',
+          actual: 'FAIL',
+          execution_status: 'COMPLETED',
+          reason: 'test report records 3 failures and 0 errors',
+          evidence_refs: ['ev-1'],
+        },
+      ],
+      next_action: '门禁只会重新验证，不会重放历史写操作。',
+      display_label: '验证失败，回到原任务上下文修复（第 1/2 轮）',
+    },
+    coverage: {
+      total_checks: 1,
+      required_checks: 1,
+      optional_checks: 0,
+      passed: 0,
+      failed: 1,
+      unknown: 0,
+      uncovered_criteria: [],
+      optional_unknown_checks: [],
+    },
+    remediation_round: 1,
+    idempotency_key: 'sha256:idem',
+    failure_signature: 'sha256:failure',
+    completion_status: 'needs_review',
+    reasons: [{ code: 'REMEDIATE_IN_CONTEXT', message: 'repair round 1/2' }],
+    ...overrides,
+  };
+}
+
+function runtime(t: TestContext, overrides: Partial<AdapterRuntime> = {}): AdapterRuntime {
+  const dir = tempDir(t);
+  return {
+    projectRoot: dir,
+    config: {
+      spec_version: '0.1.0',
+      task_id: 'claude-task',
+      pack: 'pack.yaml',
+      workspace: '.',
+      mode: 'enforce',
+    },
+    projectConfig: { database: ':memory:', evidenceDir: path.join(dir, 'evidence'), workspaceRoots: [dir] },
+    store: new Store(':memory:'),
+    ...overrides,
+  };
+}
+
+test('UserPromptSubmit creates the task and tool events are deduplicated', async (t) => {
+  const rt = runtime(t);
+  try {
+    const started = await handleClaudeHook(
+      {
+        hook_event_name: 'UserPromptSubmit',
+        session_id: 'session-1',
+        prompt: 'Fix the failing discount test',
+        cwd: rt.projectRoot,
+      },
+      rt,
+    );
+    assert.deepEqual(started.output, {});
+    assert.equal(rt.store.getTask('claude-task')?.goal, 'Fix the failing discount test');
+    assert.equal(rt.store.countHostEvents('session-1', 'task.started'), 1);
+
+    await handleClaudeHook(
+      {
+        hook_event_name: 'UserPromptSubmit',
+        session_id: 'session-1',
+        prompt: 'Fix the failing discount test',
+        cwd: rt.projectRoot,
+      },
+      rt,
+    );
+    assert.equal(rt.store.countHostEvents('session-1', 'task.started'), 1);
+
+    await handleClaudeHook(
+      {
+        hook_event_name: 'PostToolUse',
+        session_id: 'session-1',
+        tool_name: 'Edit',
+        tool_use_id: 'tool-1',
+        tool_input: { file_path: 'src/discount.js' },
+        tool_response: { ok: true },
+      },
+      rt,
+    );
+    await handleClaudeHook(
+      {
+        hook_event_name: 'PostToolUse',
+        session_id: 'session-1',
+        tool_name: 'Edit',
+        tool_use_id: 'tool-1',
+        tool_input: { file_path: 'src/discount.js' },
+        tool_response: { ok: true },
+      },
+      rt,
+    );
+    assert.equal(rt.store.countHostEvents('session-1', 'tool.completed'), 1);
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('Stop returns a top-level block decision with only missing-condition feedback', async (t) => {
+  const transcript = path.join(tempDir(t), 'transcript.jsonl');
+  writeFileSync(transcript, '{"type":"assistant"}\n', 'utf8');
+  const calls: GateRunInput[] = [];
+  const rt = runtime(t, {
+    gateRunner: async (input) => {
+      calls.push(input);
+      return {
+        run_id: 'run_1',
+        decision: decision(),
+        verdict: { verdict: 'FAILED' } as GateRunResult['verdict'],
+        reused: false,
+        completion_request: { completion_request_id: input.completionRequestId } as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+  });
+  try {
+    const event = {
+      hook_event_name: 'Stop',
+      session_id: 'session-stop',
+      transcript_path: transcript,
+      stop_hook_active: false,
+      cwd: rt.projectRoot,
+    };
+    const first = await handleClaudeHook(event, rt);
+    assert.equal(first.action, 'block');
+    assert.equal(first.output.decision, 'block');
+    const reason = String(first.output.reason);
+    assert.match(reason, /check-maintainer-test/);
+    assert.match(reason, /不会重放/);
+    assert.match(reason, /ev-1/);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.host.host, 'claude-code');
+    assert.equal(calls[0]?.host.can_block_stop, true);
+
+    const duplicate = await handleClaudeHook(event, rt);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1]?.completionRequestId, calls[0]?.completionRequestId);
+    assert.equal(duplicate.action, 'block');
+
+    appendFileSync(transcript, '{"type":"assistant","content":"continued"}\n');
+    await handleClaudeHook({ ...event, stop_hook_active: true }, rt);
+    assert.notEqual(calls[2]?.completionRequestId, calls[0]?.completionRequestId);
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('non-blocking decisions produce a visible system message and allow the stop', async (t) => {
+  const rt = runtime(t, {
+    gateRunner: async () => ({
+      run_id: 'run_2',
+      decision: decision({
+        action: 'request_review',
+        enforced: true,
+        completion_status: 'needs_review',
+        feedback: { ...decision().feedback, display_label: '未验证，需人工确认' },
+      }),
+      verdict: { verdict: 'UNKNOWN' } as GateRunResult['verdict'],
+      reused: false,
+      completion_request: {} as GateRunResult['completion_request'],
+      report: null,
+    }),
+  });
+  try {
+    const result = await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: 'session-review', stop_hook_active: false },
+      rt,
+    );
+    assert.equal(result.action, 'allow');
+    assert.equal(result.output.decision, undefined);
+    assert.match(String(result.output.systemMessage), /需人工确认/);
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('gate errors fail open with an explicit unverified message', async (t) => {
+  const rt = runtime(t, {
+    gateRunner: async () => {
+      throw new Error('database is locked');
+    },
+  });
+  try {
+    const result = await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: 'session-error', stop_hook_active: false },
+      rt,
+    );
+    assert.equal(result.action, 'allow');
+    assert.equal(result.output.decision, undefined);
+    assert.match(String(result.output.systemMessage), /门禁故障/);
+    assert.match(String(result.output.systemMessage), /未验证/);
+    assert.ok(rt.store.listAudit().some((entry) => entry.action === 'GATE_HOOK_ERROR'));
+  } finally {
+    rt.store.close();
+  }
+});
+test('elapsed time is derived from the observed task start for the same session', async (t) => {
+  let current = '2026-12-13T00:00:00.000Z';
+  const calls: GateRunInput[] = [];
+  const rt = runtime(t, {
+    now: () => current,
+    gateRunner: async (input) => {
+      calls.push(input);
+      return {
+        run_id: 'run_time',
+        decision: decision({ feedback: { ...decision().feedback, display_label: '未验证，需人工确认' } }),
+        verdict: { verdict: 'FAILED' } as GateRunResult['verdict'],
+        reused: false,
+        completion_request: {} as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+  });
+  try {
+    await handleClaudeHook(
+      { hook_event_name: 'UserPromptSubmit', session_id: 'session-time', prompt: 'Do the task' },
+      rt,
+    );
+    current = '2026-12-13T00:00:05.000Z';
+    await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: 'session-time', stop_hook_active: false },
+      rt,
+    );
+    assert.equal(calls[0]?.usage?.elapsed_ms, 5000);
+  } finally {
+    rt.store.close();
+  }
+});

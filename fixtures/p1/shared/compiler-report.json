@@ -1,10 +1,10 @@
 {
   "report_version": "p1-compiler-acceptance-v1",
-  "generated_at": "2026-12-13T07:06:47.490Z",
+  "generated_at": "2026-12-13T08:04:41.505Z",
   "environment": {
     "platform": "win32",
     "arch": "x64",
-    "node": "v22.23.4"
+    "node": "v22.22.1"
   },
   "versions": {
     "assay": "0.1.0",
@@ -2938,5 +2938,5 @@
   ],
   "uncovered_requirements": [],
   "harness_error": null,
-  "digest": "sha256:8f79ced27f4adc0978b398fe8c62e00c480294d1f249fda12b64068973fa686d"
+  "digest": "sha256:176f3708c479e14f82250b99e84b05a28e4c7564ce978ec4f1ca2b4f5f9c53be"
 }

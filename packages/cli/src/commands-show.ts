@@ -1,5 +1,6 @@
 import { EvidenceStore, EvidenceStoreError } from '@assay/runtime';
 import { Store } from '@assay/storage';
+import type { GateDecision } from '@assay/gate';
 import { loadConfig } from './config.js';
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { verdictExit } from './commands-manage.js';
@@ -39,6 +40,16 @@ export async function commandVerdictShow(cwd: string, parsed: ParsedArgs): Promi
         `override:   HUMAN_OVERRIDDEN by ${override.human} at ${override.created_at}; ` +
           `machine verdict remains ${override.original_verdict} (${override.reason})\n`,
       );
+    }
+    const completion = store.getCompletionRequestForRun(runId);
+    if (completion) {
+      const decision = completion.decision as GateDecision | null;
+      process.stdout.write(
+        `gate:       action=${completion.action ?? '<none>'} mode=${completion.mode} ` +
+          `enforced=${completion.enforced ? 'yes' : 'no'} ` +
+          `status=${decision?.completion_status ?? '<none>'}\n`,
+      );
+      process.stdout.write(`gate label: ${decision?.feedback.display_label ?? '<none>'}\n`);
     }
     return verdictExit(verdict.verdict);
   } finally {
@@ -99,6 +110,15 @@ export async function commandReportShow(cwd: string, parsed: ParsedArgs): Promis
       overrides: store.listOverrides(runId),
     });
     process.stdout.write(renderReportV1(model));
+    const completion = store.getCompletionRequestForRun(runId);
+    if (completion) {
+      const decision = completion.decision as GateDecision | null;
+      process.stdout.write(
+        `gate: ${completion.action ?? '<none>'} / ${completion.mode} / ` +
+          `enforced=${completion.enforced ? 'yes' : 'no'} / ${decision?.completion_status ?? '<none>'}\n`,
+      );
+      process.stdout.write(`gate label: ${decision?.feedback.display_label ?? '<none>'}\n`);
+    }
     return report.verdict ? verdictExit(report.verdict.verdict) : 3;
   } finally {
     store.close();

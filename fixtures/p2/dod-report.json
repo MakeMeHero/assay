@@ -1,0 +1,263 @@
+{
+  "spec": "p2-dod-v1",
+  "generated_at": "2026-12-13T08:04:59.100Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v22.22.1",
+  "scenarios": [
+    {
+      "id": "p2-a1-audit-failed-non-blocking",
+      "title": "audit FAILED is recorded and never blocks or claims verification",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_4d783b5d339a475a84b5bdf0daf71747",
+        "label": "未通过强制验证（audit 模式，未阻断）"
+      }
+    },
+    {
+      "id": "p2-a2-audit-unknown-non-blocking",
+      "title": "audit UNKNOWN is recorded and never blocks",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_7c882287dd964fb7b2d155293d675da1"
+      }
+    },
+    {
+      "id": "p2-a5-gate-shadow-review-and-ratio-report",
+      "title": "gate review/report preserve the verdict and apply the frozen P2-A thresholds",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "real": {
+          "unique_requests": 2,
+          "reviewed_correct_requests": 2,
+          "reviewed_correct_tasks": 2
+        },
+        "synthetic": {
+          "sufficient_for_ratio": true,
+          "false_reject_ratio": 0.3,
+          "within_targets": false
+        }
+      }
+    },
+    {
+      "id": "p2-b1-enforce-failed-deny-continue",
+      "title": "enforce FAILED blocks with missing-condition feedback",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_9696acd796c9459cb2669eb8dc1de6fc",
+        "missing_condition": {
+          "check_id": "check-maintainer-test",
+          "criterion_id": "c-maintainer-acceptance",
+          "expected": "PASS",
+          "actual": "FAIL",
+          "execution_status": "COMPLETED",
+          "reason": "test report records 1 failures and 0 errors",
+          "evidence_refs": [
+            "ev_983683b46fe046d18babe47dcf6548cd"
+          ]
+        }
+      }
+    },
+    {
+      "id": "p2-b2-repeated-signature-review",
+      "title": "the same failure signature does not consume another round",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_57349cbf586e4f618ff7f52f6191c493",
+        "reasons": [
+          "REPEATED_FAILURE_SIGNATURE"
+        ]
+      }
+    },
+    {
+      "id": "p2-b3-bounded-rounds",
+      "title": "two repair rounds then request_review",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "outcomes": [
+          {
+            "action": "deny_continue",
+            "round": 1
+          },
+          {
+            "action": "deny_continue",
+            "round": 2
+          },
+          {
+            "action": "request_review",
+            "round": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-b4-human-override-preserves-verdict",
+      "title": "human override closes NEEDS_REVIEW without changing the machine verdict",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_a4ede6cb154c46d4951e26e90ad656e2",
+        "machine_verdict": "FAILED"
+      }
+    },
+    {
+      "id": "p2-b5-enforce-pass-verified-and-no-write-replay",
+      "title": "enforce PASS closes the task and the gate performs no business writes",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_0cc44a87b1a64e1ba908b5df4cefc382",
+        "new_files": [
+          ".assay-test-report.tap"
+        ]
+      }
+    },
+    {
+      "id": "p2-a3-idempotent-completion-request",
+      "title": "the same completion request produces one run",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_96182234ad0b4a01a95f3a278615e5d9"
+      }
+    },
+    {
+      "id": "p2-a4-workspace-change-new-run",
+      "title": "a changed workspace forces a new run for the same request id",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_aca00f45286045e090bd2d7d6789a2e5"
+      }
+    },
+    {
+      "id": "p2-c1-host-degraded-allow-unverified",
+      "title": "a host without block/resume gets an explicit unverified allow",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "run_id": "run_d56765c626cd4dcf9e1b6b7eb89f3cf8",
+        "label": "未强制/未验证（宿主不具备强制力）"
+      }
+    },
+    {
+      "id": "p2-c2-nonqualified-pack-audit-only",
+      "title": "an unqualified Pack cannot be enforced",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "reasons": [
+          "PACK_NOT_ENFORCE_ELIGIBLE",
+          "AUDIT_NON_BLOCKING"
+        ]
+      }
+    },
+    {
+      "id": "p2-c3-gate-error-never-pass",
+      "title": "gate internal errors fail open as UNKNOWN, never PASS",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "reasons": [
+          "GATE_INTERNAL_ERROR"
+        ]
+      }
+    },
+    {
+      "id": "p2-c4-claims-are-self-reported",
+      "title": "Agent claims are stored as SELF_REPORTED",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "claim_id": "claim_6992f3e641b043bb8bad95d97f2e26f0"
+      }
+    },
+    {
+      "id": "p2-d1-claude-stop-hook-blocks",
+      "title": "Claude Code Stop hook returns a top-level block decision in enforce mode",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "output": {
+          "decision": "block",
+          "reason": "Assay 完成门禁：验证失败，回到原任务上下文修复（第 1/2 轮）\n验证未通过：1 个缺失条件。只修复这些条件，不要重跑全部写操作。\n缺失条件：\n- check-maintainer-test：期望 PASS，实际 FAIL/COMPLETED；test report records 1 failures and 0 errors；证据 ev_5e9c0afd96114416b7be75fd2862a73b\n下一步：门禁只会重新验证，不会重放历史写操作。请根据缺失条件的 reason 与证据引用提出并执行新的修复动作；需要写操作时使用任务 ID 或幂等键。"
+        }
+      }
+    },
+    {
+      "id": "p2-d2-claude-stop-hook-audit-pass",
+      "title": "Claude Code Stop hook allows an audit PASS with a visible verification message",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "output": {
+          "systemMessage": "Assay: 已验证（PASS）（run run_6edfef1d80fa48f3b7578685561aeb56）。全部必需条件已通过。"
+        }
+      }
+    },
+    {
+      "id": "p2-d3-hook-degraded-without-config",
+      "title": "the hook degrades to \"not verified\" without breaking the host",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "output": {
+          "systemMessage": "Assay: 未找到 assay.config.json，hook 未启用（未验证）"
+        }
+      }
+    },
+    {
+      "id": "p2-d4-mcp-forbidden-tools-rejected",
+      "title": "MCP rejects approval tools and audits the attempt",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "error": "FORBIDDEN_TOOL"
+      }
+    },
+    {
+      "id": "p2-d5-mcp-degrades-without-config",
+      "title": "MCP initialize works without a project and tools report not initialized",
+      "ok": true,
+      "status": "passed",
+      "details": {
+        "error": "ASSAY_NOT_INITIALIZED"
+      }
+    }
+  ],
+  "summary": {
+    "total": 19,
+    "passed": 19,
+    "failed": 0,
+    "all_scenarios_passed": true
+  },
+  "p2_exit_ready": false,
+  "blocking_gaps": [
+    "P2-A real-repository shadow data has not reached 3 repos / 30 unique completion requests / 20 reviewed-correct tasks; the ratio acceptance cannot be computed.",
+    "No real project runs with mode=enforce; enforce remains disabled by default and requires the P2-A review sign-off."
+  ],
+  "real_shadow": {
+    "distinct_repos": 1,
+    "unique_requests": 6,
+    "reviewed_correct": 6,
+    "sufficient_for_ratio": false
+  },
+  "host_e2e": {
+    "host": "Claude Code",
+    "host_version": "2.1.346",
+    "stop_hook_invocations": 2,
+    "blocked_then_continued": true,
+    "stop_reason": "end_turn",
+    "generated_at": "2026-12-13T15:38:00+08:00"
+  },
+  "not_run": [
+    "P2-A ratio thresholds (false reject <=5%, UNKNOWN <=20%) on the required real sample.",
+    "Interactive Claude Code session using project-level .claude/settings.json and its folder-trust merge flow (the archived headless run used --settings)."
+  ]
+}

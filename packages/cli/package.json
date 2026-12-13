@@ -6,8 +6,11 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
+    "@assay/adapter-claude-code": "0.1.0",
     "@assay/compiler": "0.1.0",
     "@assay/core": "0.1.0",
+    "@assay/gate": "0.1.0",
+    "@assay/mcp": "0.1.0",
     "@assay/providers": "0.1.0",
     "@assay/qualification": "0.1.0",
     "@assay/runtime": "0.1.0",

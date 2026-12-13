@@ -8,6 +8,9 @@
     { "path": "packages/providers" },
     { "path": "packages/compiler" },
     { "path": "packages/qualification" },
+    { "path": "packages/gate" },
+    { "path": "packages/mcp" },
+    { "path": "packages/adapters/claude-code" },
     { "path": "packages/cli" }
   ]
 }

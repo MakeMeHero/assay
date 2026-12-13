@@ -1,0 +1,14 @@
+{
+  "hook_event_name": "PostToolUse",
+  "session_id": "sample-session",
+  "transcript_path": "/tmp/assay-sample-transcript.jsonl",
+  "cwd": ".",
+  "tool_name": "Edit",
+  "tool_use_id": "toolu_sample_1",
+  "tool_input": {
+    "file_path": "src/discount.js"
+  },
+  "tool_response": {
+    "ok": true
+  }
+}

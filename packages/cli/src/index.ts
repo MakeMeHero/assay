@@ -18,7 +18,18 @@ import {
 } from './commands-show.js';
 import { commandPackQualify } from './commands-qualify.js';
 import { commandShadowRecord, commandShadowReport, commandShadowReview } from './commands-shadow.js';
+import {
+  commandGateReport,
+  commandGateReview,
+  commandGateRun,
+  commandGateShow,
+  commandHookClaude,
+  commandHookInstall,
+  commandMcpServe,
+  commandTaskShow,
+} from './commands-gate.js';
 import { EvidenceStoreError } from '@assay/runtime';
+import { GateInputError } from '@assay/gate';
 import { PackIntegrityError, SchemaValidationError } from '@assay/schemas';
 import { StorageError } from '@assay/storage';
 import { printIssues } from './support.js';
@@ -32,6 +43,14 @@ Usage:
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
+  assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|cli|mcp-only] [--completion-request-id <id>] [--repo <id>]
+  assay gate show <completion_request_id>
+  assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
+  assay gate report [--out <report.json>]
+  assay task show <task_id>
+  assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
+  assay hook claude
+  assay mcp serve
   assay verdict show <run_id>
   assay verdict override <run_id> --human <name> --reason <text>
   assay report show <run_id>
@@ -66,6 +85,18 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay shadow record --pack <pack.yaml> --workspace <dir> --repo <id> --task <id>\n');
     process.stdout.write('       assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay shadow report [--out <report.json>]\n');
+  } else if (topic === 'gate') {
+    process.stdout.write('Usage: assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|cli|mcp-only] [--completion-request-id <id>] [--repo <id>]\n');
+    process.stdout.write('       assay gate show <completion_request_id>\n');
+    process.stdout.write('       assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
+    process.stdout.write('       assay gate report [--out <report.json>]\n');
+  } else if (topic === 'hook') {
+    process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]\n');
+    process.stdout.write('       assay hook claude   (reads a Claude Code hook event from stdin)\n');
+  } else if (topic === 'mcp') {
+    process.stdout.write('Usage: assay mcp serve\n');
+  } else if (topic === 'task') {
+    process.stdout.write('Usage: assay task show <task_id>\n');
   } else {
     process.stdout.write(HELP);
   }
@@ -158,6 +189,131 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     throw new UsageError(`unknown pack subcommand: ${subcommand}`);
   }
 
+  if (command === 'gate') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('gate');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'run') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: [
+          'pack',
+          'workspace',
+          'mode',
+          'host',
+          'completion-request-id',
+          'repo',
+          'max-rounds',
+          'max-elapsed-ms',
+          'max-tokens',
+          'elapsed-ms',
+          'tokens',
+        ],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('gate');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay gate run takes options only');
+      return await commandGateRun(cwd, parsed);
+    }
+    if (subcommand === 'show') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('gate');
+        return 0;
+      }
+      onePositional(parsed, 'completion_request_id');
+      return await commandGateShow(cwd, parsed);
+    }
+    if (subcommand === 'review') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['result', 'reviewer', 'notes'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('gate');
+        return 0;
+      }
+      onePositional(parsed, 'completion_request_id');
+      return await commandGateReview(cwd, parsed);
+    }
+    if (subcommand === 'report') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: ['out'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('gate');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay gate report takes options only');
+      return await commandGateReport(cwd, parsed);
+    }
+    throw new UsageError(`unknown gate subcommand: ${subcommand}`);
+  }
+
+  if (command === 'task') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('task');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand !== 'show') throw new UsageError(`unknown task subcommand: ${subcommand}`);
+    const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      printHelpFor('task');
+      return 0;
+    }
+    onePositional(parsed, 'task_id');
+    return await commandTaskShow(cwd, parsed);
+  }
+
+  if (command === 'hook') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('hook');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'claude') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('hook');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay hook claude takes no arguments');
+      return await commandHookClaude(cwd);
+    }
+    if (subcommand === 'install') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'write', 'acknowledge-enforce'],
+        allowed: ['task-id', 'goal', 'pack', 'workspace', 'mode', 'repo', 'cli-path', 'max-rounds', 'max-elapsed-ms', 'max-tokens'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('hook');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay hook install takes options only');
+      return await commandHookInstall(cwd, parsed);
+    }
+    throw new UsageError(`unknown hook subcommand: ${subcommand}`);
+  }
+
+  if (command === 'mcp') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('mcp');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand !== 'serve') throw new UsageError(`unknown mcp subcommand: ${subcommand}`);
+    const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      printHelpFor('mcp');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay mcp serve takes no arguments');
+    return await commandMcpServe(cwd);
+  }
+
   if (command === 'shadow') {
     const subcommand = argv[1];
     if (!subcommand || subcommand === '--help' || subcommand === '-h') {
@@ -247,6 +403,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       error instanceof ConfigError ||
       error instanceof PackIntegrityError ||
       error instanceof StorageError ||
+      error instanceof GateInputError ||
       error instanceof EvidenceStoreError
     ) {
       process.stderr.write(`assay: ${error.message}\n`);

@@ -14,6 +14,9 @@
     { "path": "../runtime" },
     { "path": "../providers" },
     { "path": "../compiler" },
-    { "path": "../qualification" }
+    { "path": "../qualification" },
+    { "path": "../gate" },
+    { "path": "../mcp" },
+    { "path": "../adapters/claude-code" }
   ]
 }

@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点（未达 ≥3 仓库/≥30 请求/≥20 条已复核正确），P1 出口因此尚未关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。共享样本集签字同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1 剩余项及后续规划表述为已实现，也不得宣称 macOS 支持。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点（未达 ≥3 仓库/≥30 请求/≥20 条已复核正确），P1 出口因此尚未关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux。P2 的完成门禁代码能力已实现（`packages/gate`、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、事件样本与 19 项 DoD 场景；Claude Code 2.1.346 headless 实测确认 Stop 阻断与同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 13/13，全量测试 161 项：Windows 160 通过 + 1 平台跳过、Linux 161/161）；**P2 出口未关闭**：真实仓库 P2-A Shadow 比例样本不足，`enforce` 仍默认关闭且没有任何真实项目启用。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》，P2 证据见《P2 验收记录》。共享样本集签字与 P2 宿主实测同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1/P2 剩余项及后续规划表述为已实现，也不得宣称 macOS 支持或 `enforce` 已在真实项目启用。
 
 ## 威胁模型（先读）
 
@@ -22,8 +22,11 @@ P0 Pack 的 `workspace_fingerprint` 仍为 `null`；只有显式声明 `fingerpr
 - [P1 — Coding 闭环](doc/P1_Coding闭环.md)
 - [P1 验收记录（P1-A/P1-B）](doc/P1_验收记录.md)
 - [P1-C CLI Shadow](doc/P1_CLI_Shadow.md)
+- [P2 — 完成门禁](doc/P2_完成门禁.md)
+- [P2 验收记录](doc/P2_验收记录.md)
 - [P0 fixtures](fixtures/p0/README.md)
 - [P1 fixtures](fixtures/p1/README.md)
+- [P2 fixtures](fixtures/p2/README.md)
 
 ## 当前工作范围
 
@@ -36,6 +39,8 @@ P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` P
 报告 v1 与保护不变量已实现：`assay report show` 输出四段式报告，③ 段始终存在并写入 `unverifiable` 与指纹覆盖缺口，④ 段带修复建议；`protected_paths` 以 Git HEAD 为基线，修改 `maintainer-tests/**` 判 `FAILED` 并携带具体文件与 diff，无基线判 `UNKNOWN`。
 
 Contract Compiler 的纯模板路径已实现：`assay pack compile` 能生成 `spec_version 0.2.0` 的 draft Pack，包含测试 Profile、指纹范围、锁文件、维护者测试保护与 `unverifiable` 声明；锁文件默认只报告，`--forbid-lockfile-changes` 可提升为强制保护；`--draft` 接受外部模型草案，必须通过 Schema 与 Provider 参数校验，且不会自动冻结。共享样本集 `p1-shared-v1` 已由项目所有者授权的 AI 代理签字为 approved：20 个独立任务族的正确/错误实现 + 10 个对抗样本；Qualification 库与 `qualify:p1:shared` 得到 20/20/10、误放/误拒 0、静态反例 10/10 拒绝，`recommended_use=enforce_eligible`。签字不等同于具名人类签字，不替代组织内独立评审。`assay pack qualify` 支持 per-Pack manifest、误拒/误放报告、`--out-qualified` 与 `--register` 写回 `qualified` Pack。`assay shadow record/review/report` 已提供 P1-C 的非阻断记录工具；`D:\Study\buy-der` 单仓库试点记录 6 条请求并全部复核正确，但未达 ≥3 仓库、≥30 请求、≥20 条已复核正确任务的充分性门槛，不得作比例验收。两个演示 `demo/p1-coding` 与 `demo/p1-devops` 已可一键运行，不接真实宿主或生产环境。
+
+P1 的版本化报告、共享样本集和修复建议现可被 P2 门禁直接消费。P2 代码能力已实现：`packages/gate` 提供统一 `decide(request) → { action, mode, enforced, verdict, feedback, coverage, remediation_round, idempotency_key }`；完整任务状态机（含 `HUMAN_OVERRIDDEN`）；每任务最多 2 轮自动修复、失败签名去重、时间/Token/轮数超限转 `request_review`；完成请求幂等（task + goal revision + pack digest + request id + 工作区指纹）；人工覆盖保留原 Verdict 并写审计。`packages/adapters/claude-code` 映射五类 Claude Hook，Stop 输出顶层 `decision:"block"` 或 `systemMessage`；`packages/mcp` 暴露 7 个 Agent 工具并拒绝 `pack_approve` 等 4 个禁用工具；CLI 增加 `gate run/show/review/report`、`hook install/claude`、`task show`、`mcp serve`。`fixtures/p2/run-dod.mjs` 的 19 个场景全部通过；Claude Code 2.1.346 headless 实测确认 Stop 阻断、同会话继续与重复失败转人工（证据见 `fixtures/p2/host-e2e-report.json`）。默认 `audit`，`enforce` 仅对 `qualified` Pack 开放且安装时需 `--acknowledge-enforce`；**没有任何真实项目启用 enforce，P2 出口未关闭**。
 
 ## 快速开始
 
@@ -55,6 +60,18 @@ npm run assay -- verdict override <run_id> --human <name> --reason "<text>"
 # P1-A 新鲜度 DoD 与冻结样本校验
 node fixtures/p1/run-dod.mjs
 node fixtures/p1/hash-fixtures.mjs --check
+
+# P2 完成门禁：默认 audit，不阻断；enforce 仅用于已签核的 qualified Pack
+npm run assay -- gate run --pack demo/coding-negative-discount/pack.yaml --workspace demo/coding-negative-discount --mode audit --host cli
+npm run assay -- gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name>
+npm run assay -- gate report --out .assay/gate-report.json
+node fixtures/p2/run-dod.mjs
+
+# 安装 Claude Code Hook 到项目级 .claude/settings.json（--write 才会写文件）
+npm run assay -- hook install --pack <pack.yaml> --workspace <dir> --mode audit --write
+
+# MCP v1（stdio）：Agent 主动验证；审批/篡改工具不暴露
+npm run assay -- mcp serve
 ```
 
 `assay pack run` 退出码：`0=PASS`、`1=FAILED`、`2=UNKNOWN`、`3=工具自身错误`。
@@ -87,3 +104,14 @@ node fixtures/p1/hash-fixtures.mjs --check
 - `scripts/verify-platform.mjs`：一键复验 build/tests/P0/P1/共享集/演示，并归档当前平台证据。
 - `fixtures/p1`：干净 PASS、真实 FAILED、测试期间修改、跨检查过期证据、同大小回填 mtime、`protected_paths` 修改/无基线样本；Windows 与 Linux 指纹一致。
 - `.gitattributes`：文本文件统一 LF，避免 Windows CRLF 检出改变内容指纹。
+
+## P2 已实现（部分，出口未关闭）
+
+- `packages/gate`：纯函数 `decide` 决策表（PASS/audit/enforce/宿主降级/修复预算/重复签名）、`decideSafe` 故障安全、`runGate` 端到端验证服务、失败签名与幂等键、修复状态持久化、P2-A Shadow 汇总（3 仓库/30 请求/20 条正确口径）。
+- `packages/storage`：migration 3 新增 `HUMAN_OVERRIDDEN`、`completion_requests`、`remediation_state`、`host_events`、`claims`；完成请求按 request id + 工作区指纹幂等；人工覆盖任务状态。
+- `packages/adapters/claude-code`：五类 Hook 事件标准化；`Stop` 输出 `decision:"block"` + 仅缺失条件反馈；`systemMessage` 显示 audit/未强制/未验证；Hook 故障 fail-open 且落审计；项目级 settings 合并写入（不改用户级设置）。
+- `packages/mcp`：stdio JSON-RPC 服务，7 个 Agent 工具（`assay_task_start`、`assay_pack_propose`、`assay_pack_get`、`assay_claim_submit`、`assay_verify`、`assay_verdict_get`、`assay_report_get`）；4 个禁用工具判拒并审计；`assay_verify` 固定 audit；无项目配置时仍可 initialize。
+- `packages/cli`：`gate run/show/review/report`、`hook install/claude`、`task show`、`mcp serve`；`verdict override` 在 `NEEDS_REVIEW`/`UNVERIFIED_CLOSED` 下把任务推进到 `HUMAN_OVERRIDDEN`。
+- `packages/runtime`：报告 v1 移入 runtime，CLI 与 MCP 共用同一四段式报告实现。
+- `fixtures/p2`：19 个 DoD 场景、五类 Hook 事件样本、Claude Code 2.1.346 headless 宿主实测报告。
+- `doc/P2_验收记录.md`：逐项 DoD、宿主实测、边界与未关闭项。

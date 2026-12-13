@@ -1,0 +1,7 @@
+{
+  "hook_event_name": "SessionEnd",
+  "session_id": "sample-session",
+  "transcript_path": "/tmp/assay-sample-transcript.jsonl",
+  "cwd": ".",
+  "reason": "other"
+}

@@ -240,7 +240,188 @@ test('fingerprint records are stored per evidence and listed for the run', () =>
     const migration = store.db
       .prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
       .get() as { version: number };
-    assert.equal(migration.version, 2);
+    assert.equal(migration.version, 4);
+  } finally {
+    store.close();
+  }
+});
+
+test('P2 completion requests are idempotent per request id and workspace fingerprint', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    const runId = seed(store, pack);
+    const input = {
+      id: 'gcr_1',
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      pack_id: pack.pack_id,
+      pack_revision: pack.revision,
+      pack_digest: pack.digest as string,
+      completion_request_id: 'crq-1',
+      mode: 'enforce' as const,
+      host: 'claude-code',
+      workspace_fingerprint: 'whf-1:aaa',
+      evidence_scope_digest: null,
+      idempotency_key: 'sha256:idem-1',
+      run_id: runId,
+      verdict: 'PASS' as const,
+      action: 'allow' as const,
+      enforced: true,
+      remediation_round: 0,
+      failure_signature: null,
+      decision: { action: 'allow' },
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    store.insertCompletionRequest(input);
+    const found = store.findCompletionRequest({
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      pack_digest: pack.digest as string,
+      completion_request_id: 'crq-1',
+      workspace_fingerprint: 'whf-1:aaa',
+    });
+    assert.equal(found?.id, 'gcr_1');
+    assert.equal(found?.enforced, true);
+    assert.deepEqual(found?.decision, { action: 'allow' });
+    const other = store.findCompletionRequest({
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      pack_digest: pack.digest as string,
+      completion_request_id: 'crq-1',
+      workspace_fingerprint: 'whf-1:bbb',
+    });
+    assert.equal(other, null);
+    assert.throws(
+      () => store.insertCompletionRequest({ ...input, id: 'gcr_2' }),
+      (error) => error instanceof StorageError && error.code === 'COMPLETION_REQUEST_EXISTS',
+    );
+    assert.equal(store.listCompletionRequests(pack.task_id).length, 1);
+    assert.equal(store.getCompletionRequestForRun(runId)?.id, 'gcr_1');
+  } finally {
+    store.close();
+  }
+});
+
+test('P2 remediation state and host events persist with dedupe', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    store.ensureTaskForPack(pack, [root], 'tester');
+    store.saveRemediationState({
+      task_id: pack.task_id,
+      rounds_used: 1,
+      last_failure_signature: 'sha256:failure-1',
+      repeated_signature_count: 0,
+      elapsed_ms: 1000,
+      tokens: 200,
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    const state = store.getRemediationState(pack.task_id);
+    assert.equal(state?.rounds_used, 1);
+    assert.equal(state?.last_failure_signature, 'sha256:failure-1');
+
+    const first = store.recordHostEvent({
+      task_id: pack.task_id,
+      session_id: 'session-1',
+      kind: 'agent.completion_requested',
+      source: 'claude-code',
+      dedupe_key: 'dedupe-1',
+      payload: { completion_request_id: 'crq-1' },
+      at: '2026-01-01T00:00:00Z',
+    });
+    const duplicate = store.recordHostEvent({
+      task_id: pack.task_id,
+      session_id: 'session-1',
+      kind: 'agent.completion_requested',
+      source: 'claude-code',
+      dedupe_key: 'dedupe-1',
+      payload: { completion_request_id: 'crq-1' },
+      at: '2026-01-01T00:00:01Z',
+    });
+    assert.equal(first.duplicate, false);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(store.countHostEvents('session-1', 'agent.completion_requested'), 1);
+    assert.equal(store.listHostEvents('session-1').length, 1);
+  } finally {
+    store.close();
+  }
+});
+
+test('P2 claims are always SELF_REPORTED and human override closes NEEDS_REVIEW', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    const runId = seed(store, pack);
+    store.insertResult({
+      run_id: runId,
+      check_id: 'check-maintainer-test',
+      result: 'UNKNOWN',
+      execution_status: 'NOT_RUN',
+      reason: 'missing evidence',
+    });
+    store.saveVerdict(sampleVerdict(runId));
+    store.transitionTask(pack.task_id, 'COMPLETION_REQUESTED');
+    store.transitionTask(pack.task_id, 'VERIFYING');
+    store.transitionTask(pack.task_id, 'NEEDS_REVIEW');
+
+    const claim = store.addClaim({ task_id: pack.task_id, statement: 'I finished the task' });
+    assert.equal(claim.provenance, 'SELF_REPORTED');
+    assert.equal(store.listClaims(pack.task_id).length, 1);
+
+    store.addOverride(runId, 'human reviewer', 'accepted after manual review');
+    assert.equal(store.getTask(pack.task_id)?.state, 'HUMAN_OVERRIDDEN');
+    assert.equal(store.getVerdict(runId)?.verdict, 'UNKNOWN');
+    assert.ok(store.listAudit().some((entry) => entry.action === 'TASK_HUMAN_OVERRIDDEN'));
+    assert.throws(
+      () => store.transitionTask(pack.task_id, 'ACTIVE'),
+      (error) => error instanceof StorageError && error.code === 'INVALID_TASK_TRANSITION',
+    );
+  } finally {
+    store.close();
+  }
+});
+
+test('P2 gate shadow review records the human conclusion without touching the verdict', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    const runId = seed(store, pack);
+    store.insertCompletionRequest({
+      id: 'gcr_review_1',
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      pack_id: pack.pack_id,
+      pack_revision: pack.revision,
+      pack_digest: pack.digest as string,
+      completion_request_id: 'crq-review',
+      mode: 'audit',
+      host: 'claude-code',
+      repo_id: 'repo-a',
+      workspace_fingerprint: null,
+      evidence_scope_digest: null,
+      idempotency_key: 'sha256:review-idem',
+      run_id: runId,
+      verdict: 'FAILED',
+      action: 'allow',
+      enforced: false,
+      remediation_round: 0,
+      failure_signature: null,
+      decision: null,
+      created_at: '2026-01-01T00:00:00Z',
+    });
+    const reviewed = store.reviewCompletionRequest({
+      completion_request_id: 'crq-review',
+      result: 'correct',
+      reviewer: 'human reviewer',
+      notes: 'the failure is real',
+    });
+    assert.equal(reviewed.review_result, 'correct');
+    assert.equal(reviewed.reviewer, 'human reviewer');
+    assert.equal(reviewed.repo_id, 'repo-a');
+    assert.equal(store.getVerdict(runId), null);
+    assert.ok(store.listAudit().some((entry) => entry.action === 'GATE_SHADOW_REVIEWED'));
+    assert.equal(store.listCompletionRequestsForShadow().length, 1);
   } finally {
     store.close();
   }

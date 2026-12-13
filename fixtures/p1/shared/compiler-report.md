@@ -1,7 +1,7 @@
 # P1 Compiler 验收报告
 
 > 结论：**通过**。本报告只评估纯模板 Contract Compiler，不外推到外部模型草案。
-> 样本：p1-shared-v1 / shared-families-v1；环境：win32/x64，Node v22.23.4。
+> 样本：p1-shared-v1 / shared-families-v1；环境：win32/x64，Node v22.22.1。
 
 ## 指标
 
@@ -54,6 +54,6 @@
 - Provider 实例版本：file=0.1.0、git=0.1.0、test=0.1.0、http=0.1.0。
 - Pack spec_version：0.2.0；Compiler 调用：CLI assay pack compile (pure template)。
 - 样本签字：Claude Code (agent, authorized by project owner Mr.Li) at 2026-12-13T05:21:42.139Z。该签字为项目所有者授权的 AI 代理签核，不是具名人类独立评审。
-- 报告摘要：sha256:8f79ced27f4adc0978b398fe8c62e00c480294d1f249fda12b64068973fa686d。
+- 报告摘要：sha256:176f3708c479e14f82250b99e84b05a28e4c7564ce978ec4f1ca2b4f5f9c53be。
 
 本报告证明当前实现在这份冻结样本集上的结果，不代表现实项目中的普遍通过率。

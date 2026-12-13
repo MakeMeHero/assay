@@ -1,7 +1,7 @@
 {
   "ok": true,
   "fixture_version": "p0-v3",
-  "generated_at": "2026-12-13T04:40:17.785Z",
+  "generated_at": "2026-12-13T08:01:25.301Z",
   "environment": {
     "node": "v22.22.1",
     "platform": "win32",
@@ -78,7 +78,7 @@
       "id": "failed-verdict",
       "ok": true,
       "detail": {
-        "run_id": "run_637b7317a3804f6492f9b19a9816722c",
+        "run_id": "run_efd06283f7b740fcac351a98662c4976",
         "verdict": "FAILED",
         "check_result": "FAIL",
         "execution_status": "COMPLETED"
@@ -88,7 +88,7 @@
       "id": "pass-verdict-and-evidence",
       "ok": true,
       "detail": {
-        "run_id": "run_bb4a85a7eeae4d5bb58e710135838c29",
+        "run_id": "run_ae7fcd437d7844e3836cabe404c5cac2",
         "verdict": "PASS",
         "task_state": "VERIFIED_CLOSED",
         "evidence_count": 2,
@@ -118,7 +118,7 @@
       "id": "timeout-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_a91a6dc1fee0479685cd5fc882ff75b2",
+        "run_id": "run_16d4afe7f83f436cbd0fdd49b58c9bab",
         "verdict": "UNKNOWN",
         "execution_status": "TIMED_OUT"
       }
@@ -127,7 +127,7 @@
       "id": "permission-denied-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_85b1b9a43e07413ba5aa839754723108",
+        "run_id": "run_eae86bd78f684f10a64b292e946ef1cb",
         "verdict": "UNKNOWN",
         "execution_status": "PERMISSION_DENIED"
       }
@@ -136,7 +136,7 @@
       "id": "vacuous-report-unknown",
       "ok": true,
       "detail": {
-        "run_id": "run_164b936f266d44b5886bd8e145da3edc",
+        "run_id": "run_1d4aa143aa164cd5b32039ed5268efbb",
         "verdict": "UNKNOWN",
         "execution_status": "NOT_RUN",
         "reason": "VACUOUS_TEST_REPORT: .assay-test-report.tap test report records 3 tests, all skipped"
@@ -170,7 +170,7 @@
       "id": "evidence-digest-tamper-detected",
       "ok": true,
       "detail": {
-        "evidence_id": "ev_c6ca111fe54342f0b6dc8d6586df8567",
+        "evidence_id": "ev_9c793ce1b2cf4b4086cee93e2654d070",
         "exit": 3,
         "audit": "EVIDENCE_DIGEST_MISMATCH"
       }

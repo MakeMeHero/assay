@@ -7,7 +7,8 @@
     "assay": "packages/cli/dist/index.js"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "packages/adapters/*"
   ],
   "scripts": {
     "build": "tsc -b",
@@ -15,6 +16,7 @@
     "test:only": "node scripts/test.mjs",
     "test:dod": "node fixtures/p0/run-dod.mjs",
     "test:dod:p1": "node fixtures/p1/run-dod.mjs",
+    "test:dod:p2": "node fixtures/p2/run-dod.mjs",
     "test:dod:p1:compiler": "node fixtures/p1/shared/compiler-acceptance.mjs --check",
     "report:p1:compiler": "node fixtures/p1/shared/compiler-acceptance.mjs",
     "qualify:p1:shared": "node fixtures/p1/shared/qualify.mjs",
