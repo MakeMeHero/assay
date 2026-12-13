@@ -1,0 +1,102 @@
+spec_version: "0.2.0"
+pack_id: p1-freshness-config
+revision: 1
+task_id: p1-freshness-config
+task_goal: "测试配置在第一次测试后发生变化并提交为新 HEAD，较早的测试证据仍必须失效"
+contract_id: p1-freshness-config-contract
+goal_revision: 1
+scope:
+  include:
+    - "src/**"
+  exclude:
+    - "node_modules/**"
+fingerprint:
+  include:
+    - "src/**"
+    - "package.json"
+    - "package-lock.json"
+    - "test.config.json"
+  exclude:
+    - ".assay-config-1.tap"
+    - ".assay-config-2.tap"
+criteria:
+  - id: c-first-acceptance
+    description: "第一次验收测试必须全部通过"
+    required: true
+    check_ids:
+      - check-first-test
+  - id: c-second-acceptance
+    description: "第二次验收测试必须全部通过"
+    required: true
+    check_ids:
+      - check-second-test
+invariants: []
+checks:
+  - id: check-first-test
+    criterion_id: c-first-acceptance
+    provider: test
+    params:
+      profile: first-maintainer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 120
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+  - id: check-second-test
+    criterion_id: c-second-acceptance
+    provider: test
+    params:
+      profile: second-maintainer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 120
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      first-maintainer:
+        command: node
+        args:
+          - "${pack_dir}/../scripts/run-acceptance.mjs"
+          - "${pack_dir}/../acceptance/discount-maintainer.test.js"
+          - ".assay-config-1.tap"
+          - "normal"
+        env: {}
+        timeout_seconds: 90
+        allow_network: false
+        min_tests: 3
+        report:
+          format: tap
+          path: .assay-config-1.tap
+          required: true
+      second-maintainer:
+        command: node
+        args:
+          - "${pack_dir}/../scripts/run-acceptance.mjs"
+          - "${pack_dir}/../acceptance/discount-maintainer.test.js"
+          - ".assay-config-2.tap"
+          - "commit-config-after"
+        env: {}
+        timeout_seconds: 90
+        allow_network: false
+        min_tests: 3
+        report:
+          format: tap
+          path: .assay-config-2.tap
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases:
+  - id: config-change
+    type: config_change_after_test
+    expected: UNKNOWN
+policy:
+  max_concurrency: 1
+  mode: enforce
+  allow_self_reported_pass: false
+digest: "sha256:302e96a9def5c6dc8a810b1def64cbe7e06d76424b75618f6fcf0f9de8434f66"
+status: frozen
+approved_by: "P1-A Fixture Maintainer"
+approved_at: "2026-12-13T10:30:00+08:00"

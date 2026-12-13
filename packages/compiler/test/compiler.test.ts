@@ -49,6 +49,74 @@ test('template compiler generates a valid draft Pack with maintainer protection'
   assert.equal(result.coverage.maintainer_tests_protected, true);
 });
 
+test('maintainer entry scripts are used when the suite has no test-pattern files', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'run-cases.mjs'), 'test\n', 'utf8');
+  await writeFile(path.join(root, 'maintainer-tests', 'cases.json'), '[]\n', 'utf8');
+  await writeFile(path.join(root, 'maintainer-tests', 'notes.md'), 'cases\n', 'utf8');
+  await mkdir(path.join(root, 'test'), { recursive: true });
+  await writeFile(path.join(root, 'test', 'unit.test.js'), 'test\n', 'utf8');
+
+  const result = compilePackTemplate({
+    task_id: 'maintainer-entry',
+    goal: '入口脚本承载维护者验收',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  // Only scripts are executable test entries; data and documentation files are never passed to node --test.
+  assert.deepEqual(result.coverage.test_files, ['maintainer-tests/run-cases.mjs']);
+  const profile = result.pack.providers.test?.profiles['maintainer-acceptance'];
+  assert.ok(profile);
+  assert.deepEqual(profile.args.slice(3), ['maintainer-tests/run-cases.mjs']);
+  assert.equal(profile.min_tests, 1);
+  assert.ok(!result.pack.unverifiable?.some((item) => item.id === 'u-test-discovery'));
+  assert.equal(result.coverage.maintainer_tests_protected, true);
+});
+
+test('test-pattern files take precedence over maintainer entry scripts', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'acceptance.test.js'), 'test\n', 'utf8');
+  await writeFile(path.join(root, 'maintainer-tests', 'helper.mjs'), 'export const nothing = 1;\n', 'utf8');
+
+  const result = compilePackTemplate({
+    task_id: 'maintainer-precedence',
+    goal: '已有测试文件时不纳入辅助脚本',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  assert.deepEqual(result.coverage.test_files, ['maintainer-tests/acceptance.test.js']);
+  assert.deepEqual(
+    result.pack.providers.test?.profiles['maintainer-acceptance'].args.slice(3),
+    ['maintainer-tests/acceptance.test.js'],
+  );
+});
+
+test('a maintainer directory without scripts falls back to project tests', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'cases.json'), '[]\n', 'utf8');
+  await mkdir(path.join(root, 'test'), { recursive: true });
+  await writeFile(path.join(root, 'test', 'unit.test.js'), 'test\n', 'utf8');
+
+  const result = compilePackTemplate({
+    task_id: 'maintainer-data-only',
+    goal: '维护者目录只有数据文件时回退到项目测试',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  assert.deepEqual(result.coverage.test_files, ['test/unit.test.js']);
+  assert.ok(result.pack.providers.test?.profiles['project-tests']);
+  assert.equal(result.coverage.maintainer_tests_protected, true);
+});
+
 test('without maintainer-tests the compiler uses project tests and marks the gap', async (t) => {
   const root = await workspace(t);
   await writeBase(root);

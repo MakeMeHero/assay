@@ -1,6 +1,6 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 118 项测试：Windows 117 通过 + 1 平台跳过，Linux 118/118；P0 DoD 12/12、P1 DoD 14/14；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点（未达 ≥3 仓库/≥30 请求/≥20 条已复核正确）；macOS 按项目所有者决定本期不验证。**
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点（未达 ≥3 仓库/≥30 请求/≥20 条已复核正确），P1 出口因此尚未关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux。**
 > 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。共享样本集签字同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1 剩余项及后续规划表述为已实现，也不得宣称 macOS 支持。
 
 ## 威胁模型（先读）

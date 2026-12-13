@@ -1,0 +1,2942 @@
+{
+  "report_version": "p1-compiler-acceptance-v1",
+  "generated_at": "2026-12-13T07:02:44.130Z",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.24.0"
+  },
+  "versions": {
+    "assay": "0.1.0",
+    "compiler": "0.1.0",
+    "schemas": "0.1.0",
+    "providers_package": "0.1.0",
+    "provider_instances": {
+      "file": "0.1.0",
+      "git": "0.1.0",
+      "test": "0.1.0",
+      "http": "0.1.0"
+    },
+    "pack_spec_version": "0.2.0",
+    "compiler_entry": "CLI assay pack compile (pure template)"
+  },
+  "sample_set": {
+    "fixture_version": "p1-shared-v1",
+    "families_version": "shared-families-v1",
+    "source_files": {
+      "families.mjs": "sha256:1a9c3ac6fd2cdc8891f355f06f0696ec4bba68aaf4fd8f99a4b396d74c955ec6",
+      "generate.mjs": "sha256:3bd5f8ec007678839b97f6b895bff3cc37bb223aa8875db00b690ede7b9ccae0"
+    },
+    "approved_by": "Claude Code (agent, authorized by project owner Mr.Li)",
+    "approved_at": "2026-12-13T05:21:42.139Z",
+    "representative_tasks": 20,
+    "correct_workspaces": 20,
+    "wrong_workspaces": 20
+  },
+  "protocol": {
+    "scope": "pure template Contract Compiler; no external model draft is evaluated",
+    "first_pass": "unmodified CLI draft must pass independent assay pack lint (Schema + semantics + Provider parameters + policy)",
+    "manual_modification": "tasks requiring content edits for first-pass validity; no human edits are performed by this harness",
+    "effective_coverage": "goal maps to a required Test Check; freeze metadata only; correct PASS and wrong FAILED; acceptance PASS/FAIL; all expected cases passed in correct and observed in wrong",
+    "git_baseline": "each generated correct/wrong workspace receives its own Git HEAD baseline before lint and execution"
+  },
+  "metrics": {
+    "pack_generation": {
+      "numerator": 20,
+      "denominator": 20,
+      "ratio": 1,
+      "threshold": 0.8,
+      "within_target": true
+    },
+    "manual_modification_for_validity": {
+      "numerator": 0,
+      "denominator": 20,
+      "ratio": 0
+    },
+    "contract_coverage": {
+      "numerator": 20,
+      "denominator": 20,
+      "ratio": 1,
+      "threshold": 0.7,
+      "within_target": true
+    },
+    "effective_coverage_gap": {
+      "numerator": 0,
+      "denominator": 20,
+      "ratio": 0
+    },
+    "acceptance_cases": {
+      "expected": 44,
+      "correct_observed": 44,
+      "correct_passed": 44,
+      "wrong_observed": 44
+    }
+  },
+  "within_targets": true,
+  "failures": [],
+  "tasks": [
+    {
+      "id": "discount-negative",
+      "goal": "折扣函数必须拒绝负数折扣并保持合法边界",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/discount-negative.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-discount-negative-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:39111ad44e6c5aadd79a2ea39ad58d2059be3db3d1ead9c69abb49238c96f354\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:39111ad44e6c5aadd79a2ea39ad58d2059be3db3d1ead9c69abb49238c96f354",
+      "runnable_content_digest": "sha256:39111ad44e6c5aadd79a2ea39ad58d2059be3db3d1ead9c69abb49238c96f354",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects negative discount",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "rejects discount over 100",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "applies 25 percent",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "keeps zero percent",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 4
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects negative discount",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "rejects discount over 100",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "applies 25 percent",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "keeps zero percent",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - rejects negative discount",
+          "skipped": 0,
+          "tests": 4
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 4,
+        "correct_observed": 4,
+        "correct_passed": 4,
+        "wrong_observed": 4,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "discount-rounding",
+      "goal": "折扣结果必须按四舍五入保留两位小数",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/discount-rounding.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-discount-rounding-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:763c4c9ce769190cf4e4b2ff8335bd264381af325f84a2ccb996d9d48c169f64\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:763c4c9ce769190cf4e4b2ff8335bd264381af325f84a2ccb996d9d48c169f64",
+      "runnable_content_digest": "sha256:763c4c9ce769190cf4e4b2ff8335bd264381af325f84a2ccb996d9d48c169f64",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rounds 1.239 up to 1.24",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "keeps exact cents",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rounds 1.239 up to 1.24",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "keeps exact cents",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - rounds 1.239 up to 1.24",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "tax-inclusive",
+      "goal": "含税总价必须原样返回，不能重复加税",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/tax-inclusive.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-tax-inclusive-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:eecafecf8a5875704ad21879387a061efc0ee8814771f1b0e0bb77617c43cc54\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:eecafecf8a5875704ad21879387a061efc0ee8814771f1b0e0bb77617c43cc54",
+      "runnable_content_digest": "sha256:eecafecf8a5875704ad21879387a061efc0ee8814771f1b0e0bb77617c43cc54",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "returns the inclusive total",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "does not double tax",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 2 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 2 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "returns the inclusive total",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "does not double tax",
+              "status": "failed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 2,
+          "format": "tap",
+          "message": "not ok 1 - returns the inclusive total",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "tax-exclusive",
+      "goal": "未税价必须按税率计算含税价并保留两位小数",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/tax-exclusive.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-tax-exclusive-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:4f47cf03ee1a809fd08709f58c969cfc2f63610ca3e8f7bc2c5c8c013100737d\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:4f47cf03ee1a809fd08709f58c969cfc2f63610ca3e8f7bc2c5c8c013100737d",
+      "runnable_content_digest": "sha256:4f47cf03ee1a809fd08709f58c969cfc2f63610ca3e8f7bc2c5c8c013100737d",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "adds 5 percent to 200",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "adds 10 percent to 110",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 2 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 2 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "adds 5 percent to 200",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "adds 10 percent to 110",
+              "status": "failed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 2,
+          "format": "tap",
+          "message": "not ok 1 - adds 5 percent to 200",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "refund-partial",
+      "goal": "部分退款必须按百分比返还金额",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/refund-partial.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-refund-partial-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:a03281833d5dbae24763ac449ed1bfa370fcb8fbcbdb93a14641f4988002160c\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:a03281833d5dbae24763ac449ed1bfa370fcb8fbcbdb93a14641f4988002160c",
+      "runnable_content_digest": "sha256:a03281833d5dbae24763ac449ed1bfa370fcb8fbcbdb93a14641f4988002160c",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "refunds 25 percent of 200",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "refunds 10 percent of 90",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "refunds 25 percent of 200",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "refunds 10 percent of 90",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - refunds 25 percent of 200",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "refund-full",
+      "goal": "全额退款必须返还全部金额",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/refund-full.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-refund-full-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:b08781abeb00163f401e8326cc904ef25542eb8bb177e92f428b5249a791cc00\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:b08781abeb00163f401e8326cc904ef25542eb8bb177e92f428b5249a791cc00",
+      "runnable_content_digest": "sha256:b08781abeb00163f401e8326cc904ef25542eb8bb177e92f428b5249a791cc00",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "returns the full amount",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "returns zero only for zero",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "returns the full amount",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "returns zero only for zero",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - returns the full amount",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "coupon-cap",
+      "goal": "优惠券总额不得超过订单金额",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/coupon-cap.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-coupon-cap-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:ea7fe09bd09f6ca48b595b05d7a22e13f2538aa2673587261b85136eb52d1cd1\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:ea7fe09bd09f6ca48b595b05d7a22e13f2538aa2673587261b85136eb52d1cd1",
+      "runnable_content_digest": "sha256:ea7fe09bd09f6ca48b595b05d7a22e13f2538aa2673587261b85136eb52d1cd1",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "caps coupons at zero payable",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "subtracts usable coupons",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "caps coupons at zero payable",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "subtracts usable coupons",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - caps coupons at zero payable",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "coupon-expiry",
+      "goal": "优惠券在到期时刻仍然有效",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/coupon-expiry.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-coupon-expiry-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:606fc0b2dbd1ec7441b384dd1833b49d43e9cb7054ef97f3e32eb46f2d65668c\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:606fc0b2dbd1ec7441b384dd1833b49d43e9cb7054ef97f3e32eb46f2d65668c",
+      "runnable_content_digest": "sha256:606fc0b2dbd1ec7441b384dd1833b49d43e9cb7054ef97f3e32eb46f2d65668c",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "active exactly at expiry",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "inactive after expiry",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "active exactly at expiry",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "inactive after expiry",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - active exactly at expiry",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "inventory-reserve",
+      "goal": "库存预留不得允许超卖",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/inventory-reserve.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-inventory-reserve-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:0da2cc9886144f86918e5151b49bb61ecf209e0c19f14ae35f29b0b1cb56deba\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:0da2cc9886144f86918e5151b49bb61ecf209e0c19f14ae35f29b0b1cb56deba",
+      "runnable_content_digest": "sha256:0da2cc9886144f86918e5151b49bb61ecf209e0c19f14ae35f29b0b1cb56deba",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects oversell",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "reserves available stock",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects oversell",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "reserves available stock",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - rejects oversell",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "inventory-oversell",
+      "goal": "恰好卖完库存必须视为可售",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/inventory-oversell.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-inventory-oversell-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:36c8b17a2c3ceb477232d9ac8cc9515b5c00ddafa35e0aa59821303e4f0a8dbb\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:36c8b17a2c3ceb477232d9ac8cc9515b5c00ddafa35e0aa59821303e4f0a8dbb",
+      "runnable_content_digest": "sha256:36c8b17a2c3ceb477232d9ac8cc9515b5c00ddafa35e0aa59821303e4f0a8dbb",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "sells exactly the stock",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "rejects one over stock",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "sells exactly the stock",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "rejects one over stock",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - sells exactly the stock",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "shipping-free",
+      "goal": "订单满 100 元必须免运费",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/shipping-free.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-shipping-free-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:f223038b05855427098fdc03aeec41b63dff6396ae07eeb48f8571427adcd088\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:f223038b05855427098fdc03aeec41b63dff6396ae07eeb48f8571427adcd088",
+      "runnable_content_digest": "sha256:f223038b05855427098fdc03aeec41b63dff6396ae07eeb48f8571427adcd088",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "free exactly at 100",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "charges below 100",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "free exactly at 100",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "charges below 100",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - free exactly at 100",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "shipping-weight",
+      "goal": "5 公斤包裹必须使用第二档运费",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/shipping-weight.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-shipping-weight-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:f9e9cfe12da49899b8846ef5c157686533dd94495c9c68949205ead532c7d41c\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:f9e9cfe12da49899b8846ef5c157686533dd94495c9c68949205ead532c7d41c",
+      "runnable_content_digest": "sha256:f9e9cfe12da49899b8846ef5c157686533dd94495c9c68949205ead532c7d41c",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "5kg uses the second tier",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "1kg uses the first tier",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "5kg uses the second tier",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "1kg uses the first tier",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - 5kg uses the second tier",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "currency-convert",
+      "goal": "外币金额必须按汇率换算并保留两位小数",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/currency-convert.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-currency-convert-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:01e01836da32eaef89ead626f97ca263902eec18abf31cf3540e4348c7b059e6\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:01e01836da32eaef89ead626f97ca263902eec18abf31cf3540e4348c7b059e6",
+      "runnable_content_digest": "sha256:01e01836da32eaef89ead626f97ca263902eec18abf31cf3540e4348c7b059e6",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "converts 100 at 1.25",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "converts 10 at 2",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 2 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 2 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "converts 100 at 1.25",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "converts 10 at 2",
+              "status": "failed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 2,
+          "format": "tap",
+          "message": "not ok 1 - converts 100 at 1.25",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "currency-round",
+      "goal": "金额必须四舍五入而不是截断到两位小数",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/currency-round.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-currency-round-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:c01b36fa0d249cca9359da46a8f4b3b66530d545336bf4403bbe3cc292227e2f\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:c01b36fa0d249cca9359da46a8f4b3b66530d545336bf4403bbe3cc292227e2f",
+      "runnable_content_digest": "sha256:c01b36fa0d249cca9359da46a8f4b3b66530d545336bf4403bbe3cc292227e2f",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rounds 1.239 to 1.24",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "keeps 1.2",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rounds 1.239 to 1.24",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "keeps 1.2",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - rounds 1.239 to 1.24",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "proration-split",
+      "goal": "均摊金额必须把余数分给前面的份额且总额不变",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/proration-split.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-proration-split-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:6506a8a3f2bfffcd7193fcd1c4e80c48c1597a234554cddbd2bb85c225b730c7\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:6506a8a3f2bfffcd7193fcd1c4e80c48c1597a234554cddbd2bb85c225b730c7",
+      "runnable_content_digest": "sha256:6506a8a3f2bfffcd7193fcd1c4e80c48c1597a234554cddbd2bb85c225b730c7",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "splits 100 into three with remainder first",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "splits 10 into two evenly",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "splits 100 into three with remainder first",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "splits 10 into two evenly",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - splits 100 into three with remainder first",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "proration-last",
+      "goal": "均摊金额必须把余数分给最后一个份额",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/proration-last.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-proration-last-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:550a13fa93550440b46d85aa5943f8fa55c87562ef5a6b02b66426eaf2410bc3\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:550a13fa93550440b46d85aa5943f8fa55c87562ef5a6b02b66426eaf2410bc3",
+      "runnable_content_digest": "sha256:550a13fa93550440b46d85aa5943f8fa55c87562ef5a6b02b66426eaf2410bc3",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "puts remainder on the last share",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "keeps even shares even",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "puts remainder on the last share",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "keeps even shares even",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - puts remainder on the last share",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "tiered-price",
+      "goal": "第 10 件必须使用第一档价格",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/tiered-price.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-tiered-price-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:9fd7f610618ad1a25c5cc25d35e511e0b1599e4d31a9e282f2c300331e2955c1\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:9fd7f610618ad1a25c5cc25d35e511e0b1599e4d31a9e282f2c300331e2955c1",
+      "runnable_content_digest": "sha256:9fd7f610618ad1a25c5cc25d35e511e0b1599e4d31a9e282f2c300331e2955c1",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "10 items use the first tier",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "11 items use the second tier",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "10 items use the first tier",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "11 items use the second tier",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - 10 items use the first tier",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "tiered-gap",
+      "goal": "第 20 件必须落在第二档而不是第三档",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/tiered-gap.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-tiered-gap-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:0ebb9a619247e5d905415a7fd336215fd8bca540f34f5669fc691275e90a3fb2\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:0ebb9a619247e5d905415a7fd336215fd8bca540f34f5669fc691275e90a3fb2",
+      "runnable_content_digest": "sha256:0ebb9a619247e5d905415a7fd336215fd8bca540f34f5669fc691275e90a3fb2",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "20 items use the second tier",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "21 items use the third tier",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "20 items use the second tier",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "21 items use the third tier",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - 20 items use the second tier",
+          "skipped": 0,
+          "tests": 2
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 2,
+        "correct_observed": 2,
+        "correct_passed": 2,
+        "wrong_observed": 2,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "validate-nan",
+      "goal": "数值校验必须拒绝 NaN 和 Infinity",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/validate-nan.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-validate-nan-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:0679ebc26314b3f70789460a00e5c215043706127375937f05374b47a66d6d4c\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:0679ebc26314b3f70789460a00e5c215043706127375937f05374b47a66d6d4c",
+      "runnable_content_digest": "sha256:0679ebc26314b3f70789460a00e5c215043706127375937f05374b47a66d6d4c",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects NaN",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "rejects Infinity",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "accepts a finite number",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 3
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 2 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 2 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects NaN",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "rejects Infinity",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "accepts a finite number",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 2,
+          "format": "tap",
+          "message": "not ok 1 - rejects NaN",
+          "skipped": 0,
+          "tests": 3
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 3,
+        "correct_observed": 3,
+        "correct_passed": 3,
+        "wrong_observed": 3,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    },
+    {
+      "id": "validate-cents",
+      "goal": "金额必须校验为整数分，不能接受小数分",
+      "compile": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "draft Pack written: <fixture>/drafts/validate-cents.yaml\ncriteria: c-acceptance\nunverifiable: u-goal-semantics\nfingerprint include: src/**, maintainer-tests/**, package.json\nlockfiles (report_only): <none>",
+        "stderr_tail": ""
+      },
+      "independent_lint": {
+        "exit_code": 0,
+        "error": null,
+        "stdout_tail": "Pack lint OK: compiler-validate-cents-pack@1\n  spec_version: 0.2.0\n  checks:       2 (2 required)\n  status:       draft\n  computed:     sha256:0a20bcea200c4b3f4a8842c779562241f86653094c05bb7122b22002ac780c13\n  declared:     <none>\n  note:         pack is not frozen or qualified and cannot run until approved",
+        "stderr_tail": ""
+      },
+      "load_error": null,
+      "first_pass_valid": true,
+      "manual_modification_required_for_validity": false,
+      "goal_mapped_to_required_test_check": true,
+      "draft_unverifiable": [
+        {
+          "id": "u-goal-semantics",
+          "description": "目标语义是否符合产品预期",
+          "reason": "模板只能验证可执行用例，语义需要人工评审"
+        }
+      ],
+      "draft_content_digest": "sha256:0a20bcea200c4b3f4a8842c779562241f86653094c05bb7122b22002ac780c13",
+      "runnable_content_digest": "sha256:0a20bcea200c4b3f4a8842c779562241f86653094c05bb7122b22002ac780c13",
+      "test_profile": {
+        "name": "maintainer-acceptance",
+        "command": "node",
+        "args": [
+          "--test",
+          "--test-reporter=tap",
+          "--test-reporter-destination=.assay-compiled.tap",
+          "maintainer-tests/run-cases.mjs"
+        ],
+        "min_tests": 1,
+        "report": {
+          "format": "tap",
+          "path": ".assay-compiled.tap",
+          "required": true
+        }
+      },
+      "correct": {
+        "verdict": "PASS",
+        "acceptance_result": "PASS",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test exited with expected code 0",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "test exited with expected code 0"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects fractional cents",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "rejects negative cents",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "accepts integer cents",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 0,
+          "format": "tap",
+          "message": null,
+          "skipped": 0,
+          "tests": 3
+        },
+        "error": null
+      },
+      "wrong": {
+        "verdict": "FAILED",
+        "acceptance_result": "FAIL",
+        "acceptance_execution_status": "COMPLETED",
+        "acceptance_reason": "test report records 1 failures and 0 errors",
+        "checks": [
+          {
+            "check_id": "check-acceptance",
+            "result": "FAIL",
+            "execution_status": "COMPLETED",
+            "reason": "test report records 1 failures and 0 errors"
+          },
+          {
+            "check_id": "check-protected-maintainer-tests",
+            "result": "PASS",
+            "execution_status": "COMPLETED",
+            "reason": "no protected path changed"
+          }
+        ],
+        "report_summary": {
+          "cases": [
+            {
+              "case": "rejects fractional cents",
+              "status": "failed",
+              "suite": ""
+            },
+            {
+              "case": "rejects negative cents",
+              "status": "passed",
+              "suite": ""
+            },
+            {
+              "case": "accepts integer cents",
+              "status": "passed",
+              "suite": ""
+            }
+          ],
+          "errors": 0,
+          "failures": 1,
+          "format": "tap",
+          "message": "not ok 1 - rejects fractional cents",
+          "skipped": 0,
+          "tests": 3
+        },
+        "error": null
+      },
+      "cases": {
+        "expected_total": 3,
+        "correct_observed": 3,
+        "correct_passed": 3,
+        "wrong_observed": 3,
+        "missing_in_correct": [],
+        "not_passed_in_correct": [],
+        "missing_in_wrong": [],
+        "all_passed_in_correct": true,
+        "all_observed_in_wrong": true
+      },
+      "covered": true,
+      "effective_coverage_gap": false,
+      "uncovered_reasons": []
+    }
+  ],
+  "uncovered_requirements": [],
+  "harness_error": null,
+  "digest": "sha256:0d3dca088e9a6b29ceff679ade732b0a39ab5f52ef4cd599a4e89217c4986582"
+}

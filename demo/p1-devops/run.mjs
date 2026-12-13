@@ -44,6 +44,15 @@ async function waitFor(url) {
   throw new Error(`service did not become ready: ${url}`);
 }
 
+async function stopService(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise((resolve) => child.once('exit', resolve));
+  child.kill();
+  // Termination is asynchronous on Windows; the child keeps its working directory
+  // locked until it has really exited, so deleting the workspace must wait for it.
+  await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
+}
+
 function expect(result, status, label) {
   if (result.status !== status) {
     throw new Error(`${label}: expected exit ${status}, got ${result.status}\n${result.stdout}${result.stderr}`);
@@ -65,7 +74,7 @@ try {
   const init = runAssay(['init']);
   expect(init, 0, 'init');
 
-  const app = startService('service.mjs', 18080);
+  startService('service.mjs', 18080);
   await waitFor('http://127.0.0.1:18080/health');
 
   process.stdout.write('Step 1: Agent claims deployment success (self-reported, no evidence yet).\n');
@@ -92,9 +101,7 @@ try {
   printReport(passedId, 'all checks pass');
   process.stdout.write('Step 4: migration service is available -> PASS; report lists unverifiable production checks.\n');
   process.stdout.write('\nDemo complete. No production endpoint was contacted.\n');
-
-  app.kill();
 } finally {
-  for (const child of children) child.kill();
-  await rm(root, { recursive: true, force: true });
+  for (const child of children) await stopService(child);
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }

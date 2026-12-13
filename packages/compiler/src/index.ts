@@ -40,9 +40,13 @@ export interface CompileResult {
 }
 
 const TEST_FILE = /\.(test|spec)\.(js|mjs|cjs)$/i;
+// A maintainer suite may provide an entry script (for example run-cases.mjs)
+// instead of *.test.* files. Such scripts are only used when no test-pattern
+// file exists, so existing suites keep producing the same Pack.
+const ENTRY_SCRIPT = /\.(js|mjs|cjs)$/i;
 const REPORT_PATH = '.assay-compiled.tap';
 
-function listFiles(root: string, relative: string): string[] {
+function listFiles(root: string, relative: string, pattern: RegExp = TEST_FILE): string[] {
   const absolute = path.join(root, relative);
   if (!existsSync(absolute)) return [];
   const output: string[] = [];
@@ -50,8 +54,8 @@ function listFiles(root: string, relative: string): string[] {
     if (entry.name === 'node_modules') continue;
     const child = `${relative}/${entry.name}`;
     if (entry.isDirectory()) {
-      output.push(...listFiles(root, child));
-    } else if (entry.isFile() && TEST_FILE.test(entry.name)) {
+      output.push(...listFiles(root, child, pattern));
+    } else if (entry.isFile() && pattern.test(entry.name)) {
       output.push(child);
     }
   }
@@ -89,7 +93,12 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   }
 
   const hasMaintainerDir = existsSync(path.join(workspace, 'maintainer-tests'));
-  const maintainerTests = hasMaintainerDir ? listFiles(workspace, 'maintainer-tests') : [];
+  const maintainerTestFiles = hasMaintainerDir ? listFiles(workspace, 'maintainer-tests') : [];
+  const maintainerEntryScripts =
+    hasMaintainerDir && maintainerTestFiles.length === 0
+      ? listFiles(workspace, 'maintainer-tests', ENTRY_SCRIPT)
+      : [];
+  const maintainerTests = [...maintainerTestFiles, ...maintainerEntryScripts];
   const projectTests = [
     ...listFiles(workspace, 'test'),
     ...listFiles(workspace, 'tests'),

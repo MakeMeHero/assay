@@ -93,7 +93,11 @@ test('timeout kills the entire process tree', async (t) => {
     args: [script, pidFile],
     cwd: root,
     env: minimalEnv(),
-    timeoutMs: 1000,
+    // The chain is helper (.NET) -> node parent -> spawn grandchild -> write pid.
+    // It takes roughly 0.4 s on an idle machine and well over 1 s under load, so a
+    // 1 s budget timed out before the grandchild existed. The budget only needs to
+    // be long enough for the grandchild to be spawned; the assertion is about the kill.
+    timeoutMs: 5000,
     maxOutputBytes: 4096,
     useJobObject: true,
   });

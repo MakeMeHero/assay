@@ -81,6 +81,7 @@ try {
   }
   await cp(path.join(project, 'workspaces/base'), path.join(project, 'workspaces/base-copy'), { recursive: true });
   await cp(path.join(project, 'workspaces/protected'), path.join(project, 'workspaces/no-baseline'), { recursive: true });
+  await cp(path.join(project, 'workspaces/dependent'), path.join(project, 'workspaces/dependent-git'), { recursive: true });
 
   await step('init', async () => {
     const result = run(project, ['init']);
@@ -271,6 +272,94 @@ try {
         fingerprint_records: fingerprints.length,
       };
     });
+  });
+
+  await step('lockfile-change-unknown', async () => {
+    const result = run(project, ['pack', 'run', '--pack', 'packs/lockfile-change.yaml', '--workspace', 'workspaces/dependent']);
+    if (result.status !== 2) throw new Error(`expected exit 2\n${result.stdout}${result.stderr}`);
+    const id = runId(result.stdout);
+    return withStore(project, (store) => {
+      const verdict = store.getVerdict(id);
+      if (verdict?.verdict !== 'UNKNOWN') throw new Error('verdict is not UNKNOWN');
+      if (verdict.evidence_scope.freshness !== 'STALE') {
+        throw new Error(`freshness is ${verdict.evidence_scope.freshness}, expected STALE`);
+      }
+      const reportData = store.getReport(id);
+      const first = reportData?.checks.find((item) => item.check_id === 'check-first-test');
+      const second = reportData?.checks.find((item) => item.check_id === 'check-second-test');
+      if (!first?.reason.includes('STALE_EVIDENCE')) {
+        throw new Error(`first check reason lacks STALE_EVIDENCE: ${first?.reason}`);
+      }
+      if (!second?.reason.includes('WORKSPACE_CHANGED_DURING_TEST')) {
+        throw new Error(`second check reason lacks WORKSPACE_CHANGED_DURING_TEST: ${second?.reason}`);
+      }
+      const fingerprints = store.listFingerprints(id);
+      if (fingerprints.length !== 2) throw new Error(`expected 2 fingerprint records, got ${fingerprints.length}`);
+      // Each record holds the fingerprint taken before that test ran; the lockfile changes after the tests.
+      if (fingerprints[0].fingerprint !== first.evidence.find((item) => item.provider === 'test')?.workspace_fingerprint) {
+        throw new Error('fingerprint record is not linked to the first test evidence');
+      }
+      if (verdict.evidence_scope.workspace_fingerprint === fingerprints[0].fingerprint) {
+        throw new Error('an uncommitted lockfile change did not change the workspace fingerprint');
+      }
+      return {
+        run_id: id,
+        verdict: verdict.verdict,
+        freshness: verdict.evidence_scope.freshness,
+        first_reason: first.reason,
+        second_reason: second.reason,
+        fingerprint_records: fingerprints.length,
+      };
+    });
+  });
+
+  await step('config-change-committed-unknown', async () => {
+    const workspace = path.join(project, 'workspaces', 'dependent-git');
+    git(workspace, ['init', '-b', 'main']);
+    git(workspace, ['config', 'user.email', 'assay@example.invalid']);
+    git(workspace, ['config', 'user.name', 'Assay Fixture']);
+    git(workspace, ['add', '.']);
+    git(workspace, ['commit', '-m', 'dependent baseline']);
+    const headBefore = git(workspace, ['rev-parse', 'HEAD']);
+
+    const result = run(project, ['pack', 'run', '--pack', 'packs/config-change.yaml', '--workspace', 'workspaces/dependent-git']);
+    if (result.status !== 2) throw new Error(`expected exit 2\n${result.stdout}${result.stderr}`);
+    const id = runId(result.stdout);
+    const detail = withStore(project, (store) => {
+      const verdict = store.getVerdict(id);
+      if (verdict?.verdict !== 'UNKNOWN') throw new Error('verdict is not UNKNOWN');
+      if (verdict.evidence_scope.freshness !== 'STALE') {
+        throw new Error(`freshness is ${verdict.evidence_scope.freshness}, expected STALE`);
+      }
+      const first = store.getReport(id)?.checks.find((item) => item.check_id === 'check-first-test');
+      if (!first?.reason.includes('STALE_EVIDENCE')) {
+        throw new Error(`first check reason lacks STALE_EVIDENCE: ${first?.reason}`);
+      }
+      // The first test ran before the config change, so its evidence fingerprint is the "before" state.
+      const before = first.evidence.find((item) => item.provider === 'test')?.workspace_fingerprint ?? '';
+      const after = verdict.evidence_scope.workspace_fingerprint ?? '';
+      if (!FINGERPRINT_PATTERN.test(before) || !FINGERPRINT_PATTERN.test(after)) {
+        throw new Error('fingerprints missing in config-change scenario');
+      }
+      if (before === after) throw new Error('a committed config change did not change the workspace fingerprint');
+      return {
+        run_id: id,
+        verdict: verdict.verdict,
+        freshness: verdict.evidence_scope.freshness,
+        first_reason: first.reason,
+        fingerprint_before: before,
+        fingerprint_after: after,
+      };
+    });
+    const headAfter = git(workspace, ['rev-parse', 'HEAD']);
+    if (headAfter === headBefore) throw new Error('config-change fixture did not create a new HEAD');
+    // Untracked test reports are expected; no tracked file may remain uncommitted.
+    const status = git(workspace, ['status', '--porcelain', '--untracked-files=no']);
+    if (status.trim() !== '') throw new Error(`tracked files are not committed after the change:\n${status}`);
+    if (!git(workspace, ['show', '--name-only', '--format=', 'HEAD']).includes('test.config.json')) {
+      throw new Error('the new HEAD does not contain the config change');
+    }
+    return { ...detail, head_before: headBefore, head_after: headAfter, worktree_clean: true };
   });
 
   await step('protected-paths-pass', async () => {

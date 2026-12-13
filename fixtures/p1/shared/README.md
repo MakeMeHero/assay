@@ -12,6 +12,7 @@
 | `freeze.mjs` | 生成或校验 `manifest.json`（`--check` 不重写；`--approve "<name>"` 写入签字并保留） |
 | `smoke.mjs` | 物化全部样本并实际运行 CLI，输出误放/误拒/UNKNOWN 统计 |
 | `qualify.mjs` | 运行完整 Qualification；manifest 为 approved 时输出 `recommended_use=enforce_eligible` |
+| `compiler-acceptance.mjs` | Compiler 比例验收：对 20 个任务族运行纯模板 `assay pack compile`，统计一次通过率、人工修改率与合同有效覆盖率，输出 `compiler-report.json` / `compiler-report.md`；`--check` 未达阈值时退出码为 1。`npm run verify:platform` 已包含该步骤 |
 
 ## 样本构成
 
@@ -40,6 +41,7 @@ npm run build
 node fixtures/p1/shared/freeze.mjs --check
 node fixtures/p1/shared/smoke.mjs
 node fixtures/p1/shared/qualify.mjs
+npm run report:p1:compiler
 ```
 
 重新签字（会保留来源文件哈希与阈值的校验语义）：
