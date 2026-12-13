@@ -126,7 +126,10 @@ export function qualifiedPackFromReport(
   if (!report.qualified || report.recommended_use !== 'enforce_eligible') {
     throw new Error('Pack cannot be marked qualified: qualification did not pass enforce-eligible thresholds');
   }
-  const clone = materializeRunnablePack(pack, now);
+  if (!pack.approved_by || !pack.approved_at) {
+    throw new Error('Pack must be approved and frozen before it can be qualified');
+  }
+  const clone = structuredClone(pack);
   clone.status = 'qualified';
   clone.qualification = {
     qualified_at: now,

@@ -108,6 +108,40 @@ test('frozen pack revision is immutable', () => {
   }
 });
 
+test('frozen pack can transition to qualified without changing revision', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    seed(store, pack);
+    const qualified = structuredClone(pack);
+    qualified.status = 'qualified';
+    qualified.qualification = {
+      qualified_at: '2026-01-01T00:00:00Z',
+      qualified_by: 'QA reviewer',
+      report_digest: `sha256:${'a'.repeat(64)}`,
+      recommended_use: 'enforce_eligible',
+    };
+    qualified.digest = computePackDigest(qualified);
+    assert.equal(qualified.digest, pack.digest);
+    store.registerPack(qualified, 'qualifier');
+    const snapshot = store.getPackSnapshot(pack.pack_id, pack.revision);
+    assert.equal(snapshot?.status, 'qualified');
+    assert.equal(snapshot?.qualification?.qualified_by, 'QA reviewer');
+    assert.ok(store.listAudit().some((entry) => entry.action === 'PACK_QUALIFIED'));
+
+    const downgraded = structuredClone(qualified);
+    downgraded.status = 'frozen';
+    delete downgraded.qualification;
+    downgraded.digest = computePackDigest(downgraded);
+    assert.throws(
+      () => store.registerPack(downgraded, 'tester'),
+      (error) => error instanceof StorageError && error.code === 'PACK_IMMUTABLE_VIOLATION',
+    );
+  } finally {
+    store.close();
+  }
+});
+
 test('goal revision changes invalidate old packs', () => {
   const store = new Store(':memory:');
   try {

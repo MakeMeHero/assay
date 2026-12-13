@@ -289,7 +289,9 @@ export class Store {
       | { id: string; task_id: string; goal_revision: number; digest: string; content_json: string }
       | undefined;
     if (existing) {
-      if (existing.digest !== contract.digest || existing.content_json !== contentJson) {
+      // Contract digests exclude approval fields by design; comparing the digest
+      // keeps a qualified Pack from colliding with its frozen predecessor.
+      if (existing.digest !== contract.digest) {
         throw new StorageError(
           'CONTRACT_IMMUTABLE',
           `Contract ${pack.contract_id} already exists with different content`,
@@ -318,7 +320,7 @@ export class Store {
   registerPack(pack: VerificationPack, actor: string): void {
     const existing = this.getPackRow(pack.pack_id, pack.revision);
     if (existing) {
-      if (existing.digest !== pack.digest || existing.content_json !== canonicalJson(pack)) {
+      if (existing.digest !== pack.digest) {
         this.audit(actor, 'PACK_IMMUTABLE_VIOLATION', `${pack.pack_id}@${pack.revision}`, {
           stored_digest: existing.digest,
           incoming_digest: pack.digest,
@@ -328,6 +330,34 @@ export class Store {
           `Pack ${pack.pack_id}@${pack.revision} is frozen; any change requires a new revision`,
         );
       }
+      const content = canonicalJson(pack);
+      if (existing.content_json === content) return;
+      const qualifiedTransition =
+        (existing.status === 'frozen' && pack.status === 'qualified' && Boolean(pack.qualification)) ||
+        (existing.status === 'qualified' && pack.status === 'qualified');
+      if (!qualifiedTransition) {
+        this.audit(actor, 'PACK_IMMUTABLE_VIOLATION', `${pack.pack_id}@${pack.revision}`, {
+          stored_digest: existing.digest,
+          incoming_digest: pack.digest,
+          stored_status: existing.status,
+          incoming_status: pack.status,
+        });
+        throw new StorageError(
+          'PACK_IMMUTABLE_VIOLATION',
+          `Pack ${pack.pack_id}@${pack.revision} can only transition from frozen to qualified; any other change requires a new revision`,
+        );
+      }
+      this.db
+        .prepare(
+          `UPDATE packs
+           SET status = ?, approved_by = ?, approved_at = ?, content_json = ?
+           WHERE id = ? AND revision = ?`,
+        )
+        .run(pack.status, pack.approved_by, pack.approved_at, content, pack.pack_id, pack.revision);
+      this.audit(actor, 'PACK_QUALIFIED', `${pack.pack_id}@${pack.revision}`, {
+        recommended_use: pack.qualification?.recommended_use ?? null,
+        report_digest: pack.qualification?.report_digest ?? null,
+      });
       return;
     }
     this.db

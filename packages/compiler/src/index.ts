@@ -7,6 +7,7 @@ import {
   type UnverifiableRequirement,
   type VerificationPack,
 } from '@assay/core';
+import { createDefaultProviders } from '@assay/providers';
 import { SchemaValidationError, validatePackDocument, type SchemaIssue } from '@assay/schemas';
 
 export interface CompileInput {
@@ -14,6 +15,13 @@ export interface CompileInput {
   goal: string;
   goal_revision: number;
   workspace: string;
+  forbid_lockfile_changes?: boolean;
+}
+
+export interface ModelDraft {
+  criteria?: Criterion[];
+  checks?: Check[];
+  unverifiable?: UnverifiableRequirement[];
 }
 
 export interface CompileResult {
@@ -25,6 +33,9 @@ export interface CompileResult {
     fingerprint_includes: string[];
     maintainer_tests_protected: boolean;
     test_files: string[];
+    lockfiles: string[];
+    lockfile_policy: 'report_only' | 'protected_invariant';
+    model_assisted: boolean;
   };
 }
 
@@ -70,6 +81,9 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
         fingerprint_includes: [],
         maintainer_tests_protected: false,
         test_files: [],
+        lockfiles: [],
+        lockfile_policy: 'report_only',
+        model_assisted: false,
       },
     };
   }
@@ -119,6 +133,13 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     },
   ];
   const invariants: Criterion[] = [];
+  const lockfiles = firstExisting(workspace, [
+    'package-lock.json',
+    'pnpm-lock.yaml',
+    'yarn.lock',
+    'poetry.lock',
+    'go.sum',
+  ]);
   if (hasMaintainerDir) {
     invariants.push({
       id: 'i-protected-maintainer-tests',
@@ -137,12 +158,33 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       required: true,
     });
   }
+  if (input.forbid_lockfile_changes && lockfiles.length > 0) {
+    invariants.push({
+      id: 'i-protected-lockfiles',
+      description: '依赖锁文件在验证期间不得被修改',
+      required: true,
+      check_ids: ['check-protected-lockfiles'],
+    });
+    checks.push({
+      id: 'check-protected-lockfiles',
+      criterion_id: 'i-protected-lockfiles',
+      provider: 'git',
+      params: { operation: 'protected_paths', paths: lockfiles.map((file) => `./${file}`) },
+      expected_result: 'PASS',
+      timeout_seconds: 30,
+      side_effect: 'NONE',
+      required: true,
+    });
+  }
 
   const include = [
     ...firstExisting(workspace, ['src', 'test', 'tests', 'maintainer-tests']).map((dir) => `${dir}/**`),
     'package.json',
-    ...firstExisting(workspace, ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'poetry.lock', 'go.sum']),
+    ...lockfiles,
   ];
+  const lockfilePolicy = input.forbid_lockfile_changes && lockfiles.length > 0
+    ? 'protected_invariant'
+    : 'report_only';
   const unverifiable: UnverifiableRequirement[] = [
     {
       id: 'u-goal-semantics',
@@ -208,6 +250,9 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
           fingerprint_includes: pack.fingerprint?.include ?? [],
           maintainer_tests_protected: hasMaintainerDir,
           test_files: testFiles,
+          lockfiles,
+          lockfile_policy: lockfilePolicy,
+          model_assisted: false,
         },
       };
     }
@@ -223,6 +268,80 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       fingerprint_includes: pack.fingerprint?.include ?? [],
       maintainer_tests_protected: hasMaintainerDir,
       test_files: testFiles,
+      lockfiles,
+      lockfile_policy: lockfilePolicy,
+      model_assisted: false,
+    },
+  };
+}
+
+// Model output is untrusted: it may only extend the deterministic template, and
+// it must pass schema, semantic and Provider parameter validation before use.
+export async function compilePackWithDraft(
+  input: CompileInput,
+  draft: ModelDraft,
+): Promise<CompileResult> {
+  const base = compilePackTemplate(input);
+  if (!base.pack) return base;
+
+  const pack = structuredClone(base.pack);
+  pack.criteria.push(...(draft.criteria ?? []));
+  pack.checks.push(...(draft.checks ?? []));
+  pack.unverifiable = [...(pack.unverifiable ?? []), ...(draft.unverifiable ?? [])];
+
+  const issues: SchemaIssue[] = [];
+  try {
+    validatePackDocument(pack);
+  } catch (error) {
+    if (error instanceof SchemaValidationError) issues.push(...error.issues);
+    else throw error;
+  }
+
+  if (issues.length === 0) {
+    const providers = createDefaultProviders();
+    for (const [index, check] of pack.checks.entries()) {
+      const provider = providers.get(check.provider);
+      if (!provider) {
+        issues.push({
+          path: `/checks/${index}/provider`,
+          message: `unknown provider: ${check.provider}`,
+          keyword: 'providerValidation',
+        });
+        continue;
+      }
+      try {
+        await provider.validate(check, {
+          workspace: input.workspace,
+          allowed_roots: [input.workspace],
+          pack,
+        });
+      } catch (error) {
+        issues.push({
+          path: `/checks/${index}/params`,
+          message: (error as Error).message,
+          keyword: 'providerValidation',
+        });
+      }
+    }
+  }
+
+  if (issues.length > 0) {
+    return {
+      ...base,
+      pack: null,
+      issues,
+      coverage: { ...base.coverage, model_assisted: true },
+    };
+  }
+
+  return {
+    pack,
+    issues: [],
+    coverage: {
+      ...base.coverage,
+      criteria: pack.criteria.map((item) => item.id),
+      unverifiable: pack.unverifiable?.map((item) => item.id) ?? [],
+      model_assisted: true,
     },
   };
 }

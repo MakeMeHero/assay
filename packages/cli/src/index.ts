@@ -16,6 +16,8 @@ import {
   commandVerdictOverride,
   commandVerdictShow,
 } from './commands-show.js';
+import { commandPackQualify } from './commands-qualify.js';
+import { commandShadowRecord, commandShadowReport, commandShadowReview } from './commands-shadow.js';
 import { EvidenceStoreError } from '@assay/runtime';
 import { PackIntegrityError, SchemaValidationError } from '@assay/schemas';
 import { StorageError } from '@assay/storage';
@@ -27,12 +29,16 @@ Usage:
   assay init
   assay doctor [--verbose]
   assay pack lint <pack.yaml> [--workspace <dir>]
-  assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--out <file>]
+  assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
+  assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
   assay verdict show <run_id>
   assay verdict override <run_id> --human <name> --reason <text>
   assay report show <run_id>
   assay evidence show <evidence_id>
+  assay shadow record --pack <pack.yaml> --workspace <dir> --repo <id> --task <id>
+  assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
+  assay shadow report [--out <report.json>]
 
 Exit codes:
   0 = PASS
@@ -48,13 +54,18 @@ malicious agent. "Independent process" is not "strong isolation".
 function printHelpFor(topic: string): void {
   if (topic === 'pack') {
     process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
-    process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--out <file>]\n');
+    process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]\n');
+    process.stdout.write('       assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]\n');
     process.stdout.write('       assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]\n');
   } else if (topic === 'verdict') {
     process.stdout.write('Usage: assay verdict show <run_id>\n');
     process.stdout.write('       assay verdict override <run_id> --human <name> --reason <text>\n');
   } else if (topic === 'report' || topic === 'evidence') {
     process.stdout.write(`Usage: assay ${topic} show <id>\n`);
+  } else if (topic === 'shadow') {
+    process.stdout.write('Usage: assay shadow record --pack <pack.yaml> --workspace <dir> --repo <id> --task <id>\n');
+    process.stdout.write('       assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
+    process.stdout.write('       assay shadow report [--out <report.json>]\n');
   } else {
     process.stdout.write(HELP);
   }
@@ -110,8 +121,8 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (subcommand === 'compile') {
       const parsed = parseOptions(argv.slice(2), {
-        boolean: ['help'],
-        allowed: ['task-id', 'goal', 'goal-revision', 'workspace', 'out'],
+        boolean: ['help', 'forbid-lockfile-changes'],
+        allowed: ['task-id', 'goal', 'goal-revision', 'workspace', 'draft', 'out'],
       });
       if (parsed.booleans.has('help')) {
         printHelpFor('pack');
@@ -119,6 +130,18 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       }
       if (parsed.positionals.length > 0) throw new UsageError('assay pack compile takes options only');
       return await commandPackCompile(cwd, parsed);
+    }
+    if (subcommand === 'qualify') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'register'],
+        allowed: ['manifest', 'out', 'out-qualified', 'qualified-by'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('pack');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay pack qualify takes options only');
+      return await commandPackQualify(cwd, parsed);
     }
     if (subcommand === 'run') {
       const parsed = parseOptions(argv.slice(2), {
@@ -133,6 +156,50 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       return await commandPackRun(cwd, parsed);
     }
     throw new UsageError(`unknown pack subcommand: ${subcommand}`);
+  }
+
+  if (command === 'shadow') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('shadow');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'record') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['pack', 'workspace', 'repo', 'task'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('shadow');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay shadow record takes options only');
+      return await commandShadowRecord(cwd, parsed);
+    }
+    if (subcommand === 'review') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['result', 'reviewer', 'notes'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('shadow');
+        return 0;
+      }
+      return await commandShadowReview(cwd, parsed);
+    }
+    if (subcommand === 'report') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['out'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('shadow');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay shadow report takes options only');
+      return await commandShadowReport(cwd, parsed);
+    }
+    throw new UsageError(`unknown shadow subcommand: ${subcommand}`);
   }
 
   if (command === 'verdict' || command === 'report' || command === 'evidence') {

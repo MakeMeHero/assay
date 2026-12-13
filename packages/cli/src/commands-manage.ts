@@ -1,8 +1,8 @@
 import path from 'node:path';
-import { writeFile } from 'node:fs/promises';
-import { stringify } from 'yaml';
+import { readFile, writeFile } from 'node:fs/promises';
+import { parse as parseYaml, stringify } from 'yaml';
 import { computePackDigest, type RunMode, type TaskState, type VerdictState } from '@assay/core';
-import { compilePackTemplate } from '@assay/compiler';
+import { compilePackTemplate, compilePackWithDraft, type CompileResult } from '@assay/compiler';
 import { createDefaultProviders } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
 import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
@@ -184,12 +184,35 @@ export async function commandPackCompile(cwd: string, parsed: ParsedArgs): Promi
     // Compilation is read-only and may run before `assay init`.
   }
   const workspace = await resolveWorkspace(workspaceArgument, cwd, roots);
-  const result = compilePackTemplate({
-    task_id: taskId,
-    goal,
-    goal_revision: goalRevision,
-    workspace,
-  });
+  const forbidLockfileChanges = parsed.booleans.has('forbid-lockfile-changes');
+  const draftPath = parsed.flags.get('draft');
+  let result: CompileResult;
+  if (draftPath) {
+    const draftFile = path.resolve(cwd, draftPath);
+    const text = await readFile(draftFile, 'utf8');
+    const document = draftFile.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
+    if (!document || typeof document !== 'object' || Array.isArray(document)) {
+      throw new UsageError('--draft must point to an object with criteria/checks/unverifiable arrays');
+    }
+    const record = document as Record<string, unknown>;
+    for (const key of ['criteria', 'checks', 'unverifiable']) {
+      if (record[key] !== undefined && !Array.isArray(record[key])) {
+        throw new UsageError(`--draft ${key} must be an array`);
+      }
+    }
+    result = await compilePackWithDraft(
+      { task_id: taskId, goal, goal_revision: goalRevision, workspace, forbid_lockfile_changes: forbidLockfileChanges },
+      record,
+    );
+  } else {
+    result = compilePackTemplate({
+      task_id: taskId,
+      goal,
+      goal_revision: goalRevision,
+      workspace,
+      forbid_lockfile_changes: forbidLockfileChanges,
+    });
+  }
   if (!result.pack) {
     process.stderr.write(`Pack compile failed for workspace: ${workspace}\n`);
     printIssues(result.issues);
@@ -205,10 +228,22 @@ export async function commandPackCompile(cwd: string, parsed: ParsedArgs): Promi
     process.stdout.write(`criteria: ${result.coverage.criteria.join(', ')}\n`);
     process.stdout.write(`unverifiable: ${result.coverage.unverifiable.join(', ') || '<none>'}\n`);
     process.stdout.write(`fingerprint include: ${result.coverage.fingerprint_includes.join(', ')}\n`);
+    process.stdout.write(
+      `lockfiles (${result.coverage.lockfile_policy}): ${result.coverage.lockfiles.join(', ') || '<none>'}\n`,
+    );
+    if (result.coverage.model_assisted) {
+      process.stdout.write('warning: model-assisted draft; human confirmation is required before freezing\n');
+    }
   } else {
     process.stdout.write(yaml);
     process.stderr.write(`criteria: ${result.coverage.criteria.join(', ')}\n`);
     process.stderr.write(`unverifiable: ${result.coverage.unverifiable.join(', ') || '<none>'}\n`);
+    process.stderr.write(
+      `lockfiles (${result.coverage.lockfile_policy}): ${result.coverage.lockfiles.join(', ') || '<none>'}\n`,
+    );
+    if (result.coverage.model_assisted) {
+      process.stderr.write('warning: model-assisted draft; human confirmation is required before freezing\n');
+    }
   }
   return 0;
 }

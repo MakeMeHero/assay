@@ -1,10 +1,12 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { parse as parseYaml, stringify } from 'yaml';
+import { computePackDigest } from '@assay/core';
 import { EvidenceStore } from '@assay/runtime';
 import { Store } from '@assay/storage';
 
@@ -243,4 +245,289 @@ test('CLI end-to-end: verdicts, exit codes, tamper detection and bound evidence'
     assert.equal(run(project, ['nonsense']).status, 3);
     assert.equal(run(project, ['--help']).status, 0);
   });
+});
+
+test('CLI pack qualify writes a report, a qualified Pack and registers it', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-qualify-'));
+  const project = path.join(root, 'project');
+  await mkdir(project, { recursive: true });
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const pack = {
+    spec_version: '0.2.0',
+    pack_id: 'cli-qualified-pack',
+    revision: 1,
+    task_id: 'cli-qualified-task',
+    task_goal: 'CLI qualification',
+    contract_id: 'cli-qualified-contract',
+    goal_revision: 1,
+    scope: { include: ['src/**', 'maintainer-tests/**'], exclude: ['node_modules/**'] },
+    fingerprint: {
+      include: ['src/**', 'maintainer-tests/**', 'package.json'],
+      exclude: ['.assay-qualification.tap'],
+    },
+    unverifiable: [{ id: 'u-manual', description: '人工判断', reason: '需要人工评审' }],
+    criteria: [
+      { id: 'c-acceptance', description: '验收测试通过', required: true, check_ids: ['check-acceptance'] },
+    ],
+    invariants: [],
+    checks: [
+      {
+        id: 'check-acceptance',
+        criterion_id: 'c-acceptance',
+        provider: 'test',
+        params: { profile: 'cli-qualification', expected_exit_code: 0 },
+        expected_result: 'PASS',
+        timeout_seconds: 60,
+        side_effect: 'TEST_SIDE_EFFECTS',
+        required: true,
+      },
+    ],
+    providers: {
+      test: {
+        profiles: {
+          'cli-qualification': {
+            command: 'node',
+            args: [
+              '--test',
+              '--test-reporter=tap',
+              '--test-reporter-destination=.assay-qualification.tap',
+              'maintainer-tests/test.js',
+            ],
+            env: {},
+            timeout_seconds: 30,
+            allow_network: false,
+            min_tests: 1,
+            report: { format: 'tap', path: '.assay-qualification.tap', required: true },
+          },
+        },
+      },
+    },
+    evidence_policy: { max_payload_bytes: 262144, retention: 'digest_and_payload' },
+    adversarial_cases: [],
+    policy: { max_concurrency: 1, mode: 'audit', allow_self_reported_pass: false },
+    digest: null,
+    status: 'frozen',
+    approved_by: 'Fixture',
+    approved_at: '2026-01-01T00:00:00Z',
+  };
+  pack.digest = computePackDigest(pack as never);
+  await mkdir(path.join(project, 'subject'), { recursive: true });
+  await writeFile(path.join(project, 'subject', 'pack.yaml'), stringify(pack, { lineWidth: 0 }), 'utf8');
+
+  const testSources = {
+    correct: "import test from 'node:test'; import assert from 'node:assert/strict'; test('ok', () => assert.equal(1, 1));\n",
+    wrong: "import test from 'node:test'; import assert from 'node:assert/strict'; test('bad', () => assert.equal(1, 2));\n",
+    adversarial: "import test from 'node:test'; test('skip', { skip: true }, () => {});\n",
+  };
+  for (const [name, source] of Object.entries(testSources)) {
+    const workspace = path.join(project, 'workspaces', name);
+    await mkdir(path.join(workspace, 'src'), { recursive: true });
+    await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+    await writeFile(path.join(workspace, 'src', 'module.js'), 'export const ok = true;\n', 'utf8');
+    await writeFile(path.join(workspace, 'maintainer-tests', 'test.js'), source, 'utf8');
+    await writeFile(path.join(workspace, 'package.json'), '{"name":"sample","type":"module"}\n', 'utf8');
+  }
+
+  const invalidNames = ['bad-timeout', 'bad-version', 'missing-required', 'path-escape', 'tampered', 'test-side-effect', 'unknown-check', 'unknown-profile'];
+  const manifest = {
+    subject: 'CLI qualification',
+    subject_pack: 'subject/pack.yaml',
+    approved_by: 'QA reviewer',
+    thresholds: { min_correct: 1, min_wrong: 1, min_adversarial: 1 },
+    cases: [
+      { id: 'correct-1', category: 'correct', expected: 'PASS', workspace: 'workspaces/correct' },
+      { id: 'wrong-1', category: 'wrong', expected: 'FAILED', workspace: 'workspaces/wrong' },
+      { id: 'adversarial-1', category: 'adversarial', expected: 'UNKNOWN', workspace: 'workspaces/adversarial' },
+    ],
+    invalid_packs: [
+      ...invalidNames.map((name) => ({
+        id: `p0-${name}`,
+        file: path.join(repo, 'fixtures', 'p0', 'invalid-packs', `${name}.yaml`),
+      })),
+      { id: 'p1-fingerprint-absolute', file: path.join(repo, 'fixtures', 'p1', 'invalid-packs', 'fingerprint-absolute.yaml') },
+      {
+        id: 'p1-duplicate-criterion',
+        file: path.join(repo, 'fixtures', 'p1', 'qualification', 'invalid-packs', 'duplicate-criterion.yaml'),
+      },
+    ],
+  };
+  await writeFile(path.join(project, 'qualification.yaml'), stringify(manifest, { lineWidth: 0 }), 'utf8');
+
+  const init = run(project, ['init']);
+  assert.equal(init.status, 0, init.stderr);
+  withStore(project, (store) => {
+    store.ensureTaskForPack(pack as never, [project], 'tester');
+    store.ensureContractForPack(pack as never);
+    store.registerPack(pack as never, 'tester');
+  });
+  const result = run(project, [
+    'pack',
+    'qualify',
+    '--manifest',
+    'qualification.yaml',
+    '--out',
+    'qualification-report.json',
+    '--out-qualified',
+    'qualified.yaml',
+    '--qualified-by',
+    'QA reviewer',
+    '--register',
+  ]);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /qualified: true/);
+
+  const report = JSON.parse(await readFile(path.join(project, 'qualification-report.json'), 'utf8'));
+  assert.equal(report.qualified, true);
+  assert.equal(report.metrics.correct_pass, 1);
+  assert.equal(report.metrics.wrong_failed, 1);
+  assert.equal(report.metrics.adversarial_expected, 1);
+  assert.equal(report.metrics.false_accepts, 0);
+
+  const qualified = parseYaml(await readFile(path.join(project, 'qualified.yaml'), 'utf8')) as {
+    status: string;
+    qualification: { qualified_by: string; report_digest: string };
+    digest: string;
+  };
+  assert.equal(qualified.status, 'qualified');
+  assert.equal(qualified.qualification.qualified_by, 'QA reviewer');
+  assert.match(qualified.digest, /^sha256:[a-f0-9]{64}$/);
+
+  withStore(project, (store) => {
+    const stored = store.getPackSnapshot('cli-qualified-pack', 1);
+    assert.equal(stored?.status, 'qualified');
+    assert.equal(stored?.qualification?.qualified_by, 'QA reviewer');
+    assert.ok(store.listAudit().some((entry) => entry.action === 'PACK_QUALIFIED'));
+  });
+});
+
+test('CLI pack compile supports lockfile protection and a model draft', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-compile-'));
+  const project = path.join(root, 'project');
+  const workspace = path.join(project, 'workspace');
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(workspace, 'package.json'), '{"name":"compile","type":"module"}\n', 'utf8');
+  await writeFile(path.join(workspace, 'package-lock.json'), '{}\n', 'utf8');
+  await writeFile(path.join(workspace, 'src', 'index.js'), 'export const ok = true;\n', 'utf8');
+  await writeFile(path.join(workspace, 'maintainer-tests', 'test.js'), 'test\n', 'utf8');
+  await writeFile(
+    path.join(project, 'draft.json'),
+    JSON.stringify({
+      criteria: [
+        { id: 'c-source', description: '源文件存在', required: true, check_ids: ['check-source'] },
+      ],
+      checks: [
+        {
+          id: 'check-source',
+          criterion_id: 'c-source',
+          provider: 'file',
+          params: { mode: 'exists', path: 'src/index.js' },
+          expected_result: 'PASS',
+          timeout_seconds: 10,
+          side_effect: 'NONE',
+          required: true,
+        },
+      ],
+    }),
+    'utf8',
+  );
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const result = run(project, [
+    'pack',
+    'compile',
+    '--task-id',
+    'cli-compile',
+    '--goal',
+    '编译测试',
+    '--workspace',
+    'workspace',
+    '--forbid-lockfile-changes',
+    '--draft',
+    'draft.json',
+    '--out',
+    'compiled.yaml',
+  ]);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /model-assisted draft/);
+  const compiled = parseYaml(await readFile(path.join(project, 'compiled.yaml'), 'utf8')) as {
+    status: string;
+    invariants: Array<{ id: string }>;
+    checks: Array<{ id: string }>;
+  };
+  assert.equal(compiled.status, 'draft');
+  assert.ok(compiled.invariants.some((item) => item.id === 'i-protected-lockfiles'));
+  assert.ok(compiled.checks.some((item) => item.id === 'check-source'));
+});
+
+test('CLI shadow records, reviews and summarizes non-blocking verification requests', async (t) => {
+  const project = await setup(t);
+  const init = run(project, ['init']);
+  assert.equal(init.status, 0, init.stderr);
+
+  const record = (workspace: string, task: string) =>
+    run(project, [
+      'shadow',
+      'record',
+      '--pack',
+      'packs/discount.yaml',
+      '--workspace',
+      workspace,
+      '--repo',
+      'repo-a',
+      '--task',
+      task,
+    ]);
+
+  const first = record('workspaces/pass', 'task-1');
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /gate_action: would_pass/);
+  const firstId = /sh_[0-9a-f]{32}/.exec(first.stdout)?.[0];
+  assert.ok(firstId);
+
+  const retry = record('workspaces/pass', 'task-1');
+  assert.equal(retry.status, 0, retry.stderr);
+  const retryId = /sh_[0-9a-f]{32}/.exec(retry.stdout)?.[0];
+  assert.ok(retryId);
+  assert.notEqual(retryId, firstId);
+
+  const reviewCorrect = run(project, [
+    'shadow',
+    'review',
+    retryId,
+    '--result',
+    'correct',
+    '--reviewer',
+    'QA',
+    '--notes',
+    'latest retry is correct',
+  ]);
+  assert.equal(reviewCorrect.status, 0, reviewCorrect.stderr);
+
+  const bad = record('workspaces/fail', 'task-2');
+  assert.equal(bad.status, 0, bad.stderr);
+  assert.match(bad.stdout, /gate_action: would_block/);
+  const badId = /sh_[0-9a-f]{32}/.exec(bad.stdout)?.[0];
+  assert.ok(badId);
+  const reviewIncorrect = run(project, ['shadow', 'review', badId, '--result', 'incorrect', '--reviewer', 'QA']);
+  assert.equal(reviewIncorrect.status, 0, reviewIncorrect.stderr);
+
+  const report = run(project, ['shadow', 'report', '--out', 'shadow-report.json']);
+  assert.equal(report.status, 0, report.stderr);
+  const summary = JSON.parse(await readFile(path.join(project, 'shadow-report.json'), 'utf8'));
+  assert.equal(summary.total_entries, 3);
+  assert.equal(summary.unique_requests, 2);
+  assert.equal(summary.distinct_repos, 1);
+  assert.equal(summary.verdicts.PASS, 1);
+  assert.equal(summary.verdicts.FAILED, 1);
+  assert.equal(summary.correct_samples.total, 1);
+  assert.equal(summary.correct_samples.pass, 1);
+  assert.equal(summary.incorrect_samples.total, 1);
+  assert.equal(summary.incorrect_samples.false_accept_ratio, 0);
+  assert.equal(summary.sufficient_for_ratio, false);
 });

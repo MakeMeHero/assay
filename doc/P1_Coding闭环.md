@@ -1,6 +1,6 @@
 # P1 — Coding 闭环
 
-> **实施状态（2026-12-13）**：P1-A 新鲜度、TestProvider 升级、固定样本、四段式报告 v1、`protected_paths`、Contract Compiler 纯模板路径、Pack Qualification 库、共享样本集（20/20/10，proposed）与两个演示已完成 Windows + Linux 技术复验，见《P1 验收记录》。仍缺：Compiler 的模型辅助草案、per-Pack 资格 CLI 与 `qualified` 写回、共享样本集/阈值的产品与 QA 签字、P1-C 真实项目 CLI Shadow。
+> **实施状态（2026-12-13）**：P1-A 新鲜度、TestProvider 升级、固定样本、四段式报告 v1、`protected_paths`、Contract Compiler（模板 + 模型草案校验 + 锁文件策略）、Pack Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（20/20/10，proposed）、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验，见《P1 验收记录》与《P1-C CLI Shadow》。仍缺：共享样本集/阈值的产品与 QA 签字、真实仓库 ≥3/≥30 Shadow 数据集、macOS 验证。
 
 > **阶段定位**：让判定从“能跑”变成“可信”。这一阶段聚焦证据新鲜度、任务特定验收和可测量 Pack 质量。
 > **阶段终态**：通过 CLI/脚本/人工触发验证时，Assay 能识别“测试报告早于最后一次改动”，判 `UNKNOWN`；再由维护者验收测试查出真实缺陷，判 `FAILED`；修复后重跑，才给 `PASS`。真实宿主的自动拦截属于 P2。

@@ -13,6 +13,7 @@
     { "path": "../storage" },
     { "path": "../runtime" },
     { "path": "../providers" },
-    { "path": "../compiler" }
+    { "path": "../compiler" },
+    { "path": "../qualification" }
   ]
 }

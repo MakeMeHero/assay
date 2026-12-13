@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { compilePackTemplate } from '../src/index.js';
+import { compilePackTemplate, compilePackWithDraft } from '../src/index.js';
 
 async function workspace(t: TestContext): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-compiler-'));
@@ -96,4 +96,115 @@ test('a workspace without package.json fails compilation with a path-specific is
   });
   assert.equal(result.pack, null);
   assert.ok(result.issues.some((issue) => issue.path === '/workspace/package.json'));
+});
+
+test('lockfiles are report-only by default and become a protected invariant on request', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await writeFile(path.join(root, 'package-lock.json'), '{}\n', 'utf8');
+
+  const reportOnly = compilePackTemplate({
+    task_id: 'lock-report',
+    goal: '锁文件默认只报告',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(reportOnly.pack);
+  assert.equal(reportOnly.coverage.lockfile_policy, 'report_only');
+  assert.deepEqual(reportOnly.coverage.lockfiles, ['package-lock.json']);
+  assert.ok(!reportOnly.pack.invariants.some((item) => item.id === 'i-protected-lockfiles'));
+
+  const protectedResult = compilePackTemplate({
+    task_id: 'lock-protected',
+    goal: '锁文件禁止修改',
+    goal_revision: 1,
+    workspace: root,
+    forbid_lockfile_changes: true,
+  });
+  assert.ok(protectedResult.pack);
+  assert.equal(protectedResult.coverage.lockfile_policy, 'protected_invariant');
+  assert.ok(protectedResult.pack.invariants.some((item) => item.id === 'i-protected-lockfiles'));
+  assert.ok(
+    protectedResult.pack.checks.some(
+      (item) => item.id === 'check-protected-lockfiles' && item.provider === 'git',
+    ),
+  );
+});
+
+test('model-assisted draft can add a validated check and is marked untrusted', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  const result = await compilePackWithDraft(
+    {
+      task_id: 'draft-ok',
+      goal: '模型草案追加文件检查',
+      goal_revision: 1,
+      workspace: root,
+    },
+    {
+      criteria: [
+        {
+          id: 'c-source-file',
+          description: '源文件存在',
+          required: true,
+          check_ids: ['check-source-file'],
+        },
+      ],
+      checks: [
+        {
+          id: 'check-source-file',
+          criterion_id: 'c-source-file',
+          provider: 'file',
+          params: { mode: 'exists', path: 'src/index.js' },
+          expected_result: 'PASS',
+          timeout_seconds: 10,
+          side_effect: 'NONE',
+          required: true,
+        },
+      ],
+    },
+  );
+  assert.deepEqual(result.issues, []);
+  assert.ok(result.pack);
+  assert.equal(result.coverage.model_assisted, true);
+  assert.ok(result.pack.criteria.some((item) => item.id === 'c-source-file'));
+  assert.ok(result.pack.checks.some((item) => item.id === 'check-source-file'));
+});
+
+test('model-assisted draft fails closed on invalid provider parameters', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  const result = await compilePackWithDraft(
+    {
+      task_id: 'draft-bad',
+      goal: '模型草案使用越界路径',
+      goal_revision: 1,
+      workspace: root,
+    },
+    {
+      criteria: [
+        {
+          id: 'c-escape',
+          description: '越界路径',
+          required: true,
+          check_ids: ['check-escape'],
+        },
+      ],
+      checks: [
+        {
+          id: 'check-escape',
+          criterion_id: 'c-escape',
+          provider: 'file',
+          params: { mode: 'exists', path: '../outside.txt' },
+          expected_result: 'PASS',
+          timeout_seconds: 10,
+          side_effect: 'NONE',
+          required: true,
+        },
+      ],
+    },
+  );
+  assert.equal(result.pack, null);
+  assert.equal(result.coverage.model_assisted, true);
+  assert.ok(result.issues.some((issue) => issue.path === '/checks/1/params'));
 });

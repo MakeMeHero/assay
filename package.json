@@ -20,6 +20,7 @@
     "fixtures:check:p1:shared": "node fixtures/p1/shared/freeze.mjs --check",
     "demo:p1:coding": "node demo/p1-coding/run.mjs",
     "demo:p1:devops": "node demo/p1-devops/run.mjs",
+    "verify:platform": "node scripts/verify-platform.mjs",
     "fixtures:hash": "node fixtures/p0/hash-fixtures.mjs",
     "fixtures:check": "node fixtures/p0/hash-fixtures.mjs --check",
     "fixtures:check:p1": "node fixtures/p1/hash-fixtures.mjs --check",

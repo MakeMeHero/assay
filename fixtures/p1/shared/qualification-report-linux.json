@@ -2,7 +2,7 @@
   "fixture_version": "p1-shared-v1",
   "manifest_status": "proposed",
   "subject": "shared-samples:p1-shared-v1",
-  "generated_at": "2026-12-13T04:19:53.573Z",
+  "generated_at": "2026-12-13T04:45:27.079Z",
   "thresholds": {
     "min_correct": 20,
     "min_wrong": 20,
@@ -566,7 +566,7 @@
   "qualified": true,
   "recommended_use": "audit_only",
   "failures": [],
-  "digest": "sha256:d8f5bb9574ab3dca6da4906515d727e833e6cf3b53263370567fb3247965683a",
+  "digest": "sha256:dbf1808cc1b26e8d27befe189e98820d918fff198fc622d84b577b1eee257261",
   "governance": {
     "manifest_status": "proposed",
     "approved_by": null,
