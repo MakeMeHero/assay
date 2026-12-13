@@ -1,8 +1,8 @@
 {
   "fixture_version": "p1-shared-v1",
-  "manifest_status": "proposed",
+  "manifest_status": "approved",
   "subject": "shared-samples:p1-shared-v1",
-  "generated_at": "2026-12-13T04:45:27.079Z",
+  "generated_at": "2026-12-13T05:23:20.686Z",
   "thresholds": {
     "min_correct": 20,
     "min_wrong": 20,
@@ -564,13 +564,7 @@
     "self_reported": []
   },
   "qualified": true,
-  "recommended_use": "audit_only",
+  "recommended_use": "enforce_eligible",
   "failures": [],
-  "digest": "sha256:dbf1808cc1b26e8d27befe189e98820d918fff198fc622d84b577b1eee257261",
-  "governance": {
-    "manifest_status": "proposed",
-    "approved_by": null,
-    "formal_use_allowed": false,
-    "note": "共享样本集尚未由产品/QA 签字；本次结果只能作为内部试跑，不得作为正式阶段比例验收。"
-  }
+  "digest": "sha256:27efa8fa2133214900f2312e379fc34d4c602b546e3b657c9da983332383d1b0"
 }

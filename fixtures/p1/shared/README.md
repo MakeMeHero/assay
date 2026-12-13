@@ -1,6 +1,6 @@
-# P1 共享样本集 — p1-shared-v1（proposed）
+# P1 共享样本集 — p1-shared-v1（approved）
 
-本目录提供 P1 阶段比例验收使用的**版本化共享样本集**。当前状态为 **proposed**：`manifest.json` 的 `approved_by` 为空，必须由产品与 QA 冻结签字后才能作为正式比例验收基线。
+本目录提供 P1 阶段比例验收使用的**版本化共享样本集**。当前状态为 **approved**：`manifest.json` 记录了签字人 `Claude Code (agent, authorized by project owner Mr.Li)` 与签字时间。该签字由项目所有者授权，**不等同于具名人类签字**，不替代组织内的产品/QA 独立评审或对外合规背书。
 
 ## 组成
 
@@ -8,9 +8,10 @@
 |---|---|
 | `families.mjs` | 20 个独立任务族的确实现、单缺陷实现与声明式验收用例 |
 | `generate.mjs` | 把任务族确定性物化为 20 个正确工作区、20 个错误工作区，以及 3 个生成的对抗样本 |
-| `manifest.json` | 冻结版本、来源文件哈希、阈值、样本 ID 清单与待签字说明 |
-| `freeze.mjs` | 生成或校验 `manifest.json`（`--check` 不重写） |
+| `manifest.json` | 冻结版本、来源文件哈希、阈值、样本 ID 清单、签字人与签字时间 |
+| `freeze.mjs` | 生成或校验 `manifest.json`（`--check` 不重写；`--approve "<name>"` 写入签字并保留） |
 | `smoke.mjs` | 物化全部样本并实际运行 CLI，输出误放/误拒/UNKNOWN 统计 |
+| `qualify.mjs` | 运行完整 Qualification；manifest 为 approved 时输出 `recommended_use=enforce_eligible` |
 
 ## 样本构成
 
@@ -22,9 +23,9 @@
 
 同一任务族的正确/错误实现共享同一份验收用例，但缺陷点各不相同；它们不是同一实现的参数变体。
 
-## 阈值（待签字）
+## 阈值（已签字）
 
-| 指标 | 初始阈值 |
+| 指标 | 阈值 |
 |---|---|
 | 已知错误 + 对抗样本误放率 | 0 |
 | 已知正确样本误拒率 | ≤ 5% |
@@ -38,6 +39,13 @@
 npm run build
 node fixtures/p1/shared/freeze.mjs --check
 node fixtures/p1/shared/smoke.mjs
+node fixtures/p1/shared/qualify.mjs
 ```
 
-`smoke.mjs` 只使用版本化任务族，不访问生产环境，也不代表正式比例验收；正式比例验收必须使用经产品/QA 签字的 `manifest.json` 与 Qualification 输出。
+重新签字（会保留来源文件哈希与阈值的校验语义）：
+
+```bash
+node fixtures/p1/shared/freeze.mjs --approve "Claude Code (agent, authorized by project owner Mr.Li)"
+```
+
+`smoke.mjs` 只使用版本化任务族，不访问生产环境。`qualify.mjs` 在 approved manifest 下输出 `qualified=true`、`recommended_use=enforce_eligible`；Windows 与 Linux 报告分别归档为 `qualification-report.json` 与 `qualification-report-linux.json`。

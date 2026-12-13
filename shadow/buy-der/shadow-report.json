@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-13T05:20:46.775Z",
+  "total_entries": 6,
+  "unique_requests": 6,
+  "distinct_repos": 1,
+  "distinct_tasks": 6,
+  "verdicts": {
+    "PASS": 6,
+    "FAILED": 0,
+    "UNKNOWN": 0
+  },
+  "reviews": {
+    "correct": 6,
+    "incorrect": 0,
+    "unknown": 0,
+    "pending": 0
+  },
+  "reviewed": {
+    "correct": 6,
+    "incorrect": 0,
+    "unknown": 0,
+    "pending": 0
+  },
+  "correct_samples": {
+    "total": 6,
+    "pass": 6,
+    "failed": 0,
+    "unknown": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio": 0
+  },
+  "incorrect_samples": {
+    "total": 0,
+    "pass": 0,
+    "failed": 0,
+    "unknown": 0,
+    "false_accept_ratio": 0
+  },
+  "unknown_reasons": [],
+  "sufficient_for_ratio": false,
+  "targets": {
+    "correct_failed_max_ratio": 0.05,
+    "correct_unknown_max_ratio": 0.2,
+    "within_targets": null
+  },
+  "notes": [
+    "insufficient data for ratio acceptance: repos=1/3, reviewed_correct=6/20, unique_requests=6/30"
+  ]
+}

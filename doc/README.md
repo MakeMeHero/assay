@@ -5,7 +5,7 @@
 > **本文档集性质**：把 V0.1 的 P0–P7 路线图拆成每阶段可执行规格；P7 同时承担“完整项目终态”定义
 > **文档集版本**：V0.2（实施复核版）
 > **整理日期**：2026-12-12
-> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（模板/模型草案/锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集试跑、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验（全量 118 项测试、P0 DoD 12/12、P1 DoD 14/14、共享集 20/20/10 误放/误拒 0）；共享样本集仍为 proposed，真实仓库 Shadow 数据集与 macOS 验证未完成；不得将剩余能力表述为已实现
+> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（模板/模型草案/锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已由项目所有者授权的 AI 代理签字为 approved）、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验（全量 118 项测试、P0 DoD 12/12、P1 DoD 14/14、共享集 20/20/10 误放/误拒 0）；真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点，未达 ≥3/≥30 充分性；macOS 按项目所有者决定本期不验证；不得将剩余能力表述为已实现
 
 ---
 

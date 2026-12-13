@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集试跑、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 118 项测试：Windows 117 通过 + 1 平台跳过，Linux 118/118；P0 DoD 12/12、P1 DoD 14/14；共享集 20/20/10，误放/误拒 0）。仍缺：共享样本集产品/QA 签字、真实仓库 Shadow 数据集、macOS 验证。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。不得把 P1 剩余项及后续规划表述为已实现，也不得宣称 macOS 支持。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 118 项测试：Windows 117 通过 + 1 平台跳过，Linux 118/118；P0 DoD 12/12、P1 DoD 14/14；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点（未达 ≥3 仓库/≥30 请求/≥20 条已复核正确）；macOS 按项目所有者决定本期不验证。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。共享样本集签字同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1 剩余项及后续规划表述为已实现，也不得宣称 macOS 支持。
 
 ## 威胁模型（先读）
 
@@ -35,7 +35,7 @@ P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` P
 
 报告 v1 与保护不变量已实现：`assay report show` 输出四段式报告，③ 段始终存在并写入 `unverifiable` 与指纹覆盖缺口，④ 段带修复建议；`protected_paths` 以 Git HEAD 为基线，修改 `maintainer-tests/**` 判 `FAILED` 并携带具体文件与 diff，无基线判 `UNKNOWN`。
 
-Contract Compiler 的纯模板路径已实现：`assay pack compile` 能生成 `spec_version 0.2.0` 的 draft Pack，包含测试 Profile、指纹范围、锁文件、维护者测试保护与 `unverifiable` 声明；锁文件默认只报告，`--forbid-lockfile-changes` 可提升为强制保护；`--draft` 接受外部模型草案，必须通过 Schema 与 Provider 参数校验，且不会自动冻结。共享样本集 `p1-shared-v1` 为 proposed：20 个独立任务族的正确/错误实现 + 10 个对抗样本；Qualification 库与 `qualify:p1:shared` 试跑得到 20/20/10、误放/误拒 0、静态反例 10/10 拒绝，但正式比例验收仍需产品/QA 签字。`assay pack qualify` 支持 per-Pack manifest、误拒/误放报告、`--out-qualified` 与 `--register` 写回 `qualified` Pack。`assay shadow record/review/report` 已提供 P1-C 的非阻断记录工具；真实仓库 ≥3/≥30 数据集仍未采集。两个演示 `demo/p1-coding` 与 `demo/p1-devops` 已可一键运行，不接真实宿主或生产环境。
+Contract Compiler 的纯模板路径已实现：`assay pack compile` 能生成 `spec_version 0.2.0` 的 draft Pack，包含测试 Profile、指纹范围、锁文件、维护者测试保护与 `unverifiable` 声明；锁文件默认只报告，`--forbid-lockfile-changes` 可提升为强制保护；`--draft` 接受外部模型草案，必须通过 Schema 与 Provider 参数校验，且不会自动冻结。共享样本集 `p1-shared-v1` 已由项目所有者授权的 AI 代理签字为 approved：20 个独立任务族的正确/错误实现 + 10 个对抗样本；Qualification 库与 `qualify:p1:shared` 得到 20/20/10、误放/误拒 0、静态反例 10/10 拒绝，`recommended_use=enforce_eligible`。签字不等同于具名人类签字，不替代组织内独立评审。`assay pack qualify` 支持 per-Pack manifest、误拒/误放报告、`--out-qualified` 与 `--register` 写回 `qualified` Pack。`assay shadow record/review/report` 已提供 P1-C 的非阻断记录工具；`D:\Study\buy-der` 单仓库试点记录 6 条请求并全部复核正确，但未达 ≥3 仓库、≥30 请求、≥20 条已复核正确任务的充分性门槛，不得作比例验收。两个演示 `demo/p1-coding` 与 `demo/p1-devops` 已可一键运行，不接真实宿主或生产环境。
 
 ## 快速开始
 
@@ -81,7 +81,8 @@ node fixtures/p1/hash-fixtures.mjs --check
 - `packages/compiler`：Node 纯模板 Contract Compiler v1（测试 Profile、指纹、锁文件、`protected_paths`、`unverifiable`）；支持锁文件 report-only/强制保护与外部模型草案的 Schema/Provider 校验。
 - `packages/qualification`：四类 Qualification、静态反例、误拒/误放统计、`qualified` Pack 生成；`assay pack qualify` 支持 per-Pack manifest、`--out-qualified` 与 `--register` 写回。
 - `assay shadow record/review/report`：非阻断记录假设门禁动作、人工复核与误拒/UNKNOWN 基线报告。
-- `fixtures/p1/shared`：`p1-shared-v1` 共享样本集（20 正确 + 20 错误 + 10 对抗，状态 proposed）与 Qualification 试跑脚本/报告。
+- `fixtures/p1/shared`：`p1-shared-v1` 共享样本集（20 正确 + 20 错误 + 10 对抗，已签字 approved）与 Qualification 报告。
+- `shadow/buy-der`：`D:\Study\buy-der` 真实仓库 Shadow 试点（1 仓库 / 6 请求 / 6 条复核正确），含可复跑脚本与汇总报告；未达比例验收充分性。
 - `demo/p1-coding`、`demo/p1-devops`：Coding 与本地模拟 DevOps 演示，Windows/Linux 一键跑通。
 - `scripts/verify-platform.mjs`：一键复验 build/tests/P0/P1/共享集/演示，并归档当前平台证据。
 - `fixtures/p1`：干净 PASS、真实 FAILED、测试期间修改、跨检查过期证据、同大小回填 mtime、`protected_paths` 修改/无基线样本；Windows 与 Linux 指纹一致。

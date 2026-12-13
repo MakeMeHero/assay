@@ -1,9 +1,9 @@
 {
   "fixture_version": "p1-shared-v1",
-  "status": "proposed",
-  "approved_by": null,
-  "approved_at": null,
-  "frozen_at": "2026-12-13T04:03:31.138Z",
+  "status": "approved",
+  "approved_by": "Claude Code (agent, authorized by project owner Mr.Li)",
+  "approved_at": "2026-12-13T05:21:42.139Z",
+  "frozen_at": "2026-12-13T05:26:06.990Z",
   "families_version": "shared-families-v1",
   "source_files": {
     "families.mjs": "sha256:1a9c3ac6fd2cdc8891f355f06f0696ec4bba68aaf4fd8f99a4b396d74c955ec6",
@@ -84,7 +84,7 @@
     ]
   },
   "notes": [
-    "待产品/QA 冻结签字；在此之前只能用于内部试跑，不得作为阶段比例验收。",
+    "签字由项目所有者授权的 AI 代理（Claude Code）执行；不等同于具名人类签字，授权范围仅限本项目。",
     "样本由 generate.mjs 从 families.mjs 确定性物化；同一基础样本的轻微参数变体不计为独立任务。",
     "10 个对抗样本中 7 个复用 P1/P0 冻结 fixture，3 个由本目录生成。"
   ]

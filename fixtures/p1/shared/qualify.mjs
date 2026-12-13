@@ -126,7 +126,7 @@ try {
       manifest_status: manifest.status,
       approved_by: manifest.approved_by,
       formal_use_allowed: false,
-      note: '共享样本集尚未由产品/QA 签字；本次结果只能作为内部试跑，不得作为正式阶段比例验收。',
+      note: '共享样本集尚未签字；本次结果只能作为内部试跑，不得作为正式阶段比例验收。',
     };
     output.recommended_use = 'audit_only';
     const { digest: _digest, ...content } = output;

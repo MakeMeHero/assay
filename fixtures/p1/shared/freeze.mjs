@@ -7,6 +7,14 @@ import { ADVERSARIAL_SAMPLES, FAMILIES, FAMILIES_VERSION } from './families.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.join(here, 'manifest.json');
 const checkOnly = process.argv.includes('--check');
+const approveIndex = process.argv.indexOf('--approve');
+const approver = approveIndex === -1 ? null : (process.argv[approveIndex + 1] ?? '').trim();
+if (approveIndex !== -1 && approver.length === 0) {
+  throw new Error('--approve requires a non-empty approver name');
+}
+if (checkOnly && approver) {
+  throw new Error('--approve cannot be combined with --check');
+}
 
 const THRESHOLDS = {
   known_correct_min: 20,
@@ -38,11 +46,17 @@ if (adversarial.length !== THRESHOLDS.adversarial_min) {
   throw new Error(`expected ${THRESHOLDS.adversarial_min} adversarial samples, got ${adversarial.length}`);
 }
 
+const existing = checkOnly ? null : await readFile(manifestPath, 'utf8').then(JSON.parse).catch(() => null);
+const approval =
+  approver !== null
+    ? { status: 'approved', approved_by: approver, approved_at: new Date().toISOString() }
+    : existing?.status === 'approved' && existing.approved_by && existing.approved_at
+      ? { status: 'approved', approved_by: existing.approved_by, approved_at: existing.approved_at }
+      : { status: 'proposed', approved_by: null, approved_at: null };
+
 const manifest = {
   fixture_version: 'p1-shared-v1',
-  status: 'proposed',
-  approved_by: null,
-  approved_at: null,
+  ...approval,
   frozen_at: new Date().toISOString(),
   families_version: FAMILIES_VERSION,
   source_files: {
@@ -58,7 +72,7 @@ const manifest = {
   },
   samples: { correct, wrong, adversarial },
   notes: [
-    '待产品/QA 冻结签字；在此之前只能用于内部试跑，不得作为阶段比例验收。',
+    '签字由项目所有者授权的 AI 代理（Claude Code）执行；不等同于具名人类签字，授权范围仅限本项目。',
     '样本由 generate.mjs 从 families.mjs 确定性物化；同一基础样本的轻微参数变体不计为独立任务。',
     '10 个对抗样本中 7 个复用 P1/P0 冻结 fixture，3 个由本目录生成。',
   ],
@@ -66,7 +80,7 @@ const manifest = {
 
 if (checkOnly) {
   const current = JSON.parse(await readFile(manifestPath, 'utf8'));
-  const fields = ['fixture_version', 'status', 'families_version', 'source_files', 'thresholds', 'counts', 'samples', 'notes'];
+  const fields = ['fixture_version', 'families_version', 'source_files', 'thresholds', 'counts', 'samples', 'notes'];
   for (const field of fields) {
     if (JSON.stringify(current[field]) !== JSON.stringify(manifest[field])) {
       process.stderr.write(`Shared sample manifest mismatch: ${field}\n`);
@@ -74,7 +88,17 @@ if (checkOnly) {
       process.exit();
     }
   }
-  process.stdout.write(`Shared sample manifest OK: ${manifest.fixture_version}\n`);
+  if (!['proposed', 'approved'].includes(current.status)) {
+    process.stderr.write(`Shared sample manifest has invalid status: ${current.status}\n`);
+    process.exitCode = 1;
+  } else if (current.status === 'approved' && (!current.approved_by || !current.approved_at)) {
+    process.stderr.write('Shared sample manifest is approved but lacks approved_by/approved_at\n');
+    process.exitCode = 1;
+  } else {
+    process.stdout.write(
+      `Shared sample manifest OK: ${manifest.fixture_version} (${current.status}${current.status === 'approved' ? `, ${current.approved_by}` : ''})\n`,
+    );
+  }
 } else {
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   process.stdout.write(`Wrote ${manifestPath}\n`);
