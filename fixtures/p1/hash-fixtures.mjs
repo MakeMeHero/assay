@@ -14,6 +14,8 @@ async function walk(directory, base = directory) {
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       if (entry.name === 'node_modules') continue;
+      const relativeDir = path.relative(base, absolute).split(path.sep).join('/');
+      if (relativeDir === 'shared') continue;
       output.push(...await walk(absolute, base));
     } else if (entry.isFile()) {
       const relative = path.relative(base, absolute).split(path.sep).join('/');

@@ -6,6 +6,8 @@
     { "path": "packages/storage" },
     { "path": "packages/runtime" },
     { "path": "packages/providers" },
+    { "path": "packages/compiler" },
+    { "path": "packages/qualification" },
     { "path": "packages/cli" }
   ]
 }

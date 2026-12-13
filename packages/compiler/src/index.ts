@@ -1,0 +1,228 @@
+import { existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import {
+  type Check,
+  type Criterion,
+  type TestProfile,
+  type UnverifiableRequirement,
+  type VerificationPack,
+} from '@assay/core';
+import { SchemaValidationError, validatePackDocument, type SchemaIssue } from '@assay/schemas';
+
+export interface CompileInput {
+  task_id: string;
+  goal: string;
+  goal_revision: number;
+  workspace: string;
+}
+
+export interface CompileResult {
+  pack: VerificationPack | null;
+  issues: SchemaIssue[];
+  coverage: {
+    criteria: string[];
+    unverifiable: string[];
+    fingerprint_includes: string[];
+    maintainer_tests_protected: boolean;
+    test_files: string[];
+  };
+}
+
+const TEST_FILE = /\.(test|spec)\.(js|mjs|cjs)$/i;
+const REPORT_PATH = '.assay-compiled.tap';
+
+function listFiles(root: string, relative: string): string[] {
+  const absolute = path.join(root, relative);
+  if (!existsSync(absolute)) return [];
+  const output: string[] = [];
+  for (const entry of readdirSync(absolute, { withFileTypes: true })) {
+    if (entry.name === 'node_modules') continue;
+    const child = `${relative}/${entry.name}`;
+    if (entry.isDirectory()) {
+      output.push(...listFiles(root, child));
+    } else if (entry.isFile() && TEST_FILE.test(entry.name)) {
+      output.push(child);
+    }
+  }
+  return output.sort();
+}
+
+function firstExisting(root: string, candidates: string[]): string[] {
+  return candidates.filter((candidate) => existsSync(path.join(root, candidate)));
+}
+
+export function compilePackTemplate(input: CompileInput): CompileResult {
+  const workspace = path.resolve(input.workspace);
+  const issues: SchemaIssue[] = [];
+  const packageJson = path.join(workspace, 'package.json');
+  if (!existsSync(packageJson)) {
+    issues.push({
+      path: '/workspace/package.json',
+      message: 'Node 模板要求工作区根目录存在 package.json',
+      keyword: 'compilerTemplate',
+    });
+    return {
+      pack: null,
+      issues,
+      coverage: {
+        criteria: [],
+        unverifiable: [],
+        fingerprint_includes: [],
+        maintainer_tests_protected: false,
+        test_files: [],
+      },
+    };
+  }
+
+  const hasMaintainerDir = existsSync(path.join(workspace, 'maintainer-tests'));
+  const maintainerTests = hasMaintainerDir ? listFiles(workspace, 'maintainer-tests') : [];
+  const projectTests = [
+    ...listFiles(workspace, 'test'),
+    ...listFiles(workspace, 'tests'),
+  ].sort();
+  const testFiles = maintainerTests.length > 0 ? maintainerTests : projectTests;
+  const profileName = maintainerTests.length > 0 ? 'maintainer-acceptance' : 'project-tests';
+
+  const profile: TestProfile = {
+    command: 'node',
+    args: [
+      '--test',
+      '--test-reporter=tap',
+      `--test-reporter-destination=${REPORT_PATH}`,
+      ...testFiles,
+    ],
+    env: {},
+    timeout_seconds: 90,
+    allow_network: false,
+    min_tests: testFiles.length > 0 ? testFiles.length : 1,
+    report: { format: 'tap', path: REPORT_PATH, required: true },
+  };
+
+  const criteria: Criterion[] = [
+    {
+      id: 'c-acceptance',
+      description: input.goal,
+      required: true,
+      check_ids: ['check-acceptance'],
+    },
+  ];
+  const checks: Check[] = [
+    {
+      id: 'check-acceptance',
+      criterion_id: 'c-acceptance',
+      provider: 'test',
+      params: { profile: profileName, expected_exit_code: 0 },
+      expected_result: 'PASS',
+      timeout_seconds: 120,
+      side_effect: 'TEST_SIDE_EFFECTS',
+      required: true,
+    },
+  ];
+  const invariants: Criterion[] = [];
+  if (hasMaintainerDir) {
+    invariants.push({
+      id: 'i-protected-maintainer-tests',
+      description: 'maintainer-tests 在验证期间不得被修改',
+      required: true,
+      check_ids: ['check-protected-maintainer-tests'],
+    });
+    checks.push({
+      id: 'check-protected-maintainer-tests',
+      criterion_id: 'i-protected-maintainer-tests',
+      provider: 'git',
+      params: { operation: 'protected_paths', paths: ['./maintainer-tests/**'] },
+      expected_result: 'PASS',
+      timeout_seconds: 30,
+      side_effect: 'NONE',
+      required: true,
+    });
+  }
+
+  const include = [
+    ...firstExisting(workspace, ['src', 'test', 'tests', 'maintainer-tests']).map((dir) => `${dir}/**`),
+    'package.json',
+    ...firstExisting(workspace, ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'poetry.lock', 'go.sum']),
+  ];
+  const unverifiable: UnverifiableRequirement[] = [
+    {
+      id: 'u-goal-semantics',
+      description: '目标语义是否符合产品预期',
+      reason: '模板只能验证可执行用例，语义需要人工评审',
+    },
+  ];
+  if (!hasMaintainerDir) {
+    unverifiable.push({
+      id: 'u-maintainer-tests',
+      description: '缺少维护者独立验收测试',
+      reason: '模板未发现 maintainer-tests/，测试充分性需要人工确认',
+    });
+  }
+  if (testFiles.length === 0) {
+    unverifiable.push({
+      id: 'u-test-discovery',
+      description: '测试数量与覆盖无法由模板确定',
+      reason: 'node --test 将自动发现测试，min_tests 只能保守设为 1',
+    });
+  }
+
+  const pack: VerificationPack = {
+    spec_version: '0.2.0',
+    pack_id: `${input.task_id}-pack`,
+    revision: 1,
+    task_id: input.task_id,
+    task_goal: input.goal,
+    contract_id: `${input.task_id}-contract`,
+    goal_revision: input.goal_revision,
+    scope: {
+      include: [...include],
+      exclude: ['node_modules/**'],
+    },
+    fingerprint: {
+      include: [...new Set(include)],
+      exclude: [REPORT_PATH],
+    },
+    unverifiable,
+    criteria,
+    invariants,
+    checks,
+    providers: { test: { profiles: { [profileName]: profile } } },
+    evidence_policy: { max_payload_bytes: 1048576, retention: 'digest_and_payload' },
+    adversarial_cases: [],
+    policy: { max_concurrency: 1, mode: 'audit', allow_self_reported_pass: false },
+    digest: null,
+    status: 'draft',
+    approved_by: null,
+    approved_at: null,
+  };
+
+  try {
+    validatePackDocument(pack);
+  } catch (error) {
+    if (error instanceof SchemaValidationError) {
+      return {
+        pack: null,
+        issues: error.issues,
+        coverage: {
+          criteria: pack.criteria.map((item) => item.id),
+          unverifiable: pack.unverifiable?.map((item) => item.id) ?? [],
+          fingerprint_includes: pack.fingerprint?.include ?? [],
+          maintainer_tests_protected: hasMaintainerDir,
+          test_files: testFiles,
+        },
+      };
+    }
+    throw error;
+  }
+
+  return {
+    pack,
+    issues: [],
+    coverage: {
+      criteria: pack.criteria.map((item) => item.id),
+      unverifiable: pack.unverifiable?.map((item) => item.id) ?? [],
+      fingerprint_includes: pack.fingerprint?.include ?? [],
+      maintainer_tests_protected: hasMaintainerDir,
+      test_files: testFiles,
+    },
+  };
+}

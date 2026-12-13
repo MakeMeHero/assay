@@ -391,8 +391,11 @@ export class Store {
     if (packRow.status === 'revoked' || pack.status === 'revoked') {
       throw new StorageError('PACK_REVOKED', `Pack ${pack.pack_id}@${pack.revision} is revoked`);
     }
-    if (packRow.status !== 'frozen' || pack.status !== 'frozen') {
-      throw new StorageError('PACK_NOT_FROZEN', `Pack ${pack.pack_id}@${pack.revision} is not frozen`);
+    if (
+      (packRow.status !== 'frozen' && packRow.status !== 'qualified') ||
+      (pack.status !== 'frozen' && pack.status !== 'qualified')
+    ) {
+      throw new StorageError('PACK_NOT_FROZEN', `Pack ${pack.pack_id}@${pack.revision} is not frozen or qualified`);
     }
     if (!packRow.approved_by || !packRow.approved_at || !pack.approved_by || !pack.approved_at) {
       throw new StorageError('PACK_NOT_APPROVED', `Pack ${pack.pack_id}@${pack.revision} has no approval`);

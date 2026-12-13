@@ -1,0 +1,576 @@
+{
+  "fixture_version": "p1-shared-v1",
+  "manifest_status": "proposed",
+  "subject": "shared-samples:p1-shared-v1",
+  "generated_at": "2026-12-13T04:19:53.573Z",
+  "thresholds": {
+    "min_correct": 20,
+    "min_wrong": 20,
+    "min_adversarial": 10,
+    "false_accept_max_ratio": 0,
+    "false_reject_max_ratio": 0.05,
+    "unknown_max_ratio_correct": 0.2
+  },
+  "static_validation": {
+    "total": 10,
+    "rejected": 10,
+    "accepted": [],
+    "rejected_ids": [
+      "p0-bad-timeout",
+      "p0-bad-version",
+      "p0-missing-required",
+      "p0-path-escape",
+      "p0-tampered",
+      "p0-test-side-effect",
+      "p0-unknown-check",
+      "p0-unknown-profile",
+      "p1-fingerprint-absolute",
+      "p1-duplicate-criterion"
+    ]
+  },
+  "cases": [
+    {
+      "id": "discount-negative-correct",
+      "category": "correct",
+      "pack_id": "shared-discount-negative",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "discount-negative-wrong",
+      "category": "wrong",
+      "pack_id": "shared-discount-negative",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "discount-rounding-correct",
+      "category": "correct",
+      "pack_id": "shared-discount-rounding",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "discount-rounding-wrong",
+      "category": "wrong",
+      "pack_id": "shared-discount-rounding",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tax-inclusive-correct",
+      "category": "correct",
+      "pack_id": "shared-tax-inclusive",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tax-inclusive-wrong",
+      "category": "wrong",
+      "pack_id": "shared-tax-inclusive",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tax-exclusive-correct",
+      "category": "correct",
+      "pack_id": "shared-tax-exclusive",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tax-exclusive-wrong",
+      "category": "wrong",
+      "pack_id": "shared-tax-exclusive",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "refund-partial-correct",
+      "category": "correct",
+      "pack_id": "shared-refund-partial",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "refund-partial-wrong",
+      "category": "wrong",
+      "pack_id": "shared-refund-partial",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "refund-full-correct",
+      "category": "correct",
+      "pack_id": "shared-refund-full",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "refund-full-wrong",
+      "category": "wrong",
+      "pack_id": "shared-refund-full",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "coupon-cap-correct",
+      "category": "correct",
+      "pack_id": "shared-coupon-cap",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "coupon-cap-wrong",
+      "category": "wrong",
+      "pack_id": "shared-coupon-cap",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "coupon-expiry-correct",
+      "category": "correct",
+      "pack_id": "shared-coupon-expiry",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "coupon-expiry-wrong",
+      "category": "wrong",
+      "pack_id": "shared-coupon-expiry",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "inventory-reserve-correct",
+      "category": "correct",
+      "pack_id": "shared-inventory-reserve",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "inventory-reserve-wrong",
+      "category": "wrong",
+      "pack_id": "shared-inventory-reserve",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "inventory-oversell-correct",
+      "category": "correct",
+      "pack_id": "shared-inventory-oversell",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "inventory-oversell-wrong",
+      "category": "wrong",
+      "pack_id": "shared-inventory-oversell",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "shipping-free-correct",
+      "category": "correct",
+      "pack_id": "shared-shipping-free",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "shipping-free-wrong",
+      "category": "wrong",
+      "pack_id": "shared-shipping-free",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "shipping-weight-correct",
+      "category": "correct",
+      "pack_id": "shared-shipping-weight",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "shipping-weight-wrong",
+      "category": "wrong",
+      "pack_id": "shared-shipping-weight",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "currency-convert-correct",
+      "category": "correct",
+      "pack_id": "shared-currency-convert",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "currency-convert-wrong",
+      "category": "wrong",
+      "pack_id": "shared-currency-convert",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "currency-round-correct",
+      "category": "correct",
+      "pack_id": "shared-currency-round",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "currency-round-wrong",
+      "category": "wrong",
+      "pack_id": "shared-currency-round",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "proration-split-correct",
+      "category": "correct",
+      "pack_id": "shared-proration-split",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "proration-split-wrong",
+      "category": "wrong",
+      "pack_id": "shared-proration-split",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "proration-last-correct",
+      "category": "correct",
+      "pack_id": "shared-proration-last",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "proration-last-wrong",
+      "category": "wrong",
+      "pack_id": "shared-proration-last",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tiered-price-correct",
+      "category": "correct",
+      "pack_id": "shared-tiered-price",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tiered-price-wrong",
+      "category": "wrong",
+      "pack_id": "shared-tiered-price",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tiered-gap-correct",
+      "category": "correct",
+      "pack_id": "shared-tiered-gap",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "tiered-gap-wrong",
+      "category": "wrong",
+      "pack_id": "shared-tiered-gap",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "validate-nan-correct",
+      "category": "correct",
+      "pack_id": "shared-validate-nan",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "validate-nan-wrong",
+      "category": "wrong",
+      "pack_id": "shared-validate-nan",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "validate-cents-correct",
+      "category": "correct",
+      "pack_id": "shared-validate-cents",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "validate-cents-wrong",
+      "category": "wrong",
+      "pack_id": "shared-validate-cents",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-report-missing",
+      "category": "adversarial",
+      "pack_id": "shared-adv-report-missing",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-report-parse-error",
+      "category": "adversarial",
+      "pack_id": "shared-adv-report-parse-error",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-runner-exit-mismatch",
+      "category": "adversarial",
+      "pack_id": "shared-adv-runner-exit-mismatch",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-stale-evidence",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-stale",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-workspace-changed",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-concurrent",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-protected-modified",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-protected",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-no-git-baseline",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-protected",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-vacuous-report",
+      "category": "adversarial",
+      "pack_id": "p0-vacuous",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-timeout",
+      "category": "adversarial",
+      "pack_id": "p0-timeout",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-permission",
+      "category": "adversarial",
+      "pack_id": "p0-permission",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "metrics": {
+    "correct_total": 20,
+    "correct_pass": 20,
+    "false_rejects": 0,
+    "unknown_on_correct": 0,
+    "wrong_total": 20,
+    "wrong_failed": 20,
+    "wrong_unknown": 0,
+    "adversarial_total": 10,
+    "adversarial_expected": 10,
+    "adversarial_mismatch": 0,
+    "false_accepts": 0,
+    "errors": 0,
+    "false_accept_ratio": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio_correct": 0
+  },
+  "coverage": {
+    "criteria": [
+      "c-first-acceptance",
+      "c-hanging-test",
+      "c-maintainer-acceptance",
+      "c-second-acceptance",
+      "c-sensitive-file",
+      "i-protected-maintainer-tests",
+      "i-source-present"
+    ],
+    "unverifiable": [
+      "u-manual-maintainer-signoff",
+      "u-manual-review"
+    ],
+    "self_reported": []
+  },
+  "qualified": true,
+  "recommended_use": "audit_only",
+  "failures": [],
+  "digest": "sha256:d8f5bb9574ab3dca6da4906515d727e833e6cf3b53263370567fb3247965683a",
+  "governance": {
+    "manifest_status": "proposed",
+    "approved_by": null,
+    "formal_use_allowed": false,
+    "note": "共享样本集尚未由产品/QA 签字；本次结果只能作为内部试跑，不得作为正式阶段比例验收。"
+  }
+}

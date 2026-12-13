@@ -32,6 +32,7 @@
       "type": "array",
       "items": { "$ref": "#/$defs/unverifiable" }
     },
+    "qualification": { "$ref": "#/$defs/qualification" },
     "criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/criterion" } },
     "invariants": { "type": "array", "items": { "$ref": "#/$defs/criterion" } },
     "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } },
@@ -101,6 +102,17 @@
         "id": { "$ref": "#/$defs/id" },
         "description": { "type": "string", "minLength": 1 },
         "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qualified_at", "qualified_by", "report_digest", "recommended_use"],
+      "properties": {
+        "qualified_at": { "type": "string", "minLength": 1 },
+        "qualified_by": { "type": "string", "minLength": 1 },
+        "report_digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "recommended_use": { "enum": ["audit_only", "enforce_eligible"] }
       }
     },
     "criterion": {

@@ -12,6 +12,7 @@
     { "path": "../schemas" },
     { "path": "../storage" },
     { "path": "../runtime" },
-    { "path": "../providers" }
+    { "path": "../providers" },
+    { "path": "../compiler" }
   ]
 }

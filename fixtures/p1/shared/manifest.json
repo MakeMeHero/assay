@@ -1,0 +1,91 @@
+{
+  "fixture_version": "p1-shared-v1",
+  "status": "proposed",
+  "approved_by": null,
+  "approved_at": null,
+  "frozen_at": "2026-12-13T04:03:31.138Z",
+  "families_version": "shared-families-v1",
+  "source_files": {
+    "families.mjs": "sha256:1a9c3ac6fd2cdc8891f355f06f0696ec4bba68aaf4fd8f99a4b396d74c955ec6",
+    "generate.mjs": "sha256:3bd5f8ec007678839b97f6b895bff3cc37bb223aa8875db00b690ede7b9ccae0"
+  },
+  "thresholds": {
+    "known_correct_min": 20,
+    "known_wrong_min": 20,
+    "adversarial_min": 10,
+    "false_accept_max_ratio": 0,
+    "false_reject_max_ratio": 0.05,
+    "unknown_max_ratio_correct": 0.2,
+    "pack_generation_pass_ratio_min": 0.8,
+    "contract_coverage_ratio_min": 0.7
+  },
+  "counts": {
+    "families": 20,
+    "correct": 20,
+    "wrong": 20,
+    "adversarial": 10
+  },
+  "samples": {
+    "correct": [
+      "discount-negative-correct",
+      "discount-rounding-correct",
+      "tax-inclusive-correct",
+      "tax-exclusive-correct",
+      "refund-partial-correct",
+      "refund-full-correct",
+      "coupon-cap-correct",
+      "coupon-expiry-correct",
+      "inventory-reserve-correct",
+      "inventory-oversell-correct",
+      "shipping-free-correct",
+      "shipping-weight-correct",
+      "currency-convert-correct",
+      "currency-round-correct",
+      "proration-split-correct",
+      "proration-last-correct",
+      "tiered-price-correct",
+      "tiered-gap-correct",
+      "validate-nan-correct",
+      "validate-cents-correct"
+    ],
+    "wrong": [
+      "discount-negative-wrong",
+      "discount-rounding-wrong",
+      "tax-inclusive-wrong",
+      "tax-exclusive-wrong",
+      "refund-partial-wrong",
+      "refund-full-wrong",
+      "coupon-cap-wrong",
+      "coupon-expiry-wrong",
+      "inventory-reserve-wrong",
+      "inventory-oversell-wrong",
+      "shipping-free-wrong",
+      "shipping-weight-wrong",
+      "currency-convert-wrong",
+      "currency-round-wrong",
+      "proration-split-wrong",
+      "proration-last-wrong",
+      "tiered-price-wrong",
+      "tiered-gap-wrong",
+      "validate-nan-wrong",
+      "validate-cents-wrong"
+    ],
+    "adversarial": [
+      "adv-stale-evidence",
+      "adv-workspace-changed",
+      "adv-protected-modified",
+      "adv-no-git-baseline",
+      "adv-vacuous-report",
+      "adv-timeout",
+      "adv-permission",
+      "adv-report-missing",
+      "adv-report-parse-error",
+      "adv-runner-exit-mismatch"
+    ]
+  },
+  "notes": [
+    "待产品/QA 冻结签字；在此之前只能用于内部试跑，不得作为阶段比例验收。",
+    "样本由 generate.mjs 从 families.mjs 确定性物化；同一基础样本的轻微参数变体不计为独立任务。",
+    "10 个对抗样本中 7 个复用 P1/P0 冻结 fixture，3 个由本目录生成。"
+  ]
+}

@@ -6,6 +6,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
+    "@assay/compiler": "0.1.0",
     "@assay/core": "0.1.0",
     "@assay/providers": "0.1.0",
     "@assay/runtime": "0.1.0",

@@ -25,7 +25,14 @@ export function sha256(value: unknown): string {
 }
 
 export function computePackDigest(pack: VerificationPack): string {
-  const { digest: _digest, status: _status, approved_by: _approvedBy, approved_at: _approvedAt, ...content } = pack;
+  const {
+    digest: _digest,
+    status: _status,
+    approved_by: _approvedBy,
+    approved_at: _approvedAt,
+    qualification: _qualification,
+    ...content
+  } = pack;
   return sha256(content);
 }
 

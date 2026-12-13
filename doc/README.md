@@ -5,7 +5,7 @@
 > **本文档集性质**：把 V0.1 的 P0–P7 路线图拆成每阶段可执行规格；P7 同时承担“完整项目终态”定义
 > **文档集版本**：V0.2（实施复核版）
 > **整理日期**：2026-12-12
-> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度内核、四段式报告 v1 与 `protected_paths` 已实现并在 Windows + Linux 复验（全量 100 项测试、P0 DoD 12/12、P1 DoD 14/14，跨平台指纹一致）；P1-B 剩余 Compiler/Qualification/演示，P1-C 未开始；不得将 P1-B/P1-C 及后续规划能力表述为已实现
+> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler 纯模板路径、Qualification 库、共享样本集与两个演示已完成 Windows + Linux 技术复验（全量 109 项测试、P0 DoD 12/12、P1 DoD 14/14、共享集 20/20/10 误放/误拒 0）；共享样本集仍为 proposed，待产品/QA 签字；Compiler 模型辅助路径、per-Pack 资格命令与 P1-C 未开始；不得将剩余能力表述为已实现
 
 ---
 

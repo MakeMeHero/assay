@@ -1,7 +1,7 @@
 # Assay（验成）
 
-> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度内核、四段式报告 v1 与 `protected_paths` 已实现并在 Windows + Linux 复验（全量 100 项测试：Windows 99 通过 + 1 平台跳过，Linux 100/100；P1 DoD 14/14）。macOS 仅有 P0 豁免，P1 三平台一致性尚未满足；P1-B 剩余 Compiler / Qualification / 两个演示，P1-C 未开始。**
-> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。不得把 P1-B 剩余部分、P1-C 及后续规划表述为已实现，也不得宣称 macOS 支持。
+> **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Contract Compiler 纯模板路径、Pack Qualification 库、共享样本集与两个演示已实现并在 Windows + Linux 复验（全量 109 项测试：Windows 108 通过 + 1 平台跳过，Linux 109/109；P0 DoD 12/12、P1 DoD 14/14；共享集 20/20/10，误放/误拒 0）。共享样本集仍为 proposed，待产品/QA 签字；Compiler 的模型辅助路径、per-Pack 资格命令与 P1-C 未完成。macOS 仅有 P0 豁免，P1 三平台一致性尚未满足。**
+> 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》。不得把 P1 剩余部分、P1-C 及后续规划表述为已实现，也不得宣称 macOS 支持。
 
 ## 威胁模型（先读）
 
@@ -32,7 +32,9 @@ Gate 0 已完成五个 Coding 任务的竞品实测、Gap 报告及四角色签�
 
 P1-A 已实现：声明 `fingerprint.include/exclude` 的 `spec_version 0.2.0` Pack 会在测试前后与全部检查结束后计算 `whf-1` 工作区指纹；测试期间修改工作区判 `WORKSPACE_CHANGED_DURING_TEST`，证据指纹与最终状态不一致判 `STALE_EVIDENCE`，Verdict 记录 `FRESH / STALE / NOT_EVALUATED`；指纹记录按 `evidence_id` 持久化到 SQLite。Windows 与 Linux 对同一 fixture 的指纹一致。
 
-报告 v1 与保护不变量已实现：`assay report show` 输出四段式报告，③ 段始终存在并写入 `unverifiable` 与指纹覆盖缺口，④ 段带修复建议；`protected_paths` 以 Git HEAD 为基线，修改 `maintainer-tests/**` 判 `FAILED` 并携带具体文件与 diff，无基线判 `UNKNOWN`。P1-B（Compiler / Qualification / 两个演示）与 P1-C（真实项目 CLI Shadow）未开始。
+报告 v1 与保护不变量已实现：`assay report show` 输出四段式报告，③ 段始终存在并写入 `unverifiable` 与指纹覆盖缺口，④ 段带修复建议；`protected_paths` 以 Git HEAD 为基线，修改 `maintainer-tests/**` 判 `FAILED` 并携带具体文件与 diff，无基线判 `UNKNOWN`。
+
+Contract Compiler 的纯模板路径已实现：`assay pack compile` 能生成 `spec_version 0.2.0` 的 draft Pack，包含测试 Profile、指纹范围、锁文件、维护者测试保护与 `unverifiable` 声明；模型辅助草案尚未实现。共享样本集 `p1-shared-v1` 为 proposed：20 个独立任务族的正确/错误实现 + 10 个对抗样本；Qualification 库与 `qualify:p1:shared` 试跑得到 20/20/10、误放/误拒 0、静态反例 10/10 拒绝，但正式比例验收仍需产品/QA 签字。两个演示 `demo/p1-coding` 与 `demo/p1-devops` 已可一键运行，不接真实宿主或生产环境。P1-C（真实项目 CLI Shadow）与 Compiler 的模型辅助路径未开始。
 
 ## 快速开始
 
@@ -74,6 +76,10 @@ node fixtures/p1/hash-fixtures.mjs --check
 - `packages/providers`：TestProvider 运行前后指纹、`WORKSPACE_CHANGED_DURING_TEST`、结构化 junit-xml/json/tap 用例映射、`RUNNER_EXIT_MISMATCH` 安全失败；GitProvider `protected_paths` 带 HEAD 基线、具体违规文件与 diff，无基线/无 diff 安全失败为 `UNKNOWN`。
 - `packages/schemas`：接受 `spec_version 0.2.0`，要求显式 `fingerprint.include/exclude`；支持 Pack `unverifiable` 声明；Verdict `freshness` 支持 `FRESH / STALE / NOT_EVALUATED`。
 - `packages/storage`：migration 2 新增 `fingerprints` 表，按 `run_id` / `evidence_id` 绑定算法版本、范围摘要、文件数与覆盖缺口。
-- `packages/cli`：`report show` 输出四段式报告 v1；③ 段始终存在，④ 段带修复建议与人工覆盖记录。
+- `packages/cli`：`report show` 输出四段式报告 v1；③ 段始终存在，④ 段带修复建议与人工覆盖记录；`pack compile` 生成 draft Pack。
+- `packages/compiler`：Node 纯模板 Contract Compiler v1（测试 Profile、指纹、锁文件、`protected_paths`、`unverifiable`）；模型辅助草案未实现。
+- `packages/qualification`：四类 Qualification、静态反例、误拒/误放统计、`qualified` Pack 生成助手。
+- `fixtures/p1/shared`：`p1-shared-v1` 共享样本集（20 正确 + 20 错误 + 10 对抗，状态 proposed）与 Qualification 试跑脚本/报告。
+- `demo/p1-coding`、`demo/p1-devops`：Coding 与本地模拟 DevOps 演示，Windows/Linux 一键跑通。
 - `fixtures/p1`：干净 PASS、真实 FAILED、测试期间修改、跨检查过期证据、同大小回填 mtime、`protected_paths` 修改/无基线样本；Windows 与 Linux 指纹一致。
 - `.gitattributes`：文本文件统一 LF，避免 Windows CRLF 检出改变内容指纹。

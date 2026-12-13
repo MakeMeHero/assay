@@ -1,0 +1,14 @@
+{
+  "name": "@assay/qualification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "@assay/core": "0.1.0",
+    "@assay/providers": "0.1.0",
+    "@assay/runtime": "0.1.0",
+    "@assay/schemas": "0.1.0"
+  }
+}

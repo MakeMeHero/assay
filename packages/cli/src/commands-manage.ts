@@ -1,5 +1,8 @@
 import path from 'node:path';
+import { writeFile } from 'node:fs/promises';
+import { stringify } from 'yaml';
 import { computePackDigest, type RunMode, type TaskState, type VerdictState } from '@assay/core';
+import { compilePackTemplate } from '@assay/compiler';
 import { createDefaultProviders } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
 import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
@@ -136,8 +139,8 @@ export async function commandPackLint(cwd: string, parsed: ParsedArgs): Promise<
   process.stdout.write(`  status:       ${pack.status}\n`);
   process.stdout.write(`  computed:     ${computed}\n`);
   process.stdout.write(`  declared:     ${pack.digest ?? '<none>'}\n`);
-  if (pack.status !== 'frozen') {
-    process.stdout.write('  note:         pack is not frozen and cannot run until approved and frozen\n');
+  if (pack.status !== 'frozen' && pack.status !== 'qualified') {
+    process.stdout.write('  note:         pack is not frozen or qualified and cannot run until approved\n');
   }
   return 0;
 }
@@ -163,6 +166,51 @@ function finalTaskState(verdict: VerdictState): TaskState {
   if (verdict === 'PASS') return 'VERIFIED_CLOSED';
   if (verdict === 'FAILED') return 'REMEDIATING';
   return 'NEEDS_REVIEW';
+}
+
+export async function commandPackCompile(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const taskId = requireFlag(parsed, 'task-id').trim();
+  const goal = requireFlag(parsed, 'goal').trim();
+  const workspaceArgument = requireFlag(parsed, 'workspace');
+  const revisionText = parsed.flags.get('goal-revision') ?? '1';
+  const goalRevision = Number(revisionText);
+  if (!Number.isInteger(goalRevision) || goalRevision < 1) {
+    throw new UsageError(`--goal-revision must be a positive integer, got: ${revisionText}`);
+  }
+  let roots = [cwd];
+  try {
+    roots = loadConfig(cwd).workspaceRoots;
+  } catch {
+    // Compilation is read-only and may run before `assay init`.
+  }
+  const workspace = await resolveWorkspace(workspaceArgument, cwd, roots);
+  const result = compilePackTemplate({
+    task_id: taskId,
+    goal,
+    goal_revision: goalRevision,
+    workspace,
+  });
+  if (!result.pack) {
+    process.stderr.write(`Pack compile failed for workspace: ${workspace}\n`);
+    printIssues(result.issues);
+    return 3;
+  }
+
+  const yaml = stringify(result.pack, { lineWidth: 0 });
+  const out = parsed.flags.get('out');
+  if (out) {
+    const target = path.resolve(cwd, out);
+    await writeFile(target, yaml, 'utf8');
+    process.stdout.write(`draft Pack written: ${target}\n`);
+    process.stdout.write(`criteria: ${result.coverage.criteria.join(', ')}\n`);
+    process.stdout.write(`unverifiable: ${result.coverage.unverifiable.join(', ') || '<none>'}\n`);
+    process.stdout.write(`fingerprint include: ${result.coverage.fingerprint_includes.join(', ')}\n`);
+  } else {
+    process.stdout.write(yaml);
+    process.stderr.write(`criteria: ${result.coverage.criteria.join(', ')}\n`);
+    process.stderr.write(`unverifiable: ${result.coverage.unverifiable.join(', ') || '<none>'}\n`);
+  }
+  return 0;
 }
 
 export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<number> {

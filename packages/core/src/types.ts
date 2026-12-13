@@ -108,6 +108,13 @@ export interface UnverifiableRequirement {
   reason: string;
 }
 
+export interface PackQualification {
+  qualified_at: string;
+  qualified_by: string;
+  report_digest: string;
+  recommended_use: 'audit_only' | 'enforce_eligible';
+}
+
 export interface WorkspaceFingerprint {
   fingerprint: string;
   version: string;
@@ -134,6 +141,7 @@ export interface VerificationPack {
   scope: { include: string[]; exclude: string[] };
   fingerprint?: FingerprintScope;
   unverifiable?: UnverifiableRequirement[];
+  qualification?: PackQualification;
   criteria: Criterion[];
   invariants: Criterion[];
   checks: Check[];

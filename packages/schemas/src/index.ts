@@ -205,17 +205,20 @@ function semanticIssues(pack: VerificationPack): SchemaIssue[] {
     ids.add(item.id);
   }
 
-  if (pack.status === 'frozen') {
-    if (!pack.digest) push('/digest', 'frozen pack requires a digest');
-    if (!pack.approved_by) push('/approved_by', 'frozen pack requires approved_by');
-    if (!pack.approved_at) push('/approved_at', 'frozen pack requires approved_at');
+  if (pack.status === 'frozen' || pack.status === 'qualified') {
+    if (!pack.digest) push('/digest', `${pack.status} pack requires a digest`);
+    if (!pack.approved_by) push('/approved_by', `${pack.status} pack requires approved_by`);
+    if (!pack.approved_at) push('/approved_at', `${pack.status} pack requires approved_at`);
   }
   if (pack.status === 'draft') {
     const hasApproval = Boolean(pack.approved_by || pack.approved_at);
     if (hasApproval) push('/status', 'draft pack must not carry approval fields');
   }
-  if (pack.status === 'qualified') {
-    push('/status', 'qualified packs can only be written by the P1 qualification flow');
+  if (pack.status === 'qualified' && !pack.qualification) {
+    push('/qualification', 'qualified pack requires qualification metadata');
+  }
+  if (pack.status !== 'qualified' && pack.qualification) {
+    push('/qualification', 'qualification metadata is only valid for qualified packs');
   }
 
   return issues;
@@ -256,8 +259,11 @@ export function assertPackRunnable(pack: VerificationPack): void {
   if (pack.status === 'revoked') {
     throw new PackIntegrityError('PACK_REVOKED', `Pack ${pack.pack_id}@${pack.revision} is revoked`);
   }
-  if (pack.status !== 'frozen') {
-    throw new PackIntegrityError('PACK_NOT_FROZEN', `Pack ${pack.pack_id}@${pack.revision} is ${pack.status}, not frozen`);
+  if (pack.status !== 'frozen' && pack.status !== 'qualified') {
+    throw new PackIntegrityError(
+      'PACK_NOT_FROZEN',
+      `Pack ${pack.pack_id}@${pack.revision} is ${pack.status}, not frozen or qualified`,
+    );
   }
   if (!pack.approved_by || !pack.approved_at) {
     throw new PackIntegrityError('PACK_NOT_APPROVED', `Pack ${pack.pack_id}@${pack.revision} has no approval`);

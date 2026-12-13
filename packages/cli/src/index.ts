@@ -5,6 +5,7 @@ import { onePositional, parseOptions, UsageError } from './args.js';
 import {
   commandDoctor,
   commandInit,
+  commandPackCompile,
   commandPackLint,
   commandPackRun,
   verdictExit,
@@ -26,6 +27,7 @@ Usage:
   assay init
   assay doctor [--verbose]
   assay pack lint <pack.yaml> [--workspace <dir>]
+  assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--out <file>]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
   assay verdict show <run_id>
   assay verdict override <run_id> --human <name> --reason <text>
@@ -46,6 +48,7 @@ malicious agent. "Independent process" is not "strong isolation".
 function printHelpFor(topic: string): void {
   if (topic === 'pack') {
     process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
+    process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--out <file>]\n');
     process.stdout.write('       assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]\n');
   } else if (topic === 'verdict') {
     process.stdout.write('Usage: assay verdict show <run_id>\n');
@@ -104,6 +107,18 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
         return 0;
       }
       return await commandPackLint(cwd, parsed);
+    }
+    if (subcommand === 'compile') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help'],
+        allowed: ['task-id', 'goal', 'goal-revision', 'workspace', 'out'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('pack');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay pack compile takes options only');
+      return await commandPackCompile(cwd, parsed);
     }
     if (subcommand === 'run') {
       const parsed = parseOptions(argv.slice(2), {
