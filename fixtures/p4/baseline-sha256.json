@@ -1,9 +1,9 @@
 {
   "fixture_version": "p4-v1",
   "frozen_at": "2026-12-13T13:42:46.714Z",
-  "aggregate_digest": "sha256:ae1407ab9a2008f51a8ef235e2cb6f2417074298b6948c42ec4cc734bfbbd266",
+  "aggregate_digest": "sha256:934fe5443bdd9189fe58761411d603f76f4e2a15a0b469a5648e6a2d303880e2",
   "files": {
-    "README.md": "sha256:c002727ce6d4b2d20f6538d20549db0d6cb99dca1975bd1a5688680b0c1589be",
+    "README.md": "sha256:cdbd51c11cdfc658ece998f12bac3ef420759947800dd4c55527c8a6ac3c4f5c",
     "ci-policy.json": "sha256:9571392ffcf27b77e377d84c8533c3908e721aa4ef32bf2d94e0a497171718ec",
     "generate.mjs": "sha256:cca84435506f1bb656c6c212f34684a05a36b9f474a420bc202ae934a22b1acd",
     "hash-fixtures.mjs": "sha256:170336d665e858a7fbc8a90f1b1c9c4d030a701d165c7bb9f2021c4acb9a5d80",

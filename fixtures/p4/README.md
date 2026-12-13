@@ -14,4 +14,4 @@
 
 - 真实其dangerous 样本来自本机 `D:/Study/Code` 下的真实仓库运行；其 Pack 使用宿主机 Python 解释器绝对路径，因此环境复跑会显式降级为 `REPLAY_LIMITED`，不会伪报复现成功。证据回放与样本结构校验不受影响。
 - 评测平台导出只验证到 LangSmith 兼容批量摄入契约与本地接收端；未使用供应商托管工作区，因为本机没有相应凭据。
-- CI 的远端 PR 展示未创建；`ci-pr-report.md` 是与 PR 评论等价的本地表格，`dod-report.json` 中的 `external_verification_gaps` 显式记录该边界。
+- CI 的远端 PR 展示未创建；`ci-pr-report.md` 是与 PR 评论等价的本地表格，`dod-report.json` 中的 `external_verification_gaps` 显式记录该边界。两项外部证据已由项目所有者于 2026-12-13 批准为范围例外，保留为遗留观察项。
