@@ -824,21 +824,28 @@ function runDoctorChecks() {
       : claudeHost.status === 3 && /not installed/.test(claudeHost.stdout),
     details: { status: claudeHost.status, installed: claudeInstalled, stdout: claudeHost.stdout },
   });
-  const unverified = check('hermes');
+  const hermes = check('hermes');
+  const hermesReleased = /status:\s+released/.test(hermes.stdout);
   checks.push({
-    id: 'doctor-hermes-unverified',
-    ok:
-      unverified.status === 3 &&
-      /status:\s+unverified/.test(unverified.stdout) &&
-      /待核实/.test(unverified.stdout) &&
-      /未发布/.test(unverified.stdout),
-    details: { status: unverified.status, stdout: unverified.stdout },
+    id: 'doctor-hermes',
+    required: true,
+    ok: hermesReleased
+      ? hermes.status === 0 && /installed\s+\d+\.\d+\.\d+|2\.\d+\.\d+/.test(hermes.stdout)
+      : hermes.status === 3 &&
+        /status:\s+unverified/.test(hermes.stdout) &&
+        /待核实/.test(hermes.stdout) &&
+        /未发布/.test(hermes.stdout),
+    details: { status: hermes.status, released: hermesReleased, stdout: hermes.stdout },
   });
-  for (const host of ['deepseek-harness', 'workbuddy']) {
+  for (const host of contract.P3_COMPATIBILITY_HOSTS) {
     const result = check(host);
     checks.push({
-      id: `doctor-${host}-unverified`,
-      ok: result.status === 3 && /未发布/.test(result.stdout) && /待核实/.test(result.stdout),
+      id: `doctor-${host}`,
+      required: false,
+      ok:
+        (result.status === 0 || result.status === 3) &&
+        /status:\s+(released|unverified)/.test(result.stdout) &&
+        !/强制阻止结束\s*\|\s*是/.test(result.stdout),
       details: { status: result.status, stdout: result.stdout },
     });
   }
@@ -1083,15 +1090,29 @@ async function main() {
   const contractOk = contractSuites.every((suite) => suite.ok);
   const scenarioOk = scenarios.every((item) => item.ok);
   const crossHostOk = crossHost?.ok === true;
-  const doctorOk = doctorChecks.every((check) => check.ok);
+  const doctorOk = doctorChecks.filter((check) => check.required !== false).every((check) => check.ok);
   const mockOk = scenarios.find((item) => item.id === 'p3-mock-host')?.ok === true;
   const eventOk = scenarios.find((item) => item.id === 'p3-event-protocol')?.ok === true;
   const foundationOk = scenarioOk && contractOk && crossHostOk && doctorOk && matrix.ok;
-  const blockingGaps = [
-    'Hermes：本机未安装，pre_verify 三问（调用时机/能否阻止结束/能否恢复同一上下文）未实机核实；适配器未实现，未发布',
-    'DeepSeek Harness：本机未安装，agent/turn-stopping 能力未实机核实；适配器未实现，未发布',
-    'WorkBuddy：公开 SDK / 内部自研的指代对象未确认，Hook 语义未实机核实；适配器未实现，未发布',
-    '跨宿主一致性目前只覆盖已发布路径（Claude Code L2、MCP-only/CLI L1），未包含三家待接入宿主',
+
+  const claudeEntry = contract.findHostCatalogEntry('claude-code');
+  const hermesEntry = contract.findHostCatalogEntry('hermes');
+  const requiredGaps = [];
+  if (claudeEntry?.status !== 'released') {
+    requiredGaps.push('Claude Code：本阶段必需宿主未达到 released');
+  }
+  if (hermesEntry?.status !== 'released') {
+    requiredGaps.push(
+      'Hermes：本阶段唯一必需的待接入宿主；本机未安装，pre_verify 三问（调用时机/能否阻止结束/能否恢复同一上下文）未实机核实；适配器未实现，未发布',
+    );
+  }
+  if (!(crossHost?.hosts ?? []).includes('hermes')) {
+    requiredGaps.push('跨宿主一致性尚未包含 Hermes；Hermes 接入后需以同一 fixture 重跑 ≥20 组 × ≥3 次');
+  }
+  const outOfScope = [
+    'DeepSeek Harness：兼容 L1 MCP/CLI 路径；P3 不要求验证，适配器未实现、未发布，不计入出口',
+    'WorkBuddy：兼容 L1 MCP/CLI 路径；P3 不要求验证，指代对象未确认，适配器未实现、未发布，不计入出口',
+    'pi 及其他 MCP/CLI Agent：兼容 L1 主动验证；P3 不要求验证，不计入出口',
   ];
 
   const report = {
@@ -1120,8 +1141,11 @@ async function main() {
       doctor_ok: doctorOk,
       capability_matrix_honest: matrix.ok,
       protocol_foundation_ok: foundationOk,
-      stage_exit_ready: foundationOk && blockingGaps.length === 0,
-      blocking_gaps: blockingGaps,
+      p3_required_hosts: [...contract.P3_REQUIRED_HOSTS],
+      p3_out_of_scope_hosts: [...contract.P3_COMPATIBILITY_HOSTS, 'pi/other MCP-CLI agents'],
+      out_of_scope_notes: outOfScope,
+      stage_exit_ready: foundationOk && requiredGaps.length === 0,
+      blocking_gaps: requiredGaps,
     },
   };
 
@@ -1133,7 +1157,7 @@ async function main() {
     `${JSON.stringify({
       p3_foundation_ok: report.summary.protocol_foundation_ok,
       p3_stage_exit_ready: report.summary.stage_exit_ready,
-      blocking_gaps: blockingGaps.length,
+      blocking_gaps: requiredGaps.length,
       event: eventOk,
       workspace_change: report.summary.workspace_change_ok,
       mock_host: mockOk,

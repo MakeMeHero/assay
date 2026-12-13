@@ -5,6 +5,14 @@ export type HostProbe =
   | { kind: 'command'; command: string; args: string[] }
   | { kind: 'none' };
 
+/**
+ * P3 required verification set: Claude Code + Hermes.
+ * DeepSeek Harness / WorkBuddy / other agents are compatibility observations
+ * only; they are not verified in P3 and never count toward the stage exit.
+ */
+export const P3_REQUIRED_HOSTS = ['claude-code', 'hermes'] as const;
+export const P3_COMPATIBILITY_HOSTS = ['deepseek-harness', 'workbuddy'] as const;
+
 export interface HostCatalogEntry {
   host: string;
   display_name: string;
@@ -117,7 +125,7 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
     verified_at: null,
     host_version_range: null,
     adapter: null,
-    note: '本机未安装，pre_verify 三问（时机/能否阻止结束/能否恢复同一上下文）未实机核实；未发布',
+    note: 'P3 本阶段唯一必需的待接入宿主；本机未安装，pre_verify 三问（时机/能否阻止结束/能否恢复同一上下文）未实机核实；适配器未实现，未发布',
     probe: { kind: 'command', command: 'hermes', args: ['--version'] },
   },
   {
@@ -135,7 +143,7 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
     verified_at: null,
     host_version_range: null,
     adapter: null,
-    note: '本机未安装；agent/turn-stopping 能否阻止结束并恢复同一任务未实机核实；未发布',
+    note: '兼容 L1 MCP/CLI 路径；P3 不要求验证，适配器未实现、未发布，不计入 P3 出口',
     probe: { kind: 'command', command: 'dsh', args: ['--version'] },
   },
   {
@@ -153,7 +161,7 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
     verified_at: null,
     host_version_range: null,
     adapter: null,
-    note: '指代对象与当前版本 Hook 语义未确认；按 P3 §3.4 不计入已接入宿主',
+    note: '兼容 L1 MCP/CLI 路径；P3 不要求验证，指代对象未确认，适配器未实现、未发布，不计入 P3 出口',
     probe: { kind: 'command', command: 'workbuddy', args: ['--version'] },
   },
 ];
