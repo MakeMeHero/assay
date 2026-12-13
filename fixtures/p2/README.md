@@ -33,7 +33,7 @@ npm run build
 node fixtures/p2/run-dod.mjs
 ```
 
-结果写入 `fixtures/p2/dod-report.json`。脚本的全绿只代表**已执行的技术场景**通过；报告中的 `p2_exit_ready` 固定为 `false`，直到真实 Shadow 数据与 enforce 签核补齐。
+结果写入 `fixtures/p2/dod-report.json`。脚本的全绿只代表**已执行的技术场景**通过；`p2_exit_ready` 由归档的真实数据计算：`shadow/real-repos/gate-report.json`（4 仓库/33 请求/33 复核正确、误拒 0%、UNKNOWN 0%）、`shadow/real-repos/enforce-pilot/enforce-pilot.json`（真实仓库 enforce 通过/阻断）与 `hook-project-settings-test.json`（项目级设置、五类事件）。
 
 ## 宿主实测
 
@@ -44,13 +44,13 @@ node fixtures/p2/run-dod.mjs
 - 第二次 Stop 是新的完成请求，失败签名未变化，门禁按“相同失败不重复消耗修复轮次”转人工并以 `systemMessage` 放行，避免无限循环；
 - 进程退出码 0，两次 Hook 退出码均为 0。
 
-边界：这是 headless（`-p`）单会话实验，不是交互式 IDE 会话；项目级 `.claude/settings.json` 的文件夹信任与合并流程仍需操作验证；实验使用显式确认的 `qualified` fixture Pack，不代表真实项目已开启 `enforce`。
+边界：这是 headless（`-p`）单会话实验，Hook 通过 `--settings` 注入。项目级 `.claude/settings.json` 的信任/合并与五类事件已在本文件之外的 `shadow/real-repos/enforce-pilot/hook-project-settings-test.json` 中实测（真实 Claude Code 2.1.346 会话直接加载项目级设置）；交互式 TUI 的人工目视确认仍未执行。实验使用显式确认的 `qualified` Pack，enforce 只在试点仓库开启，默认仍是 `audit`。
 
 ## 未覆盖 / 不构成出口证据
 
-- P2-A 要求的 ≥3 真实仓库、≥30 次完成请求、≥20 条已复核正确任务的误拒/UNKNOWN 比例验收：当前只有 `shadow/buy-der` 单仓库试点，样本不足，比例未计算。
-- 交互式 Claude Code 会话中项目级 `.claude/settings.json` 的信任/合并流程未实测；`hooks/*.json` 是适配器契约样本，`host-e2e-report.json` 是 headless 宿主证据。
-- `enforce` 默认关闭；安装 `--mode enforce` 需要 `qualified` + `enforce_eligible` Pack 与 `--acknowledge-enforce`，且必须在 P2-A 评审通过后使用。
+- P2-A 的 33 条复核样本全部为正确样本；没有真实错误完成声明，误放率仍不可测。误拒/UNKNOWN 已在 `shadow/real-repos/gate-report.json` 中按 4 仓库/33 请求/33 复核正确计算（均 0%），达到冻结阈值。
+- 交互式 TUI 中 systemMessage 的人工目视确认未执行；headless 真实会话与输出流已观察到 Stop 的 informational 消息。
+- `enforce` 仅在试点仓库与单个 `qualified` Pack 上开启；生产项目启用仍需具名人类按产品/技术/QA/安全流程重新签核。
 - macOS 未验证；本阶段范围仍为 Windows + Linux。
 
 ## 组成
@@ -60,6 +60,6 @@ node fixtures/p2/run-dod.mjs
 | `run-dod.mjs` | P2 DoD 场景执行器（临时项目，不写仓库样本） |
 | `hooks/*.json` | Claude Code 五类 Hook 事件的契约样本 |
 | `host-e2e-report.json` | Claude Code 2.1.346 headless Stop Hook 实测证据 |
-| `dod-report.json` | 最近一次 Windows DoD 结果与出口缺口 |
+| `dod-report.json` | 最近一次 Windows DoD 结果与出口就绪状态（由归档证据计算） |
 | `dod-report-linux.json` | Linux（Docker `node:22`）DoD 结果（19/19） |
 | `manifest.json` | fixture 版本与场景清单 |

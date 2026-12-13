@@ -1,0 +1,79 @@
+spec_version: 0.2.0
+pack_id: real-pluggy-full
+revision: 1
+task_id: real-pluggy-full
+task_goal: pluggy 全量 pytest 测试通过
+contract_id: real-pluggy-full-contract
+goal_revision: 1
+scope:
+  include: &a1
+    - src/**
+    - testing/**
+    - pyproject.toml
+    - uv.lock
+  exclude: &a2
+    - "**/__pycache__/**"
+    - .pytest_cache/**
+    - .venv/**
+    - .git/**
+    - .assay/**
+    - .assay-shadow/**
+    - .assay-shadow/pluggy-full.xml
+fingerprint:
+  include: *a1
+  exclude: *a2
+unverifiable:
+  - id: u-upstream-runtime
+    description: 上游仓库的 CI 矩阵、浏览器与真实网络环境
+    reason: 本地只执行冻结提交上的 pytest 测试集，不覆盖上游跨平台/网络 CI 场景
+criteria:
+  - id: c-acceptance
+    description: pluggy 全量 pytest 测试通过
+    required: true
+    check_ids:
+      - check-acceptance
+invariants: []
+checks:
+  - id: check-acceptance
+    criterion_id: c-acceptance
+    provider: test
+    params:
+      profile: full
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 300
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      full:
+        command: D:\Study\Code\pluggy\.venv\Scripts\python.exe
+        args:
+          - -m
+          - pytest
+          - --junitxml=.assay-shadow/pluggy-full.xml
+          - -q
+          - --disable-warnings
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
+        timeout_seconds: 240
+        allow_network: false
+        min_tests: 210
+        report:
+          format: junit-xml
+          path: .assay-shadow/pluggy-full.xml
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: audit
+  allow_self_reported_pass: false
+digest: sha256:108646e825bbd9bade66a3499b171d4d08df44c91127ed538f1097df2f5da8c8
+status: frozen
+approved_by: Claude Code (agent, authorized by project owner Mr.Li)
+approved_at: 2026-12-13T08:36:20.084Z

@@ -54,15 +54,17 @@ assay shadow report --out shadow-report.json
 
 ## 当前状态
 
-工具与端到端测试已完成（`assay shadow record/review/report`，Windows/Linux 通过）。已在 `D:\Study\buy-der` 完成单仓库试点：
+工具与端到端测试已完成（`assay shadow record/review/report`，Windows/Linux 通过）。已在 4 个真实开源仓库完成比例验收（2026-12-13），早先的 `D:\Study\buy-der` 单仓库试点保留为工具可用性证据：
 
 | 项 | 结果 |
 |---|---|
-| 仓库数 | 1（`buy-der`） |
-| 不同请求 | 6（服务端全量 pytest、health/decisions/arena/openai 四个子集、移动端 `tsc --noEmit`） |
-| Verdict | 6 `PASS`、0 `FAILED`、0 `UNKNOWN` |
-| 复核 | 6 `correct`、0 `incorrect`、0 `unknown`、0 `pending` |
-| 充分性 | `sufficient_for_ratio=false`（repos=1/3、reviewed_correct=6/20、unique_requests=6/30） |
-| 归档 | `shadow/buy-der/shadow-report.json`、`shadow/buy-der/shadow.jsonl`、可复跑脚本 `shadow/buy-der/run.mjs` |
+| 仓库数 | 4（`python-markdown`、`pluggy`、`itsdangerous`、`more-itertools`） |
+| 不同请求 | 33（全量套件与测试文件级任务；冻结 commit 见 `run-manifest.json`） |
+| Verdict | 33 `PASS`、0 `FAILED`、0 `UNKNOWN` |
+| 复核 | 33 `correct`、0 `incorrect`、0 `unknown`、0 `pending` |
+| 误拒 / UNKNOWN | 0%（0/33）/ 0%（0/33），目标 ≤5% / ≤20% |
+| 充分性 | `sufficient_for_ratio=true`（repos=4/3、reviewed_correct=33/20、unique_requests=33/30），`within_targets=true` |
+| 归档 | `shadow/real-repos/`（`run.mjs`、`shadow.jsonl`、`shadow-report.json`、`run-manifest.json`、`packs/`、`assay.db`、`evidence/`） |
+| 早先试点 | `shadow/buy-der/`（1 仓库 / 6 请求 / 6 条复核正确，未并入比例验收） |
 
-该试点只证明工具能在真实 Python/TypeScript 仓库上非阻断记录，**不是比例验收**：所有 6 条都是正确样本，没有真实错误完成声明，误放率不可测。要关闭 P1-C，仍需补足 ≥3 个仓库、≥30 条不同请求、≥20 条已复核正确任务，并尽量纳入真实反例。复核由项目所有者授权的复核人执行（可以是代理）；签字与复核记录必须标注真实身份与授权来源，不得伪造具名人类签名。
+该数据达到 P1-C 的门槛并关闭 P1 出口。复核由项目所有者授权的 AI 代理执行（`Claude Code (agent, authorized by project owner Mr.Li)`），不是具名人类复核，不替代组织内独立评审。**边界**：33 条均为正确样本，没有真实错误完成声明，`incorrect_samples=0`、误放率仍不可测；数据只覆盖这些仓库在冻结 commit 上的 pytest 范围，不覆盖上游 CI 矩阵、网络或生产环境。后续仍应尽量纳入真实反例。

@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-13T08:44:08.531Z",
+  "subject_pack": "real-itsdangerous-encoding-enforce",
+  "repository": {
+    "url": "https://github.com/pallets/itsdangerous.git",
+    "path": "D:/Study/Code/itsdangerous",
+    "commit": "672971d66a2ef9f85151e53283113f33d642dabd"
+  },
+  "reviewer": "Claude Code (agent, authorized by project owner Mr.Li)",
+  "cases": {
+    "correct": 20,
+    "wrong": 20,
+    "adversarial": 10,
+    "invalid_packs": 10
+  },
+  "wrong_mutations": [
+    "base64_encode returns raw input",
+    "base64_encode returns empty bytes",
+    "base64_encode raises BadData",
+    "base64_decode returns empty bytes",
+    "base64_decode returns the encoded input",
+    "base64_decode raises ValueError",
+    "base64_decode does not pad",
+    "base64_decode does not wrap errors",
+    "want_bytes returns a fixed value",
+    "want_bytes stringifies bytes input",
+    "want_bytes adds a byte to bytes input",
+    "int_to_bytes returns empty bytes",
+    "int_to_bytes returns eight zero bytes",
+    "int_to_bytes is little-endian",
+    "int_to_bytes appends a zero byte",
+    "int_to_bytes raises ValueError",
+    "bytes_to_int returns zero",
+    "bytes_to_int returns the length",
+    "bytes_to_int is little-endian",
+    "bytes_to_int raises ValueError"
+  ],
+  "qualified": true,
+  "recommended_use": "enforce_eligible",
+  "metrics": {
+    "correct_total": 20,
+    "correct_pass": 20,
+    "false_rejects": 0,
+    "unknown_on_correct": 0,
+    "wrong_total": 20,
+    "wrong_failed": 20,
+    "wrong_unknown": 0,
+    "adversarial_total": 10,
+    "adversarial_expected": 10,
+    "adversarial_mismatch": 0,
+    "false_accepts": 0,
+    "errors": 0,
+    "false_accept_ratio": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio_correct": 0
+  },
+  "failures": []
+}

@@ -1,0 +1,81 @@
+spec_version: 0.2.0
+pack_id: real-more-itertools-full
+revision: 1
+task_id: real-more-itertools-full
+task_goal: more-itertools 全量 pytest 测试通过
+contract_id: real-more-itertools-full-contract
+goal_revision: 1
+scope:
+  include: &a1
+    - more_itertools/**
+    - tests/**
+    - pyproject.toml
+    - setup.cfg
+    - tox.ini
+    - requirements/**
+  exclude: &a2
+    - "**/__pycache__/**"
+    - .pytest_cache/**
+    - .venv/**
+    - .git/**
+    - .assay/**
+    - .assay-shadow/**
+    - .assay-shadow/more-itertools-full.xml
+fingerprint:
+  include: *a1
+  exclude: *a2
+unverifiable:
+  - id: u-upstream-runtime
+    description: 上游仓库的 CI 矩阵、浏览器与真实网络环境
+    reason: 本地只执行冻结提交上的 pytest 测试集，不覆盖上游跨平台/网络 CI 场景
+criteria:
+  - id: c-acceptance
+    description: more-itertools 全量 pytest 测试通过
+    required: true
+    check_ids:
+      - check-acceptance
+invariants: []
+checks:
+  - id: check-acceptance
+    criterion_id: c-acceptance
+    provider: test
+    params:
+      profile: full
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 300
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      full:
+        command: D:\Study\Code\more-itertools\.venv\Scripts\python.exe
+        args:
+          - -m
+          - pytest
+          - --junitxml=.assay-shadow/more-itertools-full.xml
+          - -q
+          - --disable-warnings
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
+        timeout_seconds: 240
+        allow_network: false
+        min_tests: 20000
+        report:
+          format: junit-xml
+          path: .assay-shadow/more-itertools-full.xml
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: audit
+  allow_self_reported_pass: false
+digest: sha256:73afa465aa2f611ef0ef148c4105d30d5bf29fdf8cd919a652f83e4d46fc150c
+status: frozen
+approved_by: Claude Code (agent, authorized by project owner Mr.Li)
+approved_at: 2026-12-13T08:37:27.809Z

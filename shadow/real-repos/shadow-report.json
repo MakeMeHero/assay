@@ -1,0 +1,47 @@
+{
+  "generated_at": "2026-12-13T08:39:08.527Z",
+  "total_entries": 33,
+  "unique_requests": 33,
+  "distinct_repos": 4,
+  "distinct_tasks": 33,
+  "verdicts": {
+    "PASS": 33,
+    "FAILED": 0,
+    "UNKNOWN": 0
+  },
+  "reviews": {
+    "correct": 33,
+    "incorrect": 0,
+    "unknown": 0,
+    "pending": 0
+  },
+  "reviewed": {
+    "correct": 33,
+    "incorrect": 0,
+    "unknown": 0,
+    "pending": 0
+  },
+  "correct_samples": {
+    "total": 33,
+    "pass": 33,
+    "failed": 0,
+    "unknown": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio": 0
+  },
+  "incorrect_samples": {
+    "total": 0,
+    "pass": 0,
+    "failed": 0,
+    "unknown": 0,
+    "false_accept_ratio": 0
+  },
+  "unknown_reasons": [],
+  "sufficient_for_ratio": true,
+  "targets": {
+    "correct_failed_max_ratio": 0.05,
+    "correct_unknown_max_ratio": 0.2,
+    "within_targets": true
+  },
+  "notes": []
+}

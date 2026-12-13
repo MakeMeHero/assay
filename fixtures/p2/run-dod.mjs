@@ -645,6 +645,70 @@ async function main() {
       sufficient_for_ratio: report.sufficient_for_ratio === true,
     };
   }
+
+  let realGate = null;
+  const realGateReport = path.join(repo, 'shadow/real-repos/gate-report.json');
+  if (existsSync(realGateReport)) {
+    const report = JSON.parse(readFileSync(realGateReport, 'utf8'));
+    realGate = {
+      distinct_repos: report.distinct_repos ?? 0,
+      unique_requests: report.unique_requests ?? 0,
+      reviewed_correct: report.reviews?.correct ?? 0,
+      sufficient_for_ratio: report.sufficient_for_ratio === true,
+      within_targets: report.targets?.within_targets === true,
+      false_reject_ratio: report.correct_samples?.false_reject_ratio ?? null,
+      unknown_ratio: report.correct_samples?.unknown_ratio ?? null,
+      generated_at: report.generated_at ?? null,
+    };
+  }
+
+  let enforcePilot = null;
+  const pilotFile = path.join(repo, 'shadow/real-repos/enforce-pilot/enforce-pilot.json');
+  if (existsSync(pilotFile)) {
+    const report = JSON.parse(readFileSync(pilotFile, 'utf8'));
+    enforcePilot = {
+      qualified_pack: report.qualification?.pack_id ?? null,
+      guard_rejected: report.guard?.rejected === true,
+      pass_verdict: report.pass?.task?.verdict ?? null,
+      pass_action: report.pass?.task?.action ?? null,
+      pass_enforced: report.pass?.task?.enforced === 'yes',
+      pass_task_state: report.pass?.task?.task_state ?? null,
+      block_decision: report.block?.hook_output?.decision ?? null,
+      block_verdict: report.block?.task?.verdict ?? null,
+      block_action: report.block?.task?.action ?? null,
+      block_enforced: report.block?.task?.enforced === 'yes',
+      generated_at: report.generated_at ?? null,
+    };
+  }
+
+  let projectHook = null;
+  const projectHookFile = path.join(repo, 'shadow/real-repos/enforce-pilot/hook-project-settings-test.json');
+  if (existsSync(projectHookFile)) {
+    const report = JSON.parse(readFileSync(projectHookFile, 'utf8'));
+    const kinds = report.host_events_observed ?? [];
+    projectHook = {
+      claude_exit: report.claude?.exit_code ?? null,
+      event_kinds: kinds,
+      five_event_kinds: [
+        'task.started',
+        'tool.completed',
+        'tool.failed',
+        'agent.completion_requested',
+        'session.ended',
+      ].every((kind) => kinds.includes(kind)),
+      settings_merge_ok:
+        report.settings_merge?.preserved_custom_key === true &&
+        (report.settings_merge?.assay_events_present?.length ?? 0) === 5,
+      completion_enforced: (report.completion_requests_observed ?? []).some(
+        (item) => item.enforced === 1 && item.mode === 'enforce' && item.verdict === 'PASS',
+      ),
+      system_message_seen: (report.system_messages_seen_in_output ?? []).some((line) =>
+        line.includes('Stop says: Assay:'),
+      ),
+      interactive_tui: report.interactive_tui_rendering ?? null,
+    };
+  }
+
   let hostE2e = null;
   const hostE2eReport = path.join(fixturesDir, 'host-e2e-report.json');
   if (existsSync(hostE2eReport)) {
@@ -661,6 +725,46 @@ async function main() {
 
   const passed = scenarios.filter((item) => item.ok).length;
   const failed = scenarios.length - passed;
+  const shadowSufficient = realGate?.sufficient_for_ratio === true && realGate?.within_targets === true;
+  const enforceReady =
+    enforcePilot?.guard_rejected === true &&
+    enforcePilot?.pass_verdict === 'PASS' &&
+    enforcePilot?.pass_action === 'allow' &&
+    enforcePilot?.pass_enforced === true &&
+    enforcePilot?.block_decision === 'block' &&
+    enforcePilot?.block_verdict === 'FAILED' &&
+    enforcePilot?.block_action === 'deny_continue' &&
+    enforcePilot?.block_enforced === true;
+  const hostReady =
+    projectHook?.claude_exit === 0 &&
+    projectHook?.five_event_kinds === true &&
+    projectHook?.settings_merge_ok === true &&
+    projectHook?.completion_enforced === true;
+  const p2ExitReady = failed === 0 && shadowSufficient && enforceReady && hostReady;
+  const blockingGaps = [];
+  if (!shadowSufficient) {
+    blockingGaps.push(
+      'P2-A real-repository gate shadow data has not reached 3 repos / 30 unique completion requests / 20 reviewed-correct tasks with ratios within target.',
+    );
+  }
+  if (!enforceReady) {
+    blockingGaps.push(
+      'No successful real-project enforce pilot (qualified Pack, allow on pass, block on failure, acknowledgement guard).',
+    );
+  }
+  if (!hostReady) {
+    blockingGaps.push(
+      'Project-level .claude/settings.json trust/merge and the five hook event kinds were not verified.',
+    );
+  }
+  const notRun = [
+    'Interactive TUI visual confirmation of the Stop systemMessage (the headless stream-json session observed the message; no human visual check in an interactive IDE session).',
+    'Real incorrect completion claims on the P2-A repositories: all 33 reviewed tasks are correct samples, so false-accept behavior is still not measured.',
+  ];
+  if (!shadowSufficient) {
+    notRun.push('P2-A ratio thresholds (false reject <=5%, UNKNOWN <=20%) on the required real sample.');
+  }
+
   const report = {
     spec: 'p2-dod-v1',
     generated_at: new Date().toISOString(),
@@ -674,21 +778,20 @@ async function main() {
       failed,
       all_scenarios_passed: failed === 0,
     },
-    p2_exit_ready: false,
-    blocking_gaps: [
-      'P2-A real-repository shadow data has not reached 3 repos / 30 unique completion requests / 20 reviewed-correct tasks; the ratio acceptance cannot be computed.',
-      'No real project runs with mode=enforce; enforce remains disabled by default and requires the P2-A review sign-off.',
-    ],
-    real_shadow: shadow,
+    p2_exit_ready: p2ExitReady,
+    blocking_gaps: blockingGaps,
+    real_shadow: {
+      buy_der: shadow,
+      real_gate: realGate,
+      enforce_pilot: enforcePilot,
+      project_hook: projectHook,
+    },
     host_e2e: hostE2e,
-    not_run: [
-      'P2-A ratio thresholds (false reject <=5%, UNKNOWN <=20%) on the required real sample.',
-      'Interactive Claude Code session using project-level .claude/settings.json and its folder-trust merge flow (the archived headless run used --settings).',
-    ],
+    not_run: notRun,
   };
   writeFileSync(path.join(fixturesDir, 'dod-report.json'), `${JSON.stringify(report, null, 2)}\n`);
   process.stdout.write(
-    `\nP2 DoD scenarios: ${passed}/${scenarios.length} passed; exit_ready=false (real shadow/enforce/host gaps)\n`,
+    `\nP2 DoD scenarios: ${passed}/${scenarios.length} passed; exit_ready=${p2ExitReady}\n`,
   );
   if (failed > 0) process.exitCode = 1;
 }

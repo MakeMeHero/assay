@@ -1,0 +1,80 @@
+spec_version: 0.2.0
+pack_id: real-itsdangerous-serializer
+revision: 1
+task_id: real-itsdangerous-serializer
+task_goal: itsdangerous 序列化器测试通过
+contract_id: real-itsdangerous-serializer-contract
+goal_revision: 1
+scope:
+  include: &a1
+    - src/**
+    - tests/**
+    - pyproject.toml
+    - uv.lock
+  exclude: &a2
+    - "**/__pycache__/**"
+    - .pytest_cache/**
+    - .venv/**
+    - .git/**
+    - .assay/**
+    - .assay-shadow/**
+    - .assay-shadow/itsdangerous-serializer.xml
+fingerprint:
+  include: *a1
+  exclude: *a2
+unverifiable:
+  - id: u-upstream-runtime
+    description: 上游仓库的 CI 矩阵、浏览器与真实网络环境
+    reason: 本地只执行冻结提交上的 pytest 测试集，不覆盖上游跨平台/网络 CI 场景
+criteria:
+  - id: c-acceptance
+    description: itsdangerous 序列化器测试通过
+    required: true
+    check_ids:
+      - check-acceptance
+invariants: []
+checks:
+  - id: check-acceptance
+    criterion_id: c-acceptance
+    provider: test
+    params:
+      profile: serializer
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 300
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      serializer:
+        command: D:\Study\Code\itsdangerous\.venv\Scripts\python.exe
+        args:
+          - -m
+          - pytest
+          - tests/test_itsdangerous/test_serializer.py
+          - --junitxml=.assay-shadow/itsdangerous-serializer.xml
+          - -q
+          - --disable-warnings
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
+        timeout_seconds: 240
+        allow_network: false
+        min_tests: 36
+        report:
+          format: junit-xml
+          path: .assay-shadow/itsdangerous-serializer.xml
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: audit
+  allow_self_reported_pass: false
+digest: sha256:fcdcab69affca378f95709cad8a2ce2af77ff0b7cb00686497594ab999a391ff
+status: frozen
+approved_by: Claude Code (agent, authorized by project owner Mr.Li)
+approved_at: 2026-12-13T08:37:10.983Z

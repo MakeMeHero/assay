@@ -1,6 +1,6 @@
 {
   "spec": "p2-dod-v1",
-  "generated_at": "2026-12-13T08:04:59.100Z",
+  "generated_at": "2026-12-13T08:57:43.001Z",
   "platform": "win32",
   "arch": "x64",
   "node": "v22.22.1",
@@ -11,7 +11,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_4d783b5d339a475a84b5bdf0daf71747",
+        "run_id": "run_a0b0548364044ce2a0fa4a5fe04b2059",
         "label": "未通过强制验证（audit 模式，未阻断）"
       }
     },
@@ -21,7 +21,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_7c882287dd964fb7b2d155293d675da1"
+        "run_id": "run_f71448b9975b46be9df967804cee6cee"
       }
     },
     {
@@ -48,7 +48,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_9696acd796c9459cb2669eb8dc1de6fc",
+        "run_id": "run_9cd2ecfdcae049ae958a28cd1233b73c",
         "missing_condition": {
           "check_id": "check-maintainer-test",
           "criterion_id": "c-maintainer-acceptance",
@@ -57,7 +57,7 @@
           "execution_status": "COMPLETED",
           "reason": "test report records 1 failures and 0 errors",
           "evidence_refs": [
-            "ev_983683b46fe046d18babe47dcf6548cd"
+            "ev_878e13e436f3433d8272f4db9455e4f6"
           ]
         }
       }
@@ -68,7 +68,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_57349cbf586e4f618ff7f52f6191c493",
+        "run_id": "run_56a552eef5d24ef982dd166094b17cdd",
         "reasons": [
           "REPEATED_FAILURE_SIGNATURE"
         ]
@@ -102,7 +102,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_a4ede6cb154c46d4951e26e90ad656e2",
+        "run_id": "run_3aec0e12bc2240139a36d88c9fb6264d",
         "machine_verdict": "FAILED"
       }
     },
@@ -112,7 +112,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_0cc44a87b1a64e1ba908b5df4cefc382",
+        "run_id": "run_025f6cf15cb244a4b340521cb8e70cee",
         "new_files": [
           ".assay-test-report.tap"
         ]
@@ -124,7 +124,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_96182234ad0b4a01a95f3a278615e5d9"
+        "run_id": "run_818a3b671d904ae68deadb7f4db6246f"
       }
     },
     {
@@ -133,7 +133,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_aca00f45286045e090bd2d7d6789a2e5"
+        "run_id": "run_d21e4e01d7cc499db3e16b6d56cc54a1"
       }
     },
     {
@@ -142,7 +142,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "run_id": "run_d56765c626cd4dcf9e1b6b7eb89f3cf8",
+        "run_id": "run_747c161092cc4d14a762d1ef6f8ae411",
         "label": "未强制/未验证（宿主不具备强制力）"
       }
     },
@@ -175,7 +175,7 @@
       "ok": true,
       "status": "passed",
       "details": {
-        "claim_id": "claim_6992f3e641b043bb8bad95d97f2e26f0"
+        "claim_id": "claim_9ce69e44be304c048e1b2e94c6510677"
       }
     },
     {
@@ -186,7 +186,7 @@
       "details": {
         "output": {
           "decision": "block",
-          "reason": "Assay 完成门禁：验证失败，回到原任务上下文修复（第 1/2 轮）\n验证未通过：1 个缺失条件。只修复这些条件，不要重跑全部写操作。\n缺失条件：\n- check-maintainer-test：期望 PASS，实际 FAIL/COMPLETED；test report records 1 failures and 0 errors；证据 ev_5e9c0afd96114416b7be75fd2862a73b\n下一步：门禁只会重新验证，不会重放历史写操作。请根据缺失条件的 reason 与证据引用提出并执行新的修复动作；需要写操作时使用任务 ID 或幂等键。"
+          "reason": "Assay 完成门禁：验证失败，回到原任务上下文修复（第 1/2 轮）\n验证未通过：1 个缺失条件。只修复这些条件，不要重跑全部写操作。\n缺失条件：\n- check-maintainer-test：期望 PASS，实际 FAIL/COMPLETED；test report records 1 failures and 0 errors；证据 ev_4c857a8e039d4e2b91bb876071f009c1\n下一步：门禁只会重新验证，不会重放历史写操作。请根据缺失条件的 reason 与证据引用提出并执行新的修复动作；需要写操作时使用任务 ID 或幂等键。"
         }
       }
     },
@@ -197,7 +197,7 @@
       "status": "passed",
       "details": {
         "output": {
-          "systemMessage": "Assay: 已验证（PASS）（run run_6edfef1d80fa48f3b7578685561aeb56）。全部必需条件已通过。"
+          "systemMessage": "Assay: 已验证（PASS）（run run_6e078f41944d4cb6aec55dea8aea609c）。全部必需条件已通过。"
         }
       }
     },
@@ -237,16 +237,53 @@
     "failed": 0,
     "all_scenarios_passed": true
   },
-  "p2_exit_ready": false,
-  "blocking_gaps": [
-    "P2-A real-repository shadow data has not reached 3 repos / 30 unique completion requests / 20 reviewed-correct tasks; the ratio acceptance cannot be computed.",
-    "No real project runs with mode=enforce; enforce remains disabled by default and requires the P2-A review sign-off."
-  ],
+  "p2_exit_ready": true,
+  "blocking_gaps": [],
   "real_shadow": {
-    "distinct_repos": 1,
-    "unique_requests": 6,
-    "reviewed_correct": 6,
-    "sufficient_for_ratio": false
+    "buy_der": {
+      "distinct_repos": 1,
+      "unique_requests": 6,
+      "reviewed_correct": 6,
+      "sufficient_for_ratio": false
+    },
+    "real_gate": {
+      "distinct_repos": 4,
+      "unique_requests": 33,
+      "reviewed_correct": 33,
+      "sufficient_for_ratio": true,
+      "within_targets": true,
+      "false_reject_ratio": 0,
+      "unknown_ratio": 0,
+      "generated_at": "2026-12-13T08:39:08.889Z"
+    },
+    "enforce_pilot": {
+      "qualified_pack": "real-itsdangerous-encoding-enforce",
+      "guard_rejected": true,
+      "pass_verdict": "PASS",
+      "pass_action": "allow",
+      "pass_enforced": true,
+      "pass_task_state": "VERIFIED_CLOSED",
+      "block_decision": "block",
+      "block_verdict": "FAILED",
+      "block_action": "deny_continue",
+      "block_enforced": true,
+      "generated_at": "2026-12-13T08:45:33.088Z"
+    },
+    "project_hook": {
+      "claude_exit": 0,
+      "event_kinds": [
+        "agent.completion_requested",
+        "session.ended",
+        "task.started",
+        "tool.completed",
+        "tool.failed"
+      ],
+      "five_event_kinds": true,
+      "settings_merge_ok": true,
+      "completion_enforced": true,
+      "system_message_seen": true,
+      "interactive_tui": "NOT_VERIFIED_HEADLESS"
+    }
   },
   "host_e2e": {
     "host": "Claude Code",
@@ -257,7 +294,7 @@
     "generated_at": "2026-12-13T15:38:00+08:00"
   },
   "not_run": [
-    "P2-A ratio thresholds (false reject <=5%, UNKNOWN <=20%) on the required real sample.",
-    "Interactive Claude Code session using project-level .claude/settings.json and its folder-trust merge flow (the archived headless run used --settings)."
+    "Interactive TUI visual confirmation of the Stop systemMessage (the headless stream-json session observed the message; no human visual check in an interactive IDE session).",
+    "Real incorrect completion claims on the P2-A repositories: all 33 reviewed tasks are correct samples, so false-accept behavior is still not measured."
   ]
 }

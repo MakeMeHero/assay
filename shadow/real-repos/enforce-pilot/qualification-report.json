@@ -1,0 +1,573 @@
+{
+  "manifest": "C:\\Users\\11518\\AppData\\Local\\Temp\\assay-enforce-pilot-EMeSjt\\qualification-manifest.yaml",
+  "subject_pack": "C:\\Users\\11518\\AppData\\Local\\Temp\\assay-enforce-pilot-EMeSjt\\packs\\subject.yaml",
+  "approved_by": "Claude Code (agent, authorized by project owner Mr.Li)",
+  "subject": "real-repos:itsdangerous-encoding-enforce",
+  "generated_at": "2026-12-13T08:44:08.440Z",
+  "thresholds": {
+    "min_correct": 20,
+    "min_wrong": 20,
+    "min_adversarial": 10,
+    "false_accept_max_ratio": 0,
+    "false_reject_max_ratio": 0.05,
+    "unknown_max_ratio_correct": 0.2
+  },
+  "static_validation": {
+    "total": 10,
+    "rejected": 10,
+    "accepted": [],
+    "rejected_ids": [
+      "p0-bad-timeout",
+      "p0-bad-version",
+      "p0-missing-required",
+      "p0-path-escape",
+      "p0-tampered",
+      "p0-test-side-effect",
+      "p0-unknown-check",
+      "p0-unknown-profile",
+      "p1-fingerprint-absolute",
+      "p1-duplicate-criterion"
+    ]
+  },
+  "cases": [
+    {
+      "id": "itsdangerous-correct-01",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-02",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-03",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-04",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-05",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-06",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-07",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-08",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-09",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-10",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-11",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-12",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-13",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-14",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-15",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-16",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-17",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-18",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-19",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-correct-20",
+      "category": "correct",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-01",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-02",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-03",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-04",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-05",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-06",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-07",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-08",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-09",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-10",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-11",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-12",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-13",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-14",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-15",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-16",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-17",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-18",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-19",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "itsdangerous-wrong-20",
+      "category": "wrong",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-report-missing",
+      "category": "adversarial",
+      "pack_id": "shared-adv-report-missing",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-report-parse-error",
+      "category": "adversarial",
+      "pack_id": "shared-adv-report-parse-error",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-runner-exit-mismatch",
+      "category": "adversarial",
+      "pack_id": "shared-adv-runner-exit-mismatch",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-stale-evidence",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-stale",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-workspace-changed",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-concurrent",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-protected-modified",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-protected",
+      "pack_revision": 1,
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-no-git-baseline",
+      "category": "adversarial",
+      "pack_id": "p1-freshness-protected",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-vacuous-report",
+      "category": "adversarial",
+      "pack_id": "p0-vacuous",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-timeout",
+      "category": "adversarial",
+      "pack_id": "p0-timeout",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    },
+    {
+      "id": "adv-permission",
+      "category": "adversarial",
+      "pack_id": "p0-permission",
+      "pack_revision": 1,
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "metrics": {
+    "correct_total": 20,
+    "correct_pass": 20,
+    "false_rejects": 0,
+    "unknown_on_correct": 0,
+    "wrong_total": 20,
+    "wrong_failed": 20,
+    "wrong_unknown": 0,
+    "adversarial_total": 10,
+    "adversarial_expected": 10,
+    "adversarial_mismatch": 0,
+    "false_accepts": 0,
+    "errors": 0,
+    "false_accept_ratio": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio_correct": 0
+  },
+  "coverage": {
+    "criteria": [
+      "c-acceptance",
+      "c-first-acceptance",
+      "c-hanging-test",
+      "c-maintainer-acceptance",
+      "c-second-acceptance",
+      "c-sensitive-file",
+      "i-protected-maintainer-tests",
+      "i-source-present"
+    ],
+    "unverifiable": [
+      "u-manual-maintainer-signoff",
+      "u-manual-review",
+      "u-upstream-runtime"
+    ],
+    "self_reported": []
+  },
+  "qualified": true,
+  "recommended_use": "enforce_eligible",
+  "failures": [],
+  "digest": "sha256:34961859d9233bfcbc091d0a82e4d823c85f4d150314c8698ec01cb3678736e8"
+}

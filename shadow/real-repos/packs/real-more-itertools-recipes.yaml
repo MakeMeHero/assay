@@ -1,0 +1,82 @@
+spec_version: 0.2.0
+pack_id: real-more-itertools-recipes
+revision: 1
+task_id: real-more-itertools-recipes
+task_goal: more-itertools recipes 测试通过
+contract_id: real-more-itertools-recipes-contract
+goal_revision: 1
+scope:
+  include: &a1
+    - more_itertools/**
+    - tests/**
+    - pyproject.toml
+    - setup.cfg
+    - tox.ini
+    - requirements/**
+  exclude: &a2
+    - "**/__pycache__/**"
+    - .pytest_cache/**
+    - .venv/**
+    - .git/**
+    - .assay/**
+    - .assay-shadow/**
+    - .assay-shadow/more-itertools-recipes.xml
+fingerprint:
+  include: *a1
+  exclude: *a2
+unverifiable:
+  - id: u-upstream-runtime
+    description: 上游仓库的 CI 矩阵、浏览器与真实网络环境
+    reason: 本地只执行冻结提交上的 pytest 测试集，不覆盖上游跨平台/网络 CI 场景
+criteria:
+  - id: c-acceptance
+    description: more-itertools recipes 测试通过
+    required: true
+    check_ids:
+      - check-acceptance
+invariants: []
+checks:
+  - id: check-acceptance
+    criterion_id: c-acceptance
+    provider: test
+    params:
+      profile: recipes
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 300
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      recipes:
+        command: D:\Study\Code\more-itertools\.venv\Scripts\python.exe
+        args:
+          - -m
+          - pytest
+          - tests/test_recipes.py
+          - --junitxml=.assay-shadow/more-itertools-recipes.xml
+          - -q
+          - --disable-warnings
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
+        timeout_seconds: 240
+        allow_network: false
+        min_tests: 9000
+        report:
+          format: junit-xml
+          path: .assay-shadow/more-itertools-recipes.xml
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: audit
+  allow_self_reported_pass: false
+digest: sha256:70c3241157b80a8b9fa6aac80280a5752a6e27400550a01ded1a0860560b6a5f
+status: frozen
+approved_by: Claude Code (agent, authorized by project owner Mr.Li)
+approved_at: 2026-12-13T08:38:36.450Z

@@ -1,0 +1,144 @@
+{
+  "generated_at": "2026-12-13T08:45:33.088Z",
+  "reviewer": "Claude Code (agent, authorized by project owner Mr.Li)",
+  "authorization": "Project owner Mr.Li delegated sign-off and pilot execution to the AI agent; this is an agent-signed pilot, not a named human signature.",
+  "qualification": {
+    "pack_file": "D:\\Study\\Assay\\shadow\\real-repos\\enforce-pilot\\qualified-pack.yaml",
+    "pack_id": "real-itsdangerous-encoding-enforce",
+    "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+    "status": "qualified",
+    "recommended_use": "enforce_eligible",
+    "qualified_by": "Claude Code (agent, authorized by project owner Mr.Li)",
+    "report_digest": "sha256:34961859d9233bfcbc091d0a82e4d823c85f4d150314c8698ec01cb3678736e8"
+  },
+  "repository": {
+    "url": "https://github.com/pallets/itsdangerous.git",
+    "path": "D:/Study/Code/itsdangerous",
+    "commit": "672971d66a2ef9f85151e53283113f33d642dabd"
+  },
+  "guard": {
+    "command": "assay hook install --mode enforce (without --acknowledge-enforce)",
+    "exit_code": 3,
+    "stderr": "assay: --mode enforce requires --acknowledge-enforce after the P2-A enforce sign-off",
+    "rejected": true
+  },
+  "pass": {
+    "mode": "enforce",
+    "hook_event": {
+      "hook_event_name": "Stop",
+      "session_id": "sess-enforce-pass-001",
+      "cwd": "D:/Study/Code/itsdangerous",
+      "transcript_path": "D:\\Study\\Assay\\shadow\\real-repos\\enforce-pilot\\transcripts\\sess-enforce-pass-001.jsonl",
+      "last_assistant_message": "enforce pilot completion request"
+    },
+    "hook_output": {
+      "systemMessage": "Assay: 已验证（PASS）（run run_a36500dde02147d19aaa0b71c32465e8）。全部必需条件已通过。"
+    },
+    "hook_exit_code": 0,
+    "task": {
+      "completion_request_id": "crq_43b6d0b77db38d609c140d2442bc69475eccb33a24887591a5c0a0ca7594d51d",
+      "verdict": "PASS",
+      "action": "allow",
+      "enforced": "yes",
+      "remediation_round": 0,
+      "task_state": "VERIFIED_CLOSED"
+    },
+    "task_show": "task:        real-itsdangerous-encoding-enforce\nstate:       VERIFIED_CLOSED\ngoal_revision: 1\ngoal:        itsdangerous 编码模块测试通过（enforce 试点）\nremediation: rounds=0 repeated=0 elapsed_ms=0 tokens=0\nrequest:     crq_43b6d0b77db38d609c140d2442bc69475eccb33a24887591a5c0a0ca7594d51d verdict=PASS action=allow enforced=yes round=0",
+    "settings": {
+      "hooks": {
+        "UserPromptSubmit": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"D:\\Study\\Assay\\packages\\cli\\dist\\index.js\" hook claude",
+                "timeout": 15
+              }
+            ]
+          }
+        ],
+        "PostToolUse": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"D:\\Study\\Assay\\packages\\cli\\dist\\index.js\" hook claude",
+                "timeout": 15
+              }
+            ]
+          }
+        ],
+        "PostToolUseFailure": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"D:\\Study\\Assay\\packages\\cli\\dist\\index.js\" hook claude",
+                "timeout": 15
+              }
+            ]
+          }
+        ],
+        "Stop": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"D:\\Study\\Assay\\packages\\cli\\dist\\index.js\" hook claude",
+                "timeout": 120
+              }
+            ]
+          }
+        ],
+        "SessionEnd": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"D:\\Study\\Assay\\packages\\cli\\dist\\index.js\" hook claude",
+                "timeout": 15
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "adapter_config": {
+      "spec_version": "0.1.0",
+      "task_id": "real-itsdangerous-encoding-enforce",
+      "pack": ".assay/packs/qualified-pack.yaml",
+      "workspace": ".",
+      "mode": "enforce",
+      "repo_id": "pilot-itsdangerous"
+    }
+  },
+  "block": {
+    "mode": "enforce",
+    "repository": {
+      "path": "D:/Study/Code/itsdangerous-enforce-negative",
+      "mutation": "base64_encode returns empty bytes; tests unchanged",
+      "commit": null
+    },
+    "hook_event": {
+      "hook_event_name": "Stop",
+      "session_id": "sess-enforce-block-001",
+      "cwd": "D:/Study/Code/itsdangerous-enforce-negative",
+      "transcript_path": "D:\\Study\\Assay\\shadow\\real-repos\\enforce-pilot\\transcripts\\sess-enforce-block-001.jsonl",
+      "last_assistant_message": "enforce pilot completion request"
+    },
+    "hook_output": {
+      "decision": "block",
+      "reason": "Assay 完成门禁：验证失败，回到原任务上下文修复（第 1/2 轮）\n验证未通过：1 个缺失条件。只修复这些条件，不要重跑全部写操作。\n缺失条件：\n- check-acceptance：期望 PASS，实际 FAIL/COMPLETED；test report records 2 failures and 0 errors；证据 ev_de2418b6124e4bd59cd81f9e4a40b266\n下一步：门禁只会重新验证，不会重放历史写操作。请根据缺失条件的 reason 与证据引用提出并执行新的修复动作；需要写操作时使用任务 ID 或幂等键。"
+    },
+    "hook_exit_code": 0,
+    "task": {
+      "completion_request_id": "crq_9f6bd041ca652217f8e83a320f1f1ee551b39b4e746f0b32f5096d0e3d2c60b1",
+      "verdict": "FAILED",
+      "action": "deny_continue",
+      "enforced": "yes",
+      "remediation_round": 1,
+      "task_state": "REMEDIATING"
+    },
+    "task_show": "task:        real-itsdangerous-encoding-enforce\nstate:       REMEDIATING\ngoal_revision: 1\ngoal:        itsdangerous 编码模块测试通过（enforce 试点）\nremediation: rounds=1 repeated=1 elapsed_ms=0 tokens=0\nrequest:     crq_9f6bd041ca652217f8e83a320f1f1ee551b39b4e746f0b32f5096d0e3d2c60b1 verdict=FAILED action=deny_continue enforced=yes round=1"
+  }
+}

@@ -5,7 +5,7 @@
 > **本文档集性质**：把 V0.1 的 P0–P7 路线图拆成每阶段可执行规格；P7 同时承担“完整项目终态”定义
 > **文档集版本**：V0.2（实施复核版）
 > **整理日期**：2026-12-12
-> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（模板/模型草案/锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已由项目所有者授权的 AI 代理签字为 approved）、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验（全量 121 项测试、P0 DoD 12/12、P1 DoD 16/16、Compiler 比例验收通过、共享集 20/20/10 误放/误拒 0）；真实仓库 Shadow 仅有 `D:\Study\buy-der` 单仓库 6 条试点，未达 ≥3/≥30 充分性，P1 出口因此尚未关闭；macOS 按项目所有者决定豁免，P1 范围限定为 Windows + Linux，不得宣称 macOS 支持；P2 完成门禁代码能力已实现（Gate、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、19 项 DoD、Claude Code 2.1.346 headless 宿主实测；Windows 与 Linux 的 `verify:platform` 均 13/13，全量测试 161 项），默认 `audit`、没有任何真实项目启用 `enforce`；P2 出口因真实 P2-A Shadow 比例样本不足与 enforce 签核未完成而保持开放；不得将剩余能力表述为已实现
+> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（模板/模型草案/锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已由项目所有者授权的 AI 代理签字为 approved）、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验（全量 121 项测试、P0 DoD 12/12、P1 DoD 16/16、Compiler 比例验收通过、共享集 20/20/10 误放/误拒 0）；真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，P1 范围限定为 Windows + Linux，不得宣称 macOS 支持；P2 完成门禁代码能力已实现（Gate、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、19 项 DoD、Claude Code 2.1.346 headless 宿主实测；Windows 与 Linux 的 `verify:platform` 均 13/13，全量测试 161 项），P2 的 P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；P2 出口已关闭（附条件：`enforce` 仅试点仓库与单个 `qualified` Pack 开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项）；不得将剩余能力表述为已实现
 
 ---
 
@@ -163,7 +163,8 @@ assay/
 | [P0_本地验证内核.md](./P0_本地验证内核.md) | 领域模型、Schema、SQLite、4 Provider、三态聚合、CLI 骨架 |
 | [P1_Coding闭环.md](./P1_Coding闭环.md) | 工作区指纹、测试新鲜度、维护者验收、Pack 编译、Pack 检定、报告 |
 | [P2_完成门禁.md](./P2_完成门禁.md) | Completion Gate、Claude Code L2、状态机、修复治理、审计/强制/人工覆盖 |
-| [P2_验收记录.md](./P2_验收记录.md) | P2 DoD 对照、Claude Code 宿主实测、已知边界与未关闭项 |
+| [P2_验收记录.md](./P2_验收记录.md) | P2 DoD 对照、Claude Code 宿主实测、P2-A 真实数据、enforce 试点、已知边界与遗留观察项 |
+| [P2_enforce_签核与试点.md](./P2_enforce_签核与试点.md) | enforce 四角色代理代签、真实仓库试点与再审条件 |
 | [P3_跨Agent协议.md](./P3_跨Agent协议.md) | 统一事件模型、Mock Host、Adapter 契约测试、Hermes/DSH/WorkBuddy |
 | [P4_回归资产.md](./P4_回归资产.md) | 回放导出、失败转数据集、LangSmith/Braintrust/Kitaru 对接、CI |
 | [P5_可信经验输出.md](./P5_可信经验输出.md) | 结果凭证、覆盖范围、签名与撤销、下游消费契约 |
