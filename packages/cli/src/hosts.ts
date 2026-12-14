@@ -247,7 +247,11 @@ export async function installGitHook(options: {
     marker,
     'root=$(git rev-parse --show-toplevel) || exit 1',
     'cd "$root" || exit 1',
-    `${command} gate run --pack ${shellQuote(options.packRelative)} --workspace . --mode enforce`,
+    `if ${command} pack run --pack ${shellQuote(options.packRelative)} --workspace . --mode audit; then`,
+    '  exit 0',
+    'fi',
+    'echo "assay: push blocked - verdict is not PASS" >&2',
+    'exit 1',
     '',
   ].join('\n');
 

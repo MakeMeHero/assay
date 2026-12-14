@@ -38,8 +38,9 @@ test('hook install --git writes an idempotent pre-push hook', async (t) => {
   const hook = path.join(project, '.git', 'hooks', 'pre-push');
   const content = await readFile(hook, 'utf8');
   assert.match(content, /# assay-managed/);
-  assert.match(content, /gate run --pack/);
-  assert.match(content, /--mode enforce/);
+  assert.match(content, /pack run --pack/);
+  assert.match(content, /--mode audit/);
+  assert.match(content, /verdict is not PASS/);
   const second = run(project, ['hook', 'install', '--git', '--write']);
   assert.equal(second.status, 0, second.stderr);
   assert.equal(await readFile(hook, 'utf8'), content);
