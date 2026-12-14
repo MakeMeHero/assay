@@ -1,0 +1,38 @@
+{
+  "report_version": "p6-browser-e2e-v1",
+  "generated_at": "2026-12-14T02:29:53.054Z",
+  "platform": "win32",
+  "available": true,
+  "driver": "cdp",
+  "checks": [
+    {
+      "id": "success-cross-check",
+      "expected": "PASS",
+      "observed": "PASS",
+      "pass": true,
+      "reason": "all browser assertions and cross-checks passed"
+    },
+    {
+      "id": "screenshot-redaction",
+      "expected": "masked PNG digest",
+      "observed": {
+        "bytes": 6570,
+        "masked_selectors": [
+          "#card"
+        ],
+        "sha256": "sha256:19b4254c1f6fcf6e6f82fda1137b9040a3cbe255747138a12000fd308ed4a1ac"
+      },
+      "pass": true,
+      "reason": "screenshot captured with mask selectors"
+    },
+    {
+      "id": "page-success-backend-missing",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "pass": true,
+      "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+    }
+  ],
+  "ok": true,
+  "note": "Local mock application only; no production system was contacted."
+}

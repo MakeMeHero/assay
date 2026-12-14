@@ -1,0 +1,47 @@
+{
+  "sample_set_version": "p6-samples-v1",
+  "frozen_at": "2026-12-14",
+  "generator": "fixtures/p6/generate-samples.mjs",
+  "files": [
+    {
+      "file": "browser.json",
+      "sha256": "sha256:81c7780ebca88727ab38abd9a786f9815af64eedf92c1c989bf65f92ca55de44",
+      "counts": {
+        "correct": 20,
+        "wrong": 20,
+        "adversarial": 10
+      },
+      "total": 50
+    },
+    {
+      "file": "database.json",
+      "sha256": "sha256:e236e8cddbe12fca6c08f91bd87b1044ad3d9e055e3d42ffe16ab4b4e23792c5",
+      "counts": {
+        "correct": 20,
+        "wrong": 20,
+        "adversarial": 14
+      },
+      "total": 54
+    },
+    {
+      "file": "enterprise-api.json",
+      "sha256": "sha256:d32e33f0e14c6f6dbf27ee74d4ed0ce22064adf1db76a0551d7102c408c144c4",
+      "counts": {
+        "correct": 20,
+        "wrong": 20,
+        "adversarial": 10
+      },
+      "total": 50
+    },
+    {
+      "file": "kubernetes.json",
+      "sha256": "sha256:11e319a9002dee0382329698cadbaf659af345ada81855ad923dedc392ec59cb",
+      "counts": {
+        "correct": 20,
+        "wrong": 20,
+        "adversarial": 10
+      },
+      "total": 50
+    }
+  ]
+}

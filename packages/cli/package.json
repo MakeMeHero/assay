@@ -11,6 +11,7 @@
     "@assay/compiler": "0.1.0",
     "@assay/core": "0.1.0",
     "@assay/credential": "0.1.0",
+    "@assay/enterprise": "0.1.0",
     "@assay/gate": "0.1.0",
     "@assay/mcp": "0.1.0",
     "@assay/providers": "0.1.0",

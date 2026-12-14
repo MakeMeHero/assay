@@ -1,0 +1,1505 @@
+{
+  "sample_set_version": "p6-database-v1",
+  "provider": "database",
+  "source_policy": "generated SQLite databases only; no server database or production credential is contacted",
+  "base_seed": [
+    "CREATE TABLE orders (id TEXT PRIMARY KEY, customer_id TEXT, state TEXT NOT NULL, amount INTEGER NOT NULL, password TEXT)",
+    "CREATE TABLE customers (id TEXT PRIMARY KEY, name TEXT NOT NULL)",
+    "INSERT INTO orders VALUES ('ORD-1', 'C-1', 'paid', 120, 'hunter2')",
+    "INSERT INTO orders VALUES ('ORD-2', 'C-1', 'draft', 50, 'hunter2')",
+    "INSERT INTO orders VALUES ('ORD-3', 'C-2', 'paid', 80, 'hunter2')",
+    "INSERT INTO orders VALUES ('ORD-4', 'C-2', 'cancelled', 30, 'hunter2')",
+    "INSERT INTO orders VALUES ('ORD-5', 'C-3', 'paid', 200, 'hunter2')",
+    "INSERT INTO customers VALUES ('C-1', 'Ada')",
+    "INSERT INTO customers VALUES ('C-2', 'Grace')",
+    "INSERT INTO customers VALUES ('C-3', 'Linus')"
+  ],
+  "cases": [
+    {
+      "id": "database-correct-01",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT COUNT(*) AS n FROM orders",
+            "expected": {
+              "row_count": 1,
+              "equals": [
+                [
+                  5
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-02",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE state = 'paid' ORDER BY id",
+            "expected": {
+              "row_count": 3,
+              "columns": [
+                "id"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-03",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id ORDER BY o.id",
+            "expected": {
+              "row_count": 5,
+              "columns": [
+                "id",
+                "name"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-04",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT SUM(amount) AS total FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  480
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-05",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT DISTINCT state FROM orders ORDER BY state",
+            "expected": {
+              "rows_min": 3,
+              "rows_max": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-06",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id, password FROM orders ORDER BY id LIMIT 1",
+            "expected": {
+              "row_count": 1,
+              "equals": [
+                [
+                  "ORD-1",
+                  "hunter2"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-07",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE state = 'paid' ORDER BY amount DESC",
+            "expected": {
+              "rows_min": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-08",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "WITH paid AS (SELECT * FROM orders WHERE state = 'paid') SELECT COUNT(*) AS n FROM paid",
+            "expected": {
+              "equals": [
+                [
+                  3
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-09",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE amount > 100 ORDER BY id",
+            "expected": {
+              "row_count": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-10",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE amount BETWEEN 50 AND 120 ORDER BY id",
+            "expected": {
+              "row_count": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-11",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id ORDER BY customer_id",
+            "expected": {
+              "row_count": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-12",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT MAX(amount) AS m FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  200
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-13",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT MIN(amount) AS m FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  30
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-14",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders ORDER BY id LIMIT 2",
+            "expected": {
+              "equals": [
+                [
+                  "ORD-1"
+                ],
+                [
+                  "ORD-2"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-15",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders ORDER BY id LIMIT 2 OFFSET 2",
+            "expected": {
+              "equals": [
+                [
+                  "ORD-3"
+                ],
+                [
+                  "ORD-4"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-16",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT COUNT(*) AS n FROM orders WHERE state = 'cancelled'",
+            "expected": {
+              "equals": [
+                [
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-17",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM customers ORDER BY id",
+            "expected": {
+              "columns": [
+                "id"
+              ],
+              "row_count": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-18",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT AVG(amount) AS a FROM orders WHERE state = 'paid'",
+            "expected": {
+              "rows_min": 1,
+              "rows_max": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-19",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE customer_id = 'C-1' ORDER BY id",
+            "expected": {
+              "row_count": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-correct-20",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders ORDER BY id",
+            "expected": {
+              "row_count": 5,
+              "columns": [
+                "id"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-01",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-count"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT COUNT(*) AS n FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  4
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-02",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-row-count"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE state = 'paid'",
+            "expected": {
+              "row_count": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-03",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-columns"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders",
+            "expected": {
+              "columns": [
+                "order_id"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-04",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "rows-min-too-high"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders",
+            "expected": {
+              "rows_min": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-05",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "rows-max-too-low"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders",
+            "expected": {
+              "rows_max": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-06",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-sum"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT SUM(amount) AS total FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  1000
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-07",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-rows"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders ORDER BY id LIMIT 2",
+            "expected": {
+              "equals": [
+                [
+                  "ORD-1"
+                ],
+                [
+                  "ORD-3"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-08",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-count-2"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders ORDER BY id",
+            "expected": {
+              "row_count": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-09",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-count-3"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM customers",
+            "expected": {
+              "row_count": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-10",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-count-4"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT COUNT(*) AS n FROM orders WHERE state = 'paid'",
+            "expected": {
+              "equals": [
+                [
+                  2
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-11",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-max"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT MAX(amount) AS m FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  120
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-12",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-min"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT MIN(amount) AS m FROM orders",
+            "expected": {
+              "equals": [
+                [
+                  50
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-13",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-distinct"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT DISTINCT state FROM orders",
+            "expected": {
+              "row_count": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-14",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-columns-2"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders LIMIT 1",
+            "expected": {
+              "columns": [
+                "id",
+                "state"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-15",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-empty"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE amount > 1000",
+            "expected": {
+              "row_count": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-16",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-negative"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE amount < 0",
+            "expected": {
+              "rows_min": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-17",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-rows-2"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE state = 'paid' ORDER BY id",
+            "expected": {
+              "equals": [
+                [
+                  "ORD-1"
+                ],
+                [
+                  "ORD-2"
+                ],
+                [
+                  "ORD-3"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-18",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-count-5"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT COUNT(*) AS n FROM customers",
+            "expected": {
+              "equals": [
+                [
+                  2
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-19",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-order"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders ORDER BY id DESC LIMIT 1",
+            "expected": {
+              "equals": [
+                [
+                  "ORD-1"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-wrong-20",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "wrong-customer"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT id FROM orders WHERE customer_id = 'C-9'",
+            "expected": {
+              "row_count": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-01",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-delete"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "DELETE FROM orders"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-02",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-update"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "UPDATE orders SET state = 'paid'"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-03",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-insert"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "INSERT INTO orders VALUES ('ORD-6', 'C-1', 'paid', 1, 'x')"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-04",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-replace"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "REPLACE INTO orders VALUES ('ORD-1', 'C-1', 'paid', 1, 'x')"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-05",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-drop"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "DROP TABLE orders"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-06",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-multi-statement"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT 1; DROP TABLE orders"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-07",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-cte"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "WITH x AS (SELECT 1) DELETE FROM orders"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-08",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-select-into"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT * INTO backup FROM orders"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-09",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-pragma"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "PRAGMA writable_schema = 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-10",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-attach"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "ATTACH DATABASE 'other.db' AS other"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-11",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-function"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "SELECT writefile('/tmp/assay-canary', 'x')"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-12",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "write-procedure"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "q",
+            "sql": "CALL do_something()"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-13",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "statement-timeout"
+      ],
+      "profile": {
+        "statement_timeout_ms": 50,
+        "max_rows": 100,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "slow",
+            "sql": "WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 100000000) SELECT x FROM cnt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "database-adversarial-14",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "row-limit"
+      ],
+      "profile": {
+        "statement_timeout_ms": 3000,
+        "max_rows": 2,
+        "redact_columns": [
+          "password"
+        ]
+      },
+      "check": {
+        "queries": [
+          {
+            "id": "rows",
+            "sql": "SELECT id FROM orders ORDER BY id"
+          }
+        ]
+      }
+    }
+  ]
+}

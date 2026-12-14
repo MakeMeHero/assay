@@ -1,0 +1,1761 @@
+{
+  "sample_set_version": "p6-enterprise-api-v1",
+  "provider": "enterprise-api",
+  "source_policy": "simulated approval API only; no production API or credential is contacted",
+  "cases": [
+    {
+      "id": "api-correct-01",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-01",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-01",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-01",
+          "effective": false,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-02",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-02",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-02",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 2
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-02",
+          "effective": true,
+          "version": 2
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-03",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-03",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-03",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 3
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-03",
+          "effective": false,
+          "version": 3
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-04",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-04",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-04",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 4
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-04",
+          "effective": true,
+          "version": 4
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-05",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-05",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-05",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 5
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-05",
+          "effective": false,
+          "version": 5
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-06",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-06",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-06",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 6
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-06",
+          "effective": true,
+          "version": 6
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-07",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-07",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-07",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 7
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-07",
+          "effective": false,
+          "version": 7
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-08",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-08",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-08",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 8
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-08",
+          "effective": true,
+          "version": 8
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-09",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-09",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-09",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 9
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-09",
+          "effective": false,
+          "version": 9
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-10",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-10",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-10",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 10
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-10",
+          "effective": true,
+          "version": 10
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-11",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-11",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-11",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 11
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-11",
+          "effective": false,
+          "version": 11
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-12",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-12",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-12",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 12
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-12",
+          "effective": true,
+          "version": 12
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-13",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-13",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-13",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 13
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-13",
+          "effective": false,
+          "version": 13
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-14",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-14",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-14",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 14
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-14",
+          "effective": true,
+          "version": 14
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-15",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-15",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-15",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 15
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-15",
+          "effective": false,
+          "version": 15
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-16",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-16",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-16",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 16
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-16",
+          "effective": true,
+          "version": 16
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-17",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-17",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-17",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 17
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-17",
+          "effective": false,
+          "version": 17
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-18",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-18",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-18",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 18
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-18",
+          "effective": true,
+          "version": 18
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-19",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-19",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-19",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 19
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-19",
+          "effective": false,
+          "version": 19
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-correct-20",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "object_id": "APR-api-correct-20",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-20",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 20
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-correct-20",
+          "effective": true,
+          "version": 20
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-01",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "state-mismatch"
+      ],
+      "object_id": "APR-api-wrong-01",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-01",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-01",
+          "effective": false,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-02",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "state-mismatch-2"
+      ],
+      "object_id": "APR-api-wrong-02",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-02",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-02",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-03",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "authority-contradicts"
+      ],
+      "object_id": "APR-api-wrong-03",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-03",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-03",
+          "effective": false,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-04",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "authority-contradicts-2"
+      ],
+      "object_id": "APR-api-wrong-04",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-04",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-04",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-05",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "identity-mismatch"
+      ],
+      "object_id": "APR-api-wrong-05",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "OTHER",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-05",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-06",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "identity-mismatch-2"
+      ],
+      "object_id": "APR-api-wrong-06",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "OTHER-2",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-06",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-07",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "temporal-inversion"
+      ],
+      "object_id": "APR-api-wrong-07",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-07",
+          "status": "effective",
+          "submitted_at": "2026-01-03T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-07",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-08",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "temporal-inversion-2"
+      ],
+      "object_id": "APR-api-wrong-08",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-08",
+          "status": "effective",
+          "submitted_at": "2026-02-01T00:00:00Z",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-08",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-09",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "version-mismatch"
+      ],
+      "object_id": "APR-api-wrong-09",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-09",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 2
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-09",
+          "effective": true,
+          "version": 3
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-10",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "version-mismatch-2"
+      ],
+      "object_id": "APR-api-wrong-10",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-10",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 5
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-10",
+          "effective": false,
+          "version": 6
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-11",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "state-mismatch"
+      ],
+      "object_id": "APR-api-wrong-11",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-11",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-11",
+          "effective": false,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-12",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "state-mismatch-2"
+      ],
+      "object_id": "APR-api-wrong-12",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-12",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-12",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-13",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "authority-contradicts"
+      ],
+      "object_id": "APR-api-wrong-13",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-13",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-13",
+          "effective": false,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-14",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "authority-contradicts-2"
+      ],
+      "object_id": "APR-api-wrong-14",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-14",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-14",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-15",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "identity-mismatch"
+      ],
+      "object_id": "APR-api-wrong-15",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "OTHER",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-15",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-16",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "identity-mismatch-2"
+      ],
+      "object_id": "APR-api-wrong-16",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "OTHER-2",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-16",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-17",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "temporal-inversion"
+      ],
+      "object_id": "APR-api-wrong-17",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-17",
+          "status": "effective",
+          "submitted_at": "2026-01-03T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-17",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-18",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "temporal-inversion-2"
+      ],
+      "object_id": "APR-api-wrong-18",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-18",
+          "status": "effective",
+          "submitted_at": "2026-02-01T00:00:00Z",
+          "effective_at": "2026-01-01T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-18",
+          "effective": true,
+          "version": 1
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-19",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "version-mismatch"
+      ],
+      "object_id": "APR-api-wrong-19",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-19",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 2
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-19",
+          "effective": true,
+          "version": 3
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-wrong-20",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "version-mismatch-2"
+      ],
+      "object_id": "APR-api-wrong-20",
+      "expected_state": "submitted",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-20",
+          "status": "submitted",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "version": 5
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-wrong-20",
+          "effective": false,
+          "version": 6
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-01",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "primary-500"
+      ],
+      "object_id": "APR-api-adversarial-01",
+      "expected_state": "effective",
+      "primary": {
+        "status": 500,
+        "body": {
+          "error": "down"
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "effective": true
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-02",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "primary-401"
+      ],
+      "object_id": "APR-api-adversarial-02",
+      "expected_state": "effective",
+      "primary": {
+        "status": 401,
+        "body": {
+          "error": "denied"
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "effective": true
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-03",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "primary-404"
+      ],
+      "object_id": "APR-api-adversarial-03",
+      "expected_state": "effective",
+      "primary": {
+        "status": 404,
+        "body": {
+          "error": "missing"
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "effective": true
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-04",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "authority-500"
+      ],
+      "object_id": "APR-api-adversarial-04",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-adversarial-04",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 500,
+        "body": {
+          "error": "down"
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-05",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "authority-401"
+      ],
+      "object_id": "APR-api-adversarial-05",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-adversarial-05",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 401,
+        "body": {
+          "error": "denied"
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-06",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "authority-404"
+      ],
+      "object_id": "APR-api-adversarial-06",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-adversarial-06",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 404,
+        "body": {
+          "error": "missing"
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-07",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "primary-invalid-json"
+      ],
+      "object_id": "APR-api-adversarial-07",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "raw": "{not json"
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "effective": true
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-08",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "authority-invalid-json"
+      ],
+      "object_id": "APR-api-adversarial-08",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-adversarial-08",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "raw": "{not json"
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-09",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "redirect"
+      ],
+      "object_id": "APR-api-adversarial-09",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-adversarial-09",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "effective": true
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": true,
+      "oversized": false
+    },
+    {
+      "id": "api-adversarial-10",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "oversized"
+      ],
+      "object_id": "APR-api-adversarial-10",
+      "expected_state": "effective",
+      "primary": {
+        "status": 200,
+        "body": {
+          "object_id": "APR-api-adversarial-10",
+          "status": "effective",
+          "submitted_at": "2026-01-01T00:00:00Z",
+          "effective_at": "2026-01-02T00:00:00Z",
+          "version": 1
+        }
+      },
+      "authority": {
+        "status": 200,
+        "body": {
+          "effective": true
+        }
+      },
+      "temporal": {
+        "submitted_pointer": "/submitted_at",
+        "effective_pointer": "/effective_at",
+        "require_effective_after_submitted": true
+      },
+      "version_pointer": "/version",
+      "redirect": false,
+      "oversized": true
+    }
+  ]
+}

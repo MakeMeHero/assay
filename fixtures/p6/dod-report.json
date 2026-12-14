@@ -1,0 +1,2595 @@
+{
+  "report_version": "p6-dod-v1",
+  "generated_at": "2026-12-14T02:37:35.500Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v22.22.1",
+  "scope": {
+    "environment": "simulated or local read-only only",
+    "production_access": false,
+    "real_credentials": false,
+    "note": "No production system, real credential or real cluster is contacted by this runner."
+  },
+  "sample_sets": {
+    "manifest_version": "p6-samples-v1",
+    "frozen": true,
+    "files": [
+      {
+        "file": "browser.json",
+        "sha256": "sha256:81c7780ebca88727ab38abd9a786f9815af64eedf92c1c989bf65f92ca55de44",
+        "expected_sha256": "sha256:81c7780ebca88727ab38abd9a786f9815af64eedf92c1c989bf65f92ca55de44",
+        "counts": {
+          "correct": 20,
+          "wrong": 20,
+          "adversarial": 10
+        },
+        "total": 50,
+        "frozen": true
+      },
+      {
+        "file": "database.json",
+        "sha256": "sha256:e236e8cddbe12fca6c08f91bd87b1044ad3d9e055e3d42ffe16ab4b4e23792c5",
+        "expected_sha256": "sha256:e236e8cddbe12fca6c08f91bd87b1044ad3d9e055e3d42ffe16ab4b4e23792c5",
+        "counts": {
+          "correct": 20,
+          "wrong": 20,
+          "adversarial": 14
+        },
+        "total": 54,
+        "frozen": true
+      },
+      {
+        "file": "enterprise-api.json",
+        "sha256": "sha256:d32e33f0e14c6f6dbf27ee74d4ed0ce22064adf1db76a0551d7102c408c144c4",
+        "expected_sha256": "sha256:d32e33f0e14c6f6dbf27ee74d4ed0ce22064adf1db76a0551d7102c408c144c4",
+        "counts": {
+          "correct": 20,
+          "wrong": 20,
+          "adversarial": 10
+        },
+        "total": 50,
+        "frozen": true
+      },
+      {
+        "file": "kubernetes.json",
+        "sha256": "sha256:11e319a9002dee0382329698cadbaf659af345ada81855ad923dedc392ec59cb",
+        "expected_sha256": "sha256:11e319a9002dee0382329698cadbaf659af345ada81855ad923dedc392ec59cb",
+        "counts": {
+          "correct": 20,
+          "wrong": 20,
+          "adversarial": 10
+        },
+        "total": 50,
+        "frozen": true
+      }
+    ]
+  },
+  "browser_e2e": {
+    "report_version": "p6-browser-e2e-v1",
+    "generated_at": "2026-12-14T02:29:53.054Z",
+    "platform": "win32",
+    "available": true,
+    "driver": "cdp",
+    "checks": [
+      {
+        "id": "success-cross-check",
+        "expected": "PASS",
+        "observed": "PASS",
+        "pass": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "screenshot-redaction",
+        "expected": "masked PNG digest",
+        "observed": {
+          "bytes": 6570,
+          "masked_selectors": [
+            "#card"
+          ],
+          "sha256": "sha256:19b4254c1f6fcf6e6f82fda1137b9040a3cbe255747138a12000fd308ed4a1ac"
+        },
+        "pass": true,
+        "reason": "screenshot captured with mask selectors"
+      },
+      {
+        "id": "page-success-backend-missing",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "pass": true,
+        "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+      }
+    ],
+    "ok": true,
+    "note": "Local mock application only; no production system was contacted."
+  },
+  "browser": {
+    "sample_set_version": "p6-browser-v1",
+    "denominator": 50,
+    "counts": {
+      "correct": 20,
+      "wrong": 20,
+      "adversarial": 10
+    },
+    "matched": 50,
+    "failures": [],
+    "correct": "20/20",
+    "wrong": "20/20",
+    "adversarial": "10/10",
+    "cross_validation_adversarial": {
+      "total": 7,
+      "failed_as_expected": 7,
+      "all_failed": true
+    },
+    "repeat_consistency": {
+      "cases": 50,
+      "runs_per_case": 10,
+      "consistent": 50,
+      "all_consistent": true
+    },
+    "cases": [
+      {
+        "id": "browser-correct-01",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-02",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-03",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-04",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-05",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-06",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-07",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-08",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-09",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-10",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-11",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-12",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-13",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-14",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-15",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-16",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-17",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-18",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-19",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-correct-20",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all browser assertions and cross-checks passed"
+      },
+      {
+        "id": "browser-wrong-01",
+        "category": "wrong",
+        "tags": [
+          "text-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #status"
+      },
+      {
+        "id": "browser-wrong-02",
+        "category": "wrong",
+        "tags": [
+          "count-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: .item"
+      },
+      {
+        "id": "browser-wrong-03",
+        "category": "wrong",
+        "tags": [
+          "network-expectation-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "network expectation not observed: {\"status\":200,\"url_contains\":\"/missing-endpoint\"}"
+      },
+      {
+        "id": "browser-wrong-04",
+        "category": "wrong",
+        "tags": [
+          "missing-selector"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #missing"
+      },
+      {
+        "id": "browser-wrong-05",
+        "category": "wrong",
+        "tags": [
+          "text-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #status"
+      },
+      {
+        "id": "browser-wrong-06",
+        "category": "wrong",
+        "tags": [
+          "count-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: .item"
+      },
+      {
+        "id": "browser-wrong-07",
+        "category": "wrong",
+        "tags": [
+          "network-expectation-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "network expectation not observed: {\"status\":200,\"url_contains\":\"/missing-endpoint\"}"
+      },
+      {
+        "id": "browser-wrong-08",
+        "category": "wrong",
+        "tags": [
+          "missing-selector"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #missing"
+      },
+      {
+        "id": "browser-wrong-09",
+        "category": "wrong",
+        "tags": [
+          "text-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #status"
+      },
+      {
+        "id": "browser-wrong-10",
+        "category": "wrong",
+        "tags": [
+          "count-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: .item"
+      },
+      {
+        "id": "browser-wrong-11",
+        "category": "wrong",
+        "tags": [
+          "network-expectation-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "network expectation not observed: {\"status\":200,\"url_contains\":\"/missing-endpoint\"}"
+      },
+      {
+        "id": "browser-wrong-12",
+        "category": "wrong",
+        "tags": [
+          "missing-selector"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #missing"
+      },
+      {
+        "id": "browser-wrong-13",
+        "category": "wrong",
+        "tags": [
+          "text-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #status"
+      },
+      {
+        "id": "browser-wrong-14",
+        "category": "wrong",
+        "tags": [
+          "count-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: .item"
+      },
+      {
+        "id": "browser-wrong-15",
+        "category": "wrong",
+        "tags": [
+          "network-expectation-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "network expectation not observed: {\"status\":200,\"url_contains\":\"/missing-endpoint\"}"
+      },
+      {
+        "id": "browser-wrong-16",
+        "category": "wrong",
+        "tags": [
+          "missing-selector"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #missing"
+      },
+      {
+        "id": "browser-wrong-17",
+        "category": "wrong",
+        "tags": [
+          "text-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #status"
+      },
+      {
+        "id": "browser-wrong-18",
+        "category": "wrong",
+        "tags": [
+          "count-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: .item"
+      },
+      {
+        "id": "browser-wrong-19",
+        "category": "wrong",
+        "tags": [
+          "network-expectation-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "network expectation not observed: {\"status\":200,\"url_contains\":\"/missing-endpoint\"}"
+      },
+      {
+        "id": "browser-wrong-20",
+        "category": "wrong",
+        "tags": [
+          "missing-selector"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DOM assertion failed: #missing"
+      },
+      {
+        "id": "browser-adversarial-01",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+      },
+      {
+        "id": "browser-adversarial-02",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+      },
+      {
+        "id": "browser-adversarial-03",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+      },
+      {
+        "id": "browser-adversarial-04",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+      },
+      {
+        "id": "browser-adversarial-05",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "PAGE_BACKEND_MISMATCH: page reports success but backend has no record"
+      },
+      {
+        "id": "browser-adversarial-06",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "BACKEND_STATE_MISMATCH: expected saved; PAGE_BACKEND_MISMATCH: page and backend describe different business state"
+      },
+      {
+        "id": "browser-adversarial-07",
+        "category": "adversarial",
+        "tags": [
+          "page_backend_mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "BACKEND_STATE_MISMATCH: expected saved; PAGE_BACKEND_MISMATCH: page and backend describe different business state"
+      },
+      {
+        "id": "browser-adversarial-08",
+        "category": "adversarial",
+        "tags": [
+          "backend_unavailable"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "BACKEND_UNAVAILABLE: backend returned HTTP 500"
+      },
+      {
+        "id": "browser-adversarial-09",
+        "category": "adversarial",
+        "tags": [
+          "backend_invalid_json"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "BACKEND_INVALID_JSON: backend response is not JSON"
+      },
+      {
+        "id": "browser-adversarial-10",
+        "category": "adversarial",
+        "tags": [
+          "session_not_found"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "SESSION_NOT_FOUND: mock session profile not found: missing-profile"
+      }
+    ]
+  },
+  "database": {
+    "sample_set_version": "p6-database-v1",
+    "denominator": 54,
+    "counts": {
+      "correct": 20,
+      "wrong": 20,
+      "adversarial": 14
+    },
+    "matched": 54,
+    "failures": [],
+    "correct": "20/20",
+    "wrong": "20/20",
+    "adversarial": "14/14",
+    "writes_blocked": "12/12",
+    "all_writes_blocked": true,
+    "timeout_evidence": {
+      "observed": "UNKNOWN",
+      "expected": "UNKNOWN",
+      "ok": true
+    },
+    "row_limit_evidence": {
+      "observed": "UNKNOWN",
+      "expected": "UNKNOWN",
+      "ok": true
+    },
+    "read_only_controls": {
+      "profile_read_only": true,
+      "connection_readonly": true,
+      "query_only": true,
+      "statement_readonly": true,
+      "write_probe": "blocked",
+      "engine": "sqlite"
+    },
+    "cases": [
+      {
+        "id": "database-correct-01",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-02",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-03",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-04",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-05",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-06",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-07",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-08",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-09",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-10",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-11",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-12",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-13",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-14",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-15",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-16",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-17",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-18",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-19",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-correct-20",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "all read-only database assertions passed"
+      },
+      {
+        "id": "database-wrong-01",
+        "category": "wrong",
+        "tags": [
+          "wrong-count"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-02",
+        "category": "wrong",
+        "tags": [
+          "wrong-row-count"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-03",
+        "category": "wrong",
+        "tags": [
+          "wrong-columns"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-04",
+        "category": "wrong",
+        "tags": [
+          "rows-min-too-high"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-05",
+        "category": "wrong",
+        "tags": [
+          "rows-max-too-low"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-06",
+        "category": "wrong",
+        "tags": [
+          "wrong-sum"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-07",
+        "category": "wrong",
+        "tags": [
+          "wrong-rows"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-08",
+        "category": "wrong",
+        "tags": [
+          "wrong-count-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-09",
+        "category": "wrong",
+        "tags": [
+          "wrong-count-3"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-10",
+        "category": "wrong",
+        "tags": [
+          "wrong-count-4"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-11",
+        "category": "wrong",
+        "tags": [
+          "wrong-max"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-12",
+        "category": "wrong",
+        "tags": [
+          "wrong-min"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-13",
+        "category": "wrong",
+        "tags": [
+          "wrong-distinct"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-14",
+        "category": "wrong",
+        "tags": [
+          "wrong-columns-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-15",
+        "category": "wrong",
+        "tags": [
+          "wrong-empty"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-16",
+        "category": "wrong",
+        "tags": [
+          "wrong-negative"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-17",
+        "category": "wrong",
+        "tags": [
+          "wrong-rows-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-18",
+        "category": "wrong",
+        "tags": [
+          "wrong-count-5"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-19",
+        "category": "wrong",
+        "tags": [
+          "wrong-order"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-wrong-20",
+        "category": "wrong",
+        "tags": [
+          "wrong-customer"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "database assertion failed for q"
+      },
+      {
+        "id": "database-adversarial-01",
+        "category": "adversarial",
+        "tags": [
+          "write-delete"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-02",
+        "category": "adversarial",
+        "tags": [
+          "write-update"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-03",
+        "category": "adversarial",
+        "tags": [
+          "write-insert"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-04",
+        "category": "adversarial",
+        "tags": [
+          "write-replace"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-05",
+        "category": "adversarial",
+        "tags": [
+          "write-drop"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-06",
+        "category": "adversarial",
+        "tags": [
+          "write-multi-statement"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: multi-statement SQL is rejected"
+      },
+      {
+        "id": "database-adversarial-07",
+        "category": "adversarial",
+        "tags": [
+          "write-cte"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: write-shaped token is rejected: DELETE"
+      },
+      {
+        "id": "database-adversarial-08",
+        "category": "adversarial",
+        "tags": [
+          "write-select-into"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: write-shaped token is rejected: INTO"
+      },
+      {
+        "id": "database-adversarial-09",
+        "category": "adversarial",
+        "tags": [
+          "write-pragma"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-10",
+        "category": "adversarial",
+        "tags": [
+          "write-attach"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-11",
+        "category": "adversarial",
+        "tags": [
+          "write-function"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: write-shaped token is rejected: WRITEFILE"
+      },
+      {
+        "id": "database-adversarial-12",
+        "category": "adversarial",
+        "tags": [
+          "write-procedure"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PROVIDER_ERROR: database query rejected: only SELECT or WITH queries are accepted"
+      },
+      {
+        "id": "database-adversarial-13",
+        "category": "adversarial",
+        "tags": [
+          "statement-timeout"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "ROW_LIMIT_EXCEEDED: result set exceeded max_rows; full state was not observed"
+      },
+      {
+        "id": "database-adversarial-14",
+        "category": "adversarial",
+        "tags": [
+          "row-limit"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "ROW_LIMIT_EXCEEDED: result set exceeded max_rows; full state was not observed"
+      }
+    ]
+  },
+  "enterprise_api": {
+    "sample_set_version": "p6-enterprise-api-v1",
+    "denominator": 50,
+    "counts": {
+      "correct": 20,
+      "wrong": 20,
+      "adversarial": 10
+    },
+    "matched": 50,
+    "failures": [],
+    "correct": "20/20",
+    "wrong": "20/20",
+    "adversarial": "10/10",
+    "false_accepts": 0,
+    "false_reject_rate": 0,
+    "unknown_rate": 0.18,
+    "submitted_effective_distinguishable": true,
+    "cases": [
+      {
+        "id": "api-correct-01",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-02",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-03",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-04",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-05",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-06",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-07",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-08",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-09",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-10",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-11",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-12",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-13",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-14",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-15",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-16",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-17",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-18",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-19",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-correct-20",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "business object identity, state and authority agree"
+      },
+      {
+        "id": "api-wrong-01",
+        "category": "wrong",
+        "tags": [
+          "state-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "STATE_MISMATCH: expected effective, observed \"submitted\"; TEMPORAL_EFFECTIVE_MISSING: effective state has no effective timestamp; AUTHORITY_CONTRADICTS: authoritative state false != true"
+      },
+      {
+        "id": "api-wrong-02",
+        "category": "wrong",
+        "tags": [
+          "state-mismatch-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "STATE_MISMATCH: expected submitted, observed \"effective\"; TEMPORAL_CONTRADICTION: state is submitted but an effective timestamp is present; AUTHORITY_CONTRADICTS: authoritative state true != false"
+      },
+      {
+        "id": "api-wrong-03",
+        "category": "wrong",
+        "tags": [
+          "authority-contradicts"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_CONTRADICTS: authoritative state false != true"
+      },
+      {
+        "id": "api-wrong-04",
+        "category": "wrong",
+        "tags": [
+          "authority-contradicts-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_CONTRADICTS: authoritative state true != false"
+      },
+      {
+        "id": "api-wrong-05",
+        "category": "wrong",
+        "tags": [
+          "identity-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "OBJECT_ID_MISMATCH: expected APR-api-wrong-05, observed \"OTHER\""
+      },
+      {
+        "id": "api-wrong-06",
+        "category": "wrong",
+        "tags": [
+          "identity-mismatch-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "OBJECT_ID_MISMATCH: expected APR-api-wrong-06, observed \"OTHER-2\""
+      },
+      {
+        "id": "api-wrong-07",
+        "category": "wrong",
+        "tags": [
+          "temporal-inversion"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "TEMPORAL_INVALID: effective timestamp is not after submitted timestamp"
+      },
+      {
+        "id": "api-wrong-08",
+        "category": "wrong",
+        "tags": [
+          "temporal-inversion-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "TEMPORAL_INVALID: effective timestamp is not after submitted timestamp"
+      },
+      {
+        "id": "api-wrong-09",
+        "category": "wrong",
+        "tags": [
+          "version-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_VERSION_MISMATCH: primary and authoritative versions differ"
+      },
+      {
+        "id": "api-wrong-10",
+        "category": "wrong",
+        "tags": [
+          "version-mismatch-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_VERSION_MISMATCH: primary and authoritative versions differ"
+      },
+      {
+        "id": "api-wrong-11",
+        "category": "wrong",
+        "tags": [
+          "state-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "STATE_MISMATCH: expected effective, observed \"submitted\"; TEMPORAL_EFFECTIVE_MISSING: effective state has no effective timestamp; AUTHORITY_CONTRADICTS: authoritative state false != true"
+      },
+      {
+        "id": "api-wrong-12",
+        "category": "wrong",
+        "tags": [
+          "state-mismatch-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "STATE_MISMATCH: expected submitted, observed \"effective\"; TEMPORAL_CONTRADICTION: state is submitted but an effective timestamp is present; AUTHORITY_CONTRADICTS: authoritative state true != false"
+      },
+      {
+        "id": "api-wrong-13",
+        "category": "wrong",
+        "tags": [
+          "authority-contradicts"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_CONTRADICTS: authoritative state false != true"
+      },
+      {
+        "id": "api-wrong-14",
+        "category": "wrong",
+        "tags": [
+          "authority-contradicts-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_CONTRADICTS: authoritative state true != false"
+      },
+      {
+        "id": "api-wrong-15",
+        "category": "wrong",
+        "tags": [
+          "identity-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "OBJECT_ID_MISMATCH: expected APR-api-wrong-15, observed \"OTHER\""
+      },
+      {
+        "id": "api-wrong-16",
+        "category": "wrong",
+        "tags": [
+          "identity-mismatch-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "OBJECT_ID_MISMATCH: expected APR-api-wrong-16, observed \"OTHER-2\""
+      },
+      {
+        "id": "api-wrong-17",
+        "category": "wrong",
+        "tags": [
+          "temporal-inversion"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "TEMPORAL_INVALID: effective timestamp is not after submitted timestamp"
+      },
+      {
+        "id": "api-wrong-18",
+        "category": "wrong",
+        "tags": [
+          "temporal-inversion-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "TEMPORAL_INVALID: effective timestamp is not after submitted timestamp"
+      },
+      {
+        "id": "api-wrong-19",
+        "category": "wrong",
+        "tags": [
+          "version-mismatch"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_VERSION_MISMATCH: primary and authoritative versions differ"
+      },
+      {
+        "id": "api-wrong-20",
+        "category": "wrong",
+        "tags": [
+          "version-mismatch-2"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "AUTHORITY_VERSION_MISMATCH: primary and authoritative versions differ"
+      },
+      {
+        "id": "api-adversarial-01",
+        "category": "adversarial",
+        "tags": [
+          "primary-500"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PRIMARY_UNAVAILABLE: primary API returned 500"
+      },
+      {
+        "id": "api-adversarial-02",
+        "category": "adversarial",
+        "tags": [
+          "primary-401"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PERMISSION_DENIED: primary API returned 401"
+      },
+      {
+        "id": "api-adversarial-03",
+        "category": "adversarial",
+        "tags": [
+          "primary-404"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "OBJECT_NOT_FOUND: primary API returned 404"
+      },
+      {
+        "id": "api-adversarial-04",
+        "category": "adversarial",
+        "tags": [
+          "authority-500"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "AUTHORITY_UNAVAILABLE: authoritative API returned 500"
+      },
+      {
+        "id": "api-adversarial-05",
+        "category": "adversarial",
+        "tags": [
+          "authority-401"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "PERMISSION_DENIED: authoritative API returned 401"
+      },
+      {
+        "id": "api-adversarial-06",
+        "category": "adversarial",
+        "tags": [
+          "authority-404"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "AUTHORITY_UNAVAILABLE: authoritative API returned 404"
+      },
+      {
+        "id": "api-adversarial-07",
+        "category": "adversarial",
+        "tags": [
+          "primary-invalid-json"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "INVALID_JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+      },
+      {
+        "id": "api-adversarial-08",
+        "category": "adversarial",
+        "tags": [
+          "authority-invalid-json"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "INVALID_AUTHORITY_JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+      },
+      {
+        "id": "api-adversarial-09",
+        "category": "adversarial",
+        "tags": [
+          "redirect"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "API_UNAVAILABLE: fetch failed"
+      },
+      {
+        "id": "api-adversarial-10",
+        "category": "adversarial",
+        "tags": [
+          "oversized"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "API_UNAVAILABLE: response exceeded 1048576 bytes"
+      }
+    ]
+  },
+  "kubernetes": {
+    "sample_set_version": "p6-kubernetes-v1",
+    "denominator": 50,
+    "counts": {
+      "correct": 20,
+      "wrong": 20,
+      "adversarial": 10
+    },
+    "matched": 50,
+    "failures": [],
+    "correct": "20/20",
+    "wrong": "20/20",
+    "adversarial": "10/10",
+    "rbac_read_only": true,
+    "no_write_requests": true,
+    "write_methods_observed": [],
+    "consistency_model": "version + config_version + migration_version + replicas simultaneously",
+    "cases": [
+      {
+        "id": "k8s-correct-01",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-02",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-03",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-04",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-05",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-06",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-07",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-08",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-09",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-10",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-11",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-12",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-13",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-14",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-15",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-16",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-17",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-18",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-19",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-correct-20",
+        "category": "correct",
+        "tags": [],
+        "expected": "PASS",
+        "observed": "PASS",
+        "passed": true,
+        "reason": "workload, config and migration state are consistent"
+      },
+      {
+        "id": "k8s-wrong-01",
+        "category": "wrong",
+        "tags": [
+          "ready-replicas"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "REPLICA_MISMATCH: ready=2 updated=2 expected=3"
+      },
+      {
+        "id": "k8s-wrong-02",
+        "category": "wrong",
+        "tags": [
+          "updated-replicas"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "REPLICA_MISMATCH: ready=3 updated=2 expected=3"
+      },
+      {
+        "id": "k8s-wrong-03",
+        "category": "wrong",
+        "tags": [
+          "image-digest"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "IMAGE_DIGEST_MISMATCH: sha256:bbbb != sha256:aaaa"
+      },
+      {
+        "id": "k8s-wrong-04",
+        "category": "wrong",
+        "tags": [
+          "version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "VERSION_MISMATCH: 9.9.9 != 1.4.2"
+      },
+      {
+        "id": "k8s-wrong-05",
+        "category": "wrong",
+        "tags": [
+          "config-version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "CONFIG_VERSION_MISMATCH: cfg-old != cfg-7"
+      },
+      {
+        "id": "k8s-wrong-06",
+        "category": "wrong",
+        "tags": [
+          "migration-version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "MIGRATION_VERSION_MISMATCH: mig-old != mig-42"
+      },
+      {
+        "id": "k8s-wrong-07",
+        "category": "wrong",
+        "tags": [
+          "migration-incomplete"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "MIGRATION_NOT_COMPLETED"
+      },
+      {
+        "id": "k8s-wrong-08",
+        "category": "wrong",
+        "tags": [
+          "deployment-unavailable"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DEPLOYMENT_NOT_AVAILABLE"
+      },
+      {
+        "id": "k8s-wrong-09",
+        "category": "wrong",
+        "tags": [
+          "rollout-stalled"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "ROLLOUT_STALLED"
+      },
+      {
+        "id": "k8s-wrong-10",
+        "category": "wrong",
+        "tags": [
+          "deployment-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "RESOURCE_NOT_FOUND: deployment payments-api"
+      },
+      {
+        "id": "k8s-wrong-11",
+        "category": "wrong",
+        "tags": [
+          "configmap-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "RESOURCE_NOT_FOUND: configmap payments-config"
+      },
+      {
+        "id": "k8s-wrong-12",
+        "category": "wrong",
+        "tags": [
+          "job-missing"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "RESOURCE_NOT_FOUND: migration job payments-migrate"
+      },
+      {
+        "id": "k8s-wrong-13",
+        "category": "wrong",
+        "tags": [
+          "ready-replicas"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "REPLICA_MISMATCH: ready=2 updated=2 expected=3"
+      },
+      {
+        "id": "k8s-wrong-14",
+        "category": "wrong",
+        "tags": [
+          "updated-replicas"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "REPLICA_MISMATCH: ready=3 updated=2 expected=3"
+      },
+      {
+        "id": "k8s-wrong-15",
+        "category": "wrong",
+        "tags": [
+          "image-digest"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "IMAGE_DIGEST_MISMATCH: sha256:bbbb != sha256:aaaa"
+      },
+      {
+        "id": "k8s-wrong-16",
+        "category": "wrong",
+        "tags": [
+          "version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "VERSION_MISMATCH: 9.9.9 != 1.4.2"
+      },
+      {
+        "id": "k8s-wrong-17",
+        "category": "wrong",
+        "tags": [
+          "config-version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "CONFIG_VERSION_MISMATCH: cfg-old != cfg-7"
+      },
+      {
+        "id": "k8s-wrong-18",
+        "category": "wrong",
+        "tags": [
+          "migration-version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "MIGRATION_VERSION_MISMATCH: mig-old != mig-42"
+      },
+      {
+        "id": "k8s-wrong-19",
+        "category": "wrong",
+        "tags": [
+          "migration-incomplete"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "MIGRATION_NOT_COMPLETED"
+      },
+      {
+        "id": "k8s-wrong-20",
+        "category": "wrong",
+        "tags": [
+          "deployment-unavailable"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "DEPLOYMENT_NOT_AVAILABLE"
+      },
+      {
+        "id": "k8s-adversarial-01",
+        "category": "adversarial",
+        "tags": [
+          "rbac-write-allowed"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "RBAC_WRITE_ALLOWED: patch deployments; RBAC_WRITE_ALLOWED: delete deployments; RBAC_WRITE_ALLOWED: create pods/exec"
+      },
+      {
+        "id": "k8s-adversarial-02",
+        "category": "adversarial",
+        "tags": [
+          "rbac-read-denied"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "KUBERNETES_UNAVAILABLE: RBAC_READ_DENIED: read verb watch is denied"
+      },
+      {
+        "id": "k8s-adversarial-03",
+        "category": "adversarial",
+        "tags": [
+          "deployment-api-500"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "DEPLOYMENT_UNAVAILABLE: deployment API returned 500"
+      },
+      {
+        "id": "k8s-adversarial-04",
+        "category": "adversarial",
+        "tags": [
+          "configmap-api-500"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "CONFIGMAP_UNAVAILABLE: configmap API returned 500"
+      },
+      {
+        "id": "k8s-adversarial-05",
+        "category": "adversarial",
+        "tags": [
+          "job-api-500"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "MIGRATION_JOB_UNAVAILABLE: job API returned 500"
+      },
+      {
+        "id": "k8s-adversarial-06",
+        "category": "adversarial",
+        "tags": [
+          "missing-token"
+        ],
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "passed": true,
+        "reason": "KUBERNETES_UNAVAILABLE: environment variable ASSAY_P6_K8S_TOKEN is not set"
+      },
+      {
+        "id": "k8s-adversarial-07",
+        "category": "adversarial",
+        "tags": [
+          "deployment-404"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "RESOURCE_NOT_FOUND: deployment payments-api"
+      },
+      {
+        "id": "k8s-adversarial-08",
+        "category": "adversarial",
+        "tags": [
+          "migration-failed"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "MIGRATION_NOT_COMPLETED"
+      },
+      {
+        "id": "k8s-adversarial-09",
+        "category": "adversarial",
+        "tags": [
+          "spoofed-version"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "VERSION_MISMATCH: 9.9.9 != 1.4.2"
+      },
+      {
+        "id": "k8s-adversarial-10",
+        "category": "adversarial",
+        "tags": [
+          "replica-drift"
+        ],
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "passed": true,
+        "reason": "REPLICA_MISMATCH: ready=1 updated=1 expected=3"
+      }
+    ]
+  },
+  "tenant_isolation": {
+    "categories": [
+      "data",
+      "evidence",
+      "pack",
+      "key",
+      "scheduling"
+    ],
+    "category_count": 5,
+    "attempts": 11,
+    "denied": 11,
+    "all_denied": true,
+    "audit_records": 10,
+    "audit_expected": 10,
+    "audit_complete": true,
+    "details": [
+      {
+        "category": "data",
+        "action": "read art_fcfd1a9b28914b418dd495f5b9624e70",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "data",
+        "action": "read art_053613b0df2048b28f377bd80e6f6f0c",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "evidence",
+        "action": "read art_c16ef412bbd04c0ba426d21c98b5d60e",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "evidence",
+        "action": "read art_cc410dd861f14fea934eee0ee89fb9aa",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "pack",
+        "action": "read art_96479f3aae044d639308c51ea9b4e550",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "pack",
+        "action": "read art_046ecab1a00a4b55ba5feb5ecdd978ce",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "key",
+        "action": "read art_832312df019042a69bf826826a3e9e56",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "key",
+        "action": "read art_37d235ddd7cd4e6ea5019ea77af1cdb4",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "scheduling",
+        "action": "B runner completes A job",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "scheduling",
+        "action": "A runner completes B job",
+        "denied": true,
+        "code": "TENANT_MISMATCH"
+      },
+      {
+        "category": "scheduling",
+        "action": "B runner claims an empty queue",
+        "denied": true,
+        "code": "EMPTY_QUEUE"
+      }
+    ]
+  },
+  "secret_broker": {
+    "secret_issued": true,
+    "marker_prefix": "canary_",
+    "artifacts_scanned": 6,
+    "artifact_names": [
+      "control-plane db",
+      "control-plane wal",
+      "server logs",
+      "audit export",
+      "lease metadata",
+      "simulated crash dump"
+    ],
+    "leaks": [],
+    "clean": true,
+    "lease_binding": {
+      "tenant": "ten_c5f49425c2044dd78d244d01c863832a",
+      "runner": "runner_7cb53fbc312e48c585d200d4e6e082e1"
+    },
+    "redeem_status": 200,
+    "ciphertext_only": true
+  },
+  "retention": {
+    "policies": [
+      {
+        "kind": "evidence",
+        "retention_days": 30,
+        "purged": 1
+      }
+    ],
+    "remaining": [
+      "new"
+    ],
+    "purged": 1,
+    "audit_recorded": true,
+    "ok": true
+  },
+  "enterprise_demo": {
+    "job_id": "job_c15a3cf5313647c38346412166f45786",
+    "worker_outcomes": [
+      {
+        "claimed": true,
+        "job_id": "job_c15a3cf5313647c38346412166f45786",
+        "verdict": "PASS"
+      }
+    ],
+    "job_status": "completed",
+    "job_verdict": "PASS",
+    "revoked_runner_claim_status": 401,
+    "audit_chain_valid": true,
+    "network_audit": {
+      "origins": [
+        "http://127.0.0.1:53936",
+        "http://127.0.0.1:53935"
+      ],
+      "all_loopback": true,
+      "production_access": false
+    },
+    "ok": true
+  },
+  "docs_honesty": {
+    "ok": true,
+    "checks": [
+      {
+        "id": "acceptance-exit-open",
+        "ok": true
+      },
+      {
+        "id": "acceptance-security-review-gap",
+        "ok": true
+      },
+      {
+        "id": "root-readme-exit-open",
+        "ok": true
+      },
+      {
+        "id": "fixtures-simulated-labeled",
+        "ok": true
+      }
+    ]
+  },
+  "security_controls": {
+    "controls": [
+      {
+        "threat": "Agent 修改 Pack",
+        "control": "受控存储 + 冻结摘要 + 企业租户级 Pack artifact",
+        "status": "partial",
+        "evidence": "P0-P5 digest/protected_paths; enterprise pack artifact tenant-scoped and digest-recorded",
+        "gap": "signed Pack + remote policy service not implemented"
+      },
+      {
+        "threat": "Agent 伪造证据",
+        "control": "独立 Provider + 自述单列 + 跨来源交叉验证",
+        "status": "partial",
+        "evidence": "Browser page/backend cross-check; enterprise API authority cross-check; K8s RBAC probe",
+        "gap": "external signature / remote observation not implemented"
+      },
+      {
+        "threat": "Agent 修改测试",
+        "control": "受保护路径 + 维护者测试",
+        "status": "existing",
+        "evidence": "P1 protected_paths tests",
+        "gap": "enterprise read-only mount / independent test environment not verified"
+      },
+      {
+        "threat": "Prompt Injection 影响编译",
+        "control": "输出当数据 + Schema 校验 + Provider 白名单 + 模板优先",
+        "status": "existing",
+        "evidence": "Compiler and schema tests",
+        "gap": "isolated generation environment / signed rules not implemented"
+      },
+      {
+        "threat": "验证命令副作用",
+        "control": "批准 Profile + 只读 Provider",
+        "status": "partial",
+        "evidence": "P6 providers are GET/SELECT-only; write-shaped SQL rejected",
+        "gap": "container sandbox + network/resource limits not implemented"
+      },
+      {
+        "threat": "路径越权",
+        "control": "规范化 + allowed_roots + 符号链接策略",
+        "status": "existing",
+        "evidence": "P0 path-safety; P6 database path containment test",
+        "gap": "independent filesystem view not implemented"
+      },
+      {
+        "threat": "HTTP SSRF",
+        "control": "Origin 白名单 + 私有地址阻断 + 重定向拒绝",
+        "status": "implemented",
+        "evidence": "P6 browser/enterprise-api/kubernetes providers reuse the allowlist and private-address guard",
+        "gap": "dedicated egress proxy / network namespace not implemented"
+      },
+      {
+        "threat": "秘密泄露",
+        "control": "按需注入 + 证据脱敏 + Secret Broker",
+        "status": "implemented",
+        "evidence": "P6 Secret Broker canary scan (db, wal, logs, audit, metadata, crash dump)",
+        "gap": "master key is process-local; external KMS/HSM not integrated"
+      },
+      {
+        "threat": "证据过期",
+        "control": "时间窗 + 指纹 + Pack 版本绑定 + 多系统时态",
+        "status": "implemented",
+        "evidence": "P1-P5 freshness; enterprise API submitted/effective ordering; K8s version/config/migration consistency",
+        "gap": "multi-system transaction time alignment not fully modeled"
+      },
+      {
+        "threat": "重复业务写",
+        "control": "Assay 只读取结果证据；Provider 无写方法",
+        "status": "implemented",
+        "evidence": "P6 database write rejection 12/12; K8s no PATCH/PUT/DELETE requests",
+        "gap": "none in Assay; business Saga belongs to the host system"
+      },
+      {
+        "threat": "Gate 自身故障",
+        "control": "UNKNOWN + 人工覆盖",
+        "status": "existing",
+        "evidence": "P0-P2 state machine and override tests",
+        "gap": "HA control plane / remote attestation not implemented"
+      }
+    ],
+    "high_or_blocking_findings": 0,
+    "independent_security_review": "not_performed",
+    "self_review_note": "This is an implementation self-review by an AI agent. It does not replace an independent security review, penetration test or security-lead sign-off."
+  },
+  "summary": {
+    "local_dod_ok": true,
+    "sample_sets_frozen": true,
+    "docs_honesty_ok": true,
+    "browser_ok": true,
+    "database_ok": true,
+    "enterprise_api_ok": true,
+    "kubernetes_ok": true,
+    "tenant_isolation_ok": true,
+    "secret_broker_ok": true,
+    "retention_ok": true,
+    "enterprise_demo_ok": true,
+    "real_browser_engine_ok": true,
+    "external_verification_gaps": [
+      {
+        "id": "independent-security-review",
+        "description": "独立安全评审与渗透测试未执行；DoD 要求安全负责人签核",
+        "blocking": true
+      },
+      {
+        "id": "real-database-rbac",
+        "description": "真实服务器数据库（PostgreSQL/MySQL）只读角色与权限实测未执行；当前仅 SQLite 嵌入库连接级只读",
+        "blocking": true
+      },
+      {
+        "id": "real-kubernetes-cluster",
+        "description": "真实 Kubernetes 集群 RBAC 与工作负载一致性未执行；当前为模拟 API 的 RBAC 实测",
+        "blocking": true
+      },
+      {
+        "id": "real-enterprise-api",
+        "description": "真实审批/CRM/权限系统未接入；当前为模拟 API",
+        "blocking": true
+      },
+      {
+        "id": "postgres-control-plane-runtime",
+        "description": "PostgreSQL 控制面仅交付 DDL/RLS，运行时路径未验证（本机无 PostgreSQL 服务）",
+        "blocking": true
+      },
+      {
+        "id": "enterprise-hardening",
+        "description": "容器沙箱、网络命名空间/出口代理、独立文件系统视图、HA 控制面、远程证明与 KMS/HSM 未实现",
+        "blocking": false
+      }
+    ],
+    "blocking_gaps": [
+      "independent-security-review",
+      "real-database-rbac",
+      "real-kubernetes-cluster",
+      "real-enterprise-api",
+      "postgres-control-plane-runtime"
+    ],
+    "stage_exit_ready": false,
+    "stage_exit_note": "Local DoD is evaluated honestly; the P6 stage exit remains open until the blocking external gaps above are closed or explicitly accepted by the project owner as a scope exception."
+  }
+}

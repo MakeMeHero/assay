@@ -378,4 +378,115 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_snapshots_registry ON revocation_snapshots(registry_id, sequence);
     `,
   },
+  {
+    version: 7,
+    sql: `
+      -- P6 enterprise control plane. Every enterprise-owned row carries a
+      -- tenant_id; application queries always filter by the authenticated
+      -- principal's tenant. Local P0-P5 tables remain tenantless.
+      CREATE TABLE IF NOT EXISTS tenants (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL CHECK (status IN ('active', 'suspended')),
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS enterprise_principals (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        kind TEXT NOT NULL CHECK (kind IN ('user', 'runner', 'service')),
+        name TEXT NOT NULL,
+        scopes_json TEXT NOT NULL,
+        token_salt TEXT NOT NULL,
+        token_hash TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active', 'revoked')),
+        created_at TEXT NOT NULL,
+        revoked_at TEXT,
+        UNIQUE (tenant_id, kind, name)
+      );
+
+      CREATE TABLE IF NOT EXISTS enterprise_runners (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        principal_id TEXT NOT NULL UNIQUE REFERENCES enterprise_principals(id),
+        name TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active', 'revoked')),
+        registered_at TEXT NOT NULL,
+        last_heartbeat_at TEXT NOT NULL,
+        revoked_at TEXT,
+        UNIQUE (tenant_id, name)
+      );
+
+      CREATE TABLE IF NOT EXISTS enterprise_jobs (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        kind TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('queued', 'claimed', 'completed', 'failed')),
+        runner_id TEXT REFERENCES enterprise_runners(id),
+        result_json TEXT,
+        created_at TEXT NOT NULL,
+        claimed_at TEXT,
+        completed_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS enterprise_artifacts (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        kind TEXT NOT NULL CHECK (kind IN ('data', 'evidence', 'pack', 'key', 'report')),
+        ref TEXT NOT NULL,
+        content_json TEXT NOT NULL,
+        content_digest TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT,
+        UNIQUE (tenant_id, kind, ref)
+      );
+
+      CREATE TABLE IF NOT EXISTS secret_leases (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        runner_id TEXT NOT NULL REFERENCES enterprise_runners(id),
+        scope TEXT NOT NULL,
+        ciphertext TEXT NOT NULL,
+        iv TEXT NOT NULL,
+        tag TEXT NOT NULL,
+        secret_digest TEXT NOT NULL,
+        hint TEXT NOT NULL,
+        issued_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        redeemed_at TEXT,
+        revoked_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS enterprise_retention (
+        tenant_id TEXT NOT NULL REFERENCES tenants(id),
+        artifact_kind TEXT NOT NULL CHECK (artifact_kind IN ('data', 'evidence', 'pack', 'key', 'report')),
+        retention_days INTEGER NOT NULL CHECK (retention_days >= 0),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, artifact_kind)
+      );
+
+      CREATE TABLE IF NOT EXISTS enterprise_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tenant_id TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        actor_kind TEXT NOT NULL,
+        action TEXT NOT NULL,
+        target TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('allowed', 'denied')),
+        at TEXT NOT NULL,
+        detail_json TEXT NOT NULL,
+        previous_digest TEXT,
+        digest TEXT NOT NULL,
+        UNIQUE (tenant_id, digest)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_enterprise_principals_tenant ON enterprise_principals(tenant_id, kind);
+      CREATE INDEX IF NOT EXISTS idx_enterprise_runners_tenant ON enterprise_runners(tenant_id, status);
+      CREATE INDEX IF NOT EXISTS idx_enterprise_jobs_queue ON enterprise_jobs(tenant_id, status, created_at);
+      CREATE INDEX IF NOT EXISTS idx_enterprise_artifacts_tenant ON enterprise_artifacts(tenant_id, kind, created_at);
+      CREATE INDEX IF NOT EXISTS idx_secret_leases_runner ON secret_leases(tenant_id, runner_id, expires_at);
+      CREATE INDEX IF NOT EXISTS idx_enterprise_audit_tenant ON enterprise_audit(tenant_id, id);
+    `,
+  },
 ];

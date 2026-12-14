@@ -9,9 +9,13 @@ import {
   LOCAL_REGISTRY_ID,
   MAX_LOCAL_SNAPSHOT_INTERVAL_SECONDS,
   type AssayEvent,
+  type BrowserProviderConfig,
   type CiPolicyDocument,
   type ConsumptionContract,
+  type DatabaseProfileConfig,
+  type EnterpriseApiProviderConfig,
   type Evidence,
+  type KubernetesClusterConfig,
   type ResultCredential,
   type RevocationSnapshot,
   type SampleDocument,
@@ -87,6 +91,294 @@ function assertSchema(name: SchemaName, value: unknown): void {
       `${name} schema validation failed`,
       toIssues(validate.errors),
     );
+  }
+}
+
+type IssuePush = (path: string, message: string) => void;
+
+function parseOrigin(value: unknown, path: string, push: IssuePush): URL | null {
+  if (typeof value !== 'string' || value.length === 0) {
+    push(path, 'URL must be a non-empty string');
+    return null;
+  }
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) {
+      push(path, 'URL must not contain credentials');
+      return null;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      push(path, 'URL must use http or https');
+      return null;
+    }
+    return url;
+  } catch {
+    push(path, `invalid URL: ${value}`);
+    return null;
+  }
+}
+
+function originList(value: unknown, path: string, push: IssuePush): string[] {
+  if (!Array.isArray(value)) {
+    push(path, 'must be an array of origins');
+    return [];
+  }
+  const origins: string[] = [];
+  for (const [index, item] of value.entries()) {
+    if (typeof item !== 'string') {
+      push(`${path}/${index}`, 'origin must be a string');
+      continue;
+    }
+    try {
+      const url = new URL(item);
+      if (url.pathname !== '/' || url.search || url.hash) {
+        push(`${path}/${index}`, 'origin must not include path, query or fragment');
+        continue;
+      }
+      origins.push(url.origin);
+    } catch {
+      push(`${path}/${index}`, `invalid origin: ${item}`);
+    }
+  }
+  return origins;
+}
+
+function requireObject(value: unknown, path: string, push: IssuePush): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    push(path, 'must be an object');
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
+
+function validateBrowserCheck(
+  pack: VerificationPack,
+  check: VerificationPack['checks'][number],
+  index: number,
+  push: IssuePush,
+): void {
+  const base = `/checks/${index}/params`;
+  const config = pack.providers.browser as BrowserProviderConfig | undefined;
+  if (!config) {
+    push('/providers/browser', 'browser check requires providers.browser');
+    return;
+  }
+  const allowed = originList(config.allowed_origins, '/providers/browser/allowed_origins', push);
+  const backend = originList(config.backend_origins ?? [], '/providers/browser/backend_origins', push);
+  const url = parseOrigin(check.params.url, `${base}/url`, push);
+  if (url && !allowed.includes(url.origin)) {
+    push(`${base}/url`, `URL origin is not allowlisted: ${url.origin}`);
+  }
+  if (url?.protocol === 'http:' && !config.allow_insecure_http) {
+    push(`${base}/url`, 'insecure http requires providers.browser.allow_insecure_http=true');
+  }
+  if (check.params.session !== undefined) {
+    const session = requireObject(check.params.session, `${base}/session`, push);
+    if (session) {
+      if (session.mode !== 'fresh' && session.mode !== 'reuse') {
+        push(`${base}/session/mode`, 'mode must be fresh or reuse');
+      }
+      if (session.mode === 'reuse' && (typeof session.profile !== 'string' || session.profile.length === 0)) {
+        push(`${base}/session/profile`, 'reuse must explicitly declare a session profile');
+      }
+    }
+  }
+  if (check.params.cross_check !== undefined) {
+    const cross = requireObject(check.params.cross_check, `${base}/cross_check`, push);
+    if (cross) {
+      const crossUrl = parseOrigin(cross.url, `${base}/cross_check/url`, push);
+      if (crossUrl && ![...allowed, ...backend].includes(crossUrl.origin)) {
+        push(`${base}/cross_check/url`, `cross-check origin is not allowlisted: ${crossUrl.origin}`);
+      }
+      if (crossUrl?.protocol === 'http:' && !config.allow_insecure_http) {
+        push(`${base}/cross_check/url`, 'insecure http requires providers.browser.allow_insecure_http=true');
+      }
+      if (typeof cross.object_id !== 'string' || cross.object_id.length === 0) {
+        push(`${base}/cross_check/object_id`, 'object_id must be a non-empty string');
+      }
+      if (typeof cross.state_path !== 'string' || !cross.state_path.startsWith('/')) {
+        push(`${base}/cross_check/state_path`, 'state_path must be a JSON pointer starting with /');
+      }
+      if (typeof cross.expected_state !== 'string') {
+        push(`${base}/cross_check/expected_state`, 'expected_state must be a string');
+      }
+    }
+  }
+  if (check.params.assertions !== undefined && !Array.isArray(check.params.assertions)) {
+    push(`${base}/assertions`, 'assertions must be an array');
+  }
+  if (check.params.screenshot !== undefined) {
+    const screenshot = requireObject(check.params.screenshot, `${base}/screenshot`, push);
+    if (screenshot && screenshot.mask_selectors !== undefined && !Array.isArray(screenshot.mask_selectors)) {
+      push(`${base}/screenshot/mask_selectors`, 'mask_selectors must be an array');
+    }
+  }
+}
+
+function validateDatabaseCheck(
+  pack: VerificationPack,
+  check: VerificationPack['checks'][number],
+  index: number,
+  push: IssuePush,
+): void {
+  const base = `/checks/${index}/params`;
+  const config = pack.providers.database;
+  if (!config) {
+    push('/providers/database', 'database check requires providers.database');
+    return;
+  }
+  const profileName = check.params.profile;
+  if (typeof profileName !== 'string') {
+    push(`${base}/profile`, 'profile must be a string');
+    return;
+  }
+  const profile = config.profiles[profileName] as DatabaseProfileConfig | undefined;
+  if (!profile) {
+    push(`${base}/profile`, `unknown database profile: ${profileName}`);
+    return;
+  }
+  if (profile.read_only !== true) {
+    push(`/providers/database/profiles/${profileName}/read_only`, 'database profiles must be read_only');
+  }
+  if (
+    /^[A-Za-z]:[\\/]/.test(profile.path) ||
+    profile.path.startsWith('/') ||
+    profile.path.startsWith('\\') ||
+    profile.path.split(/[\\/]+/).includes('..')
+  ) {
+    push(`/providers/database/profiles/${profileName}/path`, 'database path must be workspace-relative');
+  }
+  const queries = check.params.queries;
+  if (!Array.isArray(queries) || queries.length === 0) {
+    push(`${base}/queries`, 'queries must be a non-empty array');
+  } else {
+    for (const [queryIndex, item] of queries.entries()) {
+      const query = requireObject(item, `${base}/queries/${queryIndex}`, push);
+      if (!query) continue;
+      if (typeof query.sql !== 'string' || query.sql.trim().length === 0) {
+        push(`${base}/queries/${queryIndex}/sql`, 'sql must be a non-empty string');
+      }
+      if (query.id !== undefined && typeof query.id !== 'string') {
+        push(`${base}/queries/${queryIndex}/id`, 'id must be a string');
+      }
+      if (query.expected !== undefined && !requireObject(query.expected, `${base}/queries/${queryIndex}/expected`, push)) {
+        // requireObject already reported the issue
+      }
+    }
+  }
+  if (check.params.state_compare !== undefined) {
+    if (!Array.isArray(check.params.state_compare)) {
+      push(`${base}/state_compare`, 'state_compare must be an array');
+    } else {
+      for (const [compareIndex, item] of check.params.state_compare.entries()) {
+        const compare = requireObject(item, `${base}/state_compare/${compareIndex}`, push);
+        if (!compare) continue;
+        if (typeof compare.before !== 'string' || typeof compare.after !== 'string') {
+          push(`${base}/state_compare/${compareIndex}`, 'before and after must name query ids');
+        }
+        if (compare.relation !== 'equal' && compare.relation !== 'different') {
+          push(`${base}/state_compare/${compareIndex}/relation`, 'relation must be equal or different');
+        }
+      }
+    }
+  }
+}
+
+function validateEnterpriseApiCheck(
+  pack: VerificationPack,
+  check: VerificationPack['checks'][number],
+  index: number,
+  push: IssuePush,
+): void {
+  const base = `/checks/${index}/params`;
+  const config = pack.providers['enterprise-api'] as EnterpriseApiProviderConfig | undefined;
+  if (!config) {
+    push('/providers/enterprise-api', 'enterprise-api check requires providers.enterprise-api');
+    return;
+  }
+  const allowed = originList(config.allowed_origins, '/providers/enterprise-api/allowed_origins', push);
+  const url = parseOrigin(check.params.url, `${base}/url`, push);
+  if (url && !allowed.includes(url.origin)) {
+    push(`${base}/url`, `URL origin is not allowlisted: ${url.origin}`);
+  }
+  if (url?.protocol === 'http:' && !config.allow_insecure_http) {
+    push(`${base}/url`, 'insecure http requires providers.enterprise-api.allow_insecure_http=true');
+  }
+  for (const field of ['object_id', 'expected_state', 'state_pointer', 'object_id_pointer']) {
+    if (typeof check.params[field] !== 'string' || (check.params[field] as string).length === 0) {
+      push(`${base}/${field}`, `${field} must be a non-empty string`);
+    }
+  }
+  if (typeof check.params.state_pointer === 'string' && !(check.params.state_pointer as string).startsWith('/')) {
+    push(`${base}/state_pointer`, 'state_pointer must start with /');
+  }
+  const authority = requireObject(check.params.authoritative, `${base}/authoritative`, push);
+  if (!authority) return;
+  const authorityUrl = parseOrigin(authority.url, `${base}/authoritative/url`, push);
+  if (authorityUrl && !allowed.includes(authorityUrl.origin)) {
+    push(`${base}/authoritative/url`, `authoritative origin is not allowlisted: ${authorityUrl.origin}`);
+  }
+  if (authorityUrl?.protocol === 'http:' && !config.allow_insecure_http) {
+    push(`${base}/authoritative/url`, 'insecure http requires providers.enterprise-api.allow_insecure_http=true');
+  }
+  if (typeof authority.state_pointer !== 'string' || !authority.state_pointer.startsWith('/')) {
+    push(`${base}/authoritative/state_pointer`, 'authoritative state_pointer must start with /');
+  }
+}
+
+function validateKubernetesCheck(
+  pack: VerificationPack,
+  check: VerificationPack['checks'][number],
+  index: number,
+  push: IssuePush,
+): void {
+  const base = `/checks/${index}/params`;
+  const config = pack.providers.kubernetes;
+  if (!config) {
+    push('/providers/kubernetes', 'kubernetes check requires providers.kubernetes');
+    return;
+  }
+  const clusterName = check.params.cluster;
+  if (typeof clusterName !== 'string') {
+    push(`${base}/cluster`, 'cluster must be a string');
+    return;
+  }
+  const cluster = config.clusters[clusterName] as KubernetesClusterConfig | undefined;
+  if (!cluster) {
+    push(`${base}/cluster`, `unknown kubernetes cluster: ${clusterName}`);
+    return;
+  }
+  const namespace = check.params.namespace;
+  if (typeof namespace !== 'string' || !cluster.namespaces.includes(namespace)) {
+    push(`${base}/namespace`, `namespace must be one of the configured cluster namespaces: ${cluster.namespaces.join(', ')}`);
+  }
+  if (typeof check.params.deployment !== 'string' || check.params.deployment.length === 0) {
+    push(`${base}/deployment`, 'deployment must be a non-empty string');
+  }
+  if (check.params.configmap !== undefined && typeof check.params.configmap !== 'string') {
+    push(`${base}/configmap`, 'configmap must be a string');
+  }
+  if (check.params.migration_job !== undefined && typeof check.params.migration_job !== 'string') {
+    push(`${base}/migration_job`, 'migration_job must be a string');
+  }
+  const expected = requireObject(check.params.expected, `${base}/expected`, push);
+  if (!expected) return;
+  for (const field of ['image_digest', 'version', 'config_version', 'migration_version']) {
+    if (typeof expected[field] !== 'string' || (expected[field] as string).length === 0) {
+      push(`${base}/expected/${field}`, `${field} must be a non-empty string`);
+    }
+  }
+  if (typeof expected.replicas !== 'number' || !Number.isInteger(expected.replicas) || expected.replicas < 1) {
+    push(`${base}/expected/replicas`, 'replicas must be a positive integer');
+  }
+  let apiUrl: URL | null = null;
+  try {
+    apiUrl = new URL(cluster.api_server);
+  } catch {
+    push(`/providers/kubernetes/clusters/${clusterName}/api_server`, 'invalid api_server URL');
+  }
+  if (apiUrl?.protocol === 'http:' && !cluster.allow_insecure_http) {
+    push(`/providers/kubernetes/clusters/${clusterName}/api_server`, 'insecure api_server requires allow_insecure_http=true');
   }
 }
 
@@ -184,8 +476,14 @@ function semanticIssues(pack: VerificationPack): SchemaIssue[] {
           );
         }
       }
-    } else if (check.side_effect !== 'NONE') {
-      push(`/checks/${index}/side_effect`, `${check.provider} provider must be NONE side_effect`);
+    } else {
+      if (check.side_effect !== 'NONE') {
+        push(`/checks/${index}/side_effect`, `${check.provider} provider must be NONE side_effect`);
+      }
+      if (check.provider === 'browser') validateBrowserCheck(pack, check, index, push);
+      if (check.provider === 'database') validateDatabaseCheck(pack, check, index, push);
+      if (check.provider === 'enterprise-api') validateEnterpriseApiCheck(pack, check, index, push);
+      if (check.provider === 'kubernetes') validateKubernetesCheck(pack, check, index, push);
     }
   }
 

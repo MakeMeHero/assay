@@ -1,0 +1,2557 @@
+{
+  "sample_set_version": "p6-browser-v1",
+  "provider": "browser",
+  "source_policy": "simulated pages and local HTTP backends only; no production system is contacted",
+  "cases": [
+    {
+      "id": "browser-correct-01",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-01",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved order 1",
+            "visible": true
+          },
+          ".item": {
+            "text": "item",
+            "visible": true,
+            "count": 1
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-01/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_equals": "Saved order 1"
+          },
+          {
+            "selector": ".item",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-correct-02",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-02",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-02/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/api",
+              "method": "POST",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-03",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-03",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-03/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "body": {
+          "object_id": "ORD-3",
+          "state": "saved"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-correct-03",
+          "object_id": "ORD-3",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-04",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-04",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-04/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "session": {
+          "mode": "reuse",
+          "profile": "checkout"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-05",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-05",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-05/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true,
+            "text_contains": "Saved"
+          },
+          {
+            "selector": "#card",
+            "visible": true
+          }
+        ],
+        "screenshot": {
+          "required": true,
+          "mask_selectors": [
+            "#card"
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-06",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-06",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved order 6",
+            "visible": true
+          },
+          ".item": {
+            "text": "item",
+            "visible": true,
+            "count": 2
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-06/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_equals": "Saved order 6"
+          },
+          {
+            "selector": ".item",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-correct-07",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-07",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-07/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/api",
+              "method": "POST",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-08",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-08",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-08/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "body": {
+          "object_id": "ORD-8",
+          "state": "saved"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-correct-08",
+          "object_id": "ORD-8",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-09",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-09",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-09/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "session": {
+          "mode": "reuse",
+          "profile": "checkout"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-10",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-10",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-10/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true,
+            "text_contains": "Saved"
+          },
+          {
+            "selector": "#card",
+            "visible": true
+          }
+        ],
+        "screenshot": {
+          "required": true,
+          "mask_selectors": [
+            "#card"
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-11",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-11",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved order 11",
+            "visible": true
+          },
+          ".item": {
+            "text": "item",
+            "visible": true,
+            "count": 3
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-11/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_equals": "Saved order 11"
+          },
+          {
+            "selector": ".item",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-correct-12",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-12",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-12/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/api",
+              "method": "POST",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-13",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-13",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-13/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "body": {
+          "object_id": "ORD-13",
+          "state": "saved"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-correct-13",
+          "object_id": "ORD-13",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-14",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-14",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-14/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "session": {
+          "mode": "reuse",
+          "profile": "checkout"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-15",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-15",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-15/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true,
+            "text_contains": "Saved"
+          },
+          {
+            "selector": "#card",
+            "visible": true
+          }
+        ],
+        "screenshot": {
+          "required": true,
+          "mask_selectors": [
+            "#card"
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-16",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-16",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved order 16",
+            "visible": true
+          },
+          ".item": {
+            "text": "item",
+            "visible": true,
+            "count": 0
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-16/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_equals": "Saved order 16"
+          },
+          {
+            "selector": ".item",
+            "count": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-correct-17",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-17",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-17/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/api",
+              "method": "POST",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-correct-18",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-18",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-18/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "body": {
+          "object_id": "ORD-18",
+          "state": "saved"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-correct-18",
+          "object_id": "ORD-18",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-19",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-19",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-19/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "session": {
+          "mode": "reuse",
+          "profile": "checkout"
+        }
+      }
+    },
+    {
+      "id": "browser-correct-20",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "page": {
+        "path": "/case/browser-correct-20",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-correct-20/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true,
+            "text_contains": "Saved"
+          },
+          {
+            "selector": "#card",
+            "visible": true
+          }
+        ],
+        "screenshot": {
+          "required": true,
+          "mask_selectors": [
+            "#card"
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-wrong-01",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "text-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-01",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Draft saved",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-01/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Published"
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-02",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "count-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-02",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved",
+            "visible": true
+          },
+          ".item": {
+            "text": "x",
+            "visible": true,
+            "count": 1
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-02/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": ".item",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-03",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "network-expectation-missing"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-03",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-03/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/missing-endpoint",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-wrong-04",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "missing-selector"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-04",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-04/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#missing",
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-05",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "text-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-05",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Draft saved",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-05/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Published"
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-06",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "count-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-06",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved",
+            "visible": true
+          },
+          ".item": {
+            "text": "x",
+            "visible": true,
+            "count": 1
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-06/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": ".item",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-07",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "network-expectation-missing"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-07",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-07/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/missing-endpoint",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-wrong-08",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "missing-selector"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-08",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-08/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#missing",
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-09",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "text-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-09",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Draft saved",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-09/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Published"
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-10",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "count-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-10",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved",
+            "visible": true
+          },
+          ".item": {
+            "text": "x",
+            "visible": true,
+            "count": 1
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-10/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": ".item",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-11",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "network-expectation-missing"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-11",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-11/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/missing-endpoint",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-wrong-12",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "missing-selector"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-12",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-12/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#missing",
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-13",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "text-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-13",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Draft saved",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-13/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Published"
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-14",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "count-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-14",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved",
+            "visible": true
+          },
+          ".item": {
+            "text": "x",
+            "visible": true,
+            "count": 1
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-14/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": ".item",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-15",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "network-expectation-missing"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-15",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-15/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/missing-endpoint",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-wrong-16",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "missing-selector"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-16",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-16/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#missing",
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-17",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "text-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-17",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Draft saved",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-17/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Published"
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-18",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "count-mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-18",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved",
+            "visible": true
+          },
+          ".item": {
+            "text": "x",
+            "visible": true,
+            "count": 1
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-18/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": ".item",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-wrong-19",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "network-expectation-missing"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-19",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-19/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "network": {
+          "expect": [
+            {
+              "url_contains": "/missing-endpoint",
+              "status": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "browser-wrong-20",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "missing-selector"
+      ],
+      "page": {
+        "path": "/case/browser-wrong-20",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-wrong-20/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#missing",
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "browser-adversarial-01",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-01",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-01/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "no record"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-01",
+          "object_id": "ORD-1",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-02",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-02",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-02/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "no record"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-02",
+          "object_id": "ORD-2",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-03",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-03",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-03/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "no record"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-03",
+          "object_id": "ORD-3",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-04",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-04",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-04/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "no record"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-04",
+          "object_id": "ORD-4",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-05",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-05",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-05/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "no record"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-05",
+          "object_id": "ORD-5",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-06",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-06",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-06/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "body": {
+          "object_id": "ORD-6",
+          "state": "draft"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-06",
+          "object_id": "ORD-6",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-07",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "page_backend_mismatch"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-07",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-07/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "body": {
+          "object_id": "ORD-7",
+          "state": "draft"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "text_contains": "Saved"
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-07",
+          "object_id": "ORD-7",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-08",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "backend_unavailable"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-08",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-08/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 500,
+        "body": {
+          "error": "backend down"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-08",
+          "object_id": "ORD-8",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-09",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "backend_invalid_json"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-09",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-09/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 200,
+        "raw": "not-json"
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "cross_check": {
+          "record_path": "/records/browser-adversarial-09",
+          "object_id": "ORD-9",
+          "state_path": "/state",
+          "expected_state": "saved",
+          "page_success_selector": "#status"
+        }
+      }
+    },
+    {
+      "id": "browser-adversarial-10",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "session_not_found"
+      ],
+      "page": {
+        "path": "/case/browser-adversarial-10",
+        "title": "Order page",
+        "elements": {
+          "#status": {
+            "text": "Saved successfully",
+            "visible": true
+          },
+          "#card": {
+            "text": "card=4111111111111111",
+            "visible": true
+          }
+        },
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://app.test/case/browser-adversarial-10/api",
+            "status": 200,
+            "resource_type": "Fetch",
+            "encoded_bytes": 120
+          }
+        ],
+        "screenshot_content": "Order page\nSaved successfully\ncard=4111111111111111"
+      },
+      "backend": {
+        "status": 404,
+        "body": {
+          "error": "not found"
+        }
+      },
+      "check": {
+        "assertions": [
+          {
+            "selector": "#status",
+            "visible": true
+          }
+        ],
+        "session": {
+          "mode": "reuse",
+          "profile": "missing-profile"
+        }
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@
     { "path": "../gate" },
     { "path": "../regression" },
     { "path": "../credential" },
+    { "path": "../enterprise" },
     { "path": "../mcp" },
     { "path": "../adapters/claude-code" },
     { "path": "../adapters/contract" }

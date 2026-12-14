@@ -25,7 +25,7 @@ interface HttpResult {
   redirects: string[];
 }
 
-function normalizeOrigin(value: string): string {
+export function normalizeOrigin(value: string): string {
   try {
     const url = new URL(value);
     if (url.pathname !== '/' || url.search || url.hash) {
@@ -37,7 +37,7 @@ function normalizeOrigin(value: string): string {
   }
 }
 
-function isPrivateAddress(address: string): boolean {
+export function isPrivateAddress(address: string): boolean {
   const value = address.toLowerCase().split('%')[0] ?? address;
   if (isIP(value) === 4) {
     const octets = value.split('.').map(Number);
@@ -66,7 +66,7 @@ function isPrivateAddress(address: string): boolean {
   return true;
 }
 
-function sanitizeUrl(url: URL): { value: string; redacted: boolean } {
+export function sanitizeUrl(url: URL): { value: string; redacted: boolean } {
   const copy = new URL(url.toString());
   copy.username = '';
   copy.password = '';
@@ -81,7 +81,7 @@ function sanitizeUrl(url: URL): { value: string; redacted: boolean } {
   return { value: copy.toString(), redacted };
 }
 
-function evaluatePointer(document: unknown, pointer: string): { found: boolean; value: unknown } {
+export function evaluatePointer(document: unknown, pointer: string): { found: boolean; value: unknown } {
   if (pointer === '') return { found: true, value: document };
   let current = document;
   for (const raw of pointer.slice(1).split('/')) {

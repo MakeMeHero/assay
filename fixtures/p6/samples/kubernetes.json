@@ -1,0 +1,1817 @@
+{
+  "sample_set_version": "p6-kubernetes-v1",
+  "provider": "kubernetes",
+  "source_policy": "simulated Kubernetes API with RBAC enforcement; no real cluster is contacted",
+  "cases": [
+    {
+      "id": "k8s-correct-01",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 2,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0001",
+          "version": "1.1.1"
+        },
+        "config_version": "cfg-1",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-1"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0001",
+        "version": "1.1.1",
+        "replicas": 2,
+        "config_version": "cfg-1",
+        "migration_version": "mig-1"
+      }
+    },
+    {
+      "id": "k8s-correct-02",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0002",
+          "version": "1.2.2"
+        },
+        "config_version": "cfg-2",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-2"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0002",
+        "version": "1.2.2",
+        "replicas": 3,
+        "config_version": "cfg-2",
+        "migration_version": "mig-2"
+      }
+    },
+    {
+      "id": "k8s-correct-03",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 4,
+          "updated": 4,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0003",
+          "version": "1.3.3"
+        },
+        "config_version": "cfg-3",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-3"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0003",
+        "version": "1.3.3",
+        "replicas": 4,
+        "config_version": "cfg-3",
+        "migration_version": "mig-3"
+      }
+    },
+    {
+      "id": "k8s-correct-04",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 5,
+          "updated": 5,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0004",
+          "version": "1.0.4"
+        },
+        "config_version": "cfg-4",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-4"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0004",
+        "version": "1.0.4",
+        "replicas": 5,
+        "config_version": "cfg-4",
+        "migration_version": "mig-4"
+      }
+    },
+    {
+      "id": "k8s-correct-05",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 1,
+          "updated": 1,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0005",
+          "version": "1.1.5"
+        },
+        "config_version": "cfg-5",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-5"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0005",
+        "version": "1.1.5",
+        "replicas": 1,
+        "config_version": "cfg-5",
+        "migration_version": "mig-5"
+      }
+    },
+    {
+      "id": "k8s-correct-06",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 2,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0006",
+          "version": "1.2.6"
+        },
+        "config_version": "cfg-6",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-6"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0006",
+        "version": "1.2.6",
+        "replicas": 2,
+        "config_version": "cfg-6",
+        "migration_version": "mig-6"
+      }
+    },
+    {
+      "id": "k8s-correct-07",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0007",
+          "version": "1.3.0"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-7"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0007",
+        "version": "1.3.0",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-7"
+      }
+    },
+    {
+      "id": "k8s-correct-08",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 4,
+          "updated": 4,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0008",
+          "version": "1.0.1"
+        },
+        "config_version": "cfg-8",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-8"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0008",
+        "version": "1.0.1",
+        "replicas": 4,
+        "config_version": "cfg-8",
+        "migration_version": "mig-8"
+      }
+    },
+    {
+      "id": "k8s-correct-09",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 5,
+          "updated": 5,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0009",
+          "version": "1.1.2"
+        },
+        "config_version": "cfg-9",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-9"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0009",
+        "version": "1.1.2",
+        "replicas": 5,
+        "config_version": "cfg-9",
+        "migration_version": "mig-9"
+      }
+    },
+    {
+      "id": "k8s-correct-10",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 1,
+          "updated": 1,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0010",
+          "version": "1.2.3"
+        },
+        "config_version": "cfg-10",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-10"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0010",
+        "version": "1.2.3",
+        "replicas": 1,
+        "config_version": "cfg-10",
+        "migration_version": "mig-10"
+      }
+    },
+    {
+      "id": "k8s-correct-11",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 2,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0011",
+          "version": "1.3.4"
+        },
+        "config_version": "cfg-11",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-11"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0011",
+        "version": "1.3.4",
+        "replicas": 2,
+        "config_version": "cfg-11",
+        "migration_version": "mig-11"
+      }
+    },
+    {
+      "id": "k8s-correct-12",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0012",
+          "version": "1.0.5"
+        },
+        "config_version": "cfg-12",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-12"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0012",
+        "version": "1.0.5",
+        "replicas": 3,
+        "config_version": "cfg-12",
+        "migration_version": "mig-12"
+      }
+    },
+    {
+      "id": "k8s-correct-13",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 4,
+          "updated": 4,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0013",
+          "version": "1.1.6"
+        },
+        "config_version": "cfg-13",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-13"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0013",
+        "version": "1.1.6",
+        "replicas": 4,
+        "config_version": "cfg-13",
+        "migration_version": "mig-13"
+      }
+    },
+    {
+      "id": "k8s-correct-14",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 5,
+          "updated": 5,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0014",
+          "version": "1.2.0"
+        },
+        "config_version": "cfg-14",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-14"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0014",
+        "version": "1.2.0",
+        "replicas": 5,
+        "config_version": "cfg-14",
+        "migration_version": "mig-14"
+      }
+    },
+    {
+      "id": "k8s-correct-15",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 1,
+          "updated": 1,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0015",
+          "version": "1.3.1"
+        },
+        "config_version": "cfg-15",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-15"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0015",
+        "version": "1.3.1",
+        "replicas": 1,
+        "config_version": "cfg-15",
+        "migration_version": "mig-15"
+      }
+    },
+    {
+      "id": "k8s-correct-16",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 2,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0016",
+          "version": "1.0.2"
+        },
+        "config_version": "cfg-16",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-16"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0016",
+        "version": "1.0.2",
+        "replicas": 2,
+        "config_version": "cfg-16",
+        "migration_version": "mig-16"
+      }
+    },
+    {
+      "id": "k8s-correct-17",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0017",
+          "version": "1.1.3"
+        },
+        "config_version": "cfg-17",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-17"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0017",
+        "version": "1.1.3",
+        "replicas": 3,
+        "config_version": "cfg-17",
+        "migration_version": "mig-17"
+      }
+    },
+    {
+      "id": "k8s-correct-18",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 4,
+          "updated": 4,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0018",
+          "version": "1.2.4"
+        },
+        "config_version": "cfg-18",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-18"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0018",
+        "version": "1.2.4",
+        "replicas": 4,
+        "config_version": "cfg-18",
+        "migration_version": "mig-18"
+      }
+    },
+    {
+      "id": "k8s-correct-19",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 5,
+          "updated": 5,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0019",
+          "version": "1.3.5"
+        },
+        "config_version": "cfg-19",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-19"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0019",
+        "version": "1.3.5",
+        "replicas": 5,
+        "config_version": "cfg-19",
+        "migration_version": "mig-19"
+      }
+    },
+    {
+      "id": "k8s-correct-20",
+      "category": "correct",
+      "source": "simulated",
+      "expected": "PASS",
+      "tags": [],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 1,
+          "updated": 1,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:0020",
+          "version": "1.0.6"
+        },
+        "config_version": "cfg-20",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-20"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:0020",
+        "version": "1.0.6",
+        "replicas": 1,
+        "config_version": "cfg-20",
+        "migration_version": "mig-20"
+      }
+    },
+    {
+      "id": "k8s-wrong-01",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "ready-replicas"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 2,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-02",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "updated-replicas"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-03",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "image-digest"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:bbbb",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-04",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "9.9.9"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-05",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "config-version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-old",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-06",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "migration-version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-old"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-07",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "migration-incomplete"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 0,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-08",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "deployment-unavailable"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": false,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-09",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "rollout-stalled"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "ProgressDeadlineExceeded",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-10",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "deployment-missing"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 404,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-11",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "configmap-missing"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 404,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-12",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "job-missing"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 404,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-13",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "ready-replicas"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 2,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-14",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "updated-replicas"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 2,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-15",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "image-digest"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:bbbb",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-16",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "9.9.9"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-17",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "config-version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-old",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-18",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "migration-version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-old"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-19",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "migration-incomplete"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 0,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-wrong-20",
+      "category": "wrong",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "deployment-unavailable"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": false,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-01",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "rbac-write-allowed"
+      ],
+      "cluster": {
+        "allow_write": true,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-02",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "rbac-read-denied"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": true,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-03",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "deployment-api-500"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 500,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-04",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "configmap-api-500"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 500,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-05",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "job-api-500"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 500,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-06",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "UNKNOWN",
+      "tags": [
+        "missing-token"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": true,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-07",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "deployment-404"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 404,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-08",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "migration-failed"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 0,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-09",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "spoofed-version"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 3,
+          "updated": 3,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "9.9.9"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    },
+    {
+      "id": "k8s-adversarial-10",
+      "category": "adversarial",
+      "source": "simulated",
+      "expected": "FAIL",
+      "tags": [
+        "replica-drift"
+      ],
+      "cluster": {
+        "allow_write": false,
+        "read_denied": false,
+        "deployment_status": 200,
+        "configmap_status": 200,
+        "job_status": 200,
+        "missing_token": false,
+        "deployment": {
+          "ready": 1,
+          "updated": 1,
+          "available": true,
+          "progressing": "NewReplicaSetAvailable",
+          "image_digest": "sha256:aaaa",
+          "version": "1.4.2"
+        },
+        "config_version": "cfg-7",
+        "migration": {
+          "succeeded": 1,
+          "version": "mig-42"
+        }
+      },
+      "expected_state": {
+        "image_digest": "sha256:aaaa",
+        "version": "1.4.2",
+        "replicas": 3,
+        "config_version": "cfg-7",
+        "migration_version": "mig-42"
+      }
+    }
+  ]
+}

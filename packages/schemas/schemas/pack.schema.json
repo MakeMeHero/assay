@@ -133,7 +133,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "criterion_id": { "$ref": "#/$defs/id" },
-        "provider": { "enum": ["file", "git", "test", "http"] },
+        "provider": { "enum": ["file", "git", "test", "http", "browser", "database", "enterprise-api", "kubernetes"] },
         "params": { "type": "object" },
         "expected_result": { "enum": ["PASS", "FAIL", "UNKNOWN"] },
         "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 900 },
@@ -175,6 +175,78 @@
             "allow_insecure_http": { "type": "boolean" },
             "max_redirects": { "type": "integer", "minimum": 0, "maximum": 5 },
             "max_response_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 }
+          }
+        },
+        "browser": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed_origins"],
+          "properties": {
+            "allowed_origins": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+            "backend_origins": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "allow_private": { "type": "boolean" },
+            "allow_insecure_http": { "type": "boolean" },
+            "max_response_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+            "max_screenshot_bytes": { "type": "integer", "minimum": 1, "maximum": 4194304 }
+          }
+        },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["profiles"],
+          "properties": {
+            "profiles": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["engine", "path", "read_only", "statement_timeout_ms", "max_rows", "redact_columns"],
+                "properties": {
+                  "engine": { "const": "sqlite" },
+                  "path": { "type": "string", "minLength": 1 },
+                  "read_only": { "const": true },
+                  "statement_timeout_ms": { "type": "integer", "minimum": 1, "maximum": 300000 },
+                  "max_rows": { "type": "integer", "minimum": 1, "maximum": 100000 },
+                  "max_columns": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                  "redact_columns": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+                }
+              }
+            }
+          }
+        },
+        "enterprise-api": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed_origins"],
+          "properties": {
+            "allowed_origins": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+            "allow_private": { "type": "boolean" },
+            "allow_insecure_http": { "type": "boolean" },
+            "max_response_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+            "auth_token_env": { "type": "string", "minLength": 1 }
+          }
+        },
+        "kubernetes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["clusters"],
+          "properties": {
+            "clusters": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["api_server", "token_env", "namespaces"],
+                "properties": {
+                  "api_server": { "type": "string", "minLength": 1 },
+                  "token_env": { "type": "string", "minLength": 1 },
+                  "allow_insecure_http": { "type": "boolean" },
+                  "namespaces": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+                }
+              }
+            }
           }
         }
       }

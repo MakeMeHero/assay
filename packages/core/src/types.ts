@@ -29,7 +29,62 @@ export type Provenance =
   | 'EXTERNAL_OBSERVED'
   | 'HUMAN_ATTESTED';
 export type SideEffect = 'NONE' | 'TEST_SIDE_EFFECTS';
-export type ProviderName = 'file' | 'git' | 'test' | 'http';
+export type ProviderName =
+  | 'file'
+  | 'git'
+  | 'test'
+  | 'http'
+  | 'browser'
+  | 'database'
+  | 'enterprise-api'
+  | 'kubernetes';
+
+export interface BrowserProviderConfig {
+  /** Page origins the browser may navigate to. */
+  allowed_origins: string[];
+  /** Origins allowed for page/backend cross-validation requests. */
+  backend_origins?: string[];
+  allow_private?: boolean;
+  allow_insecure_http?: boolean;
+  max_response_bytes?: number;
+  max_screenshot_bytes?: number;
+}
+
+export interface DatabaseProfileConfig {
+  engine: 'sqlite';
+  /** Workspace-relative database file. */
+  path: string;
+  read_only: true;
+  statement_timeout_ms: number;
+  max_rows: number;
+  max_columns?: number;
+  /** Columns whose values must be redacted before evidence persistence. */
+  redact_columns: string[];
+}
+
+export interface DatabaseProviderConfig {
+  profiles: Record<string, DatabaseProfileConfig>;
+}
+
+export interface EnterpriseApiProviderConfig {
+  allowed_origins: string[];
+  allow_private?: boolean;
+  allow_insecure_http?: boolean;
+  max_response_bytes?: number;
+  /** Environment variable holding the bearer token; never written to evidence. */
+  auth_token_env?: string;
+}
+
+export interface KubernetesClusterConfig {
+  api_server: string;
+  token_env: string;
+  allow_insecure_http?: boolean;
+  namespaces: string[];
+}
+
+export interface KubernetesProviderConfig {
+  clusters: Record<string, KubernetesClusterConfig>;
+}
 export type RedactionStatus = 'NOT_REQUIRED' | 'REDACTED' | 'NOT_REDACTED';
 
 export interface Task {
@@ -96,6 +151,10 @@ export interface ProviderConfig {
     max_redirects?: number;
     max_response_bytes?: number;
   };
+  browser?: BrowserProviderConfig;
+  database?: DatabaseProviderConfig;
+  'enterprise-api'?: EnterpriseApiProviderConfig;
+  kubernetes?: KubernetesProviderConfig;
 }
 
 export interface FingerprintScope {

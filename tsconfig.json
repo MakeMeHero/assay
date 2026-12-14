@@ -11,6 +11,7 @@
     { "path": "packages/gate" },
     { "path": "packages/regression" },
     { "path": "packages/credential" },
+    { "path": "packages/enterprise" },
     { "path": "packages/mcp" },
     { "path": "packages/adapters/contract" },
     { "path": "packages/adapters/mock-host" },

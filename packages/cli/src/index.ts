@@ -54,6 +54,11 @@ import {
   commandCredentialSnapshot,
   commandCredentialVerify,
 } from './commands-credential.js';
+import {
+  commandEnterpriseAuditExport,
+  commandEnterpriseBootstrap,
+  commandEnterpriseServe,
+} from './commands-enterprise.js';
 import { EvidenceStoreError } from '@assay/runtime';
 import { CredentialError } from '@assay/credential';
 import { GateInputError } from '@assay/gate';
@@ -107,6 +112,9 @@ Usage:
   assay credential derived list <credential_id> [--json]
   assay credential show <credential_id> [--json]
   assay credential contract validate <file> [--json]
+  assay enterprise bootstrap --name <tenant> [--database <path>] [--json]
+  assay enterprise serve [--host 127.0.0.1] [--port 8787] [--database <path>]
+  assay enterprise audit export --token-env <ENV> [--database <path>] [--out <file>]
 
 Exit codes:
   0 = PASS
@@ -147,6 +155,10 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay credential derived add|list <credential_id> ...\n');
     process.stdout.write('       assay credential show <credential_id> [--json]\n');
     process.stdout.write('       assay credential contract validate <file> [--json]\n');
+  } else if (topic === 'enterprise') {
+    process.stdout.write('Usage: assay enterprise bootstrap --name <tenant> [--database <path>] [--json]\n');
+    process.stdout.write('       assay enterprise serve [--host 127.0.0.1] [--port 8787] [--database <path>]\n');
+    process.stdout.write('       assay enterprise audit export --token-env <ENV> [--database <path>] [--out <file>]\n');
   } else if (topic === 'verdict') {
     process.stdout.write('Usage: assay verdict show <run_id>\n');
     process.stdout.write('       assay verdict override <run_id> --human <name> --reason <text>\n');
@@ -717,6 +729,42 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       return await commandCredentialContractValidate(cwd, parsed);
     }
     throw new UsageError(`unknown credential group: ${group}`);
+  }
+
+  if (command === 'enterprise') {
+    const group = argv[1];
+    if (!group || group === '--help' || group === '-h') {
+      printHelpFor('enterprise');
+      return group ? 0 : 3;
+    }
+    if (group === 'bootstrap') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help', 'json'], allowed: ['name', 'database'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('enterprise');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay enterprise bootstrap takes options only');
+      return await commandEnterpriseBootstrap(cwd, parsed);
+    }
+    if (group === 'serve') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: ['host', 'port', 'database'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('enterprise');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay enterprise serve takes options only');
+      return await commandEnterpriseServe(cwd, parsed);
+    }
+    if (group === 'audit' && argv[2] === 'export') {
+      const parsed = parseOptions(argv.slice(3), { boolean: ['help'], allowed: ['token-env', 'database', 'out'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('enterprise');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay enterprise audit export takes options only');
+      return await commandEnterpriseAuditExport(cwd, parsed);
+    }
+    throw new UsageError(`unknown enterprise group: ${group}`);
   }
 
   if (command === 'verdict' || command === 'report' || command === 'evidence') {

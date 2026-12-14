@@ -5,7 +5,7 @@ import { parse as parseYaml, stringify } from 'yaml';
 import { computePackDigest, isHostVersionSupported, type RunMode, type TaskState, type VerdictState } from '@assay/core';
 import { findHostCatalogEntry, HOST_CATALOG, probeHost } from '@assay/adapter-contract';
 import { compilePackTemplate, compilePackWithDraft, type CompileResult } from '@assay/compiler';
-import { createDefaultProviders } from '@assay/providers';
+import { CORE_PROVIDER_NAMES, createDefaultProviders } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
 import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
 import { StorageError, Store } from '@assay/storage';
@@ -61,8 +61,10 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
     rows.push({ name, available: health.available, details: health.details });
   }
   process.stdout.write('\nProviders:\n');
+  const core = new Set<string>(CORE_PROVIDER_NAMES);
   for (const row of rows) {
-    process.stdout.write(`  ${row.available ? 'ok  ' : 'FAIL'} ${row.name.padEnd(6)} ${row.details}\n`);
+    const label = core.has(row.name) ? '     ' : ' opt ';
+    process.stdout.write(`  ${row.available ? 'ok  ' : 'FAIL'}${label}${row.name.padEnd(12)} ${row.details}\n`);
   }
 
   if (parsed.booleans.has('verbose')) {
@@ -74,7 +76,7 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
     process.stdout.write('\nRun "assay doctor --verbose" for provider capabilities.\n');
   }
 
-  const allAvailable = rows.every((row) => row.available);
+  const allAvailable = rows.filter((row) => core.has(row.name)).every((row) => row.available);
   return config && databaseOk && allAvailable ? 0 : 3;
 }
 
