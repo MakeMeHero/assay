@@ -2,8 +2,8 @@
   "benchmark_version": "p7-benchmark-v1",
   "sample_set_version": "p7-public-benchmark-v1",
   "sample_set_digest": "sha256:209ff87596a6711f43f45938893641405ad1dd1fcb44c9b7286f0f4eb77e8968",
-  "generated_at": "2026-12-14T05:50:36.406Z",
-  "started_at": "2026-12-14T05:50:33.559Z",
+  "generated_at": "2026-12-14T06:22:23.072Z",
+  "started_at": "2026-12-14T06:22:20.130Z",
   "split": "public",
   "environment": {
     "platform": "win32",
@@ -83,8 +83,8 @@
       "generated_at": "2026-12-13T13:03:28.097Z"
     },
     "extra_latency": {
-      "total_ms": 2847,
-      "per_sample_ms": 21.9,
+      "total_ms": 2942,
+      "per_sample_ms": 22.63,
       "note": "local deterministic benchmark; no model calls"
     },
     "extra_tokens": {

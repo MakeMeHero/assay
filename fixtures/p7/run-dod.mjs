@@ -350,10 +350,35 @@ if (!only || only === 'benchmark') {
     '--report',
     'fixtures/p7/benchmark/report-linux.json',
   ]);
+  const isWindows = process.platform === 'win32';
+  let realChild = {
+    id: 'benchmark-real',
+    ok: true,
+    skipped: true,
+    reason: 'P4 real samples depend on the Windows host Python venv recorded in their Pack snapshots.',
+  };
+  let realBenchmark = null;
+  if (isWindows) {
+    realChild = runChild('benchmark-real', ['fixtures/p7/benchmark/run-real-samples.mjs']);
+    try {
+      realBenchmark = readJson('fixtures/p7/benchmark/real-report.json');
+    } catch {
+      realBenchmark = null;
+    }
+  }
+  const realOk =
+    !isWindows ||
+    (realChild.ok &&
+      realBenchmark !== null &&
+      realBenchmark.ok === true &&
+      realBenchmark.counts.total === 3 &&
+      realBenchmark.metrics.expected_match_rate.value === 1 &&
+      realBenchmark.metrics.false_allow_rate.value === 0);
   const ok =
     child.ok &&
     canonicalVerification.ok &&
     linuxVerification.ok &&
+    realOk &&
     benchmark !== null &&
     benchmark.ok === true &&
     benchmark.counts.known_good === 50 &&
@@ -383,8 +408,29 @@ if (!only || only === 'benchmark') {
           environment: benchmark.environment,
         }
       : null,
+    real: {
+      child: realChild,
+      report: realBenchmark
+        ? {
+            benchmark_version: realBenchmark.benchmark_version,
+            sample_set_version: realBenchmark.sample_set_version,
+            counts: realBenchmark.counts,
+            origins: realBenchmark.origins,
+            metrics: realBenchmark.metrics,
+            samples: realBenchmark.samples.map((item) => ({
+              id: item.id,
+              expected: item.expected,
+              actual: item.actual,
+              match: item.match,
+              status: item.status,
+            })),
+            limitations: realBenchmark.limitations,
+            environment: realBenchmark.environment,
+          }
+        : null,
+    },
     real_sample_policy:
-      'v1 benchmark is synthetic-only; P4 real samples are not included because they require an external Python/uv toolchain.',
+      'Synthetic 130-sample public benchmark + 3 real itsdangerous samples (Windows host only). Real samples are a separate supplement; they are not a hidden split, not cross-provider coverage, and not an independent external reproduction.',
   };
   steps.push({ id: 'benchmark', ok });
 }
@@ -621,8 +667,8 @@ const dod = [
     requirement: '基准可复现（误放率、误拒率、UNKNOWN 率、跨宿主一致性附环境与版本）',
     status: sectionOk('benchmark') ? 'met_local' : 'failed',
     local_evidence:
-      'fixtures/p7/benchmark/report.json + report-linux.json, both verified by fixtures/p7/benchmark/verify-report.mjs against the frozen manifest',
-    gap: 'independent external-environment reproduction is still pending; two self-built environments passed',
+      'fixtures/p7/benchmark/report.json + report-linux.json, both verified by fixtures/p7/benchmark/verify-report.mjs against the frozen manifest; plus 3 real itsdangerous samples on the Windows host (3/3 expected match, host-dependent)',
+    gap: 'independent external-environment reproduction is still pending; two self-built environments and 3 host-dependent real samples are not an independent reproduction',
   },
   {
     id: 4,
@@ -653,7 +699,7 @@ const residualExternalGaps = [
   'external_interop: no external team has implemented the RC.1 specification',
   'external_third_party_provider: no non-Assay Provider has been certified',
   'real_user_retention: no 5-user / 4-week retention evidence',
-  'independent_external_reproduction: only Windows and Linux self-built environments are recorded',
+  'independent_external_reproduction: only Windows and Linux self-built environments plus 3 host-dependent real samples are recorded',
   'independent_security_spec_audit: not performed',
 ];
 

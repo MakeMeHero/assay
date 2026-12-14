@@ -23,6 +23,7 @@
     "test:dod:p6": "node fixtures/p6/run-dod.mjs",
     "test:dod:p7": "node fixtures/p7/run-dod.mjs",
     "test:p7:benchmark": "node fixtures/p7/benchmark/run.mjs",
+    "test:p7:real-benchmark": "node fixtures/p7/benchmark/run-real-samples.mjs",
     "test:p7:red-lines": "node fixtures/p7/red-lines.mjs",
     "test:p7:provider": "node fixtures/p7/reference-provider/run-certification.mjs",
     "test:p7:interop": "node fixtures/p7/interop/run-conformance.mjs && node fixtures/p7/interop/clean-room/run.mjs",

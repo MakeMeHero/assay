@@ -246,13 +246,13 @@ npm run assay -- mcp serve
 ## P7 已实现（标准与生态本地交付；阶段出口按范围例外关闭）
 
 - `packages/sdk`：公开 Provider SDK（`capabilities / validate / collect / health / metadata` 五部分）、一致性套件 `runProviderConformance`、认证 `certifyProvider`、`providerUsageDecision`（未认证 Provider 禁止进入 enforce）；`PROVIDER_SDK_VERSION=1.0.0-rc.1`。
-- `packages/cli`：`assay provider conformance/certify`，第三方 Provider 可在不修改 Assay 源码的情况下运行一致性测试并生成认证记录。
+- `packages/cli`：`assay provider conformance/certify/verify-certification`，第三方 Provider 可在不修改 Assay 源码的情况下运行一致性测试、生成认证记录并独立校验认证接收。
 - `doc/P7_Pack规范_v1.0.md`：RC.1 规范文本（`spec_version` 语义、向后兼容/废弃策略、Pack 不变量、Provider SDK 契约、一致性要求、能力与边界声明、v1.0 升级条件）。
-- `fixtures/p7`：DoD runner、50 已知正确 + 50 已知错误 + 30 对抗样本的冻结公开基准、8 条全局红线回归、参考第三方 Provider（Assay 自写参考实现，非外部团队）、受控 Pack 模板库与下游采信复核。
-- **取证口径**：基准误放率 0（0/80）、已知正确误拒率 0（0/50）、已知正确 UNKNOWN 率 0（0/50）、对抗样本阻断率 100%（30/30）、期望匹配 130/130；Pack 生成有效率 20/20，合同覆盖率 20/20；跨宿主一致性引用 P3 证据 240/240；额外 Token 0。8 条红线回归 8/8。参考 Provider 通过 13/13 一致性检查并认证通过（误放 0、误拒 0，`attestation.external_party=false`）。
+- `fixtures/p7`：DoD runner、50 已知正确 + 50 已知错误 + 30 对抗样本的冻结公开基准、3 条真实 itsdangerous 样本补充基准（Windows 宿主，3/3 期望匹配）、8 条全局红线回归、参考第三方 Provider（Assay 自写参考实现，非外部团队）、受控 Pack 模板库与下游采信复核。
+- **取证口径**：合成基准误放率 0（0/80）、已知正确误拒率 0（0/50）、已知正确 UNKNOWN 率 0（0/50）、对抗样本阻断率 100%（30/30）、期望匹配 130/130；真实样本补充 3/3 期望匹配（误放 0/1、误拒 0/2，依赖宿主机 Python venv，仅 Windows）；Pack 生成有效率 20/20，合同覆盖率 20/20；跨宿主一致性引用 P3 证据 240/240；额外 Token 0。8 条红线回归 8/8。参考 Provider 通过 13/13 一致性检查并认证通过（误放 0、误拒 0，`attestation.external_party=false`）。
 - **互操作与认证接收**：`fixtures/p7/interop/` 提供不可变 `spec-manifest.json`、20 个 Pack 用例、6 个三态场景、参考检查器与不导入 Assay 包的 clean-room 实现（20/20 + 6/6；Provider 13/13 认证）；`assay provider verify-certification` 独立重算认证摘要与样本摘要。
 - **真实用户留存工具**：`fixtures/p7/users/retention.mjs` 实现冻结口径（4 周连续 + 第 5 周活跃 + ≥60%）；内置 cohort 是合成演示（4/5，`real_cohort=false`），不冒充真实证据。
-- **范围例外（阶段出口已关闭）**：外部团队互操作、非 Assay 团队 Provider、5 名真实用户 4 周留存三项 external 证据未取得，由项目所有者于 2026-12-14 批准为范围例外；另有独立外部环境复现与独立安全/规范审计两项遗留观察项。基准为公开合成划分，没有隐藏划分，不得据此宣称泛化能力；真实样本（P4）因依赖外部 Python/uv 工具链未纳入 v1 基准。
+- **范围例外（阶段出口已关闭）**：外部团队互操作、非 Assay 团队 Provider、5 名真实用户 4 周留存三项 external 证据未取得，由项目所有者于 2026-12-14 批准为范围例外；另有独立外部环境复现与独立安全/规范审计两项遗留观察项。合成基准为公开划分，没有隐藏划分，不得据此宣称泛化能力；P4 的 3 条真实样本已单独纳入 `real-report.json`（3/3，Windows 宿主、依赖本机 Python venv），不是隐藏划分、跨 Provider 覆盖或独立复现。
 - **下游采信**：P7 复核 P5 Claude-Mem 17.3.7 证据（`unverified` 写入拦截、撤销后拒绝复用、快照 stale 拒绝），范围仅限该版本与 Windows。详见《P7 验收记录》与《P7 阶段出口决定》。
 
 ## 边界声明（对外必须同时出现）

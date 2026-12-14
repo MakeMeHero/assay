@@ -1,0 +1,115 @@
+{
+  "benchmark_version": "p7-real-benchmark-v1",
+  "generated_at": "2026-12-14T06:22:25.206Z",
+  "sample_set_version": "p4-real-itsdangerous-v1",
+  "source_manifest": "fixtures/p4/samples/manifest.json",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v22.22.1",
+    "runner": "fixtures/p7/benchmark/run-real-samples.mjs",
+    "runtime": "@assay/runtime Verifier with the real Test Provider",
+    "host_dependency": "P4 pack snapshots contain a host Python venv absolute path (itsdangerous)"
+  },
+  "counts": {
+    "total": 3,
+    "known_good": 2,
+    "known_bad": 1,
+    "adversarial": 0,
+    "real": 3,
+    "synthetic": 0
+  },
+  "origins": {
+    "real": 3,
+    "synthetic": 0,
+    "injected": 0
+  },
+  "metrics": {
+    "expected_match_rate": {
+      "numerator": 3,
+      "denominator": 3,
+      "value": 1
+    },
+    "false_allow_rate": {
+      "numerator": 0,
+      "denominator": 1,
+      "value": 0
+    },
+    "false_reject_rate": {
+      "numerator": 0,
+      "denominator": 2,
+      "value": 0
+    },
+    "unknown_rate_known_good": {
+      "numerator": 0,
+      "denominator": 2,
+      "value": 0
+    }
+  },
+  "samples": [
+    {
+      "id": "real-itsdangerous-failed",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "match": true,
+      "status": "EXECUTED",
+      "duration_ms": 494,
+      "source_sample_digest": "sha256:c9f8783ed21fd60ab0c7b73624d401b115363d08065940c759689058b63f5fe0",
+      "source_workspace_digest": "sha256:4dfda6142fba1057e2ed621a5ceb592cc2bd17c2075e4ed4bd1153fa7c9fb8ba",
+      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "checks": [
+        {
+          "id": "check-acceptance",
+          "result": "FAIL",
+          "execution_status": "COMPLETED",
+          "reason": "test report records 2 failures and 0 errors"
+        }
+      ]
+    },
+    {
+      "id": "real-itsdangerous-pass",
+      "expected": "PASS",
+      "actual": "PASS",
+      "match": true,
+      "status": "EXECUTED",
+      "duration_ms": 432,
+      "source_sample_digest": "sha256:6f9277525e7bce2ea168c84467a6fb4636ce0693ea9c50be0039399152f1e2d6",
+      "source_workspace_digest": "sha256:2ce4378ce9102d0bae2fc0eb53ff8f00c6c962afe7e6c10052af5f516287fec3",
+      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "checks": [
+        {
+          "id": "check-acceptance",
+          "result": "PASS",
+          "execution_status": "COMPLETED",
+          "reason": "test exited with expected code 0"
+        }
+      ]
+    },
+    {
+      "id": "real-itsdangerous-hooktest",
+      "expected": "PASS",
+      "actual": "PASS",
+      "match": true,
+      "status": "EXECUTED",
+      "duration_ms": 421,
+      "source_sample_digest": "sha256:f17b67b706bbae04e015b5716f00d17e3bfa5ee443bd5ae53b9b8cd8b91002d8",
+      "source_workspace_digest": "sha256:df9577474cdabe1a8dfc5bcd268fb5bd42783649648ee3d4fb24291b6afc3677",
+      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "checks": [
+        {
+          "id": "check-acceptance",
+          "result": "PASS",
+          "execution_status": "COMPLETED",
+          "reason": "test exited with expected code 0"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Only 3 real samples; this is not a statistically meaningful benchmark on its own.",
+    "The samples depend on the host Python venv recorded in the P4 pack snapshot; Linux CI is not covered by this report.",
+    "This is not a hidden split, not cross-provider coverage, and not an independent external reproduction.",
+    "The synthetic 130-sample public benchmark remains the primary benchmark; these 3 samples are a separate real-execution supplement."
+  ],
+  "ok": true
+}

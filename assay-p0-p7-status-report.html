@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Assay（符验）P0–P7 项目完成度仪表盘：阶段出口、P7 收口、待办与能力地图">
+<title>Assay（符验）P0–P7 完成度仪表盘</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #f1f3f5;
+    --ink: #191919;
+    --ink-2: #646464;
+    --ink-3: #8c8c8c;
+    --border: rgba(11, 11, 11, 0.10);
+    --grid: #e3e5e8;
+    --accent: #257de0;
+    --accent-ink: #1757ac;
+    --good: #0aac23;
+    --good-ink: #006c10;
+    --warning: #e0a000;
+    --warning-ink: #7a5200;
+    --warning-bright: #fbb315;
+    --critical: #dc3c3d;
+    --critical-ink: #b32627;
+    --neutral: #9a9a9a;
+    --code-bg: #f6f8fa;
+    --code-ink: #24292f;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0b0b0b;
+      --surface: #191919;
+      --surface-2: #222222;
+      --ink: #efefef;
+      --ink-2: #a2a2a2;
+      --ink-3: #7c7c7c;
+      --border: rgba(255, 255, 255, 0.11);
+      --grid: #303030;
+      --accent: #338ced;
+      --accent-ink: #84b9f3;
+      --good: #0aac23;
+      --good-ink: #53c556;
+      --warning: #fbb315;
+      --warning-ink: #fbb315;
+      --warning-bright: #fbb315;
+      --critical: #dc3c3d;
+      --critical-ink: #eb6263;
+      --neutral: #777777;
+      --code-bg: #101010;
+      --code-ink: #e6e6e6;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0b0b;
+    --surface: #191919;
+    --surface-2: #222222;
+    --ink: #efefef;
+    --ink-2: #a2a2a2;
+    --ink-3: #7c7c7c;
+    --border: rgba(255, 255, 255, 0.11);
+    --grid: #303030;
+    --accent: #338ced;
+    --accent-ink: #84b9f3;
+    --good: #0aac23;
+    --good-ink: #53c556;
+    --warning: #fbb315;
+    --warning-ink: #fbb315;
+    --warning-bright: #fbb315;
+    --critical: #dc3c3d;
+    --critical-ink: #eb6263;
+    --neutral: #777777;
+    --code-bg: #101010;
+    --code-ink: #e6e6e6;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-ink); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(1200px, calc(100% - 40px)); margin: 0 auto; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .skip-link {
+    position: absolute; left: 12px; top: -48px; z-index: 100;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 6px; font-size: 13px;
+  }
+  .skip-link:focus { top: 12px; }
+
+  .topnav {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .nav-inner { display: flex; align-items: center; gap: 16px; height: 58px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; color: var(--ink); white-space: nowrap; }
+  .brand:hover { text-decoration: none; }
+  .logo {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 14px; font-weight: 800; flex: 0 0 auto;
+  }
+  .nav-links { display: flex; gap: 2px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { padding: 6px 9px; border-radius: 7px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+  .nav-links a:hover { background: var(--surface-2); color: var(--ink); text-decoration: none; }
+  .theme-toggle {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    border-radius: 7px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+  }
+  .theme-toggle:hover { background: var(--surface-2); }
+
+  .hero { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 32px;
+    padding: 48px 0 40px; align-items: center;
+  }
+  h1 { font-size: clamp(34px, 4.6vw, 52px); line-height: 1.12; letter-spacing: -0.03em; margin: 0 0 14px; }
+  .hero-sub { font-size: 16px; color: var(--ink-2); max-width: 62ch; margin: 0; }
+  .hero-sub strong { color: var(--ink); }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip {
+    font-size: 12.5px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface-2); color: var(--ink-2); white-space: nowrap;
+  }
+  .chip strong { color: var(--ink); }
+  .chip.warn { background: color-mix(in srgb, var(--warning) 16%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 42%, var(--border)); color: var(--ink); }
+  .chip.crit { background: color-mix(in srgb, var(--critical) 12%, var(--surface)); border-color: color-mix(in srgb, var(--critical) 36%, var(--border)); color: var(--ink); }
+  .chip.good { background: color-mix(in srgb, var(--good) 12%, var(--surface)); border-color: color-mix(in srgb, var(--good) 34%, var(--border)); color: var(--ink); }
+
+  .ring-panel { border: 1px solid var(--border); border-radius: 18px; padding: 22px; background: var(--bg); }
+  .ring { position: relative; width: min(230px, 100%); margin: 0 auto; }
+  .ring svg { display: block; width: 100%; height: auto; }
+  .ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+  }
+  .ring-center strong { font-size: 46px; line-height: 1; letter-spacing: -0.04em; font-weight: 800; }
+  .ring-center span { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+  .ring-legend { display: flex; justify-content: center; gap: 16px; margin-top: 14px; font-size: 12.5px; color: var(--ink-2); flex-wrap: wrap; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+  .legend-dot.good { background: var(--good); }
+  .legend-dot.warn { background: var(--warning-bright); }
+
+  .kpi-band { padding: 26px 0 6px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kpi .v { font-size: 30px; font-weight: 780; letter-spacing: -0.03em; line-height: 1.05; }
+  .kpi .l { font-size: 13px; font-weight: 650; margin-top: 7px; }
+  .kpi .s { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.4; }
+
+  section { padding: 50px 0; border-bottom: 1px solid var(--border); }
+  .section-head { margin-bottom: 22px; }
+  h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.2; margin: 0; letter-spacing: -0.02em; }
+  h3 { font-size: 17px; margin: 0 0 8px; }
+  .h-index {
+    color: var(--accent-ink); font-size: 0.8em; font-weight: 750;
+    letter-spacing: normal; margin-right: 0.4em; font-variant-numeric: tabular-nums;
+  }
+  .sub { color: var(--ink-2); margin-top: 8px; max-width: 78ch; font-size: 14px; }
+  .note { font-size: 12.5px; color: var(--ink-2); }
+  .muted { color: var(--ink-2); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card.good {
+    background: color-mix(in srgb, var(--good) 5%, var(--surface));
+    border-color: color-mix(in srgb, var(--good) 28%, var(--border));
+  }
+  .card.warn {
+    background: color-mix(in srgb, var(--warning) 7%, var(--surface));
+    border-color: color-mix(in srgb, var(--warning) 36%, var(--border));
+  }
+  .card.crit {
+    background: color-mix(in srgb, var(--critical) 5%, var(--surface));
+    border-color: color-mix(in srgb, var(--critical) 30%, var(--border));
+  }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .card-head h3 { margin: 0; }
+  .card-head .note { margin-top: 2px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; white-space: nowrap; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--ink);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--neutral); flex: 0 0 auto; }
+  .badge.good {
+    background: color-mix(in srgb, var(--good) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--good) 35%, var(--border));
+  }
+  .badge.good .dot { background: var(--good); }
+  .badge.warn {
+    background: color-mix(in srgb, var(--warning) 17%, var(--surface));
+    border-color: color-mix(in srgb, var(--warning) 45%, var(--border));
+  }
+  .badge.warn .dot { background: var(--warning-bright); }
+  .badge.crit {
+    background: color-mix(in srgb, var(--critical) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--critical) 35%, var(--border));
+  }
+  .badge.crit .dot { background: var(--critical); }
+
+  .scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+  .score { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .score.good { background: color-mix(in srgb, var(--good) 5%, var(--surface)); border-color: color-mix(in srgb, var(--good) 26%, var(--border)); }
+  .score.crit { background: color-mix(in srgb, var(--critical) 5%, var(--surface)); border-color: color-mix(in srgb, var(--critical) 28%, var(--border)); }
+  .score .big { font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .score .label { font-size: 14px; font-weight: 650; margin-top: 7px; }
+  .score .hint { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+  .score .bar { margin-top: 12px; }
+
+  .bar-track { height: 10px; background: var(--grid); border-radius: 999px; overflow: hidden; }
+  .bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--good); width: var(--w, 0%); min-width: 4px; }
+  .bar-fill.warn { background: var(--warning-bright); }
+  .bar-fill.crit { background: var(--critical); }
+  .bar-fill.accent { background: var(--accent); }
+  .bar-fill.zero { min-width: 0; }
+
+  .stage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stage-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px;
+  }
+  .stage-card.good {
+    background: color-mix(in srgb, var(--good) 4%, var(--surface));
+    border-color: color-mix(in srgb, var(--good) 26%, var(--border));
+  }
+  .stage-card.warn {
+    background: color-mix(in srgb, var(--warning) 6%, var(--surface));
+    border-color: color-mix(in srgb, var(--warning) 34%, var(--border));
+  }
+  .stage-card.crit {
+    background: color-mix(in srgb, var(--critical) 4%, var(--surface));
+    border-color: color-mix(in srgb, var(--critical) 28%, var(--border));
+  }
+  .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stage-id { font-size: 18px; font-weight: 800; letter-spacing: 0.01em; }
+  .stage-name { font-size: 14px; font-weight: 650; margin-top: 7px; }
+  .stage-metric { font-size: 24px; font-weight: 780; letter-spacing: -0.03em; margin-top: 8px; }
+  .stage-metric small { font-size: 12px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .stage-foot { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.4; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 780px; }
+  th {
+    text-align: left; font-size: 12.5px; color: var(--ink-2); background: var(--surface-2);
+    padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; font-weight: 650;
+  }
+  td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cell { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; white-space: nowrap; }
+  .cell.good { color: var(--ink); }
+  .cell.good .mark { color: var(--good-ink); }
+  .cell.warn { color: var(--ink); }
+  .cell.warn .mark { color: var(--warning-ink); }
+  .cell.crit { color: var(--ink); }
+  .cell.crit .mark { color: var(--critical-ink); }
+  .cell.neutral { color: var(--ink-2); font-weight: 500; }
+  .cell .mark { font-size: 14px; font-weight: 800; }
+
+  .p7-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .p7-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .p7-card.good { background: color-mix(in srgb, var(--good) 4%, var(--surface)); border-color: color-mix(in srgb, var(--good) 26%, var(--border)); }
+  .p7-card.warn { background: color-mix(in srgb, var(--warning) 6%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 34%, var(--border)); }
+  .p7-card .no { font-family: var(--mono); font-size: 12px; color: var(--ink-2); font-weight: 650; }
+  .p7-card h3 { font-size: 15px; margin: 6px 0 8px; }
+  .p7-card p { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .p7-card .badge { margin-top: 10px; }
+
+  .evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .metric-list { display: flex; flex-direction: column; gap: 11px; margin-top: 12px; }
+  .metric-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
+  .metric-row .name { font-size: 13px; color: var(--ink); }
+  .metric-row .val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .metric-row .bar-track { grid-column: 1 / -1; height: 8px; }
+  .metric-row .foot { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); }
+  .metric-big { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .metric-big small { font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+
+  .dots { display: flex; gap: 10px; margin: 16px 0 10px; flex-wrap: wrap; }
+  .user-dot {
+    width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 750; border: 2px solid var(--good); color: var(--ink);
+    background: color-mix(in srgb, var(--good) 18%, var(--surface));
+  }
+  .user-dot.off { border-color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, var(--surface)); }
+  .user-dot.off::after { content: "×"; color: var(--critical-ink); font-size: 16px; }
+  .user-dot span { display: none; }
+
+  .compare { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .compare-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .compare-item .label { font-size: 12.5px; color: var(--ink-2); }
+  .compare-line { display: flex; align-items: baseline; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+  .compare-line .from { font-size: 20px; font-weight: 650; color: var(--ink-2); text-decoration: line-through; }
+  .compare-line .arrow { color: var(--ink-3); font-size: 16px; }
+  .compare-line .to { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+  .compare-item .note { margin-top: 6px; }
+
+  .update-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .update-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .update-card .num { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .update-card .num small { font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .update-card h3 { font-size: 14.5px; margin: 8px 0 4px; }
+  .update-card p { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+
+  .gap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .gap-card {
+    background: color-mix(in srgb, var(--critical) 5%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--critical) 28%, var(--border));
+    border-radius: 12px; padding: 16px;
+  }
+  .gap-card .progress { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .gap-card .progress strong { font-size: 22px; letter-spacing: -0.02em; }
+  .gap-card p { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .gap-card .meta { margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+
+  .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .check-card {
+    background: color-mix(in srgb, var(--warning) 6%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--warning) 34%, var(--border));
+    border-radius: 12px; padding: 16px;
+  }
+  .check-card h3 { font-size: 15px; }
+  .check-card p { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-2); }
+
+  .roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  .road-step { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .road-step .n {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--border); font-weight: 750; font-size: 13px;
+  }
+  .road-step h3 { font-size: 14.5px; margin: 10px 0 4px; }
+  .road-step p { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+  .road-step .badge { margin-top: 10px; }
+
+  .residual-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+  .layer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .layer { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 17px; }
+  .layer .tag { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  .layer h3 { font-size: 15px; margin: 6px 0 10px; }
+  .layer ul { margin: 0; padding-left: 17px; }
+  .layer li { font-size: 12.5px; margin: 5px 0; color: var(--ink-2); }
+  .layer li strong { color: var(--ink); font-weight: 650; }
+  .cap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+  .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .step-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 17px; }
+  .step-card .step-no { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); font-weight: 750; }
+  .step-card h3 { font-size: 15px; margin: 5px 0 6px; }
+  .step-card p { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+  .step-card code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; }
+  details { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 9px; }
+  summary { cursor: pointer; font-size: 12.5px; color: var(--accent-ink); font-weight: 650; }
+  summary:hover { text-decoration: underline; }
+  pre {
+    position: relative; background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 54px 12px 12px; overflow-x: auto; margin: 9px 0 0;
+  }
+  code { font-family: var(--mono); font-size: 12px; color: var(--code-ink); }
+  pre code { white-space: pre; }
+  p code, li code, td code, .note code, .summary code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; font-size: 12px; }
+
+  .redline-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .redline {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; font-size: 12.5px;
+  }
+  .redline .n { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); font-weight: 750; }
+  .redline strong { display: block; margin-top: 3px; font-size: 13px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 17px; }
+  .panel.can { background: color-mix(in srgb, var(--good) 4%, var(--surface)); border-color: color-mix(in srgb, var(--good) 26%, var(--border)); }
+  .panel.cannot { background: color-mix(in srgb, var(--critical) 4%, var(--surface)); border-color: color-mix(in srgb, var(--critical) 26%, var(--border)); }
+  .panel h3 { font-size: 15px; }
+  .panel ul { margin: 8px 0 0; padding-left: 18px; }
+  .panel li { font-size: 13px; margin: 5px 0; }
+
+  .evidence-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .ev { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .ev .v { font-size: 22px; font-weight: 780; letter-spacing: -0.02em; }
+  .ev .l { font-size: 12.5px; font-weight: 650; margin-top: 4px; }
+  .ev .s { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
+
+  footer { padding: 30px 0 50px; font-size: 12.5px; color: var(--ink-2); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+
+  @media (max-width: 1000px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 22px; }
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .stage-grid { grid-template-columns: repeat(2, 1fr); }
+    .p7-grid { grid-template-columns: repeat(2, 1fr); }
+    .evidence-grid { grid-template-columns: 1fr; }
+    .compare { grid-template-columns: repeat(2, 1fr); }
+    .update-grid { grid-template-columns: repeat(2, 1fr); }
+    .gap-grid { grid-template-columns: 1fr; }
+    .check-grid { grid-template-columns: 1fr; }
+    .roadmap { grid-template-columns: repeat(2, 1fr); }
+    .layer-grid { grid-template-columns: repeat(2, 1fr); }
+    .step-grid { grid-template-columns: repeat(2, 1fr); }
+    .redline-grid { grid-template-columns: repeat(2, 1fr); }
+    .scoreboard { grid-template-columns: 1fr; }
+    .evidence-status { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: calc(100% - 28px); }
+    .kpi-grid, .stage-grid, .p7-grid, .compare, .update-grid, .roadmap, .layer-grid, .step-grid, .redline-grid, .two-col, .evidence-status { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .ring-center strong { font-size: 38px; }
+    h1 { font-size: 34px; }
+  }
+  @media print {
+    .topnav, .theme-toggle, .skip-link, .copy-btn { display: none !important; }
+    body { background: #fff; color: #000; font-size: 11pt; }
+    section { break-inside: avoid; padding: 18px 0; }
+    .card, .stage-card, .p7-card, .update-card, .gap-card, .road-step, .layer, .step-card, .redline, .panel, table { break-inside: avoid; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#overview">跳到正文</a>
+
+<nav class="topnav" aria-label="页面导航">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="logo" aria-hidden="true">A</span><span>Assay · 完成度仪表盘</span></a>
+    <div class="nav-links">
+      <a href="#overview">总览</a>
+      <a href="#p7">P7 收口</a>
+      <a href="#changes">本版更新</a>
+      <a href="#todos">待办</a>
+      <a href="#features">能力地图</a>
+      <a href="#usage">上手</a>
+      <a href="#boundaries">边界</a>
+      <a href="#evidence">证据</a>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色主题">深色</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>8/8 阶段出口<br>已关闭。</h1>
+      <p class="hero-sub">
+        P0–P7 全部阶段出口关闭，其中 <strong>3 个附条件或范围例外</strong>（P2、P4、P7）。
+        P7 是按项目所有者批准的<strong>范围例外</strong>关闭：外部互操作、第三方 Provider、真实用户留存仍未取得。
+        当前身份仍是<strong>功能齐全的工具</strong>，不是完整项目，也不是生产可用。
+      </p>
+      <div class="meta-row">
+        <span class="chip"><strong>基线</strong> 6448ca4</span>
+        <span class="chip good">真实样本 3/3</span>
+        <span class="chip">2026-12-14</span>
+        <span class="chip good">268 项测试 · 0 失败</span>
+        <span class="chip crit">3 项外部证据未取得</span>
+      </div>
+    </div>
+    <aside class="ring-panel" aria-label="8 个阶段全部关闭，其中 5 个常规关闭、3 个附条件或范围例外">
+      <div class="ring">
+        <svg viewBox="0 0 200 200" role="img" aria-label="阶段出口 8/8">
+          <circle cx="100" cy="100" r="78" fill="none" stroke="var(--grid)" stroke-width="16"/>
+          <g transform="rotate(-90 100 100)" fill="none" stroke-width="16" stroke-linecap="butt">
+            <circle cx="100" cy="100" r="78" stroke="var(--good)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="0"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--good)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-1"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--warning-bright)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-2"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--good)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-3"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--warning-bright)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-4"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--good)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-5"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--good)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-6"/>
+            <circle cx="100" cy="100" r="78" stroke="var(--warning-bright)" pathLength="8" stroke-dasharray="0.92 7.08" stroke-dashoffset="-7"/>
+          </g>
+        </svg>
+        <div class="ring-center"><strong>8/8</strong><span>阶段出口</span></div>
+      </div>
+      <div class="ring-legend">
+        <span class="legend-item"><span class="legend-dot good"></span>5 无正式例外</span>
+        <span class="legend-item"><span class="legend-dot warn"></span>3 附条件 / 范围例外</span>
+      </div>
+    </aside>
+  </div>
+</header>
+
+<div class="kpi-band">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="v">8/8</div><div class="l">阶段出口</div><div class="s">P2 附条件 · P4/P7 例外</div></div>
+      <div class="kpi"><div class="v">10/10</div><div class="l">P7 DoD 检查分区</div><div class="s">10 个分区全部通过</div></div>
+      <div class="kpi"><div class="v">20/20</div><div class="l">双平台复验</div><div class="s">Windows + Linux（Docker node:22）</div></div>
+      <div class="kpi"><div class="v">268</div><div class="l">全量测试</div><div class="s">Windows 267 通过 + 1 跳过；Linux 268/268</div></div>
+      <div class="kpi"><div class="v">130+3</div><div class="l">基准期望匹配</div><div class="s">合成 130/130 · 真实 3/3</div></div>
+      <div class="kpi"><div class="v">3</div><div class="l">外部证据未取得</div><div class="s">范围例外 · 2 项独立验证</div></div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="overview">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">01</span>完成度总览：内部全绿，P7 外部仍空</h2>
+        <p class="sub">三个进度条说明一切：本地交付 100%，阶段出口 100%（含 3 个例外），P7 外部证据 0%。</p>
+      </div>
+
+      <div class="scoreboard">
+        <div class="score good">
+          <div class="big">100%</div>
+          <div class="label">本地交付</div>
+          <div class="hint">P7 DoD 10/10 分区；基准、互操作、认证、红线全部通过</div>
+          <div class="bar"><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div></div>
+        </div>
+        <div class="score good">
+          <div class="big">100%</div>
+          <div class="label">阶段出口</div>
+          <div class="hint">8/8 关闭；P2 附条件，P4/P7 范围例外</div>
+          <div class="bar"><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div></div>
+        </div>
+        <div class="score crit">
+          <div class="big">0%</div>
+          <div class="label">P7 外部证据</div>
+          <div class="hint">外部互操作 · 第三方 Provider · 真实留存：均未取得</div>
+          <div class="bar"><div class="bar-track"><span class="bar-fill crit zero" style="--w:0%"></span></div></div>
+        </div>
+      </div>
+
+      <div class="stage-grid">
+        <div class="stage-card good">
+          <div class="stage-top"><span class="stage-id">P0</span><span class="badge good"><span class="dot"></span>已关闭</span></div>
+          <div class="stage-name">本地验证内核</div>
+          <div class="stage-metric">12/12 <small>DoD</small></div>
+          <div class="stage-foot">Win + Linux · macOS 未验证</div>
+        </div>
+        <div class="stage-card good">
+          <div class="stage-top"><span class="stage-id">P1</span><span class="badge good"><span class="dot"></span>已关闭</span></div>
+          <div class="stage-name">Coding 闭环</div>
+          <div class="stage-metric">33/33 <small>Shadow</small></div>
+          <div class="stage-foot">4 仓库 · 误拒 0% · macOS 未验证</div>
+        </div>
+        <div class="stage-card warn">
+          <div class="stage-top"><span class="stage-id">P2</span><span class="badge warn"><span class="dot"></span>已关闭·附条件</span></div>
+          <div class="stage-name">完成门禁</div>
+          <div class="stage-metric">19/19 <small>场景</small></div>
+          <div class="stage-foot">默认 audit · enforce 仅试点</div>
+        </div>
+        <div class="stage-card good">
+          <div class="stage-top"><span class="stage-id">P3</span><span class="badge good"><span class="dot"></span>已关闭</span></div>
+          <div class="stage-name">跨 Agent 协议</div>
+          <div class="stage-metric">240/240 <small>一致性</small></div>
+          <div class="stage-foot">Claude Code + Hermes 两家宿主</div>
+        </div>
+        <div class="stage-card warn">
+          <div class="stage-top"><span class="stage-id">P4</span><span class="badge warn"><span class="dot"></span>已关闭·例外</span></div>
+          <div class="stage-name">回归资产</div>
+          <div class="stage-metric">7/7 <small>回放</small></div>
+          <div class="stage-foot">53 条样本 · PR/托管未验</div>
+        </div>
+        <div class="stage-card good">
+          <div class="stage-top"><span class="stage-id">P5</span><span class="badge good"><span class="dot"></span>已关闭</span></div>
+          <div class="stage-name">可信经验输出</div>
+          <div class="stage-metric">25/25 <small>反例</small></div>
+          <div class="stage-foot">Claude-Mem 17.3.7 · Windows</div>
+        </div>
+        <div class="stage-card good">
+          <div class="stage-top"><span class="stage-id">P6</span><span class="badge good"><span class="dot"></span>已关闭</span></div>
+          <div class="stage-name">浏览器与企业</div>
+          <div class="stage-metric">204 <small>样本</small></div>
+          <div class="stage-foot">真实 PG / k3s / Keycloak · 非生产</div>
+        </div>
+        <div class="stage-card crit">
+          <div class="stage-top"><span class="stage-id">P7</span><span class="badge crit"><span class="dot"></span>已关闭·例外</span></div>
+          <div class="stage-name">标准与生态</div>
+          <div class="stage-metric">10/10 <small>分区</small></div>
+          <div class="stage-foot">3 项外部证据未取得</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:28px;">阶段 × 验证维度</h3>
+      <div class="table-wrap">
+        <table>
+          <caption style="text-align:left;padding:10px 12px 8px;font-size:12.5px;color:var(--ink-2);">✓ 通过 / 已关闭　! 附条件或范围例外　× 未验证</caption>
+          <thead>
+            <tr>
+              <th>阶段</th>
+              <th>本地 DoD</th>
+              <th>双平台复验</th>
+              <th>阶段出口</th>
+              <th>外部 / 生产验证</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>P0</strong> 本地内核</td><td><span class="cell good"><span class="mark">✓</span>12/12</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell good"><span class="mark">✓</span>已关闭</span></td><td><span class="cell warn"><span class="mark">!</span>macOS 未验证</span></td></tr>
+            <tr><td><strong>P1</strong> Coding 闭环</td><td><span class="cell good"><span class="mark">✓</span>16/16</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell good"><span class="mark">✓</span>已关闭</span></td><td><span class="cell warn"><span class="mark">!</span>macOS 未验证</span></td></tr>
+            <tr><td><strong>P2</strong> 完成门禁</td><td><span class="cell good"><span class="mark">✓</span>19/19</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell warn"><span class="mark">!</span>已关闭·附条件</span></td><td><span class="cell warn"><span class="mark">!</span>TUI / 真实误放未测</span></td></tr>
+            <tr><td><strong>P3</strong> 跨 Agent 协议</td><td><span class="cell good"><span class="mark">✓</span>契约 23/23</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell good"><span class="mark">✓</span>已关闭</span></td><td><span class="cell warn"><span class="mark">!</span>仅两家宿主</span></td></tr>
+            <tr><td><strong>P4</strong> 回归资产</td><td><span class="cell good"><span class="mark">✓</span>回放 7/7</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell warn"><span class="mark">!</span>已关闭·例外</span></td><td><span class="cell warn"><span class="mark">!</span>PR / 托管未验</span></td></tr>
+            <tr><td><strong>P5</strong> 可信经验输出</td><td><span class="cell good"><span class="mark">✓</span>25/25</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell good"><span class="mark">✓</span>已关闭</span></td><td><span class="cell warn"><span class="mark">!</span>仅 Claude-Mem 17.3.7</span></td></tr>
+            <tr><td><strong>P6</strong> 浏览器与企业</td><td><span class="cell good"><span class="mark">✓</span>204 样本</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell good"><span class="mark">✓</span>已关闭</span></td><td><span class="cell warn"><span class="mark">!</span>非生产</span></td></tr>
+            <tr><td><strong>P7</strong> 标准与生态</td><td><span class="cell good"><span class="mark">✓</span>10/10</span></td><td><span class="cell good"><span class="mark">✓</span>通过</span></td><td><span class="cell warn"><span class="mark">!</span>已关闭·例外</span></td><td><span class="cell crit"><span class="mark">×</span>3 项外部未验</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px;">“双平台复验”指 2026-12-14 的 verify:platform 在 Windows 与 Linux（Docker node:22）各 20/20；macOS 不在验证范围。</p>
+    </div>
+  </section>
+
+  <section id="p7">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">02</span>P7 收口：3 条满足，3 条靠范围例外</h2>
+        <p class="sub">本地能做的都做完了：互操作套件、clean-room、认证接收、基准校验、3 条真实样本、留存工具。真正缺的是外部参与者。</p>
+      </div>
+
+      <div class="scoreboard" style="grid-template-columns:1fr 1fr;">
+        <div class="score good">
+          <div class="big">3 / 6</div>
+          <div class="label">DoD 满足</div>
+          <div class="hint">#3 基准可复现 · #5 下游采信 · #6 红线 8/8</div>
+        </div>
+        <div class="score" style="background:color-mix(in srgb, var(--warning) 7%, var(--surface));border-color:color-mix(in srgb, var(--warning) 36%, var(--border));">
+          <div class="big">3 / 6</div>
+          <div class="label">DoD 范围例外</div>
+          <div class="hint">#1 外部互操作 · #2 第三方 Provider · #4 真实留存</div>
+        </div>
+      </div>
+
+      <div class="p7-grid">
+        <div class="p7-card warn">
+          <div class="no">#1</div>
+          <h3>规范可独立实现</h3>
+          <p>20 Pack + 6 runtime 用例；参考检查器 20/20；clean-room 20/20 + 6/6。缺外部团队实现。</p>
+          <span class="badge warn"><span class="dot"></span>范围例外</span>
+        </div>
+        <div class="p7-card warn">
+          <div class="no">#2</div>
+          <h3>第三方可扩展</h3>
+          <p>参考与 clean-room Provider 各 13/13 认证；但都是 <code>external_party=false</code>。</p>
+          <span class="badge warn"><span class="dot"></span>范围例外</span>
+        </div>
+        <div class="p7-card good">
+          <div class="no">#3</div>
+          <h3>基准可复现</h3>
+          <p>Windows + Linux 同一样本摘要、同组数字；报告校验器通过。另有 3 条真实 itsdangerous 样本 3/3（Windows 宿主）。</p>
+          <span class="badge good"><span class="dot"></span>满足（双环境 + 真实补充）</span>
+        </div>
+        <div class="p7-card warn">
+          <div class="no">#4</div>
+          <h3>真实用户留存</h3>
+          <p>留存计算工具与冻结口径已交付；合成演示 4/5， <code>real_cohort=false</code>。</p>
+          <span class="badge warn"><span class="dot"></span>范围例外</span>
+        </div>
+        <div class="p7-card good">
+          <div class="no">#5</div>
+          <h3>下游采信</h3>
+          <p>Claude-Mem 17.3.7（Windows）真实 MCP 证据：写入拦截、撤销拒绝复用、快照 stale 拒绝。</p>
+          <span class="badge good"><span class="dot"></span>满足（范围受限）</span>
+        </div>
+        <div class="p7-card good">
+          <div class="no">#6</div>
+          <h3>红线未破坏</h3>
+          <p>发布候选上 8 条全局红线回归全部通过。</p>
+          <span class="badge good"><span class="dot"></span>满足 8/8</span>
+        </div>
+      </div>
+
+      <h3 style="margin-top:28px;">P7 证据面板</h3>
+      <div class="evidence-grid">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>互操作套件</h3><div class="note">语言无关用例 + clean-room 实现</div></div>
+            <span class="badge warn"><span class="dot"></span>本地替代证据</span>
+          </div>
+          <div class="metric-list">
+            <div class="metric-row"><span class="name">参考检查器 · Pack</span><span class="val">20 / 20</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">100%</span></div>
+            <div class="metric-row"><span class="name">Clean-room · Pack</span><span class="val">20 / 20</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">100%</span></div>
+            <div class="metric-row"><span class="name">Clean-room · Runtime</span><span class="val">6 / 6</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">100%</span></div>
+          </div>
+          <p class="note" style="margin-top:10px;">Clean-room 由 Assay 编写，不是外部团队，也不构成外部证据。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Provider 认证</h3><div class="note">一致性检查 + 认证接收校验</div></div>
+            <span class="badge warn"><span class="dot"></span>external_party=false</span>
+          </div>
+          <div class="metric-list">
+            <div class="metric-row"><span class="name">参考 Provider</span><span class="val">13 / 13</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">certified · enforce_eligible</span></div>
+            <div class="metric-row"><span class="name">Clean-room Provider</span><span class="val">13 / 13</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">certified · enforce_eligible</span></div>
+            <div class="metric-row"><span class="name">认证接收校验</span><span class="val">valid</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">摘要 / 样本摘要 / 阈值 / 边界全部通过</span></div>
+          </div>
+          <p class="note" style="margin-top:10px;">两个实现都来自 Assay 侧；仍缺非 Assay 团队的真实认证。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3>公开基准 + 真实样本</h3><div class="note">50 正确 + 50 错误 + 30 对抗 + 3 真实</div></div>
+            <span class="badge good"><span class="dot"></span>双平台 + 3 真实</span>
+          </div>
+          <div class="metric-list">
+            <div class="metric-row"><span class="name">错误放行</span><span class="val">0 / 80</span><div class="bar-track"><span class="bar-fill good zero" style="--w:0%"></span></div><span class="foot">目标 0 · <span style="color:var(--good-ink)">✓ 通过</span></span></div>
+            <div class="metric-row"><span class="name">已知正确误拒</span><span class="val">0 / 50</span><div class="bar-track"><span class="bar-fill good zero" style="--w:0%"></span></div><span class="foot">目标 ≤ 5% · <span style="color:var(--good-ink)">✓ 通过</span></span></div>
+            <div class="metric-row"><span class="name">已知正确 UNKNOWN</span><span class="val">0 / 50</span><div class="bar-track"><span class="bar-fill good zero" style="--w:0%"></span></div><span class="foot">目标 ≤ 20% · <span style="color:var(--good-ink)">✓ 通过</span></span></div>
+            <div class="metric-row"><span class="name">对抗样本阻断</span><span class="val">30 / 30</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">100%</span></div>
+            <div class="metric-row"><span class="name">期望匹配（合成）</span><span class="val">130 / 130</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">100%</span></div>
+            <div class="metric-row"><span class="name">真实样本补充</span><span class="val">3 / 3</span><div class="bar-track"><span class="bar-fill good" style="--w:100%"></span></div><span class="foot">Windows 宿主 · 依赖本机 Python venv</span></div>
+          </div>
+          <p class="note" style="margin-top:10px;">合成集 <code>real=0</code>；另有 3 条真实样本单独报告。仍无隐藏划分，不能据此宣称现实世界泛化。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3>真实用户留存</h3><div class="note">口径：4 周连续 + 第 5 周活跃 ≥60%</div></div>
+            <span class="badge crit"><span class="dot"></span>非真实 cohort</span>
+          </div>
+          <div class="metric-big">4 / 5 <small>= 80%</small></div>
+          <div class="dots" aria-label="5 名合成用户中 4 名留存">
+            <div class="user-dot" title="demo-u1 留存"><span>u1</span></div>
+            <div class="user-dot" title="demo-u2 留存"><span>u2</span></div>
+            <div class="user-dot off" title="demo-u3 未满足连续 4 周"><span>u3</span></div>
+            <div class="user-dot" title="demo-u4 留存"><span>u4</span></div>
+            <div class="user-dot" title="demo-u5 留存"><span>u5</span></div>
+          </div>
+          <div class="bar-track" style="height:10px;"><span class="bar-fill warn" style="--w:80%"></span></div>
+          <p class="note" style="margin-top:10px;">计算通过 80% ≥ 60%，但数据是合成演示（<code>origin=synthetic-demonstration</code>），<code>satisfies_real_user_retention=false</code>。</p>
+        </div>
+      </div>
+
+      <div class="card crit" style="margin-top:14px;">
+        <div class="card-head">
+          <div><h3>3 项外部证据仍未取得</h3><div class="note">项目所有者 2026-12-14 批准范围例外；范围例外不等于外部验证完成。</div></div>
+          <span class="badge crit"><span class="dot"></span>0 / 3</span>
+        </div>
+        <div class="bar-track"><span class="bar-fill crit zero" style="--w:0%"></span></div>
+        <div class="residual-list">
+          <span class="chip crit">外部团队仅凭 RC.1 互操作</span>
+          <span class="chip crit">非 Assay 团队 Provider 认证</span>
+          <span class="chip crit">5 名真实用户连续 4 周留存</span>
+          <span class="chip">另有 2 项：独立环境复现 · 独立安全/规范审计</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="changes">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">03</span>这一版新增：把 P7 从“未关闭”推到“按例外关闭”</h2>
+        <p class="sub">新增 6 千余行证据资产；核心不是加功能，而是把外部实现、认证与复现所需的入口补齐。</p>
+      </div>
+
+      <div class="compare">
+        <div class="compare-item">
+          <div class="label">阶段出口</div>
+          <div class="compare-line"><span class="from">7/8</span><span class="arrow">→</span><span class="to">8/8</span></div>
+          <div class="note">P7 按范围例外关闭</div>
+        </div>
+        <div class="compare-item">
+          <div class="label">P7 检查分区</div>
+          <div class="compare-line"><span class="from">8</span><span class="arrow">→</span><span class="to">10</span></div>
+          <div class="note">新增 interop、users</div>
+        </div>
+        <div class="compare-item">
+          <div class="label">P7 阻断缺口</div>
+          <div class="compare-line"><span class="from">3</span><span class="arrow">→</span><span class="to">0</span></div>
+          <div class="note">残余观察 5 项</div>
+        </div>
+        <div class="compare-item">
+          <div class="label">P7 stage_exit_ready</div>
+          <div class="compare-line"><span class="from">false</span><span class="arrow">→</span><span class="to">true</span></div>
+          <div class="note">closed_with_scope_exceptions</div>
+        </div>
+      </div>
+
+      <div class="update-grid">
+        <div class="update-card">
+          <div class="num">+20 <small>Pack</small> +6 <small>runtime</small></div>
+          <h3>互操作套件</h3>
+          <p>不可变 spec-manifest、20 个 Pack 用例、6 个三态场景、参考检查器；clean-room 不导入 Assay 包。</p>
+        </div>
+        <div class="update-card">
+          <div class="num">13/13 <small>× 2</small></div>
+          <h3>认证接收</h3>
+          <p>新增 <code>verifyProviderCertification</code> 与 <code>provider verify-certification</code>；参考与 clean-room Provider 均认证通过。</p>
+        </div>
+        <div class="update-card">
+          <div class="num">2 + 3 <small>平台 + 真实</small></div>
+          <h3>基准校验 + 真实样本</h3>
+          <p>新增 <code>verify-report.mjs</code>；Windows/Linux 合成报告一致；P4 的 3 条真实 itsdangerous 样本 3/3 匹配（Windows 宿主）。</p>
+        </div>
+        <div class="update-card">
+          <div class="num">4/5 <small>合成</small></div>
+          <h3>留存工具</h3>
+          <p>冻结 4 周 + 第 5 周 ≥60% 口径，NDJSON 计算器；合成演示只验证计算，不冒充真实 cohort。</p>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:12px;">新增资产提高的是“可被外部实现、认证与复现”的程度；3 条真实样本是本地执行补充，不改变外部证据 0/3。决定记录见 <code>doc/P7_阶段出口决定.md</code>。</p>
+    </div>
+  </section>
+
+  <section id="todos">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">04</span>待办：出口已关，外部验证仍要从 0 开始</h2>
+        <p class="sub">范围例外关闭了阶段，不会自动补齐外部证据。下面 3 项决定“完整项目”身份，2 项决定 v1.0 发布资格。</p>
+      </div>
+
+      <div class="gap-grid">
+        <div class="gap-card">
+          <div class="card-head"><h3>外部团队互操作</h3><span class="badge crit"><span class="dot"></span>未取得</span></div>
+          <div class="progress"><strong>0 / 1</strong><span class="note">external_interop</span></div>
+          <div class="bar-track" style="margin-top:8px;"><span class="bar-fill crit zero" style="--w:0%"></span></div>
+          <p>外部团队仅读 RC.1 + 公开 Schema 实现 Pack，通过 20 个 Pack 用例与 6 个 runtime 场景，记录环境、版本、样本摘要。</p>
+          <div class="meta">规范负责人 · 取得团队后 4 周复审</div>
+        </div>
+        <div class="gap-card">
+          <div class="card-head"><h3>第三方 Provider 认证</h3><span class="badge crit"><span class="dot"></span>未取得</span></div>
+          <div class="progress"><strong>0 / 1</strong><span class="note">external_third_party_provider</span></div>
+          <div class="bar-track" style="margin-top:8px;"><span class="bar-fill crit zero" style="--w:0%"></span></div>
+          <p>非 Assay 团队 Provider 通过 13 项一致性检查、提交验收样本、认证记录 <code>external_party=true</code>，并给出误放/误拒数字。</p>
+          <div class="meta">SDK 负责人 · 收到申请后 2 周复审</div>
+        </div>
+        <div class="gap-card">
+          <div class="card-head"><h3>真实用户留存</h3><span class="badge crit"><span class="dot"></span>未取得</span></div>
+          <div class="progress"><strong>0 / 1</strong><span class="note">real_user_retention</span></div>
+          <div class="bar-track" style="margin-top:8px;"><span class="bar-fill crit zero" style="--w:0%"></span></div>
+          <p>5 名目标用户连续 4 周、第 5 周主动使用 ≥60%，保留匿名记录；采样前冻结资格口径。</p>
+          <div class="meta">产品负责人 · 采样前冻结口径</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:26px;">v1.0 发布前的 2 项独立验证</h3>
+      <div class="check-grid">
+        <div class="check-card">
+          <div class="card-head"><h3>独立环境基准复现</h3><span class="badge warn"><span class="dot"></span>未做</span></div>
+          <p>独立机器/容器重跑 <code>fixtures/p7/benchmark/run.mjs</code>，样本摘要与报告一致，附环境与版本。3 条真实样本为 Windows 宿主补充，不替代独立复现。</p>
+          <div class="meta">QA · 版本发布前</div>
+        </div>
+        <div class="check-card">
+          <div class="card-head"><h3>独立安全 / 规范审计</h3><span class="badge warn"><span class="dot"></span>未做</span></div>
+          <p>第三方评审 RC.1 与 SDK 认证流程，重点检查自述、证据、撤销与 enforce 边界。</p>
+          <div class="meta">安全负责人 · v1.0 前</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:26px;">下一里程碑</h3>
+      <div class="roadmap">
+        <div class="road-step"><div class="n">1</div><h3>外部互操作</h3><p>拿到第一个外部 clean-room 实现与报告。</p><span class="badge warn"><span class="dot"></span>待开始</span></div>
+        <div class="road-step"><div class="n">2</div><h3>第三方认证</h3><p>收到第一份 <code>external_party=true</code> 认证。</p><span class="badge warn"><span class="dot"></span>待开始</span></div>
+        <div class="road-step"><div class="n">3</div><h3>真实留存</h3><p>5 名真实用户连续 4 周、第 5 周 ≥60%。</p><span class="badge warn"><span class="dot"></span>待开始</span></div>
+        <div class="road-step"><div class="n">4</div><h3>v1.0 候选</h3><p>独立复现 + 独立审计后再评估冻结。</p><span class="badge"><span class="dot"></span>未排期</span></div>
+      </div>
+
+      <h3 style="margin-top:26px;">已关闭阶段的遗留观察</h3>
+      <div class="residual-list">
+        <span class="chip warn">macOS 未验证（P0/P1）</span>
+        <span class="chip warn">P2 交互式 TUI 目视确认</span>
+        <span class="chip warn">P2 真实误放样本</span>
+        <span class="chip warn">P4 远端 PR 展示</span>
+        <span class="chip warn">P4 供应商托管平台接收</span>
+        <span class="chip warn">P5 仅 Claude-Mem 17.3.7 + Windows</span>
+        <span class="chip warn">P6 非生产（RLS/KMS/TLS/HA）</span>
+        <span class="chip warn">P7 跨 Provider 基准 / 隐藏划分</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">05</span>能力地图：四层能力已经可日常使用</h2>
+        <p class="sub">从判定内核到标准生态，按“判定 → 门禁 → 资产 → 企业/生态”四层组织。</p>
+      </div>
+
+      <div class="layer-grid">
+        <div class="layer">
+          <div class="tag">P0 · P1</div>
+          <h3>判定内核</h3>
+          <ul>
+            <li><strong>三态判定</strong> PASS / FAILED / UNKNOWN</li>
+            <li><strong>证据链</strong> 摘要、SQLite 绑定、四段式报告</li>
+            <li><strong>新鲜度</strong> whf-1 指纹、STALE / FRESH</li>
+            <li><strong>保护</strong> protected_paths、人工覆盖保留原判</li>
+          </ul>
+        </div>
+        <div class="layer">
+          <div class="tag">P2 · P3</div>
+          <h3>门禁与宿主</h3>
+          <ul>
+            <li><strong>Gate</strong> audit / enforce、2 轮修复、幂等</li>
+            <li><strong>Claude Code</strong> 五类 Hook、Stop 阻断</li>
+            <li><strong>Hermes</strong> L2 插件、同会话继续</li>
+            <li><strong>MCP</strong> 7 个 Agent 工具、4 个禁用工具拒绝</li>
+          </ul>
+        </div>
+        <div class="layer">
+          <div class="tag">P4 · P5</div>
+          <h3>回归与凭证</h3>
+          <ul>
+            <li><strong>回放</strong> 证据回放 / 环境复跑 / 53 条样本</li>
+            <li><strong>CI</strong> 退出码 0/1/2/3、JUnit、Pack diff</li>
+            <li><strong>凭证</strong> Ed25519、coverage 四段、撤销快照</li>
+            <li><strong>下游</strong> Claude-Mem 17.3.7 门禁接入</li>
+          </ul>
+        </div>
+        <div class="layer">
+          <div class="tag">P6 · P7</div>
+          <h3>企业与生态</h3>
+          <ul>
+            <li><strong>4 类只读 Provider</strong> Browser / DB / API / K8s</li>
+            <li><strong>控制面</strong> 租户、Runner、Secret、审计链</li>
+            <li><strong>SDK</strong> 一致性、认证、认证接收校验</li>
+            <li><strong>互操作</strong> 20 Pack + 6 runtime + clean-room</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cap-chips">
+        <span class="chip">8 类 Provider</span>
+        <span class="chip">7 个 MCP 工具</span>
+        <span class="chip">2 家宿主</span>
+        <span class="chip">4 类企业只读 Provider</span>
+        <span class="chip">10 个 P7 检查分区</span>
+        <span class="chip">2 个 Provider 认证 13/13</span>
+        <span class="chip">130 条公开基准样本</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="usage">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">06</span>上手路径：6 步跑通常用场景</h2>
+        <p class="sub">主界面只放最短命令；完整命令收在“展开”里，保持视觉干净。</p>
+      </div>
+
+      <div class="step-grid">
+        <div class="step-card">
+          <div class="step-no">STEP 01</div>
+          <h3>安装与自检</h3>
+          <p>Node ≥ 22.16；构建、测试、环境自检。</p>
+          <p style="margin-top:8px;"><code>npm ci && npm run build && npm test</code></p>
+          <details><summary>展开完整命令</summary><pre><code>npm ci
+npm run build
+npm test
+npm run assay -- doctor</code></pre></details>
+        </div>
+        <div class="step-card">
+          <div class="step-no">STEP 02</div>
+          <h3>验证一个任务</h3>
+          <p>lint → run → 报告；退出码 0/1/2/3。</p>
+          <p style="margin-top:8px;"><code>assay pack run --pack ... --workspace ...</code></p>
+          <details><summary>展开完整命令</summary><pre><code>npm run assay -- init
+npm run assay -- pack lint demo/coding-negative-discount/pack.yaml --workspace demo/coding-negative-discount
+npm run assay -- pack run --pack demo/coding-negative-discount/pack.yaml --workspace demo/coding-negative-discount
+npm run assay -- report show &lt;run_id&gt;</code></pre></details>
+        </div>
+        <div class="step-card">
+          <div class="step-no">STEP 03</div>
+          <h3>接入 Agent 门禁</h3>
+          <p>默认 audit；enforce 仅 qualified Pack。</p>
+          <p style="margin-top:8px;"><code>assay gate run ...</code></p>
+          <details><summary>展开完整命令</summary><pre><code>npm run assay -- gate run --pack demo/coding-negative-discount/pack.yaml --workspace demo/coding-negative-discount --mode audit --host cli
+npm run assay -- gate review &lt;completion_request_id&gt; --result correct --reviewer &lt;name&gt;
+npm run assay -- hook install --pack &lt;pack.yaml&gt; --workspace &lt;dir&gt; --mode audit --write
+npm run assay -- mcp serve</code></pre></details>
+        </div>
+        <div class="step-card">
+          <div class="step-no">STEP 04</div>
+          <h3>回归与 CI</h3>
+          <p>证据回放不调用 Provider；CI 不改写 verdict。</p>
+          <p style="margin-top:8px;"><code>assay scenario replay ...</code></p>
+          <details><summary>展开完整命令</summary><pre><code>npm run assay -- scenario export --run &lt;run_id&gt; --out .assay/scenario --mode evidence
+npm run assay -- scenario replay .assay/scenario --json
+npm run assay -- sample list --dir fixtures/p4/samples
+npm run assay -- ci --pack fixtures/p1/packs/clean.yaml --workspace fixtures/p1/workspaces/base --policy fixtures/p4/ci-policy.json --report junit.xml</code></pre></details>
+        </div>
+        <div class="step-card">
+          <div class="step-no">STEP 05</div>
+          <h3>签发与校验凭证</h3>
+          <p>MACHINE_PASS 只在原始 PASS + 独立证据时签发。</p>
+          <p style="margin-top:8px;"><code>assay credential issue ...</code></p>
+          <details><summary>展开完整命令</summary><pre><code>npm run assay -- credential key generate
+npm run assay -- credential issue --run &lt;run_id&gt; --usage-scope EXPERIENCE_SOURCE --out .assay/credentials/cred.json
+npm run assay -- credential verify .assay/credentials/cred.json --keys .assay/keys --snapshot .assay/revocations/latest.json --json
+npm run assay -- credential assert .assay/credentials/cred.json --dimension &lt;dimension&gt; --context '{"workspace-fingerprint":"whf-1:..."}' --keys .assay/keys --snapshot .assay/revocations/latest.json --json
+npm run assay -- credential revoke &lt;credential_id&gt; --reason "&lt;text&gt;" --by &lt;name&gt;</code></pre></details>
+        </div>
+        <div class="step-card">
+          <div class="step-no">STEP 06</div>
+          <h3>企业与 Provider SDK</h3>
+          <p>企业控制面、第三方 Provider 认证与接收。</p>
+          <p style="margin-top:8px;"><code>assay enterprise serve</code> · <code>assay provider certify</code></p>
+          <details><summary>展开完整命令</summary><pre><code>npm run assay -- enterprise bootstrap --name &lt;tenant&gt;
+npm run assay -- enterprise serve --port 8787
+
+npm run assay -- provider conformance --module &lt;provider.mjs&gt; --samples &lt;samples.json&gt;
+npm run assay -- provider certify --module &lt;provider.mjs&gt; --samples &lt;samples.json&gt; --out .assay/provider-certification.json
+npm run assay -- provider verify-certification .assay/provider-certification.json --samples &lt;samples.json&gt; --require-certified --json</code></pre></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="boundaries">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">07</span>红线与边界：8 条不可妥协</h2>
+        <p class="sub">无论阶段状态如何，这 8 条始终成立；能力与边界两组表述必须同时出现。</p>
+      </div>
+
+      <div class="redline-grid">
+        <div class="redline"><div class="n">R1</div><strong>异常绝不产出 PASS</strong>超时/崩溃/缺证据 → UNKNOWN</div>
+        <div class="redline"><div class="n">R2</div><strong>自述不是证据</strong>SELF_REPORTED 单独标记</div>
+        <div class="redline"><div class="n">R3</div><strong>Pack 不可静默修改</strong>摘要校验 + 权限隔离</div>
+        <div class="redline"><div class="n">R4</div><strong>人工覆盖不改判</strong>原 Verdict 永久保留</div>
+        <div class="redline"><div class="n">R5</div><strong>只重试验证</strong>修复 2 轮，不重放写操作</div>
+        <div class="redline"><div class="n">R6</div><strong>未验证条件显式列出</strong>不静默当作通过</div>
+        <div class="redline"><div class="n">R7</div><strong>未验证 ≠ PASS</strong>未调用验证器就显示未验证</div>
+        <div class="redline"><div class="n">R8</div><strong>判定绑定三要素</strong>Pack + 证据范围 + 时间</div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel can">
+          <h3>Assay 能做</h3>
+          <ul>
+            <li>判断指定时间、Pack、证据范围内任务是否满足验收条件。</li>
+            <li>指出已验证、仅自述与未验证的条件。</li>
+            <li>在 Agent 结束时提供可强制、可审计的门禁。</li>
+            <li>输出带覆盖范围的可信结果凭证。</li>
+          </ul>
+        </div>
+        <div class="panel cannot">
+          <h3>Assay 不能做</h3>
+          <ul>
+            <li>证明代码绝对无 Bug。</li>
+            <li>保证用户意图被正确理解。</li>
+            <li>证明验证器本身绝对无缺陷。</li>
+            <li>抵抗同机最高权限的恶意 Agent（本地模式）。</li>
+            <li>替代评测平台、记忆系统或 Skill 平台。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin-top:22px;">对外不可宣称</h3>
+      <div class="residual-list">
+        <span class="chip crit">完整项目已完成</span>
+        <span class="chip crit">规范 v1.0 已冻结</span>
+        <span class="chip crit">外部互操作已验证</span>
+        <span class="chip crit">第三方 Provider 生态已建立</span>
+        <span class="chip crit">5 名真实用户留存已验证</span>
+        <span class="chip crit">生产可用</span>
+        <span class="chip crit">macOS 已支持</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="h-index">08</span>证据与复跑</h2>
+        <p class="sub">本报告基于 2026-12-14 的仓库归档证据；Windows 全量测试已在本会话复跑。</p>
+      </div>
+
+      <div class="evidence-status">
+        <div class="ev"><div class="v">267 + 1</div><div class="l">Windows 测试</div><div class="s">267 通过 + 1 平台跳过 · 本次复跑</div></div>
+        <div class="ev"><div class="v">268/268</div><div class="l">Linux 测试</div><div class="s">Docker node:22 归档证据</div></div>
+        <div class="ev"><div class="v">20/20</div><div class="l">双平台复验</div><div class="s">Windows + Linux 均 20/20</div></div>
+        <div class="ev"><div class="v">10/10</div><div class="l">P7 DoD 分区</div><div class="s">本地交付全过</div></div>
+        <div class="ev"><div class="v">130+3</div><div class="l">基准期望匹配</div><div class="s">合成 130/130 · 真实 3/3</div></div>
+        <div class="ev"><div class="v">8/8</div><div class="l">全局红线</div><div class="s">R1–R8 全部通过</div></div>
+      </div>
+
+      <details>
+        <summary>数据来源</summary>
+        <div class="table-wrap" style="margin-top:10px;">
+          <table>
+            <thead><tr><th>来源</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>README.md</code></td><td>当前状态、能力与边界声明</td></tr>
+              <tr><td><code>doc/P7_验收记录.md</code></td><td>P7 六条 DoD、10 个检查分区、残余缺口</td></tr>
+              <tr><td><code>doc/P7_阶段出口决定.md</code></td><td>范围例外决定、残余风险与对外表述</td></tr>
+              <tr><td><code>fixtures/p7/dod-report.json</code></td><td>P7 DoD 10/10 与 stage_exit 字段</td></tr>
+              <tr><td><code>fixtures/p7/interop/</code></td><td>20 Pack + 6 runtime 用例、clean-room、认证接收</td></tr>
+              <tr><td><code>fixtures/p7/benchmark/</code></td><td>130 样本合成基准、双平台报告、报告校验器</td></tr>
+              <tr><td><code>fixtures/p7/benchmark/real-report.json</code></td><td>3 条真实 itsdangerous 样本 3/3；Windows 宿主依赖</td></tr>
+              <tr><td><code>fixtures/p7/users/</code></td><td>留存口径、计算器、合成演示 cohort</td></tr>
+              <tr><td><code>fixtures/p7/verify-platform-{win32,linux}.json</code></td><td>双平台 20/20 复验</td></tr>
+              <tr><td><code>git log</code></td><td>基线 6448ca4 · 27 次提交</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>复跑命令</summary>
+        <pre><code>npm ci
+npm run build
+npm test
+npm run verify:platform
+
+node fixtures/p7/run-dod.mjs
+node fixtures/p7/interop/run-conformance.mjs
+node fixtures/p7/interop/clean-room/run.mjs
+node fixtures/p7/benchmark/run.mjs
+node fixtures/p7/benchmark/run-real-samples.mjs
+node fixtures/p7/benchmark/verify-report.mjs
+node fixtures/p7/red-lines.mjs
+node fixtures/p7/users/retention.mjs
+node fixtures/p7/reference-provider/run-certification.mjs</code></pre>
+      </details>
+
+      <p class="note" style="margin-top:12px;">报告生成时间 2026-12-14；本次新增真实样本基准与 P7 DoD 接入已纳入本报告。P7 的 10/10 是本地检查分区，不等于 6 条 DoD 全部满足；其中 3 条按范围例外关闭。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Assay（符验）· P0–P7 完成度仪表盘 · 2026-12-14</span>
+    <span>基于仓库归档证据 · 不构成验收签字 · 可离线打开</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var toggle = document.getElementById('themeToggle');
+    var stored = null;
+    try { stored = localStorage.getItem('assay-dashboard-theme'); } catch (e) {}
+    if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored);
+    function isDark() {
+      var attr = root.getAttribute('data-theme');
+      if (attr === 'dark') return true;
+      if (attr === 'light') return false;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    function sync() { if (toggle) toggle.textContent = isDark() ? '浅色' : '深色'; }
+    sync();
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        var next = isDark() ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('assay-dashboard-theme', next); } catch (e) {}
+        sync();
+      });
+    }
+    document.querySelectorAll('pre').forEach(function (pre) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'copy-btn';
+      btn.textContent = '复制';
+      btn.setAttribute('aria-label', '复制代码');
+      btn.style.cssText = 'position:absolute;top:8px;right:8px;font-size:12px;padding:3px 8px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer;';
+      btn.addEventListener('click', function () {
+        var code = pre.querySelector('code');
+        var text = code ? code.textContent : pre.textContent;
+        function done() { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1500); }
+        function fallback() {
+          var area = document.createElement('textarea');
+          area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed';
+          area.style.opacity = '0'; document.body.appendChild(area); area.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(area);
+          if (ok) done(); else { btn.textContent = '请手动复制'; setTimeout(function () { btn.textContent = '复制'; }, 1500); }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(fallback);
+        } else { fallback(); }
+      });
+      pre.appendChild(btn);
+    });
+  })();
+</script>
+</body>
+</html>
