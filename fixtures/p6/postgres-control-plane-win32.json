@@ -1,0 +1,45 @@
+{
+  "schema": "assay.p6.postgres-control-plane.v1",
+  "generated_at": "2026-12-14T03:29:42.170Z",
+  "platform": "win32-x64",
+  "engine": "PostgreSQL 16.16",
+  "runtime_engine": "postgres",
+  "database": "assay_control_p6",
+  "ddl_digest": "sha256:6b5a3c3773c302e6e96e6c2f13bfbf3207ce256a459822264e9519dbc3e8d651",
+  "metrics": {
+    "tenants": 2,
+    "cross_tenant_denials": 5,
+    "cross_tenant_audit_denials": 5,
+    "runner_revoked": true,
+    "secret_cross_runner_blocked": true,
+    "secret_single_use_blocked": true,
+    "secret_concurrent_redemption_single_winner": true,
+    "secret_expiry_blocked": true,
+    "secret_plaintext_rows": 0,
+    "retention_purged": 1,
+    "retention_tenant_scoped": true,
+    "audit_chain_valid": true,
+    "http_demo_job_status": "completed",
+    "worker_verdict": "PASS",
+    "http_audit_chain_valid": true
+  },
+  "rls": {
+    "schema_tables": 8,
+    "tables_with_rls": 7,
+    "read_isolation_counts": {
+      "tenant_a": 1,
+      "tenant_b": 1,
+      "tenant_unset": 0
+    },
+    "cross_tenant_insert_blocked": true,
+    "own_tenant_insert_visible_in_transaction": 1,
+    "runtime_connection_is_table_owner": true,
+    "enforcement_verified_with": "assay_rls_probe non-owner role",
+    "residual_risk": "the control-plane runtime connects as the table owner, which bypasses RLS; production must use a non-owner role and set assay.tenant_id per request"
+  },
+  "evidence_hygiene": {
+    "tokens_persisted": false,
+    "passwords_persisted": false,
+    "lease_plaintext_persisted": false
+  }
+}

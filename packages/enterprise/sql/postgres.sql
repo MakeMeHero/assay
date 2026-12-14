@@ -1,12 +1,19 @@
 -- Assay P6 enterprise control-plane schema (PostgreSQL 15+).
 --
--- The local validation environment runs the same logical schema on SQLite.
--- This DDL is delivered for deployment review but its runtime path is NOT
--- verified in this repository; see doc/P6_验收记录.md §5.
+-- The same business logic runs on SQLite and PostgreSQL. The runtime path is
+-- exercised by fixtures/p6/postgres-control-plane.mjs on PostgreSQL 16.16,
+-- including tenant isolation, Runner revocation, Secret Broker, audit chain,
+-- retention, HTTP + Worker and non-owner RLS probes.
 --
 -- Row-level security is the second isolation layer. The application still
 -- filters by tenant_id from the authenticated principal; RLS prevents a
 -- missing WHERE clause from becoming a cross-tenant read.
+--
+-- Deployment note: the control-plane runtime currently connects as the table
+-- owner, and PostgreSQL RLS does not apply to table owners. For RLS to be an
+-- active second layer, deploy this schema to a separate owner role, connect as
+-- a non-owner role and set `assay.tenant_id` per request or transaction. The
+-- non-owner behaviour is verified in fixtures/p6/postgres-control-plane.mjs.
 
 CREATE TABLE IF NOT EXISTS tenants (
   id TEXT PRIMARY KEY,

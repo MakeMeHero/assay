@@ -31,6 +31,7 @@ export class SqliteEnterpriseDatabase implements EnterpriseDatabase {
   readonly dialect = 'sqlite' as const;
   private readonly transactions = new AsyncLocalStorage<number>();
   private savepointCounter = 0;
+  private transactionTail: Promise<void> = Promise.resolve();
 
   constructor(
     readonly store: Store,
@@ -68,18 +69,31 @@ export class SqliteEnterpriseDatabase implements EnterpriseDatabase {
         throw error;
       }
     }
-    this.store.db.exec('BEGIN IMMEDIATE');
+    // One better-sqlite3 connection cannot host two concurrent top-level
+    // transactions. Queue them; nested calls use savepoints above.
+    let release: () => void = () => undefined;
+    const turn = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const previous = this.transactionTail;
+    this.transactionTail = previous.then(() => turn, () => turn);
+    await previous.catch(() => undefined);
     try {
-      const result = await this.transactions.run(0, fn);
-      this.store.db.exec('COMMIT');
-      return result;
-    } catch (error) {
+      this.store.db.exec('BEGIN IMMEDIATE');
       try {
-        this.store.db.exec('ROLLBACK');
-      } catch {
-        // Preserve the original error.
+        const result = await this.transactions.run(0, fn);
+        this.store.db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        try {
+          this.store.db.exec('ROLLBACK');
+        } catch {
+          // Preserve the original error.
+        }
+        throw error;
       }
-      throw error;
+    } finally {
+      release();
     }
   }
 

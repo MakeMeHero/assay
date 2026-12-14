@@ -24,98 +24,98 @@ function clock(start = '2026-01-01T00:00:00.000Z') {
   };
 }
 
-function bootstrap(directory = ':memory:') {
+async function bootstrap(directory = ':memory:') {
   const time = clock();
   const store = new EnterpriseStore(directory, { now: time.now });
-  const a = store.createTenant({ name: 'tenant-a' });
-  const b = store.createTenant({ name: 'tenant-b' });
+  const a = await store.createTenant({ name: 'tenant-a' });
+  const b = await store.createTenant({ name: 'tenant-b' });
   return {
     store,
     time,
     a,
     b,
-    actorA: store.authenticate(a.token),
-    actorB: store.authenticate(b.token),
+    actorA: await store.authenticate(a.token),
+    actorB: await store.authenticate(b.token),
   };
 }
 
-test('enterprise store denies cross-tenant access in all five categories and audits every denial', () => {
-  const { store, a, b, actorA, actorB } = bootstrap();
+test('enterprise store denies cross-tenant access in all five categories and audits every denial', async () => {
+  const { store, a, b, actorA, actorB } = await bootstrap();
   try {
-    const runnerA = store.registerRunner(actorA, 'runner-a');
+    const runnerA = await store.registerRunner(actorA, 'runner-a');
     const artifacts = new Map<string, string>();
     for (const kind of ['data', 'evidence', 'pack', 'key'] as const) {
-      const artifact = store.putArtifact(actorA, kind, `${kind}-1`, { value: `${kind}-secret` });
+      const artifact = await store.putArtifact(actorA, kind, `${kind}-1`, { value: `${kind}-secret` });
       artifacts.set(kind, artifact.artifact_id);
     }
-    const job = store.createJob(actorA, 'verify', { object_id: 'ORD-1' });
-    store.claimJob(store.authenticate(runnerA.token));
+    const job = await store.createJob(actorA, 'verify', { object_id: 'ORD-1' });
+    await store.claimJob(await store.authenticate(runnerA.token));
 
     const denials: string[] = [];
     for (const [kind, artifactId] of artifacts) {
-      assert.throws(
+      await assert.rejects(
         () => store.getArtifact(actorB, artifactId),
         (error: unknown) => error instanceof EnterpriseError && error.code === 'TENANT_MISMATCH',
         kind,
       );
       denials.push(kind);
     }
-    assert.throws(
+    await assert.rejects(
       () => store.getJob(actorB, job.job_id),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'TENANT_MISMATCH',
     );
     denials.push('job');
 
-    assert.equal(store.listArtifacts(actorB).length, 0);
-    assert.equal(store.listJobs(actorB).length, 0);
-    const auditB = store.listAuditForTenant(b.tenant.tenant_id);
+    assert.equal((await store.listArtifacts(actorB)).length, 0);
+    assert.equal((await store.listJobs(actorB)).length, 0);
+    const auditB = await store.listAuditForTenant(b.tenant.tenant_id);
     const deniedAudit = auditB.filter((entry) => entry.outcome === 'denied' && entry.detail && (entry.detail as { reason?: string }).reason === 'TENANT_MISMATCH');
     assert.equal(deniedAudit.length, 5, `expected five denied audit records, got ${deniedAudit.length}`);
-    const auditA = store.listAuditForTenant(a.tenant.tenant_id);
+    const auditA = await store.listAuditForTenant(a.tenant.tenant_id);
     assert.ok(auditA.every((entry) => entry.tenant_id === a.tenant.tenant_id));
     assert.deepEqual(denials.sort(), ['data', 'evidence', 'job', 'key', 'pack']);
   } finally {
-    store.close();
+    await store.close();
   }
 });
 
-test('runner registration, heartbeat, revocation and stale detection are enforced', () => {
-  const { store, time, actorA } = bootstrap();
+test('runner registration, heartbeat, revocation and stale detection are enforced', async () => {
+  const { store, time, actorA } = await bootstrap();
   try {
-    const registered = store.registerRunner(actorA, 'runner-a');
-    const runnerActor = store.authenticate(registered.token);
+    const registered = await store.registerRunner(actorA, 'runner-a');
+    const runnerActor = await store.authenticate(registered.token);
     assert.equal(runnerActor.runner_id, registered.runner.runner_id);
-    store.heartbeat(runnerActor);
+    await store.heartbeat(runnerActor);
     time.advance(10 * 60 * 1000);
-    assert.throws(
+    await assert.rejects(
       () => store.claimJob(runnerActor),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'RUNNER_STALE',
     );
-    store.heartbeat(runnerActor);
-    const revoked = store.revokeRunner(actorA, registered.runner.runner_id);
+    await store.heartbeat(runnerActor);
+    const revoked = await store.revokeRunner(actorA, registered.runner.runner_id);
     assert.equal(revoked.status, 'revoked');
-    assert.throws(
+    await assert.rejects(
       () => store.authenticate(registered.token),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'UNAUTHENTICATED',
     );
-    assert.throws(
+    await assert.rejects(
       () => store.claimJob(runnerActor),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'RUNNER_REVOKED',
     );
   } finally {
-    store.close();
+    await store.close();
   }
 });
 
-test('secret broker encrypts leases, binds them to one runner and never persists plaintext', () => {
+test('secret broker encrypts leases, binds them to one runner and never persists plaintext', async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'assay-enterprise-secret-'));
-  const { store, time, actorA } = bootstrap(path.join(directory, 'assay.db'));
+  const { store, time, actorA } = await bootstrap(path.join(directory, 'assay.db'));
   try {
-    const runnerA = store.registerRunner(actorA, 'runner-a');
-    const runnerB = store.registerRunner(actorA, 'runner-b');
-    const runnerAActor = store.authenticate(runnerA.token);
-    const runnerBActor = store.authenticate(runnerB.token);
-    const issued = store.issueSecret(runnerAActor, 'database-readonly', 60);
+    const runnerA = await store.registerRunner(actorA, 'runner-a');
+    const runnerB = await store.registerRunner(actorA, 'runner-b');
+    const runnerAActor = await store.authenticate(runnerA.token);
+    const runnerBActor = await store.authenticate(runnerB.token);
+    const issued = await store.issueSecret(runnerAActor, 'database-readonly', 60);
     assert.match(issued.secret, /^canary_/);
     store.store.db.pragma('wal_checkpoint(TRUNCATE)');
     const files = ['assay.db', 'assay.db-wal'].map((name) => path.join(directory, name));
@@ -128,43 +128,43 @@ test('secret broker encrypts leases, binds them to one runner and never persists
       }
       assert.ok(!bytes.includes(Buffer.from(issued.secret, 'utf8')), `plaintext secret found in ${path.basename(file)}`);
     }
-    const metadata = store.listLeaseMetadata(actorA);
+    const metadata = await store.listLeaseMetadata(actorA);
     assert.equal(JSON.stringify(metadata).includes(issued.secret), false);
-    assert.throws(
+    await assert.rejects(
       () => store.redeemSecret(runnerBActor, issued.lease.lease_id),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'FORBIDDEN',
     );
-    const redeemed = store.redeemSecret(runnerAActor, issued.lease.lease_id);
+    const redeemed = await store.redeemSecret(runnerAActor, issued.lease.lease_id);
     assert.equal(redeemed.secret, issued.secret);
-    assert.throws(
+    await assert.rejects(
       () => store.redeemSecret(runnerAActor, issued.lease.lease_id),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'CONFLICT',
     );
     time.advance(61_000);
-    const second = store.issueSecret(runnerAActor, 'database-readonly', 30);
+    const second = await store.issueSecret(runnerAActor, 'database-readonly', 30);
     time.advance(31_000);
-    assert.throws(
+    await assert.rejects(
       () => store.redeemSecret(runnerAActor, second.lease.lease_id),
       (error: unknown) => error instanceof EnterpriseError && error.code === 'LEASE_EXPIRED',
     );
   } finally {
-    store.close();
+    await store.close();
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test('audit export is tenant-scoped, hash-chained and tamper-evident', () => {
-  const { store, actorA, actorB } = bootstrap();
+test('audit export is tenant-scoped, hash-chained and tamper-evident', async () => {
+  const { store, actorA, actorB } = await bootstrap();
   try {
-    store.putArtifact(actorA, 'evidence', 'ev-1', { ok: true });
-    const exportA = store.exportAudit(actorA);
+    await store.putArtifact(actorA, 'evidence', 'ev-1', { ok: true });
+    const exportA = await store.exportAudit(actorA);
     assert.ok(exportA.entries.length >= 2);
     assert.deepEqual(store.verifyAuditExport(exportA.ndjson), {
       ok: true,
       entries: exportA.entries.length,
       error: null,
     });
-    const exportB = store.exportAudit(actorB);
+    const exportB = await store.exportAudit(actorB);
     assert.ok(exportB.entries.every((entry) => entry.tenant_id !== exportA.entries[0]?.tenant_id));
     const lines = exportA.ndjson.trim().split('\n');
     const tampered = JSON.parse(lines[0] as string) as { detail: unknown };
@@ -172,27 +172,27 @@ test('audit export is tenant-scoped, hash-chained and tamper-evident', () => {
     const broken = [JSON.stringify(tampered), ...lines.slice(1)].join('\n');
     assert.equal(store.verifyAuditExport(broken).ok, false);
   } finally {
-    store.close();
+    await store.close();
   }
 });
 
-test('retention policy purges only expired artifacts of its tenant and audits the purge', () => {
-  const { store, time, actorA, actorB } = bootstrap();
+test('retention policy purges only expired artifacts of its tenant and audits the purge', async () => {
+  const { store, time, actorA, actorB } = await bootstrap();
   try {
-    store.putArtifact(actorA, 'evidence', 'old', { n: 1 }, { created_at: '2025-01-01T00:00:00.000Z' });
-    store.putArtifact(actorA, 'evidence', 'new', { n: 2 }, { created_at: '2026-01-20T00:00:00.000Z' });
-    store.putArtifact(actorB, 'evidence', 'other', { n: 3 }, { created_at: '2025-01-01T00:00:00.000Z' });
-    store.setRetention(actorA, 'evidence', 30);
+    await store.putArtifact(actorA, 'evidence', 'old', { n: 1 }, { created_at: '2025-01-01T00:00:00.000Z' });
+    await store.putArtifact(actorA, 'evidence', 'new', { n: 2 }, { created_at: '2026-01-20T00:00:00.000Z' });
+    await store.putArtifact(actorB, 'evidence', 'other', { n: 3 }, { created_at: '2025-01-01T00:00:00.000Z' });
+    await store.setRetention(actorA, 'evidence', 30);
     time.set('2026-02-01T00:00:00.000Z');
-    const results = store.applyRetention(actorA);
+    const results = await store.applyRetention(actorA);
     assert.deepEqual(results, [{ kind: 'evidence', retention_days: 30, purged: 1 }]);
-    const remaining = store.listArtifacts(actorA, 'evidence');
+    const remaining = await store.listArtifacts(actorA, 'evidence');
     assert.deepEqual(remaining.map((artifact) => artifact.ref), ['new']);
-    assert.equal(store.listArtifacts(actorB, 'evidence').length, 1);
-    const audit = store.listAuditForTenant(actorA.tenant_id);
+    assert.equal((await store.listArtifacts(actorB, 'evidence')).length, 1);
+    const audit = await store.listAuditForTenant(actorA.tenant_id);
     assert.ok(audit.some((entry) => entry.action === 'retention.applied' && entry.outcome === 'allowed'));
   } finally {
-    store.close();
+    await store.close();
   }
 });
 
@@ -200,9 +200,9 @@ test('control plane and worker complete an isolated verification job end to end'
   const directory = mkdtempSync(path.join(tmpdir(), 'assay-enterprise-server-'));
   const time = clock();
   const store = new EnterpriseStore(path.join(directory, 'assay.db'), { now: time.now });
-  const tenant = store.createTenant({ name: 'demo' });
-  const admin = store.authenticate(tenant.token);
-  const runner = store.registerRunner(admin, 'runner-1');
+  const tenant = await store.createTenant({ name: 'demo' });
+  const admin = await store.authenticate(tenant.token);
+  const runner = await store.registerRunner(admin, 'runner-1');
   const logs: string[] = [];
   const server = await createControlPlaneServer(store, { logger: (line) => logs.push(line) });
   try {
@@ -239,7 +239,7 @@ test('control plane and worker complete an isolated verification job end to end'
     assert.ok(!logs.join('\n').includes(runner.token));
   } finally {
     await server.close();
-    store.close();
+    await store.close();
     rmSync(directory, { recursive: true, force: true });
   }
 });
@@ -247,12 +247,12 @@ test('control plane and worker complete an isolated verification job end to end'
 test('control plane denies cross-tenant HTTP reads and revoked runner claims', async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'assay-enterprise-http-'));
   const store = new EnterpriseStore(path.join(directory, 'assay.db'));
-  const a = store.createTenant({ name: 'a' });
-  const b = store.createTenant({ name: 'b' });
-  const actorA = store.authenticate(a.token);
-  const actorB = store.authenticate(b.token);
-  const artifact = store.putArtifact(actorA, 'evidence', 'ev-a', { private: true });
-  const runner = store.registerRunner(actorA, 'runner-a');
+  const a = await store.createTenant({ name: 'a' });
+  const b = await store.createTenant({ name: 'b' });
+  const actorA = await store.authenticate(a.token);
+  const actorB = await store.authenticate(b.token);
+  const artifact = await store.putArtifact(actorA, 'evidence', 'ev-a', { private: true });
+  const runner = await store.registerRunner(actorA, 'runner-a');
   const server = await createControlPlaneServer(store);
   try {
     const response = await fetch(`${server.url}/v1/artifacts/${artifact.artifact_id}`, {
@@ -262,25 +262,56 @@ test('control plane denies cross-tenant HTTP reads and revoked runner claims', a
     const body = (await response.json()) as { error: { code: string } };
     assert.equal(body.error.code, 'TENANT_MISMATCH');
 
-    const job = store.createJob(actorA, 'verify', {});
-    store.revokeRunner(actorA, runner.runner.runner_id);
+    const job = await store.createJob(actorA, 'verify', {});
+    await store.revokeRunner(actorA, runner.runner.runner_id);
     const claim = await fetch(`${server.url}/v1/jobs/claim`, {
       method: 'POST',
       headers: { authorization: `Bearer ${runner.token}` },
     });
     assert.equal(claim.status, 401);
-    assert.ok(store.listAuditForTenant(a.tenant.tenant_id).some((entry) => entry.action === 'runner.revoked'));
-    assert.ok(store.listAuditForTenant(b.tenant.tenant_id).some((entry) => entry.outcome === 'denied'));
+    assert.ok((await store.listAuditForTenant(a.tenant.tenant_id)).some((entry) => entry.action === 'runner.revoked'));
+    assert.ok((await store.listAuditForTenant(b.tenant.tenant_id)).some((entry) => entry.outcome === 'denied'));
     assert.equal(actorB.tenant_id, b.tenant.tenant_id);
-    assert.equal(store.getJob(actorA, job.job_id).status, 'queued');
+    assert.equal((await store.getJob(actorA, job.job_id)).status, 'queued');
   } finally {
     await server.close();
-    store.close();
+    await store.close();
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test('postgres schema ships tenant RLS policies and avoids runtime claims', () => {
+test('concurrent lease redemption and audit appends stay single-use and chain-valid on SQLite', async () => {
+  const { store, actorA } = await bootstrap();
+  try {
+    const runner = await store.registerRunner(actorA, 'race-runner');
+    const runnerActor = await store.authenticate(runner.token);
+    const issued = await store.issueSecret(runnerActor, 'database-readonly', 60);
+    const race = await Promise.allSettled([
+      store.redeemSecret(runnerActor, issued.lease.lease_id),
+      store.redeemSecret(runnerActor, issued.lease.lease_id),
+    ]);
+    assert.equal(race.filter((item) => item.status === 'fulfilled').length, 1);
+    const rejected = race.filter((item) => item.status === 'rejected');
+    assert.equal(rejected.length, 1);
+    assert.equal(
+      rejected[0].reason instanceof EnterpriseError && rejected[0].reason.code === 'CONFLICT',
+      true,
+    );
+
+    await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        store.putArtifact(actorA, 'evidence', `concurrent-${index}`, { index }),
+      ),
+    );
+    const exported = await store.exportAudit(actorA);
+    assert.equal(store.verifyAuditExport(exported.ndjson).ok, true);
+    assert.ok(exported.entries.filter((entry) => entry.action === 'artifact.written').length >= 8);
+  } finally {
+    await store.close();
+  }
+});
+
+test('postgres schema enables tenant RLS policies and the runtime adapter is exported', () => {
   const schema = readFileSync(path.join(process.cwd(), 'packages/enterprise/sql/postgres.sql'), 'utf8');
   for (const table of [
     'enterprise_principals',
@@ -293,5 +324,5 @@ test('postgres schema ships tenant RLS policies and avoids runtime claims', () =
     assert.match(schema, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`));
   }
   assert.match(schema, /current_setting\('assay\.tenant_id', true\)/);
-  assert.match(schema, /NOT[\s\S]{0,80}verified/i);
+  assert.match(schema, /WITH CHECK/);
 });

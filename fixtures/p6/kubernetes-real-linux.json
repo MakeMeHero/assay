@@ -1,0 +1,142 @@
+{
+  "schema": "assay.p6.kubernetes-real.v1",
+  "generated_at": "2026-12-14T03:48:59.814Z",
+  "platform": "linux-x64",
+  "cluster": {
+    "distribution": "k3s",
+    "version": "k3s version v1.31.5+k3s1 (docker-real)",
+    "node_kubelet_version": "v1.31.5+k3s1",
+    "node_ready": true,
+    "api_server": "https://host.docker.internal:6443",
+    "verification_proxy": "http://127.0.0.1:46413",
+    "tls_chain_verified_with_cluster_ca": true,
+    "tls_hostname_verified": false,
+    "tls_note": "the k3s CA chain is verified; hostname verification is skipped because the container reaches the host-mapped IP"
+  },
+  "workload": {
+    "namespace": "assay-demo",
+    "deployment": "assay-demo",
+    "configmap": "assay-demo-config",
+    "migration_job": "assay-demo-migrate",
+    "service_accounts": {
+      "read_only": "assay-readonly",
+      "negative_control": "assay-writer"
+    }
+  },
+  "checks": {
+    "positive": {
+      "result": "PASS",
+      "reason": "workload, config and migration state are consistent",
+      "rbac": [
+        {
+          "verb": "get",
+          "group": "apps",
+          "resource": "deployments",
+          "expect": "allowed",
+          "observed": "allowed",
+          "reason": "RBAC: allowed by RoleBinding \"assay-readonly/assay-demo\" of Role \"assay-readonly\" to ServiceAccount \"assay-readonly/assay-demo\""
+        },
+        {
+          "verb": "list",
+          "group": "apps",
+          "resource": "deployments",
+          "expect": "allowed",
+          "observed": "allowed",
+          "reason": "RBAC: allowed by RoleBinding \"assay-readonly/assay-demo\" of Role \"assay-readonly\" to ServiceAccount \"assay-readonly/assay-demo\""
+        },
+        {
+          "verb": "watch",
+          "group": "apps",
+          "resource": "deployments",
+          "expect": "allowed",
+          "observed": "allowed",
+          "reason": "RBAC: allowed by RoleBinding \"assay-readonly/assay-demo\" of Role \"assay-readonly\" to ServiceAccount \"assay-readonly/assay-demo\""
+        },
+        {
+          "verb": "patch",
+          "group": "apps",
+          "resource": "deployments",
+          "expect": "denied",
+          "observed": "denied",
+          "reason": null
+        },
+        {
+          "verb": "delete",
+          "group": "apps",
+          "resource": "deployments",
+          "expect": "denied",
+          "observed": "denied",
+          "reason": null
+        },
+        {
+          "verb": "create",
+          "group": "",
+          "resource": "pods",
+          "subresource": "exec",
+          "expect": "denied",
+          "observed": "denied",
+          "reason": null
+        }
+      ],
+      "observed": {
+        "deployment": {
+          "desired_replicas": 1,
+          "ready_replicas": 1,
+          "updated_replicas": 1,
+          "available_replicas": 1,
+          "unavailable_replicas": 0,
+          "image": "docker.m.daocloud.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+          "image_digest": "sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+          "version": "v42",
+          "available": "True",
+          "progressing": "True",
+          "rollout_reason": "NewReplicaSetAvailable"
+        },
+        "configmap": {
+          "config_version": "cfg-42"
+        },
+        "migration_job": {
+          "succeeded": 1,
+          "failed": 0,
+          "migration_version": "mig-7"
+        }
+      },
+      "expected": {
+        "image_digest": "sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+        "version": "v42",
+        "replicas": 1,
+        "config_version": "cfg-42",
+        "migration_version": "mig-7"
+      }
+    },
+    "writer_negative_control": {
+      "result": "FAIL",
+      "reason": "RBAC_WRITE_ALLOWED: patch deployments; RBAC_WRITE_ALLOWED: delete deployments; RBAC_WRITE_ALLOWED: create pods/exec"
+    },
+    "wrong_version_negative_control": {
+      "result": "FAIL",
+      "reason": "VERSION_MISMATCH: v42 != v0"
+    }
+  },
+  "request_audit": {
+    "total": 27,
+    "get": 9,
+    "self_subject_access_review": 18,
+    "resource_write_requests": 0,
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "paths": [
+      "/api/v1/namespaces/assay-demo/configmaps/assay-demo-config",
+      "/apis/apps/v1/namespaces/assay-demo/deployments/assay-demo",
+      "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews",
+      "/apis/batch/v1/namespaces/assay-demo/jobs/assay-demo-migrate"
+    ]
+  },
+  "evidence_hashes": {
+    "cluster_node_sha256": "sha256:ce77e7a34c9d85b5fa66e1bb290b4b4def674a5114179d1fc42335c6f09060ba"
+  },
+  "credentials_persisted": false,
+  "production_access": false
+}

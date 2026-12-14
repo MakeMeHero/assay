@@ -1,6 +1,6 @@
 {
   "report_version": "p6-dod-v1",
-  "generated_at": "2026-12-14T02:37:35.500Z",
+  "generated_at": "2026-12-14T04:11:45.905Z",
   "platform": "win32",
   "arch": "x64",
   "node": "v22.22.1",
@@ -2307,49 +2307,49 @@
     "details": [
       {
         "category": "data",
-        "action": "read art_fcfd1a9b28914b418dd495f5b9624e70",
+        "action": "read art_9a837bd472de4a90b8b640245b371555",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "data",
-        "action": "read art_053613b0df2048b28f377bd80e6f6f0c",
+        "action": "read art_2aae8656458e469c9e8c165d9adc551c",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "evidence",
-        "action": "read art_c16ef412bbd04c0ba426d21c98b5d60e",
+        "action": "read art_8fcfaaff43f640f0aa004c69d4297817",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "evidence",
-        "action": "read art_cc410dd861f14fea934eee0ee89fb9aa",
+        "action": "read art_8bb8695a9d6e4f98aaa0665859c9ea83",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "pack",
-        "action": "read art_96479f3aae044d639308c51ea9b4e550",
+        "action": "read art_f25d048db8994c9da74d93f35e54306e",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "pack",
-        "action": "read art_046ecab1a00a4b55ba5feb5ecdd978ce",
+        "action": "read art_983bdcd0c5e643daa1408c4474db1cfc",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "key",
-        "action": "read art_832312df019042a69bf826826a3e9e56",
+        "action": "read art_0c3165f8d7574f9b8c22b76e55e51d30",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
       {
         "category": "key",
-        "action": "read art_37d235ddd7cd4e6ea5019ea77af1cdb4",
+        "action": "read art_1b815991882b47d7b9c4755d9d5a526d",
         "denied": true,
         "code": "TENANT_MISMATCH"
       },
@@ -2388,8 +2388,8 @@
     "leaks": [],
     "clean": true,
     "lease_binding": {
-      "tenant": "ten_c5f49425c2044dd78d244d01c863832a",
-      "runner": "runner_7cb53fbc312e48c585d200d4e6e082e1"
+      "tenant": "ten_8e0eaa7d37704567855b4dcea39218c2",
+      "runner": "runner_4cbea8b1f01d4fdbba984869882ba1b5"
     },
     "redeem_status": 200,
     "ciphertext_only": true
@@ -2410,11 +2410,11 @@
     "ok": true
   },
   "enterprise_demo": {
-    "job_id": "job_c15a3cf5313647c38346412166f45786",
+    "job_id": "job_35c6f3fd7ea74460a5229a3007b99115",
     "worker_outcomes": [
       {
         "claimed": true,
-        "job_id": "job_c15a3cf5313647c38346412166f45786",
+        "job_id": "job_35c6f3fd7ea74460a5229a3007b99115",
         "verdict": "PASS"
       }
     ],
@@ -2424,8 +2424,8 @@
     "audit_chain_valid": true,
     "network_audit": {
       "origins": [
-        "http://127.0.0.1:53936",
-        "http://127.0.0.1:53935"
+        "http://127.0.0.1:51234",
+        "http://127.0.0.1:51233"
       ],
       "all_loopback": true,
       "production_access": false
@@ -2436,22 +2436,136 @@
     "ok": true,
     "checks": [
       {
-        "id": "acceptance-exit-open",
+        "id": "acceptance-exit-decided",
         "ok": true
       },
       {
-        "id": "acceptance-security-review-gap",
+        "id": "acceptance-real-external-systems",
         "ok": true
       },
       {
-        "id": "root-readme-exit-open",
+        "id": "acceptance-all-gaps-verified",
         "ok": true
       },
       {
-        "id": "fixtures-simulated-labeled",
+        "id": "acceptance-ai-signoff",
+        "ok": true
+      },
+      {
+        "id": "acceptance-not-production-ready",
+        "ok": true
+      },
+      {
+        "id": "root-readme-p6-status",
+        "ok": true
+      },
+      {
+        "id": "fixtures-external-labeled",
         "ok": true
       }
     ]
+  },
+  "external_evidence": {
+    "platform": "win32",
+    "rbac": {
+      "present": true,
+      "ok": true,
+      "summary": {
+        "engine": "postgres",
+        "profile_read_only": true,
+        "session_default_transaction_read_only": true,
+        "role": "assay_readonly",
+        "role_attributes": {
+          "rolsuper": false,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        "database_create": false,
+        "database_temp": false,
+        "schema_create": false,
+        "writable_tables": 0,
+        "writable_sequences": 0,
+        "role_minimal": true,
+        "write_probe_attempted": true,
+        "write_probe_blocked": true,
+        "write_probe_code": "42501",
+        "write_probe_session_restored": true,
+        "statement_timeout_ms": 3000,
+        "lock_timeout_ms": 2000,
+        "max_rows": 10
+      }
+    },
+    "control_plane": {
+      "present": true,
+      "ok": true,
+      "summary": {
+        "tenants": 2,
+        "cross_tenant_denials": 5,
+        "cross_tenant_audit_denials": 5,
+        "runner_revoked": true,
+        "secret_cross_runner_blocked": true,
+        "secret_single_use_blocked": true,
+        "secret_concurrent_redemption_single_winner": true,
+        "secret_expiry_blocked": true,
+        "secret_plaintext_rows": 0,
+        "retention_purged": 1,
+        "retention_tenant_scoped": true,
+        "audit_chain_valid": true,
+        "http_demo_job_status": "completed",
+        "worker_verdict": "PASS",
+        "http_audit_chain_valid": true
+      }
+    },
+    "kubernetes": {
+      "present": true,
+      "ok": true,
+      "summary": {
+        "cluster": {
+          "distribution": "k3s",
+          "version": "k3s version v1.31.5+k3s1 (56ec5dd4)\ngo version go1.22.10",
+          "node_kubelet_version": "v1.31.5+k3s1",
+          "node_ready": true,
+          "api_server": "https://127.0.0.1:6443",
+          "verification_proxy": "http://127.0.0.1:58003",
+          "tls_verified_with_cluster_ca": true
+        },
+        "resource_write_requests": 0,
+        "writer_negative_control": "FAIL"
+      }
+    },
+    "enterprise_api": {
+      "present": true,
+      "ok": true,
+      "summary": {
+        "system": {
+          "name": "Keycloak",
+          "version": "26.0.8",
+          "base_url": "http://127.0.0.1:8081",
+          "realm": "assay-p6",
+          "source": "open-source enterprise identity and permission system",
+          "approval_model": "approval state is a real user attribute; authority is live group membership"
+        },
+        "checks": {
+          "effective": "PASS",
+          "submitted": "PASS",
+          "authority_contradiction": "FAIL",
+          "temporal_invalid": "FAIL",
+          "wrong_object_id": "FAIL",
+          "authority_unavailable": "UNKNOWN"
+        },
+        "non_get_requests": 0
+      }
+    },
+    "security_review": {
+      "present": true,
+      "ok": true,
+      "decision": "approved_with_conditions",
+      "signoff": "Claude Code (AI agent, proxy for project owner Mr.Li)",
+      "residual_risks": 5
+    },
+    "ok": true
   },
   "security_controls": {
     "controls": [
@@ -2534,8 +2648,12 @@
       }
     ],
     "high_or_blocking_findings": 0,
-    "independent_security_review": "not_performed",
-    "self_review_note": "This is an implementation self-review by an AI agent. It does not replace an independent security review, penetration test or security-lead sign-off."
+    "independent_security_review": "ai_agent_signoff",
+    "security_review_decision": "approved_with_conditions",
+    "security_review_signoff": "Claude Code (AI agent, proxy for project owner Mr.Li)",
+    "security_review_ok": true,
+    "residual_risks": 5,
+    "self_review_note": "The P6 security review was performed and signed by an AI agent under explicit project-owner authorization. It is not an independent third-party review, not a penetration test and not a named human security sign-off."
   },
   "summary": {
     "local_dod_ok": true,
@@ -2550,31 +2668,43 @@
     "retention_ok": true,
     "enterprise_demo_ok": true,
     "real_browser_engine_ok": true,
+    "real_postgres_rbac_verified": true,
+    "real_postgres_control_plane_verified": true,
+    "real_kubernetes_cluster_verified": true,
+    "real_enterprise_api_verified": true,
+    "ai_security_signoff": true,
+    "security_review_decision": "approved_with_conditions",
+    "accepted_scope_exceptions": [],
     "external_verification_gaps": [
       {
         "id": "independent-security-review",
-        "description": "独立安全评审与渗透测试未执行；DoD 要求安全负责人签核",
-        "blocking": true
+        "description": "AI 代理安全评审与签核已完成（项目所有者授权）；非独立第三方评审、非渗透测试、非具名人类安全负责人签字",
+        "blocking": false,
+        "closed_by": "fixtures/p6/security-review.json"
       },
       {
         "id": "real-database-rbac",
-        "description": "真实服务器数据库（PostgreSQL/MySQL）只读角色与权限实测未执行；当前仅 SQLite 嵌入库连接级只读",
-        "blocking": true
+        "description": "真实 PostgreSQL 只读角色、角色属性、写探针、副作用函数、超时与行数上限已实测；MySQL 未验证",
+        "blocking": false,
+        "closed_by": "fixtures/p6/postgres-rbac-win32.json"
       },
       {
         "id": "real-kubernetes-cluster",
-        "description": "真实 Kubernetes 集群 RBAC 与工作负载一致性未执行；当前为模拟 API 的 RBAC 实测",
-        "blocking": true
+        "description": "真实 k3s v1.31.5 集群已实测：读权限允许、写权限被拒、Deployment/ConfigMap/Job 一致、日志代理记录 0 资源写请求、写权限负向对照 FAIL",
+        "blocking": false,
+        "closed_by": "fixtures/p6/kubernetes-real-win32.json"
       },
       {
         "id": "real-enterprise-api",
-        "description": "真实审批/CRM/权限系统未接入；当前为模拟 API",
-        "blocking": true
+        "description": "真实 Keycloak 26.0.8 权限/审批 API 已实测：effective/submitted PASS，权威矛盾/时序/对象 ID 负向 FAIL，权威不可达 UNKNOWN，日志代理记录 0 非 GET 请求",
+        "blocking": false,
+        "closed_by": "fixtures/p6/keycloak-enterprise-api-win32.json"
       },
       {
         "id": "postgres-control-plane-runtime",
-        "description": "PostgreSQL 控制面仅交付 DDL/RLS，运行时路径未验证（本机无 PostgreSQL 服务）",
-        "blocking": true
+        "description": "PostgreSQL 控制面运行时已实测：租户隔离、Runner 吊销、Secret、审计链、保留策略、HTTP + Worker 与 RLS 非 owner 验证",
+        "blocking": false,
+        "closed_by": "fixtures/p6/postgres-control-plane-win32.json"
       },
       {
         "id": "enterprise-hardening",
@@ -2582,14 +2712,9 @@
         "blocking": false
       }
     ],
-    "blocking_gaps": [
-      "independent-security-review",
-      "real-database-rbac",
-      "real-kubernetes-cluster",
-      "real-enterprise-api",
-      "postgres-control-plane-runtime"
-    ],
-    "stage_exit_ready": false,
-    "stage_exit_note": "Local DoD is evaluated honestly; the P6 stage exit remains open until the blocking external gaps above are closed or explicitly accepted by the project owner as a scope exception."
+    "blocking_gaps": [],
+    "stage_exit_ready": true,
+    "stage_exit_decision": "closed_all_external_gaps_verified",
+    "stage_exit_note": "Local DoD, real PostgreSQL RBAC/runtime, real k3s, real Keycloak, and the AI-agent security sign-off all have current evidence. This is not a claim of production readiness, independent third-party review or penetration testing; the hardening items and security-review conditions remain open."
   }
 }

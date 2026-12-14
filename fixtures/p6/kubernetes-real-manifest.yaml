@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: assay-demo
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: assay-readonly
+  namespace: assay-demo
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: assay-writer
+  namespace: assay-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: assay-readonly
+  namespace: assay-demo
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: assay-readonly
+  namespace: assay-demo
+subjects:
+  - kind: ServiceAccount
+    name: assay-readonly
+    namespace: assay-demo
+roleRef:
+  kind: Role
+  name: assay-readonly
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: assay-writer
+  namespace: assay-demo
+subjects:
+  - kind: ServiceAccount
+    name: assay-writer
+    namespace: assay-demo
+roleRef:
+  kind: ClusterRole
+  name: edit
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: assay-demo-config
+  namespace: assay-demo
+data:
+  config_version: cfg-42
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assay-demo
+  namespace: assay-demo
+  labels:
+    app.kubernetes.io/version: v42
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: assay-demo
+  template:
+    metadata:
+      labels:
+        app: assay-demo
+        version: v42
+    spec:
+      containers:
+        - name: web
+          image: docker.m.daocloud.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 1
+            periodSeconds: 2
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: assay-demo-migrate
+  namespace: assay-demo
+  labels:
+    assay/migration-version: mig-7
+spec:
+  template:
+    metadata:
+      labels:
+        assay/migration-version: mig-7
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: docker.m.daocloud.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo migration complete"]

@@ -1,6 +1,6 @@
 {
   "schema": "assay.p6.postgres-rbac.v1",
-  "generated_at": "2026-12-14T02:52:36.719Z",
+  "generated_at": "2026-12-14T03:29:40.777Z",
   "platform": "win32-x64",
   "engine": "PostgreSQL 16.16",
   "connection": {
@@ -63,7 +63,7 @@
           ]
         ],
         "rows_omitted": 0,
-        "elapsed_ms": 1
+        "elapsed_ms": 2
       }
     ],
     "assertions": [

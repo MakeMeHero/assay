@@ -1,0 +1,112 @@
+{
+  "schema": "assay.p6.keycloak-enterprise-api.v1",
+  "generated_at": "2026-12-14T03:48:34.681Z",
+  "platform": "win32-x64",
+  "system": {
+    "name": "Keycloak",
+    "version": "26.0.8",
+    "base_url": "http://127.0.0.1:8081",
+    "realm": "assay-p6",
+    "source": "open-source enterprise identity and permission system",
+    "approval_model": "approval state is a real user attribute; authority is live group membership"
+  },
+  "users": {
+    "effective": {
+      "user_id": "d8f07633-a6c0-4d2b-a450-5d87875d2e34",
+      "group": "effective-approval"
+    },
+    "submitted": {
+      "user_id": "5e37b7fc-edbd-4bf5-b97d-829155b6ecac",
+      "group": "submitted-approval"
+    },
+    "contradiction": {
+      "user_id": "756a0666-6162-4aae-a104-63e817369a81",
+      "group": "submitted-approval"
+    },
+    "temporal_invalid": {
+      "user_id": "ff8ccb4a-a9d3-44e2-b1a3-6b44160bdc2f",
+      "group": "effective-approval"
+    }
+  },
+  "checks": {
+    "effective": {
+      "result": "PASS",
+      "reason": "business object identity, state and authority agree",
+      "primary": {
+        "status": 200,
+        "object_id_found": true,
+        "object_id_matches": true,
+        "state_found": true,
+        "state": "effective",
+        "expected_state": "effective",
+        "version_found": false,
+        "version": null,
+        "submitted_at": "2026-12-14T00:00:00Z",
+        "effective_at": "2026-12-14T00:05:00Z",
+        "body_sha256": "sha256:ce325055516596333d11d13d21e34ba290c71d562973fdaa7f8d1c5be3fefbbe"
+      },
+      "authoritative": {
+        "status": 200,
+        "state_found": true,
+        "state": "effective-approval",
+        "expected_state": "effective-approval",
+        "version_found": false,
+        "version": null,
+        "body_sha256": "sha256:79379c1f6df0ca118f4825c4d1c876d02c2160bb932ad44111e4e3b89f78f107"
+      }
+    },
+    "submitted": {
+      "result": "PASS",
+      "reason": "business object identity, state and authority agree",
+      "primary": {
+        "status": 200,
+        "object_id_found": true,
+        "object_id_matches": true,
+        "state_found": true,
+        "state": "submitted",
+        "expected_state": "submitted",
+        "version_found": false,
+        "version": null,
+        "submitted_at": "2026-12-14T00:10:00Z",
+        "effective_at": null,
+        "body_sha256": "sha256:58e6d7252e3bab4ae3cfba47cdfb9e77b6c7b97d133fd5e35e61d666676db14b"
+      },
+      "authoritative": {
+        "status": 200,
+        "state_found": true,
+        "state": "submitted-approval",
+        "expected_state": "submitted-approval",
+        "version_found": false,
+        "version": null,
+        "body_sha256": "sha256:796b3f4811ccb15da3d9db667dc1fbc7a0142cbcfc4bd93dde12fc3801ec953b"
+      }
+    },
+    "authority_contradiction": {
+      "result": "FAIL",
+      "reason": "AUTHORITY_CONTRADICTS: authoritative state \"submitted-approval\" != \"effective-approval\""
+    },
+    "temporal_invalid": {
+      "result": "FAIL",
+      "reason": "TEMPORAL_INVALID: effective timestamp is not after submitted timestamp"
+    },
+    "wrong_object_id": {
+      "result": "FAIL",
+      "reason": "OBJECT_ID_MISMATCH: expected 00000000-0000-0000-0000-000000000000, observed \"d8f07633-a6c0-4d2b-a450-5d87875d2e34\""
+    },
+    "authority_unavailable": {
+      "result": "UNKNOWN",
+      "reason": "AUTHORITY_UNAVAILABLE: authoritative API returned 404"
+    }
+  },
+  "request_audit": {
+    "total": 12,
+    "get": 12,
+    "non_get": 0,
+    "methods": [
+      "GET"
+    ]
+  },
+  "write_requests_issued": 0,
+  "credentials_persisted": false,
+  "production_access": false
+}

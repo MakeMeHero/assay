@@ -267,6 +267,11 @@ export class EnterpriseStore {
     detail: unknown,
   ): Promise<EnterpriseAuditEntry> {
     return await this.database.transaction(async () => {
+      if (this.database.dialect === 'postgres') {
+        // Serialize audit appends per tenant so two concurrent transactions
+        // cannot both extend the same chain tail.
+        await this.database.prepare('SELECT pg_advisory_xact_lock(hashtext(?))').get(tenantId);
+      }
       const previous = await this.database
         .prepare('SELECT digest FROM enterprise_audit WHERE tenant_id = ? ORDER BY id DESC LIMIT 1')
         .get<{ digest: string }>(tenantId);
@@ -808,13 +813,24 @@ export class EnterpriseStore {
       decipher.final(),
     ]).toString('utf8');
     const at = this.now();
-    return await this.database.transaction(async () => {
-      await this.database.prepare('UPDATE secret_leases SET redeemed_at = ? WHERE id = ?').run(at, leaseId);
+    const redemption = await this.database.transaction(async () => {
+      // Conditional update closes the concurrent single-use redemption race.
+      const updated = await this.database
+        .prepare('UPDATE secret_leases SET redeemed_at = ? WHERE id = ? AND redeemed_at IS NULL AND revoked_at IS NULL')
+        .run(at, leaseId);
+      if (updated.changes !== 1) return null;
       await this.appendAudit(actor.tenant_id, actor.principal_id, actor.kind, 'secret.redeemed', leaseId, 'allowed', {
         scope: row.scope,
       });
       return { lease: leaseFromRow({ ...row, redeemed_at: at }), secret };
     });
+    if (!redemption) {
+      await this.appendAudit(actor.tenant_id, actor.principal_id, actor.kind, 'secret.redeemed', leaseId, 'denied', {
+        reason: 'CONFLICT',
+      });
+      throw new EnterpriseError('CONFLICT', 'secret lease is single-use and already redeemed', 409);
+    }
+    return redemption;
   }
 
   async revokeSecret(actor: Actor, leaseId: string): Promise<SecretLease> {

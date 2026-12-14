@@ -1,0 +1,358 @@
+{
+  "schema": "assay.p6.security-review.v1",
+  "generated_at": "2026-12-14T04:12:06.599Z",
+  "platform": "win32-x64",
+  "code_revision": {
+    "head": "8f818e041becd35128fe7c120b3058293ddf1717",
+    "working_tree_dirty": true
+  },
+  "review_type": "ai_agent_signoff",
+  "reviewer": {
+    "identity": "Claude Code (AI agent)",
+    "model": "bailian-token-plan/deepseek-v4.1-flash-1017[1m]",
+    "role": "P6 security reviewer and proxy sign-off"
+  },
+  "authorization": {
+    "source": "project owner Mr.Li",
+    "date": "2026-12-14",
+    "instruction": "1 AI来签核评审"
+  },
+  "scope": {
+    "included": [
+      "Browser/Database/Enterprise API/Kubernetes read-only providers",
+      "enterprise control plane, auth, tenant isolation, Runner lifecycle, Secret Broker, audit, retention",
+      "SQLite and PostgreSQL control-plane adapters",
+      "PostgreSQL 16.16 read-only role and RLS verification",
+      "real single-node k3s v1.31.5 cluster with RBAC read-only and writer negative controls",
+      "real Keycloak 26.0.8 instance with real users, attributes and group authority"
+    ],
+    "excluded": [
+      "multi-node/HA Kubernetes and the organization's production cluster",
+      "the organization's actual approval/CRM system and its real credentials",
+      "production deployment and penetration test",
+      "organizational security governance and compliance audit"
+    ]
+  },
+  "decision": "approved_with_conditions",
+  "high_or_blocking_open_findings": 0,
+  "findings": [
+    {
+      "id": "P6-SEC-01",
+      "severity": "high",
+      "title": "Concurrent lease redemption and concurrent audit appends could break single-use and chain linearity",
+      "status": "fixed_verified",
+      "evidence": [
+        "conditional UPDATE WHERE redeemed_at IS NULL AND revoked_at IS NULL",
+        "PostgreSQL pg_advisory_xact_lock(hashtext(tenant_id)) per audit append",
+        "SQLite top-level transaction serialization",
+        "postgres-control-plane: concurrent redemption one winner; 8 concurrent appends keep chain valid"
+      ],
+      "owner": "control-plane maintainer",
+      "due": "2026-12-14"
+    },
+    {
+      "id": "P6-SEC-02",
+      "severity": "medium",
+      "title": "PostgreSQL RLS is bypassed by the table-owner runtime connection",
+      "status": "accepted_with_condition",
+      "condition": "production must use a non-owner role and set assay.tenant_id per request/transaction before claiming RLS enforcement",
+      "evidence": [
+        "RLS verified with assay_rls_probe: read isolation 1/1/0, cross-tenant INSERT blocked with 42501, own-tenant INSERT visible",
+        "application-layer tenant isolation also verified: 5/5 cross-tenant attempts denied and audited on PostgreSQL"
+      ],
+      "owner": "project owner + deployment owner",
+      "due": "before production deployment"
+    },
+    {
+      "id": "P6-SEC-03",
+      "severity": "medium",
+      "title": "The audit hash chain has no external anchor or signature; a database owner can rewrite the chain",
+      "status": "accepted",
+      "evidence": [
+        "tenant-scoped NDJSON export and chain verification implemented",
+        "external anchoring/WORM/SIEM not implemented"
+      ],
+      "owner": "control-plane maintainer",
+      "due": "P7 or before production integration"
+    },
+    {
+      "id": "P6-SEC-04",
+      "severity": "medium",
+      "title": "Secret Broker master key is process-local; restart invalidates unredeemed leases",
+      "status": "accepted",
+      "evidence": [
+        "AES-256-GCM ciphertext/IV/tag only; plaintext scan 0",
+        "KMS/HSM not integrated"
+      ],
+      "owner": "project owner",
+      "due": "before production integration"
+    },
+    {
+      "id": "P6-SEC-05",
+      "severity": "medium",
+      "title": "Evidence redaction is column-name based and can miss PII in generically named columns",
+      "status": "accepted_with_condition",
+      "condition": "each Pack must declare redact_columns from its data classification before publication",
+      "evidence": [
+        "undeclared sensitive-named columns are rejected",
+        "declared columns render as [REDACTED]"
+      ],
+      "owner": "Pack author",
+      "due": "each Pack release"
+    },
+    {
+      "id": "P6-SEC-06",
+      "severity": "medium",
+      "title": "Control-plane HTTP has no built-in TLS or rate limiting",
+      "status": "accepted_with_condition",
+      "condition": "deploy only behind an authenticated TLS terminator on a private network",
+      "evidence": [
+        "loopback default",
+        "logs exclude Authorization, bodies and secret material"
+      ],
+      "owner": "deployment owner",
+      "due": "before production deployment"
+    },
+    {
+      "id": "P6-SEC-07",
+      "severity": "low",
+      "title": "PostgreSQL write probe temporarily opens the session for writing",
+      "status": "accepted_mitigated",
+      "evidence": [
+        "read-only state restored and checked; restore failure degrades to UNKNOWN",
+        "postgres-rbac write_probe_session_restored=true"
+      ],
+      "owner": "database provider maintainer",
+      "due": "verified"
+    },
+    {
+      "id": "P6-SEC-08",
+      "severity": "low",
+      "title": "Browser screenshot masking is CSS-based, not a pixel-level redaction engine",
+      "status": "accepted",
+      "evidence": [
+        "fail-closed when a declared mask selector matches nothing",
+        "masked regions hidden and blacked out"
+      ],
+      "owner": "browser provider maintainer",
+      "due": "continuous"
+    },
+    {
+      "id": "P6-SEC-09",
+      "severity": "low",
+      "title": "Real Kubernetes and enterprise API were verified only in single-node k3s and dev-mode Keycloak",
+      "status": "accepted_with_condition",
+      "condition": "production must re-verify against multi-node/HA Kubernetes and the organization's actual approval system; dev-mode H2 Keycloak is not a production identity deployment",
+      "evidence": [
+        "k3s v1.31.5 single node: positive PASS, writer negative control FAIL, wrong-version FAIL, 0 resource writes",
+        "Keycloak 26.0.8 dev mode: effective/submitted PASS, contradiction/temporal/object FAIL, authority-unavailable UNKNOWN, 0 non-GET requests"
+      ],
+      "owner": "project owner + deployment owner",
+      "due": "before production integration"
+    },
+    {
+      "id": "P6-SEC-10",
+      "severity": "info",
+      "title": "Known-ID cross-tenant reads return 403 while unknown IDs return 404",
+      "status": "accepted",
+      "evidence": [
+        "random IDs",
+        "no enumeration endpoint",
+        "all denials audited"
+      ],
+      "owner": "control-plane maintainer",
+      "due": "next review"
+    }
+  ],
+  "verified_controls": {
+    "database_rbac": {
+      "engine": "PostgreSQL 16.16",
+      "role_minimal": true,
+      "write_probe_blocked": true,
+      "side_effect_rows": 0,
+      "negative_admin_control": "FAIL"
+    },
+    "control_plane": {
+      "tenants": 2,
+      "cross_tenant_denials": 5,
+      "cross_tenant_audit_denials": 5,
+      "runner_revoked": true,
+      "secret_cross_runner_blocked": true,
+      "secret_single_use_blocked": true,
+      "secret_concurrent_redemption_single_winner": true,
+      "secret_expiry_blocked": true,
+      "secret_plaintext_rows": 0,
+      "retention_purged": 1,
+      "retention_tenant_scoped": true,
+      "audit_chain_valid": true,
+      "http_demo_job_status": "completed",
+      "worker_verdict": "PASS",
+      "http_audit_chain_valid": true
+    },
+    "rls": {
+      "schema_tables": 8,
+      "tables_with_rls": 7,
+      "read_isolation_counts": {
+        "tenant_a": 1,
+        "tenant_b": 1,
+        "tenant_unset": 0
+      },
+      "cross_tenant_insert_blocked": true,
+      "own_tenant_insert_visible_in_transaction": 1,
+      "runtime_connection_is_table_owner": true,
+      "enforcement_verified_with": "assay_rls_probe non-owner role",
+      "residual_risk": "the control-plane runtime connects as the table owner, which bypasses RLS; production must use a non-owner role and set assay.tenant_id per request"
+    },
+    "kubernetes": {
+      "distribution": "k3s",
+      "version": "v1.31.5+k3s1",
+      "positive_result": "PASS",
+      "writer_negative_control": "FAIL",
+      "wrong_version_negative_control": "FAIL",
+      "resource_write_requests": 0,
+      "tls_verified_with_cluster_ca": true
+    },
+    "enterprise_api": {
+      "system": "Keycloak 26.0.8",
+      "effective": "PASS",
+      "submitted": "PASS",
+      "authority_contradiction": "FAIL",
+      "temporal_invalid": "FAIL",
+      "wrong_object_id": "FAIL",
+      "authority_unavailable": "UNKNOWN",
+      "non_get_requests": 0
+    }
+  },
+  "residual_risks": [
+    {
+      "id": "P6-SEC-02",
+      "title": "PostgreSQL RLS is bypassed by the table-owner runtime connection",
+      "condition": "production must use a non-owner role and set assay.tenant_id per request/transaction before claiming RLS enforcement",
+      "owner": "project owner + deployment owner",
+      "due": "before production deployment"
+    },
+    {
+      "id": "P6-SEC-03",
+      "title": "The audit hash chain has no external anchor or signature; a database owner can rewrite the chain",
+      "condition": null,
+      "owner": "control-plane maintainer",
+      "due": "P7 or before production integration"
+    },
+    {
+      "id": "P6-SEC-04",
+      "title": "Secret Broker master key is process-local; restart invalidates unredeemed leases",
+      "condition": null,
+      "owner": "project owner",
+      "due": "before production integration"
+    },
+    {
+      "id": "P6-SEC-05",
+      "title": "Evidence redaction is column-name based and can miss PII in generically named columns",
+      "condition": "each Pack must declare redact_columns from its data classification before publication",
+      "owner": "Pack author",
+      "due": "each Pack release"
+    },
+    {
+      "id": "P6-SEC-06",
+      "title": "Control-plane HTTP has no built-in TLS or rate limiting",
+      "condition": "deploy only behind an authenticated TLS terminator on a private network",
+      "owner": "deployment owner",
+      "due": "before production deployment"
+    }
+  ],
+  "signoff": {
+    "decision": "APPROVED_WITH_CONDITIONS",
+    "identity": "Claude Code (AI agent, proxy for project owner Mr.Li)",
+    "authorized_by": "project owner Mr.Li",
+    "authorization_date": "2026-12-14",
+    "date": "2026-12-14",
+    "boundary": "AI-agent sign-off; not an independent third-party review, not a penetration test, not a named human security sign-off; does not claim production readiness"
+  },
+  "evidence": [
+    {
+      "file": "fixtures/p6/dod-report.json",
+      "sha256": "sha256:7898c8894363172071cb96ea412c05aaa281f85b78afb0d7e28fab710e6fafdc",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/dod-report-linux.json",
+      "sha256": "sha256:41a25d16bc6919b07070128de24c36b075e1ab524e35f88a0efdeedccb5eac0e",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/samples/manifest.json",
+      "sha256": "sha256:1539fe3d4940d6c41b8578475af9f74cc7c3e7d2b433b8582b6c0694c43f872b",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/browser-e2e-win32.json",
+      "sha256": "sha256:f0ea4cedd8906973d9590154e143a38b3222ed8657077bda75ecb8c44bd5f07f",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/postgres-rbac-win32.json",
+      "sha256": "sha256:fbbe97d38132bb6d5d041d99910c90de5f01beb029d23ce05a54eb31457aa2d2",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/postgres-rbac-linux.json",
+      "sha256": "sha256:14e87e293d14c46e0cb80369af84c60830e1e3fc529559260e4ad51b91a007be",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/postgres-control-plane-win32.json",
+      "sha256": "sha256:d353d5e30ea439d6d5b19a4ba42ec493935e2eaaf3e490b69ea703d08b512d02",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/postgres-control-plane-linux.json",
+      "sha256": "sha256:e8fd01ee3ec560eccea8d6a756c790ffabd951209e7c6c7d8b91643e2e10eb96",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/kubernetes-real-win32.json",
+      "sha256": "sha256:fef9f9611b379a6040bf083b9e14dc2e29c082ec70e10342f42d416208d62f8f",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/kubernetes-real-linux.json",
+      "sha256": "sha256:3776a07d6af0d712cf22dc17b54535c2da8f1079aff78444bcd1bdf1c755c6d4",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/keycloak-enterprise-api-win32.json",
+      "sha256": "sha256:9f1f9b589e9c8e87f1938e0aac880f620c37fbeae9838feb0eb73b0076d78627",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/keycloak-enterprise-api-linux.json",
+      "sha256": "sha256:9bb99543cfb9f99e69ff2bf0482f46d1be35485680f232800c9455dd826e309f",
+      "present": true
+    },
+    {
+      "file": "fixtures/p6/kubernetes-real-manifest.yaml",
+      "sha256": "sha256:efcebd64aa26ef86c7b5534a1bbdf1af33b9136fcf2a726d90ec492cff4cb07b",
+      "present": true
+    },
+    {
+      "file": "doc/P6_安全评审记录.md",
+      "sha256": "sha256:bc82de4eaffc6449be6142453055e688f75617ec787d488d8c6ffef3e829dcc5",
+      "present": true
+    },
+    {
+      "file": "doc/P6_验收记录.md",
+      "sha256": "sha256:8c060a96d74ea71ec19117df832719baa6a08a7b70868a991b7eef42e321655b",
+      "present": true
+    },
+    {
+      "file": "packages/enterprise/sql/postgres.sql",
+      "sha256": "sha256:6b5a3c3773c302e6e96e6c2f13bfbf3207ce256a459822264e9519dbc3e8d651",
+      "present": true
+    }
+  ],
+  "evidence_hygiene": {
+    "tokens_persisted": false,
+    "passwords_persisted": false,
+    "lease_plaintext_persisted": false
+  }
+}

@@ -1,6 +1,11 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { EnterpriseError, EnterpriseStore, createControlPlaneServer } from '@assay/enterprise';
+import {
+  EnterpriseError,
+  EnterpriseStore,
+  PostgresEnterpriseDatabase,
+  createControlPlaneServer,
+} from '@assay/enterprise';
 import { loadConfig } from './config.js';
 import { requireFlag, UsageError, type ParsedArgs } from './args.js';
 
@@ -10,11 +15,20 @@ function databasePath(cwd: string, parsed: ParsedArgs): string {
   return loadConfig(cwd).database;
 }
 
+async function openEnterpriseStore(cwd: string, parsed: ParsedArgs): Promise<EnterpriseStore> {
+  const connectionString = process.env.ASSAY_ENTERPRISE_DATABASE_URL;
+  if (connectionString && connectionString.trim().length > 0) {
+    const database = await PostgresEnterpriseDatabase.open(connectionString);
+    return new EnterpriseStore(database);
+  }
+  return new EnterpriseStore(databasePath(cwd, parsed));
+}
+
 export async function commandEnterpriseBootstrap(cwd: string, parsed: ParsedArgs): Promise<number> {
   const name = requireFlag(parsed, 'name');
-  const store = new EnterpriseStore(databasePath(cwd, parsed));
+  const store = await openEnterpriseStore(cwd, parsed);
   try {
-    const result = store.createTenant({ name });
+    const result = await store.createTenant({ name });
     const output = {
       tenant: result.tenant,
       principal: result.principal,
@@ -31,7 +45,7 @@ export async function commandEnterpriseBootstrap(cwd: string, parsed: ParsedArgs
     }
     return 0;
   } finally {
-    store.close();
+    await store.close();
   }
 }
 
@@ -42,7 +56,7 @@ export async function commandEnterpriseServe(cwd: string, parsed: ParsedArgs): P
     throw new UsageError('--port must be an integer between 1 and 65535');
   }
   const host = parsed.flags.get('host') ?? '127.0.0.1';
-  const store = new EnterpriseStore(databasePath(cwd, parsed));
+  const store = await openEnterpriseStore(cwd, parsed);
   const server = await createControlPlaneServer(store, { host, port });
   process.stdout.write(`assay enterprise control plane listening on ${server.url}\n`);
   process.stdout.write('press Ctrl+C to stop\n');
@@ -52,7 +66,7 @@ export async function commandEnterpriseServe(cwd: string, parsed: ParsedArgs): P
     process.once('SIGTERM', stop);
   });
   await server.close();
-  store.close();
+  await store.close();
   return 0;
 }
 
@@ -60,10 +74,10 @@ export async function commandEnterpriseAuditExport(cwd: string, parsed: ParsedAr
   const tokenEnv = requireFlag(parsed, 'token-env');
   const token = process.env[tokenEnv];
   if (!token) throw new UsageError(`environment variable ${tokenEnv} is not set`);
-  const store = new EnterpriseStore(databasePath(cwd, parsed));
+  const store = await openEnterpriseStore(cwd, parsed);
   try {
-    const actor = store.authenticate(token);
-    const exported = store.exportAudit(actor);
+    const actor = await store.authenticate(token);
+    const exported = await store.exportAudit(actor);
     const out = parsed.flags.get('out');
     if (out) {
       await writeFile(path.resolve(cwd, out), exported.ndjson, 'utf8');
@@ -79,6 +93,6 @@ export async function commandEnterpriseAuditExport(cwd: string, parsed: ParsedAr
     }
     throw error;
   } finally {
-    store.close();
+    await store.close();
   }
 }
