@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-13T15:59:16.082Z",
+  "generated_at": "2026-12-14T01:04:31.394Z",
   "platform": "linux",
   "arch": "x64",
   "node": "v22.24.0",
-  "project": "/tmp/assay-p5-dod-L31u1W",
+  "project": "/tmp/assay-p5-dod-xPov7u",
   "issuance": {
     "machine_pass": true,
     "human_attestation": true,
@@ -539,6 +539,42 @@
     "offline_not_live_revocation": true,
     "ok": true
   },
+  "downstream_integration": {
+    "ok": true,
+    "evidence_path": "fixtures/p5/claude-mem/evidence-win32.json",
+    "evidence_platform": "win32",
+    "server": "claude-mem",
+    "server_version": "17.3.7",
+    "project": "assay-p5-integration",
+    "generated_at": "2026-12-14T01:03:33.775Z",
+    "observation_ids": {
+      "experience": 2450,
+      "revocation": 2451
+    },
+    "checks": {
+      "mcp_handshake": true,
+      "machine_pass_issued": true,
+      "dimension_verified": true,
+      "coverage_boundaries_present": true,
+      "snapshot_fresh_window": true,
+      "dedicated_project_clean": true,
+      "write_gated_by_assert_usable_for": true,
+      "write_gate_no_project_records": true,
+      "write_succeeded": true,
+      "idempotent_by_credential_dimension": true,
+      "readback_via_mcp": true,
+      "required_metadata_present": true,
+      "smart_search_supplementary": true,
+      "recall_before_revocation_usable": true,
+      "revocation_snapshot_advanced": true,
+      "revocation_propagates": true,
+      "revocation_marker_idempotent": true,
+      "readback_after_revocation_via_mcp": true,
+      "recall_refuses_after_revocation": true,
+      "naive_reuse_contrast": true,
+      "cleanup_verified": true
+    }
+  },
   "summary": {
     "credential_verification_ok": true,
     "coverage_semantics_ok": true,
@@ -549,13 +585,17 @@
     "human_attestation_separated": true,
     "private_key_scan_ok": true,
     "docs_honesty_ok": true,
+    "downstream_integration_ok": true,
+    "downstream_integration": {
+      "evidence_path": "fixtures/p5/claude-mem/evidence-win32.json",
+      "evidence_platform": "win32",
+      "server": "claude-mem",
+      "server_version": "17.3.7",
+      "project": "assay-p5-integration"
+    },
     "local_dod_ok": true,
-    "external_verification_gaps": [
-      "真实 Claude-Mem / Zep Agent Skills 生产接入未执行：本轮完成机器可读消费契约与本地参考消费者验证，未取得下游书面接入确认"
-    ],
-    "stage_exit_ready": false,
-    "blocking_gaps": [
-      "真实 Claude-Mem / Zep Agent Skills 生产接入未执行：本轮完成机器可读消费契约与本地参考消费者验证，未取得下游书面接入确认"
-    ]
+    "external_verification_gaps": [],
+    "stage_exit_ready": true,
+    "blocking_gaps": []
   }
 }

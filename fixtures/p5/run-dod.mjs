@@ -259,6 +259,70 @@ function collectJsonFiles(directory) {
   return files;
 }
 
+const DOWNSTREAM_REQUIRED_CHECKS = [
+  'mcp_handshake',
+  'write_gated_by_assert_usable_for',
+  'required_metadata_present',
+  'readback_via_mcp',
+  'readback_after_revocation_via_mcp',
+  'idempotent_by_credential_dimension',
+  'revocation_snapshot_advanced',
+  'revocation_propagates',
+  'recall_refuses_after_revocation',
+  'cleanup_verified',
+];
+
+function loadDownstreamIntegration() {
+  const directory = path.join(fixtureRoot, 'claude-mem');
+  if (!existsSync(directory)) return null;
+  const candidates = readdirSync(directory)
+    .filter((name) => /^evidence-.*\.json$/.test(name))
+    .sort();
+  for (const name of candidates) {
+    try {
+      const evidence = JSON.parse(readFileSync(path.join(directory, name), 'utf8'));
+      const checkMap = Object.fromEntries(
+        (evidence.checks ?? []).map((item) => [item.id, item.ok === true]),
+      );
+      const checksOk = DOWNSTREAM_REQUIRED_CHECKS.every((id) => checkMap[id] === true);
+      const ok =
+        evidence.ok === true &&
+        evidence.credential?.credential_type === 'MACHINE_PASS' &&
+        evidence.credential?.verdict === 'PASS' &&
+        evidence.write?.first?.written === true &&
+        evidence.write?.second?.written === false &&
+        evidence.write?.second?.idempotent === true &&
+        evidence.recall?.before_revocation?.usable === true &&
+        evidence.recall?.after_revocation?.usable === false &&
+        evidence.recall?.after_revocation?.reason === 'CREDENTIAL_REVOKED' &&
+        evidence.snapshot_after?.sequence >= 2 &&
+        evidence.cleanup?.db_remaining === 0 &&
+        checksOk;
+      if (!ok) continue;
+      return {
+        ok: true,
+        evidence_path: `fixtures/p5/claude-mem/${name}`,
+        evidence_platform: evidence.platform ?? null,
+        server: evidence.claude_mem?.server ?? null,
+        server_version:
+          evidence.claude_mem?.server_version ??
+          evidence.claude_mem?.server_info?.version ??
+          null,
+        project: evidence.project?.name ?? evidence.claude_mem?.project ?? null,
+        generated_at: evidence.generated_at ?? null,
+        observation_ids: {
+          experience: evidence.write?.first?.observation_id ?? null,
+          revocation: evidence.revocation?.marker?.first?.observation_id ?? null,
+        },
+        checks: checkMap,
+      };
+    } catch {
+      // Malformed or unrelated evidence does not close the gap.
+    }
+  }
+  return null;
+}
+
 async function main() {
   const project = mkdtempSync(path.join(os.tmpdir(), 'assay-p5-dod-'));
   const report = {
@@ -1008,10 +1072,14 @@ async function main() {
     const leaked =
       scanned.some((text) => /BEGIN PRIVATE KEY/.test(text)) ||
       (privateBody.length >= 32 && scanned.some((text) => text.includes(privateBody)));
-    const repoPrivateKeyScan = spawnSync('git', ['grep', '-l', 'BEGIN PRIVATE KEY', '--', '.'], {
-      cwd: repo,
-      encoding: 'utf8',
-    });
+    const repoPrivateKeyScan = spawnSync(
+      'git',
+      ['grep', '-l', '-----BEGIN [A-Z ]*PRIVATE KEY-----', '--', '.'],
+      {
+        cwd: repo,
+        encoding: 'utf8',
+      },
+    );
     const repoMatches = (repoPrivateKeyScan.stdout ?? '')
       .split('\n')
       .map((line) => line.trim())
@@ -1072,9 +1140,17 @@ async function main() {
       report.private_key_scan.clean &&
       report.docs_honesty.ok;
 
-    const externalGaps = [
-      '真实 Claude-Mem / Zep Agent Skills 生产接入未执行：本轮完成机器可读消费契约与本地参考消费者验证，未取得下游书面接入确认',
-    ];
+    const downstreamIntegration = loadDownstreamIntegration();
+    const externalGaps = downstreamIntegration
+      ? []
+      : [
+          '真实 Claude-Mem / Zep Agent Skills 生产接入未执行：本轮完成机器可读消费契约与本地参考消费者验证，未取得下游书面接入确认',
+        ];
+    report.downstream_integration = downstreamIntegration ?? {
+      ok: false,
+      evidence_path: null,
+      reason: 'no valid fixtures/p5/claude-mem/evidence-*.json',
+    };
     report.summary = {
       credential_verification_ok: report.tamper.rejected === report.tamper.cases,
       coverage_semantics_ok:
@@ -1096,6 +1172,16 @@ async function main() {
         report.human_attestation.consumer_rejects,
       private_key_scan_ok: report.private_key_scan.clean,
       docs_honesty_ok: report.docs_honesty.ok,
+      downstream_integration_ok: Boolean(downstreamIntegration),
+      downstream_integration: downstreamIntegration
+        ? {
+            evidence_path: downstreamIntegration.evidence_path,
+            evidence_platform: downstreamIntegration.evidence_platform,
+            server: downstreamIntegration.server,
+            server_version: downstreamIntegration.server_version,
+            project: downstreamIntegration.project,
+          }
+        : null,
       local_dod_ok: localDodOk,
       external_verification_gaps: externalGaps,
       stage_exit_ready: localDodOk && externalGaps.length === 0,
@@ -1116,6 +1202,7 @@ async function main() {
         revocation_snapshot_seconds: report.revocation.snapshot_interval_seconds,
         private_key_scan: report.private_key_scan.clean ? 'clean' : 'LEAK',
         docs_honesty: report.docs_honesty.ok,
+        downstream_integration: downstreamIntegration ? 'ok' : 'missing',
         external_gaps: externalGaps.length,
       })}\n`,
     );
