@@ -129,15 +129,19 @@ export async function writeSkillForHosts(options: {
   return { files, changed };
 }
 
-export function assayMcpEntry(projectRoot: string): Record<string, unknown> {
+export function assayMcpEntry(projectRoot: string, cliPath?: string): Record<string, unknown> {
+  const workspaceArgs = ['mcp', 'serve', '--workspace', path.resolve(projectRoot)];
+  if (cliPath) {
+    return { command: 'node', args: [path.resolve(cliPath), ...workspaceArgs] };
+  }
   return {
     command: 'npx',
-    args: ['-y', '@makemehero008/assay', 'mcp', 'serve', '--workspace', path.resolve(projectRoot)],
+    args: ['-y', '@makemehero008/assay', ...workspaceArgs],
   };
 }
 
-export function mcpSnippet(projectRoot: string): string {
-  return JSON.stringify({ mcpServers: { assay: assayMcpEntry(projectRoot) } }, null, 2);
+export function mcpSnippet(projectRoot: string, cliPath?: string): string {
+  return JSON.stringify({ mcpServers: { assay: assayMcpEntry(projectRoot, cliPath) } }, null, 2);
 }
 
 export interface McpInstallResult {
@@ -148,7 +152,7 @@ export interface McpInstallResult {
 export async function installMcpConfig(
   spec: HostSetupSpec,
   projectRoot: string,
-  options: { force?: boolean } = {},
+  options: { force?: boolean; cliPath?: string } = {},
 ): Promise<McpInstallResult> {
   if (!spec.mcp) return { file: '', action: 'skipped' };
   const file = expandPathTemplate(spec.mcp.configPath);
@@ -171,7 +175,7 @@ export async function installMcpConfig(
     document.mcpServers && typeof document.mcpServers === 'object' && !Array.isArray(document.mcpServers)
       ? (document.mcpServers as Record<string, unknown>)
       : {};
-  const entry = assayMcpEntry(projectRoot);
+  const entry = assayMcpEntry(projectRoot, options.cliPath);
   const existing = servers.assay;
   if (existing !== undefined) {
     if (JSON.stringify(existing) === JSON.stringify(entry)) return { file, action: 'unchanged' };

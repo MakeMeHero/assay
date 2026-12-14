@@ -17,6 +17,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
   const global = parsed.booleans.has('global');
   const write = parsed.booleans.has('write');
   const force = parsed.booleans.has('force');
+  const cliPath = parsed.flags.get('cli-path');
 
   for (const id of hostIds) {
     const spec = findHostSetupSpec(id)!;
@@ -33,7 +34,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
     } else {
       process.stdout.write('mcp config:     <not supported>\n');
     }
-    process.stdout.write(`snippet:\n${mcpSnippet(cwd)}\n\n`);
+    process.stdout.write(`snippet:\n${mcpSnippet(cwd, cliPath)}\n\n`);
   }
 
   if (!write) {
@@ -49,7 +50,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
     const spec = findHostSetupSpec(id)!;
     if (!spec.mcp) continue;
     try {
-      const result = await installMcpConfig(spec, cwd, { force });
+      const result = await installMcpConfig(spec, cwd, { force, cliPath });
       process.stdout.write(`mcp:            ${result.file} (${result.action})\n`);
     } catch (error) {
       process.stderr.write(`mcp:            ${error instanceof Error ? error.message : String(error)}\n`);

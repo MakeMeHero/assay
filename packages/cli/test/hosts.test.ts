@@ -85,6 +85,16 @@ test('host setup --write targets Trae CN mcp.json under APPDATA', async (t) => {
   assert.ok(existsSync(path.join(project, '.trae/skills/assay/SKILL.md')));
 });
 
+test('host setup --cli-path points MCP at the local build', async (t) => {
+  const { home, project } = await sandbox(t);
+  const localCli = path.join(repo, 'packages/cli/dist/index.js');
+  const result = run(project, ['host', 'setup', '--host', 'qoder-cn', '--write', '--cli-path', localCli], home);
+  assert.equal(result.status, 0, result.stderr);
+  const mcp = JSON.parse(await readFile(path.join(home, '.qoder-cn/mcp.json'), 'utf8'));
+  assert.equal(mcp.mcpServers.assay.command, 'node');
+  assert.equal(mcp.mcpServers.assay.args[0], localCli);
+});
+
 test('doctor reports Qoder CN as unverified L1', async (t) => {
   const { home, project } = await sandbox(t);
   const result = run(project, ['doctor', '--host', 'qoder-cn'], home);

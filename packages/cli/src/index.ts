@@ -234,16 +234,16 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   if (command === 'host') {
     const subcommand = argv[1];
     if (!subcommand || subcommand === '--help' || subcommand === '-h') {
-      process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force]\n');
+      process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force] [--cli-path <path>]\n');
       return subcommand ? 0 : 3;
     }
     if (subcommand === 'setup') {
       const parsed = parseOptions(argv.slice(2), {
         boolean: ['help', 'write', 'global', 'force'],
-        allowed: ['host'],
+        allowed: ['host', 'cli-path'],
       });
       if (parsed.booleans.has('help')) {
-        process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force]\n');
+        process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force] [--cli-path <path>]\n');
         return 0;
       }
       if (parsed.positionals.length > 0) throw new UsageError('host setup takes options only');
