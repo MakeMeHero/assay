@@ -11,6 +11,7 @@ import {
   verdictExit,
 } from './commands-manage.js';
 import { commandOnboard } from './commands-onboard.js';
+import { commandManual, commandStart, commandStatus, renderHome } from './commands-start.js';
 import {
   commandEvidenceShow,
   commandReportShow,
@@ -72,10 +73,18 @@ import { PackIntegrityError, SchemaValidationError } from '@assay/schemas';
 import { StorageError } from '@assay/storage';
 import { printIssues } from './support.js';
 
-const HELP = `Assay - local verification kernel (P0)
+const HELP = `Assay (符验) - local verification with evidence
+
+Getting started:
+  assay start [--goal <text>]   one command: init, compile, freeze, smoke-run and install hooks
+  assay status                  show project state and the next actions
+  assay manual                  open the illustrated HTML manual (--path prints the file path)
 
 Usage:
   assay init
+  assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force] [--yes]
+  assay status
+  assay manual [--path]
   assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force]
   assay doctor [--verbose] [--host <name>]
   assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]
@@ -202,7 +211,11 @@ function printHelpFor(topic: string): void {
 }
 
 export async function main(argv: string[], cwd: string = process.cwd()): Promise<number> {
-  if (argv.length === 0 || argv[0] === '--help' || argv[0] === '-h' || argv[0] === 'help') {
+  if (argv.length === 0) {
+    process.stdout.write(renderHome(cwd));
+    return 0;
+  }
+  if (argv[0] === '--help' || argv[0] === '-h' || argv[0] === 'help') {
     process.stdout.write(HELP);
     return 0;
   }
@@ -212,6 +225,42 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   }
 
   const command = argv[0];
+  if (command === 'start') {
+    const parsed = parseOptions(argv.slice(1), {
+      boolean: ['help', 'skip-run', 'force', 'yes'],
+      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by'],
+    });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write(
+        'Usage: assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] ' +
+          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force] [--yes]\n',
+      );
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay start takes options only');
+    return await commandStart(cwd, parsed);
+  }
+
+  if (command === 'status') {
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write('Usage: assay status\n');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay status takes no arguments');
+    return commandStatus(cwd);
+  }
+
+  if (command === 'manual') {
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'path'], allowed: [] });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write('Usage: assay manual [--path]\n');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay manual takes no arguments');
+    return commandManual(parsed);
+  }
+
   if (command === 'init') {
     const parsed = parseOptions(argv.slice(1), { boolean: ['help'], allowed: [] });
     if (parsed.booleans.has('help')) {

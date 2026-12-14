@@ -213,7 +213,9 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   process.stdout.write('  hooks:   .claude/settings.json (audit mode; restart Claude Code to load them)\n');
   process.stdout.write('\nNext:\n');
   process.stdout.write('  1. Restart Claude Code in this project so the hooks load.\n');
-  process.stdout.write(`  2. Check the host: node "${process.argv[1]}" doctor --host claude-code\n`);
-  process.stdout.write('  3. Keep the task goal in step with the Pack; use --force to rebuild after changing goals.\n');
+  process.stdout.write('  2. See what is set up: assay status\n');
+  process.stdout.write('  3. Check the host:   assay doctor --host claude-code\n');
+  process.stdout.write('  4. Open the manual:  assay manual\n');
+  process.stdout.write('  5. Keep the task goal in step with the Pack; use --force to rebuild after changing goals.\n');
   return 0;
 }

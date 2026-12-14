@@ -608,3 +608,58 @@ test('CLI onboard installs a frozen Pack and hooks in one command', async (t) =>
   assert.equal(failed.status, 3);
   assert.match(failed.stderr, /package\.json/);
 });
+
+test('CLI start is zero-flag onboarding, status summarizes, and manual resolves', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-start-'));
+  const project = path.join(root, 'start-demo');
+  await mkdir(path.join(project, 'test'), { recursive: true });
+  await writeFile(path.join(project, 'package.json'), '{"name":"start-demo","type":"module"}\n', 'utf8');
+  await writeFile(
+    path.join(project, 'test', 'ok.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+    'utf8',
+  );
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const empty = path.join(root, 'empty');
+  await mkdir(empty);
+  const before = run(empty, ['status']);
+  assert.equal(before.status, 0, before.stderr);
+  assert.match(before.stdout, /not initialized/);
+  assert.match(before.stdout, /assay start/);
+
+  const started = run(project, ['start', '--yes', '--approved-by', 'Start Approver']);
+  assert.equal(started.status, 0, `${started.stdout}${started.stderr}`);
+  assert.match(started.stdout, /start: no --goal supplied, using default goal/);
+  assert.match(started.stdout, /onboard: done/);
+  assert.match(started.stdout, /start: everyday commands/);
+
+  const pack = parseYaml(await readFile(path.join(project, 'pack.yaml'), 'utf8')) as {
+    status: string;
+    task_goal: string;
+  };
+  assert.equal(pack.status, 'frozen');
+  assert.match(pack.task_goal, /现有测试全部通过/);
+
+  const status = run(project, ['status']);
+  assert.equal(status.status, 0, status.stderr);
+  assert.match(status.stdout, /config:\s+ok/);
+  assert.match(status.stdout, /pack:\s+ok .*frozen/);
+  assert.match(status.stdout, /hooks:\s+ok \(audit\)/);
+  assert.match(status.stdout, /last:\s+PASS/);
+  assert.match(status.stdout, /assay report show run_/);
+
+  const home = run(project, []);
+  assert.equal(home.status, 0, home.stderr);
+  assert.match(home.stdout, /Assay \(符验\)/);
+  assert.match(home.stdout, /assay status/);
+  assert.match(home.stdout, /assay manual/);
+
+  const manual = run(project, ['manual', '--path']);
+  assert.equal(manual.status, 0, manual.stderr);
+  const manualPath = /^manual: (.+)$/m.exec(manual.stdout)?.[1]?.trim();
+  assert.ok(manualPath, manual.stdout);
+  assert.ok(existsSync(manualPath), `manual not found: ${manualPath}`);
+});

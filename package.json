@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "build": "tsc -b",
+    "setup": "npm ci && npm run build && npm link",
     "test": "npm run build && node scripts/test.mjs",
     "test:only": "node scripts/test.mjs",
     "test:dod": "node fixtures/p0/run-dod.mjs",

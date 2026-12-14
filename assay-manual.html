@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>符验 Assay · 使用手册</title>
+<meta name="description" content="从安装到第一次 PASS：符验 Assay 的中文使用手册，覆盖一条命令接入、日常验证、全功能地图、命令速查与排错。">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f3efe6;
+    --paper-2: #ece6da;
+    --surface: #fffdf8;
+    --surface-2: #f8f3e9;
+    --ink: #1d2426;
+    --ink-2: #3b4547;
+    --muted: #5f6968;
+    --line: #d8d1c2;
+    --line-strong: #bdb4a2;
+    --accent: #b23a2f;
+    --accent-soft: #f3ddd7;
+    --accent-ink: #ffffff;
+    --pass: #1f7355;
+    --pass-soft: #dcebe2;
+    --warn: #7d520c;
+    --warn-soft: #f4e7c8;
+    --fail: #a9332a;
+    --fail-soft: #f2d9d5;
+    --unknown: #59636d;
+    --unknown-soft: #e2e6e8;
+    --code-bg: #1c2325;
+    --code-ink: #e9efe9;
+    --code-muted: #93a09c;
+    --shadow: 0 20px 45px -28px rgba(29, 36, 38, .45);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #111517;
+    --paper-2: #171c1e;
+    --surface: #191f21;
+    --surface-2: #1f2628;
+    --ink: #e9e5da;
+    --ink-2: #c7c3b8;
+    --muted: #a2aaa6;
+    --line: #30383a;
+    --line-strong: #465053;
+    --accent: #e07a67;
+    --accent-soft: #35231f;
+    --accent-ink: #17100e;
+    --pass: #62c49b;
+    --pass-soft: #17342a;
+    --warn: #d7a75a;
+    --warn-soft: #352b18;
+    --fail: #e09084;
+    --fail-soft: #38201d;
+    --unknown: #aab4bd;
+    --unknown-soft: #252c31;
+    --code-bg: #0b0f10;
+    --code-ink: #e6eee8;
+    --code-muted: #87948f;
+    --shadow: 0 24px 50px -30px rgba(0, 0, 0, .8);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 12% -4%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 34rem),
+      linear-gradient(180deg, var(--paper), var(--paper) 60%, var(--paper-2));
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+  a { color: var(--accent); text-underline-offset: .18em; }
+  a:hover { text-decoration-thickness: .12em; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; border-radius: 4px; }
+  h1, h2, h3, h4 { margin: 0; line-height: 1.15; text-wrap: balance; }
+  p { margin: 0; }
+  code, kbd, pre { font-family: var(--mono); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  code { font-size: .88em; }
+  :not(pre) > code {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+    border-radius: 6px;
+    padding: .1em .38em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .wrap { width: min(1180px, calc(100% - 40px)); margin-inline: auto; }
+
+  /* ---------- header ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 64px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .brand-mark {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border-radius: 9px; background: var(--accent); color: var(--accent-ink);
+    font-family: var(--serif); font-weight: 700; font-size: 19px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
+  }
+  .brand-name { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-name strong { font-size: 15px; letter-spacing: .02em; }
+  .brand-name span { font-size: 12px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .top-actions { display: flex; align-items: center; gap: 10px; }
+  .ghost-link {
+    font-size: 13.5px; color: var(--ink-2); text-decoration: none;
+    padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+  }
+  .ghost-link:hover { border-color: var(--line-strong); color: var(--ink); }
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 7px;
+    font: inherit; font-size: 13.5px; color: var(--ink-2); cursor: pointer;
+    padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+  }
+  .theme-toggle:hover { border-color: var(--line-strong); color: var(--ink); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 52px 0 26px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 44px; align-items: center; }
+  .hero h1 {
+    font-family: var(--serif); font-weight: 650; font-size: clamp(34px, 4.8vw, 58px);
+    letter-spacing: -.015em; line-height: 1.06;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .lede { margin-top: 20px; max-width: 56ch; color: var(--ink-2); font-size: 17px; line-height: 1.78; text-wrap: pretty; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+  .chip.pass { color: var(--pass); }
+
+  .verdict-card {
+    position: relative; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 20px; box-shadow: var(--shadow); overflow: hidden;
+    transform: rotate(.4deg);
+  }
+  .verdict-card::after {
+    content: ""; position: absolute; inset: 10px; border: 1px dashed color-mix(in srgb, var(--line-strong) 65%, transparent);
+    border-radius: 13px; pointer-events: none;
+  }
+  .card-bar {
+    display: flex; align-items: center; gap: 7px; padding: 12px 16px;
+    background: var(--surface-2); border-bottom: 1px solid var(--line);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+  .dot:nth-child(1) { background: #c96c5f; }
+  .dot:nth-child(2) { background: #d5a54b; }
+  .dot:nth-child(3) { background: #5f9c7c; }
+  .card-title { margin-left: 8px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); letter-spacing: .04em; }
+  .card-body { padding: 20px 22px 22px; font-family: var(--mono); font-size: 13px; line-height: 1.85; }
+  .line { display: flex; gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line .ok { color: var(--pass); }
+  .line .dim { color: var(--muted); }
+  .line .val { color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  .stamp {
+    position: absolute; right: 24px; bottom: 20px;
+    width: 88px; height: 88px; border-radius: 50%;
+    display: grid; place-items: center; text-align: center;
+    color: var(--fail); border: 3px double currentColor;
+    font-family: var(--serif); font-weight: 800; letter-spacing: .08em;
+    transform: rotate(-9deg); opacity: .9;
+  }
+  .stamp small { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .1em; font-weight: 500; }
+  .stamp strong { display: block; font-size: 22px; line-height: 1; }
+
+  /* ---------- quick start strip ---------- */
+  .quick-strip { padding: 8px 0 18px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px 20px 18px; position: relative; overflow: hidden;
+  }
+  .step::before {
+    content: attr(data-step); position: absolute; right: 14px; top: 2px;
+    font-family: var(--serif); font-size: 58px; font-weight: 700; color: color-mix(in srgb, var(--ink) 7%, transparent);
+    line-height: 1;
+  }
+  .step h3 { font-size: 16px; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .step code { white-space: normal; overflow-wrap: anywhere; }
+  .step .mini { margin-top: 12px; display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .step .mini::after { content: "→"; }
+
+  /* ---------- shell ---------- */
+  .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 46px; padding: 34px 0 80px; align-items: start; }
+  .toc { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 3px; }
+  .toc-label { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px 10px; }
+  .toc a {
+    display: flex; align-items: baseline; gap: 9px;
+    padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--muted);
+    font-size: 13.5px; line-height: 1.4;
+  }
+  .toc a span { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 18px; }
+  .toc a:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); }
+  .toc a.active { background: var(--accent-soft); color: var(--accent); }
+  .toc a.active span { color: var(--accent); }
+  .toc-note { margin-top: 18px; padding: 12px 12px 10px; border: 1px dashed var(--line); border-radius: 10px; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+  .toc-note code { white-space: normal; }
+
+  main { min-width: 0; }
+  .section { padding: 30px 0 34px; border-top: 1px solid var(--line); }
+  .section:first-child { border-top: 0; padding-top: 0; }
+  .section-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+  .section-num {
+    font-family: var(--mono); font-size: 12px; color: var(--accent);
+    letter-spacing: .12em; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+  }
+  h2 { font-family: var(--serif); font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -.01em; }
+  .deck { color: var(--muted); font-size: 15.5px; margin: 0 0 24px; max-width: 68ch; text-wrap: pretty; }
+  h3 { font-size: 19px; margin: 30px 0 10px; }
+  h4 { font-size: 15px; margin: 22px 0 8px; }
+  .section p + p { margin-top: 10px; }
+  .section ul, .section ol { margin: 10px 0 0; padding-left: 1.35em; }
+  .section li { margin: 5px 0; }
+  .section li::marker { color: var(--accent); }
+
+  /* ---------- code ---------- */
+  .code {
+    margin: 14px 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
+    background: var(--code-bg); box-shadow: var(--shadow);
+  }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 12px 8px 14px; background: color-mix(in srgb, var(--code-bg) 82%, #ffffff 18%);
+    border-bottom: 1px solid rgba(255,255,255,.09);
+  }
+  .code-label { font-family: var(--mono); font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: #cfd8d3; }
+  .copy {
+    font: inherit; font-family: var(--mono); font-size: 12px; cursor: pointer;
+    color: var(--code-ink); background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.16); border-radius: 6px; padding: 6px 10px;
+  }
+  .copy:hover { background: rgba(255,255,255,.15); }
+  .copy.done { color: #7ee2b5; border-color: rgba(126,226,181,.45); }
+  .code pre { margin: 0; padding: 16px 18px 18px; overflow-x: auto; color: var(--code-ink); font-size: 13px; line-height: 1.75; tab-size: 2; }
+  .code pre code { font-size: inherit; background: none; border: 0; padding: 0; white-space: pre; }
+  .code .comment { color: var(--code-muted); }
+  .code .ok { color: #7ee2b5; }
+  .code .bad { color: #f0a091; }
+
+  /* ---------- tables ---------- */
+  .table-wrap { margin: 14px 0; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--surface-2); font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td code { white-space: normal; overflow-wrap: anywhere; }
+  .cmd-table th:first-child, .cmd-table td:first-child { width: 56%; }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- callouts ---------- */
+  .note, .warn, .danger {
+    margin: 16px 0; padding: 14px 16px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink-2); font-size: 14px; line-height: 1.7;
+  }
+  .note strong, .warn strong, .danger strong { display: block; margin-bottom: 3px; font-size: 13px; letter-spacing: .02em; }
+  .note { border-color: color-mix(in srgb, var(--pass) 42%, var(--line)); background: var(--pass-soft); }
+  .note strong { color: var(--pass); }
+  .warn { border-color: color-mix(in srgb, var(--warn) 42%, var(--line)); background: var(--warn-soft); }
+  .warn strong { color: var(--warn); }
+  .danger { border-color: color-mix(in srgb, var(--fail) 42%, var(--line)); background: var(--fail-soft); }
+  .danger strong { color: var(--fail); }
+
+  /* ---------- command hero table ---------- */
+  .five { display: grid; gap: 10px; margin-top: 14px; }
+  .five-row {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 12px 15px;
+  }
+  .five-row code { font-size: 12.5px; white-space: normal; overflow-wrap: anywhere; }
+  .five-row p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+  /* ---------- flow diagram ---------- */
+  .flow {
+    margin: 18px 0 8px; padding: 20px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow-x: auto;
+  }
+  .flow svg { display: block; width: 100%; height: auto; min-width: 640px; }
+  .flow figcaption { margin-top: 10px; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+  /* ---------- verdict cards ---------- */
+  .verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .vcard { border-radius: 12px; padding: 15px 16px; border: 1px solid var(--line); background: var(--surface); }
+  .vcard h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 13px; letter-spacing: .08em; }
+  .vcard h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .vcard.pass h3 { color: var(--pass); }
+  .vcard.fail h3 { color: var(--fail); }
+  .vcard.unknown h3 { color: var(--unknown); }
+  .vcard p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  /* ---------- capability cards ---------- */
+  .caps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  .cap {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .cap-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .cap h3 { margin: 0; font-size: 17px; }
+  .badge {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .04em; padding: 5px 9px; border-radius: 999px;
+    color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); white-space: nowrap;
+  }
+  .badge.hot { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
+  .cap p { color: var(--muted); font-size: 13.5px; line-height: 1.62; }
+  .cap .cmd { margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--ink-2); background: var(--surface-2); border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+  .cap .doc { font-size: 12.5px; }
+
+  /* ---------- command search + tables ---------- */
+  .searchbar { position: relative; margin: 16px 0 6px; }
+  .searchbar input {
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink);
+    padding: 12px 92px 12px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); outline: none;
+  }
+  .searchbar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .searchbar .hint { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .search-empty { display: none; margin: 10px 2px; color: var(--muted); font-size: 13.5px; }
+  .search-empty.show { display: block; }
+  .cmd-table.is-hidden { display: none; }
+  .cmd-table tr.is-hidden { display: none; }
+
+  /* ---------- details ---------- */
+  details {
+    margin: 10px 0; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); overflow: hidden;
+  }
+  details + details { margin-top: 9px; }
+  summary {
+    cursor: pointer; padding: 13px 46px 13px 16px; position: relative;
+    font-weight: 600; font-size: 14.5px; color: var(--ink); list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: 18px; color: var(--accent); font-weight: 400;
+  }
+  details[open] summary::after { content: "−"; }
+  details[open] summary { border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  details .detail-body { padding: 13px 16px 16px; font-size: 14px; color: var(--ink-2); }
+  details .detail-body p + p { margin-top: 8px; }
+
+  /* ---------- footer ---------- */
+  .footer { border-top: 1px solid var(--line); padding: 28px 0 50px; color: var(--muted); font-size: 13px; }
+  .footer-inner { display: flex; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
+  .footer strong { color: var(--ink); }
+  .footer a { color: var(--ink-2); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1020px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 28px; }
+    .verdict-card { max-width: 560px; }
+    .shell { grid-template-columns: 1fr; gap: 0; }
+    .toc {
+      position: sticky; top: 64px; z-index: 30; flex-direction: row; overflow-x: auto; gap: 6px;
+      padding: 10px 0 12px; margin: 0; border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(10px);
+    }
+    .toc-label, .toc-note { display: none; }
+    .toc a { white-space: nowrap; border-bottom: 2px solid transparent; border-radius: 7px 7px 0 0; padding: 8px 10px; }
+    .toc a.active { border-bottom-color: var(--accent); }
+    .section { padding-top: 26px; }
+  }
+  @media (max-width: 760px) {
+    .wrap { width: min(100% - 28px, 1180px); }
+    .hero { padding-top: 34px; }
+    .hero h1 { font-size: clamp(32px, 9vw, 46px); }
+    .steps, .verdicts, .caps { grid-template-columns: 1fr; }
+    .five-row { grid-template-columns: 1fr; gap: 5px; }
+    .section-head { flex-direction: column; gap: 6px; align-items: flex-start; }
+    .brand-name span { display: none; }
+    .ghost-link { display: none; }
+    .stamp { width: 72px; height: 72px; right: 16px; bottom: 14px; }
+    .stamp strong { font-size: 18px; }
+    .card-body { padding-right: 96px; }
+    .toc::-webkit-scrollbar { height: 4px; }
+    .toc::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+    .toc::-webkit-scrollbar-track { background: transparent; }
+    .cmd-table { border: 0; background: none; overflow: visible; padding: 0; }
+    .cmd-table table { display: block; min-width: 0; }
+    .cmd-table thead { display: none; }
+    .cmd-table tbody { display: grid; gap: 8px; }
+    .cmd-table tr {
+      display: grid; gap: 5px; padding: 11px 13px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+    }
+    .cmd-table td { display: block; border: 0; padding: 0; width: auto !important; }
+    .cmd-table td:first-child { font-size: 13px; }
+    .cmd-table td:last-child { color: var(--muted); font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+  @media print {
+    .topbar, .toc, .copy, .searchbar, .theme-toggle { display: none !important; }
+    body { background: #fff; color: #000; }
+    .shell { display: block; }
+    .section { break-inside: avoid; border-top: 1px solid #ccc; }
+    details { break-inside: avoid; }
+    details:not([open]) .detail-body { display: block; }
+    .code { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <span class="brand-mark" aria-hidden="true">验</span>
+      <span class="brand-name"><strong>符验 Assay</strong><span>User Manual</span></span>
+    </a>
+    <div class="top-actions">
+      <a class="ghost-link" href="#commands">命令速查</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换浅色或深色主题">
+        <span id="themeIcon" aria-hidden="true">◐</span><span id="themeText">深色</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-grid">
+      <div>
+        <h1 id="hero-title">把「做完了」<br>变成<em>可验证的证据</em>。</h1>
+        <p class="lede">Assay 在你的本机验证任务是否真的完成：运行测试、收集独立证据、给出 PASS / FAILED / UNKNOWN。这份手册让你从零到第一次 PASS 只需三步，然后按需取用全功能。</p>
+        <div class="chips">
+          <span class="chip">Node ≥ 22.16</span>
+          <span class="chip pass">Windows + Linux 已验收</span>
+          <span class="chip">默认 audit，不阻断</span>
+          <span class="chip">本地运行，不上传代码</span>
+        </div>
+      </div>
+
+      <div class="verdict-card" aria-label="接入成功后终端输出示意">
+        <div class="card-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="card-title">your-project — assay start</span>
+        </div>
+        <div class="card-body">
+          <div class="line"><span class="ok">✓</span><span class="dim">config</span><span class="val">assay.config.json</span></div>
+          <div class="line"><span class="ok">✓</span><span class="dim">pack&nbsp;&nbsp;</span><span class="val">pack.yaml · frozen</span></div>
+          <div class="line"><span class="ok">✓</span><span class="dim">smoke&nbsp;</span><span class="val">PASS · 1/1 checks</span></div>
+          <div class="line"><span class="ok">✓</span><span class="dim">hooks&nbsp;</span><span class="val">Claude Code · audit</span></div>
+          <div class="line"><span class="ok">✓</span><span class="dim">next&nbsp;&nbsp;</span><span class="val">assay status</span></div>
+        </div>
+        <div class="stamp" aria-hidden="true"><span><small>MACHINE</small><strong>PASS</strong><small>VERDICT</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="quick-strip" aria-label="三步上手">
+    <h2 class="sr-only">三步上手</h2>
+    <div class="steps">
+      <article class="step" data-step="1">
+        <h3>安装一次</h3>
+        <p>在 Assay 仓库执行 <code>npm run setup</code>：安装依赖、构建、把 <code>assay</code> 链到命令行。</p>
+        <span class="mini">npm run setup</span>
+      </article>
+      <article class="step" data-step="2">
+        <h3>一条命令接入项目</h3>
+        <p><code>cd</code> 到你的项目，运行 <code>assay start</code>。回答一个问题，其余全部自动完成。</p>
+        <span class="mini">assay start</span>
+      </article>
+      <article class="step" data-step="3">
+        <h3>随时看状态</h3>
+        <p><code>assay status</code> 告诉你现在装了什么、最近一次判定、下一步该敲什么。</p>
+        <span class="mini">assay status</span>
+      </article>
+    </div>
+  </section>
+
+  <div class="shell">
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc-label">Contents</p>
+      <a href="#quickstart"><span>01</span>5 分钟上手</a>
+      <a href="#daily"><span>02</span>每天怎么用</a>
+      <a href="#results"><span>03</span>看懂结果</a>
+      <a href="#capabilities"><span>04</span>全部能力</a>
+      <a href="#recipes"><span>05</span>任务配方</a>
+      <a href="#commands"><span>06</span>命令速查</a>
+      <a href="#troubleshoot"><span>07</span>排错</a>
+      <a href="#safety"><span>08</span>边界与成熟度</a>
+      <div class="toc-note">
+        只记一条：<br><code>assay start</code><br>其余都可以在需要时回来查。
+      </div>
+    </aside>
+
+    <main>
+
+      <!-- ================= 01 QUICK START ================= -->
+      <section class="section" id="quickstart" aria-labelledby="quickstart-title">
+        <div class="section-head"><span class="section-num">01</span><h2 id="quickstart-title">5 分钟上手</h2></div>
+        <p class="deck">第一次使用只需要一个终端和一个 Node 项目。下面的命令在 Windows、Linux 的已验收范围内一致；macOS 不在当前验收范围。</p>
+
+        <h3>准备条件</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>需要</th><th>要求</th><th>检查命令</th></tr></thead>
+            <tbody>
+              <tr><td>Node.js</td><td>≥ 22.16（由 <code>engines</code> 声明）</td><td><code>node --version</code></td></tr>
+              <tr><td>npm</td><td>随 Node 安装</td><td><code>npm --version</code></td></tr>
+              <tr><td>Git</td><td>用于读取签字人、保护路径基线</td><td><code>git --version</code></td></tr>
+              <tr><td>可选：Claude Code</td><td>要自动完成门禁时安装；仅用 CLI 验证可不装</td><td><code>claude --version</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>第 1 步：安装 Assay（每台机器一次）</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>git clone &lt;Assay 仓库地址&gt; assay
+cd assay
+npm run setup</code></pre>
+        </div>
+        <p><code>npm run setup</code> 等价于 <code>npm ci &amp;&amp; npm run build &amp;&amp; npm link</code>。最后一步会把 <code>assay</code> 命令链接到当前 npm 全局前缀，之后在任何项目目录都能直接运行。</p>
+        <div class="warn">
+          <strong>如果 <code>npm link</code> 失败</strong>
+          先确认 npm 全局 bin 目录在 <code>PATH</code> 中（<code>npm prefix -g</code> 可查看）。也可以跳过全局链接，改用完整路径：<code>node &lt;assay目录&gt;/packages/cli/dist/index.js &lt;命令&gt;</code>。
+        </div>
+
+        <h3>第 2 步：接入你的项目</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>cd &lt;你的项目&gt;
+assay start</code></pre>
+        </div>
+        <p>它会问一个问题：<strong>“这次任务完成后，什么应该为真？”</strong> 直接回车会使用默认目标，也可以输入你自己的验收目标。随后一条命令完成：</p>
+        <ol>
+          <li>创建 <code>assay.config.json</code> 与 SQLite 数据库；</li>
+          <li>根据项目结构编译 <code>pack.yaml</code>，校验并冻结（写入 digest、签字人与时间）；</li>
+          <li>试跑一次，立刻看到 PASS / FAILED / UNKNOWN；</li>
+          <li>把 Claude Code 的五类 Hook 写入项目级 <code>.claude/settings.json</code>，默认 <code>audit</code> 模式。</li>
+        </ol>
+
+        <div class="code">
+          <div class="code-head"><span class="code-label">接入成功后的输出（节选）</span></div>
+          <pre><code><span class="ok">onboard: freeze</span>    status=frozen approved_by=&lt;git user.name&gt;
+<span class="ok">onboard: freeze</span>    digest=sha256:…
+run_id:  run_…
+verdict: <span class="ok">PASS</span>
+coverage: 1 passed, 0 failed, 0 unknown of 1 checks
+<span class="ok">onboard: done</span>
+  config:  assay.config.json
+  pack:    pack.yaml
+  hooks:   .claude/settings.json (audit mode)</code></pre>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>生成物</th><th>作用</th><th>要不要提交到 Git</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay.config.json</code></td><td>数据库、证据目录、允许的工作区根目录</td><td>建议提交</td></tr>
+              <tr><td><code>pack.yaml</code></td><td>冻结的验收合同：检查项、证据要求、指纹范围</td><td>建议提交</td></tr>
+              <tr><td><code>.assay/assay.db</code></td><td>运行、证据索引、判定、门禁记录</td><td>不必提交</td></tr>
+              <tr><td><code>.assay-evidence/&lt;项目&gt;</code></td><td>证据原文；工作区是项目根时会自动移到项目同级</td><td>不必提交</td></tr>
+              <tr><td><code>.assay/claude-code.json</code></td><td>Claude Code 适配器配置（Pack、工作区、模式）</td><td>建议提交</td></tr>
+              <tr><td><code>.claude/settings.json</code></td><td>五类 Hook：会话、工具成功/失败、Stop、结束</td><td>建议提交</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          <strong>接完先重启 Claude Code</strong>
+          项目级 Hook 在你下次打开该项目会话时加载。用 <code>assay doctor --host claude-code</code> 确认版本范围、Hook 是否配置和宿主状态。
+        </div>
+
+        <h3>第 3 步：确认状态</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay status
+assay manual</code></pre>
+        </div>
+        <p><code>status</code> 会列出 config、database、Pack、Hook、最近一次 verdict 与下一步命令；<code>manual</code> 会打开这份手册。</p>
+
+        <h3>只记这 5 条命令</h3>
+        <div class="five">
+          <div class="five-row"><code>assay start</code><p>接入当前项目；换目标时加 <code>--force --goal "…"</code>。</p></div>
+          <div class="five-row"><code>assay status</code><p>看当前状态、最近判定、下一步。</p></div>
+          <div class="five-row"><code>assay pack run --pack pack.yaml --workspace .</code><p>手动验证一次，得到 run_id 与 verdict。</p></div>
+          <div class="five-row"><code>assay report show &lt;run_id&gt;</code><p>读四段式报告，知道缺什么、怎么修。</p></div>
+          <div class="five-row"><code>assay manual</code><p>随时打开这份手册。</p></div>
+        </div>
+      </section>
+
+      <!-- ================= 02 DAILY ================= -->
+      <section class="section" id="daily" aria-labelledby="daily-title">
+        <div class="section-head"><span class="section-num">02</span><h2 id="daily-title">每天怎么用</h2></div>
+        <p class="deck">日常只有两种入口：让 Claude Code 在结束前自动验证，或者你在终端手动验证一次。两者共用同一个 Pack 和同一套证据。</p>
+
+        <h3>方式 A：Claude Code 自动门禁（推荐）</h3>
+        <figure class="flow">
+          <svg viewBox="0 0 940 190" role="img" aria-label="Claude Code 完成门禁流程：编辑、结束回合、Stop Hook、Assay 验证、PASS 放行或 FAILED 反馈继续">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g fill="none" stroke="currentColor" stroke-width="1.4" color="#8b938f">
+              <path d="M150 95 H205" marker-end="url(#arrow)"></path>
+              <path d="M335 95 H390" marker-end="url(#arrow)"></path>
+              <path d="M520 95 H575" marker-end="url(#arrow)"></path>
+              <path d="M705 95 H760" marker-end="url(#arrow)"></path>
+            </g>
+            <g font-family="system-ui, sans-serif" font-size="13">
+              <g>
+                <rect x="20" y="63" width="130" height="64" rx="10" fill="#f3efe6" stroke="#bdb4a2"></rect>
+                <text x="85" y="91" text-anchor="middle" fill="#1d2426" font-weight="600">你改代码</text>
+                <text x="85" y="110" text-anchor="middle" fill="#66706f" font-size="11">Claude 编辑 / 运行工具</text>
+              </g>
+              <g>
+                <rect x="205" y="63" width="130" height="64" rx="10" fill="#f3efe6" stroke="#bdb4a2"></rect>
+                <text x="270" y="91" text-anchor="middle" fill="#1d2426" font-weight="600">结束回合</text>
+                <text x="270" y="110" text-anchor="middle" fill="#66706f" font-size="11">Stop 事件</text>
+              </g>
+              <g>
+                <rect x="390" y="63" width="130" height="64" rx="10" fill="#f3ddd7" stroke="#b23a2f"></rect>
+                <text x="455" y="91" text-anchor="middle" fill="#8f2d24" font-weight="600">Assay Gate</text>
+                <text x="455" y="110" text-anchor="middle" fill="#8f2d24" font-size="11">同一 Pack / 同一证据</text>
+              </g>
+              <g>
+                <rect x="575" y="28" width="130" height="56" rx="10" fill="#dcebe2" stroke="#1f7355"></rect>
+                <text x="640" y="52" text-anchor="middle" fill="#1f7355" font-weight="700">PASS</text>
+                <text x="640" y="69" text-anchor="middle" fill="#1f7355" font-size="11">放行结束</text>
+              </g>
+              <g>
+                <rect x="575" y="106" width="130" height="56" rx="10" fill="#f2d9d5" stroke="#a9332a"></rect>
+                <text x="640" y="130" text-anchor="middle" fill="#a9332a" font-weight="700">FAILED / UNKNOWN</text>
+                <text x="640" y="147" text-anchor="middle" fill="#a9332a" font-size="11">缺失条件发回同一会话</text>
+              </g>
+              <g>
+                <rect x="760" y="63" width="150" height="64" rx="10" fill="#f3efe6" stroke="#bdb4a2"></rect>
+                <text x="835" y="91" text-anchor="middle" fill="#1d2426" font-weight="600">修复或人工复核</text>
+                <text x="835" y="110" text-anchor="middle" fill="#66706f" font-size="11">最多 2 轮自动修复</text>
+              </g>
+            </g>
+          </svg>
+          <figcaption>Stop Hook 触发门禁：PASS 放行；失败只反馈缺失条件，不泄露实现细节；最多 2 轮自动修复，再失败转人工。</figcaption>
+        </figure>
+
+        <p><code>assay start</code> 默认安装 <strong>audit</strong> 模式：记录事件与判定，但不阻断结束。要在试点范围内强制阻断，Pack 必须先是 <code>qualified</code> 且 <code>recommended_use=enforce_eligible</code>，并显式加 <code>--acknowledge-enforce</code>；这是 P2-A 签核后的受控动作，不要默认打开。</p>
+
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="comment"># 确认 Claude Code 的 Hook 与版本范围</span>
+assay doctor --host claude-code
+
+<span class="comment"># 查看项目级 Hook 设置（应有五类事件）</span>
+cat .claude/settings.json</code></pre>
+        </div>
+
+        <h3>方式 B：终端手动验证</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="comment"># 1. 看状态，确认 Pack 已冻结</span>
+assay status
+
+<span class="comment"># 2. 验证一次</span>
+assay pack run --pack pack.yaml --workspace .
+
+<span class="comment"># 3. 用输出里的 run_id 读报告</span>
+assay report show &lt;run_id&gt;</code></pre>
+        </div>
+        <p>退出码就是判定：<code>0=PASS</code>、<code>1=FAILED</code>、<code>2=UNKNOWN</code>、<code>3=工具自身错误</code>。工具错误永远不会被映射成 0。</p>
+
+        <div class="note">
+          <strong>什么时候需要重跑 <code>assay start</code></strong>
+          改了验收目标时用 <code>assay start --force --goal "新的目标"</code>；只想重新验证时用 <code>assay pack run</code>，不要重复 onboard。
+        </div>
+      </section>
+
+      <!-- ================= 03 RESULTS ================= -->
+      <section class="section" id="results" aria-labelledby="results-title">
+        <div class="section-head"><span class="section-num">03</span><h2 id="results-title">看懂结果</h2></div>
+        <p class="deck">Assay 只给三种机器判定，并且把“为什么”拆成四段报告。知道这四段，你就知道下一步该修什么。</p>
+
+        <div class="verdicts">
+          <article class="vcard pass"><h3>PASS</h3><p>全部 required 检查通过，证据独立且新鲜，没有违反保护路径。可以结束。</p></article>
+          <article class="vcard fail"><h3>FAILED</h3><p>至少一个 required 检查失败或保护不变量被破坏。报告 ④ 段会列出具体缺失条件。</p></article>
+          <article class="vcard unknown"><h3>UNKNOWN</h3><p>证据缺失、Provider 异常/超时、无 Git 基线、只有自述等。UNKNOWN 永远不会被当成 PASS。</p></article>
+        </div>
+
+        <h3>四段式报告</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>段</th><th>标题</th><th>含义</th><th>你要做什么</th></tr></thead>
+            <tbody>
+              <tr><td class="nowrap">①</td><td>已独立验证</td><td>有独立 Provider 证据、可复核通过的检查</td><td>不用处理</td></tr>
+              <tr><td class="nowrap">②</td><td>仅 Agent 自述</td><td>Agent 声称完成，但没有独立证据</td><td>补检查或补证据，不能据此放行</td></tr>
+              <tr><td class="nowrap">③</td><td>无法自动验证</td><td>Pack 显式声明的 <code>unverifiable</code> 项；这一段始终存在</td><td>人工确认或接受为已知缺口</td></tr>
+              <tr><td class="nowrap">④</td><td>失败或未知</td><td>失败检查、未知项、修复建议</td><td>按建议修复后重跑</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay report show &lt;run_id&gt;
+assay verdict show &lt;run_id&gt;
+assay evidence show &lt;evidence_id&gt;</code></pre>
+        </div>
+
+        <h3>证据与新鲜度</h3>
+        <ul>
+          <li>证据文件落在 <code>evidence_dir</code>，读取时会重新核对摘要；被篡改会失败。</li>
+          <li>声明了 <code>fingerprint.include/exclude</code> 的 Pack 会计算工作区指纹；测试期间改了文件判 <code>WORKSPACE_CHANGED_DURING_TEST</code>，证据与最终状态不一致判 <code>STALE_EVIDENCE</code>。</li>
+          <li>证据目录必须位于被验证工作区之外。若你把 <code>--workspace .</code> 指向项目根，<code>assay start</code> 会自动把证据目录移到项目同级的 <code>.assay-evidence/&lt;项目名&gt;</code>。</li>
+          <li><code>assay verdict override</code> 只追加 <code>HUMAN_OVERRIDDEN</code> 审计事实，不改写原始机器判定。</li>
+        </ul>
+
+        <div class="warn">
+          <strong>PASS 不等于“生产可用”</strong>
+          PASS 只表示这份 Pack 声明的检查在当前工作区通过了。它不覆盖 Pack 未声明的目标语义、性能、安全或外部系统状态；这些应写进 <code>unverifiable</code> 或增加相应 Provider。
+        </div>
+      </section>
+
+      <!-- ================= 04 CAPABILITIES ================= -->
+      <section class="section" id="capabilities" aria-labelledby="capabilities-title">
+        <div class="section-head"><span class="section-num">04</span><h2 id="capabilities-title">全部能力地图</h2></div>
+        <p class="deck">下面按能力域列出“什么时候用、最小命令、产物在哪”。第一次使用只需要最上面一张；其余按需取用。</p>
+
+        <div class="caps">
+          <article class="cap">
+            <div class="cap-top"><h3>本地验证内核</h3><span class="badge hot">P0 · 基础</span></div>
+            <p>手写或模板生成 Pack，运行 File / Git / Test / HTTP 检查，落盘证据，聚合成三态判定。适合任何想先“跑一次看看”的项目。</p>
+            <div class="cmd">assay start → assay pack run → assay report show</div>
+            <a class="doc" href="doc/P0_本地验证内核.md">文档：P0 本地验证内核</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>Pack 编译与资格</h3><span class="badge">P1 · 进阶</span></div>
+            <p>从 Node 模板生成 Pack；用共享样本集/自定义 manifest 做资格评估；只有 <code>qualified</code> 且 <code>enforce_eligible</code> 的 Pack 才能进入 enforce。</p>
+            <div class="cmd">assay pack compile · pack lint · pack qualify · shadow record/review/report</div>
+            <a class="doc" href="doc/P1_Coding闭环.md">文档：P1 Coding 闭环</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>完成门禁</h3><span class="badge">P2 · 进阶</span></div>
+            <p>把验证接到 Agent 的完成事件：Claude Code 五类 Hook、任务状态机、幂等完成请求、最多 2 轮自动修复、人工覆盖与审计。默认 audit。</p>
+            <div class="cmd">assay hook install · gate run/show/review/report · task show</div>
+            <a class="doc" href="doc/P2_完成门禁.md">文档：P2 完成门禁</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>跨 Agent 协议</h3><span class="badge">P3 · 进阶</span></div>
+            <p>统一事件规范、Mock Host、适配器契约测试。Claude Code 与 Hermes 是已发布宿主；其他 Agent 走 MCP / CLI 兼容路径，不承诺 L2。</p>
+            <div class="cmd">assay doctor --host · assay event record · assay mcp serve</div>
+            <a class="doc" href="doc/P3_跨Agent协议.md">文档：P3 跨 Agent 协议</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>回归资产</h3><span class="badge">P4 · 进阶</span></div>
+            <p>把一次运行导出为可离线回放的场景；把失败转成已审批样本；在 CI 中固定退出码与 JUnit；对比 Pack 修订；导出 LangSmith 兼容数据。</p>
+            <div class="cmd">scenario export/replay · sample · ci · pack diff · export run</div>
+            <a class="doc" href="doc/P4_回归资产.md">文档：P4 回归资产</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>可信经验输出</h3><span class="badge">P5 · 进阶</span></div>
+            <p>对通过的结果签发 Ed25519 凭证，带四段覆盖范围、上下文要求、撤销快照与离线校验；下游可按用途断言。真实 Claude-Mem 接入已验证。</p>
+            <div class="cmd">credential key generate · issue · verify · assert · revoke · snapshot</div>
+            <a class="doc" href="doc/P5_凭证使用说明.md">文档：P5 凭证使用说明</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>浏览器与企业 Provider</h3><span class="badge">P6 · 进阶</span></div>
+            <p>Browser / Database / Enterprise API / Kubernetes 只读 Provider，以及租户、Runner、Secret Broker、审计导出、保留策略组成的企业控制面。真实 Postgres / K8s / Keycloak 已实测。</p>
+            <div class="cmd">在 Pack 中配置 providers · enterprise bootstrap/serve/audit export</div>
+            <a class="doc" href="doc/P6_浏览器与企业场景.md">文档：P6 浏览器与企业场景</a>
+          </article>
+
+          <article class="cap">
+            <div class="cap-top"><h3>标准与生态</h3><span class="badge">P7 · 进阶</span></div>
+            <p>Pack 规范候选 RC.1、Provider SDK、一致性/认证套件、公开基准与红线回归、clean-room 互操作实现。外部团队互操作与 5 名用户 4 周留存仍未取得，按范围例外关闭。</p>
+            <div class="cmd">provider conformance · certify · verify-certification · npm run test:p7:benchmark</div>
+            <a class="doc" href="doc/P7_Pack规范_v1.0.md">文档：P7 Pack 规范</a>
+          </article>
+        </div>
+
+        <div class="note">
+          <strong>怎么选</strong>
+          个人项目：P0 + P2 足够；需要把失败沉淀成资产时加 P4；要把通过结果交给下游时加 P5；需要浏览器/数据库/K8s 证据时加 P6；做 Provider 或对接规范时看 P7。
+        </div>
+      </section>
+
+      <!-- ================= 05 RECIPES ================= -->
+      <section class="section" id="recipes" aria-labelledby="recipes-title">
+        <div class="section-head"><span class="section-num">05</span><h2 id="recipes-title">常见任务配方</h2></div>
+        <p class="deck">每条配方都可直接复制。尖括号 <code>&lt;…&gt;</code> 替换成你的值；在项目根目录执行。</p>
+
+        <h3>1. 换一个验收目标</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay start --force --goal "登录失败 3 次后锁定 60 秒，且现有测试全部通过"</code></pre>
+        </div>
+        <p><code>--force</code> 会重新编译并冻结 Pack；旧的 run 与证据保留，历史判定不会被改写。</p>
+
+        <h3>2. 在 CI 中跑一次验证</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay ci --pack pack.yaml --workspace . --report junit.xml</code></pre>
+        </div>
+        <p>退出码固定为 <code>0/1/2/3</code>；JUnit 里带失败条件与流水线决定。策略文件只决定流水线是否阻断，不能改写 verdict。</p>
+
+        <h3>3. 用 MCP 让其他 Agent 主动验证</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay mcp serve</code></pre>
+        </div>
+        <p>以 stdio JSON-RPC 暴露 7 个工具：<code>assay_task_start</code>、<code>assay_pack_propose</code>、<code>assay_pack_get</code>、<code>assay_claim_submit</code>、<code>assay_verify</code>、<code>assay_verdict_get</code>、<code>assay_report_get</code>。审批与篡改类工具不暴露。</p>
+        <p>在 MCP 客户端中注册（由客户端在项目目录启动）：</p>
+        <div class="code">
+          <div class="code-head"><span class="code-label">json</span><button class="copy" type="button">复制</button></div>
+          <pre><code>{
+  "mcpServers": {
+    "assay": {
+      "command": "assay",
+      "args": ["mcp", "serve"]
+    }
+  }
+}</code></pre>
+        </div>
+
+        <h3>4. 把一次运行变成回归场景</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="comment"># 导出可离线回放的场景</span>
+assay scenario export --run &lt;run_id&gt; --out .assay/scenarios/run-001 --mode evidence
+assay scenario replay .assay/scenarios/run-001 --json
+
+<span class="comment"># 把失败转成候选样本，人工审批后入库</span>
+assay sample candidates --run &lt;run_id&gt; --out .assay/samples/candidates.json
+assay sample approve --run &lt;run_id&gt; --workspace . \
+  --category known_bad --reviewer &lt;你&gt; --basis "可复现的真实失败" --out .assay/samples
+assay sample list --dir .assay/samples --json</code></pre>
+        </div>
+        <p>证据回放不调用 Provider；环境复跑在一次性工作区进行，无法复现时返回 <code>REPLAY_LIMITED + UNKNOWN</code>，不会伪造成 PASS。</p>
+
+        <h3>5. 签发一张可信凭证</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay credential key generate
+assay credential snapshot --out .assay/revocations
+assay credential issue --run &lt;run_id&gt; --usage-scope EXPERIENCE_SOURCE \
+  --out .assay/credentials/cred.json
+assay credential verify .assay/credentials/cred.json \
+  --snapshot .assay/revocations/latest.json --json</code></pre>
+        </div>
+        <p>凭证只在原始判定为 PASS、且全部 required 检查有独立证据时签 <code>MACHINE_PASS</code>；人工覆盖只能签 <code>HUMAN_ATTESTATION</code>。消费前用 <code>assert</code> 检查用途与上下文：</p>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay credential assert .assay/credentials/cred.json \
+  --dimension workspace-fingerprint \
+  --context '{"workspace-fingerprint":"whf-1:..."}' \
+  --snapshot .assay/revocations/latest.json --json</code></pre>
+        </div>
+
+        <h3>6. 接入浏览器 / 数据库 / Kubernetes 证据</h3>
+        <p>这些不是额外 CLI 子命令，而是在 Pack 的 <code>providers</code> 与 <code>checks</code> 中声明，运行 <code>assay pack run</code> 时由对应只读 Provider 采集证据。配置字段、冻结样本与真实环境验证步骤见：</p>
+        <ul>
+          <li><a href="doc/P6_浏览器与企业场景.md">P6 浏览器与企业场景</a>；</li>
+          <li><a href="fixtures/p6/README.md">P6 fixtures</a>（浏览器、数据库、企业 API、K8s 样本）；</li>
+          <li><a href="doc/P7_Pack规范_v1.0.md">Pack 规范</a>（<code>providers.browser/database/enterprise-api/kubernetes</code>）。</li>
+        </ul>
+        <div class="warn">
+          <strong>默认只读</strong>
+          Database Provider 使用只读连接、<code>query_only</code> 与写探针；Kubernetes Provider 先做 <code>SelfSubjectAccessReview</code> 且不发出写请求。不要把生产写凭据交给它。
+        </div>
+
+        <h3>7. 认证一个 Provider</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay provider conformance --module ./provider.mjs --samples ./samples.json --json
+assay provider certify --module ./provider.mjs --samples ./samples.json \
+  --out .assay/provider-certification.json
+assay provider verify-certification .assay/provider-certification.json \
+  --samples ./samples.json --require-certified</code></pre>
+        </div>
+        <p>参考实现与接收样本在 <a href="fixtures/p7/reference-provider/">fixtures/p7/reference-provider</a>。</p>
+
+        <h3>8. 企业控制面与审计导出</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="comment"># 创建租户；token 只显示一次，存进密钥管理器</span>
+assay enterprise bootstrap --name demo --json
+
+<span class="comment"># 启动本地控制面（默认 127.0.0.1:8787，使用同一个 SQLite 库）</span>
+assay enterprise serve --port 8787
+
+<span class="comment"># 另开终端：用环境变量里的 token 导出审计</span>
+ASSAY_TOKEN=&lt;token&gt; assay enterprise audit export --token-env ASSAY_TOKEN --out .assay/audit.ndjson</code></pre>
+        </div>
+        <p>设置 <code>ASSAY_ENTERPRISE_DATABASE_URL</code> 可切换到 PostgreSQL 控制面。Windows PowerShell 设置环境变量用 <code>$env:ASSAY_TOKEN="…"</code>。</p>
+
+        <h3>9. 影子模式：先记录，不阻断</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>assay shadow record --pack pack.yaml --workspace . --repo my-repo --task my-task
+assay shadow review &lt;entry_id&gt; --result correct --reviewer &lt;你&gt;
+assay shadow report --out .assay/shadow-report.json</code></pre>
+        </div>
+        <p>适合在正式开启门禁前评估误拒/UNKNOWN 基线；影子记录不会阻断 Agent。</p>
+      </section>
+
+      <!-- ================= 06 COMMANDS ================= -->
+      <section class="section" id="commands" aria-labelledby="commands-title">
+        <div class="section-head"><span class="section-num">06</span><h2 id="commands-title">命令速查</h2></div>
+        <p class="deck">按域分组。输入关键词可过滤；尖括号表示需要替换的值。完整内置帮助：<code>assay help</code>。</p>
+
+        <div class="searchbar">
+          <input id="cmdSearch" type="search" placeholder="搜索命令或用途，例如 report、credential、ci…" aria-label="搜索命令">
+          <span class="hint">输入即过滤</span>
+        </div>
+        <p class="search-empty" id="searchEmpty">没有匹配的命令。试试 <code>report</code>、<code>hook</code>、<code>credential</code>。</p>
+
+        <h3 data-cmd-group>开始与状态</h3>
+        <div class="table-wrap cmd-table">
+          <table>
+            <thead><tr><th>命令</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay</code></td><td>友好首页：当前项目状态 + 开始命令</td></tr>
+              <tr><td><code>assay help</code></td><td>完整命令清单</td></tr>
+              <tr><td><code>assay start [--goal "…"]</code></td><td>一键接入：init → compile → freeze → 试跑 → 安装 Hook；无参数时可交互询问目标</td></tr>
+              <tr><td><code>assay status</code></td><td>当前 config / database / Pack / Hook / 最近判定 / 下一步</td></tr>
+              <tr><td><code>assay manual [--path]</code></td><td>打开本手册；<code>--path</code> 只打印路径</td></tr>
+              <tr><td><code>assay init</code></td><td>只创建配置与数据库（通常不需要；<code>start</code> 会自动做）</td></tr>
+              <tr><td><code>assay doctor [--verbose]</code></td><td>环境、Provider、数据库健康检查</td></tr>
+              <tr><td><code>assay doctor --host claude-code</code></td><td>宿主能力矩阵、版本范围、项目 Hook 是否配置</td></tr>
+              <tr><td><code>assay onboard --goal "…"</code></td><td>与 <code>start</code> 相同的接入流程，适合脚本；<code>--project</code> 可指向其他目录</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-cmd-group>Pack 与验证</h3>
+        <div class="table-wrap cmd-table">
+          <table>
+            <thead><tr><th>命令</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay pack compile --task-id &lt;id&gt; --goal "…" --workspace &lt;dir&gt; [--out pack.yaml]</code></td><td>从 Node 模板生成 draft Pack；不加 <code>--out</code> 输出到 stdout</td></tr>
+              <tr><td><code>assay pack lint &lt;pack.yaml&gt; [--workspace &lt;dir&gt;]</code></td><td>Schema + Provider 参数 + 工作区校验</td></tr>
+              <tr><td><code>assay pack run --pack &lt;pack.yaml&gt; --workspace &lt;dir&gt; [--mode audit|enforce]</code></td><td>执行一次验证，落证据并输出 run_id / verdict</td></tr>
+              <tr><td><code>assay pack qualify --manifest &lt;file&gt; [--out report.json] [--out-qualified pack.yaml] [--register]</code></td><td>用样本集评估 Pack，生成 qualified Pack</td></tr>
+              <tr><td><code>assay pack diff &lt;rev_a&gt; &lt;rev_b&gt; [--pack-id &lt;id&gt;] [--json]</code></td><td>比较两个 Pack 修订，识别破坏性变更</td></tr>
+              <tr><td><code>assay verdict show &lt;run_id&gt;</code></td><td>查看判定摘要</td></tr>
+              <tr><td><code>assay verdict override &lt;run_id&gt; --human &lt;name&gt; --reason "…"</code></td><td>追加人工覆盖审计；不改写机器判定</td></tr>
+              <tr><td><code>assay report show &lt;run_id&gt;</code></td><td>四段式报告：验证 / 自述 / 无法验证 / 失败未知</td></tr>
+              <tr><td><code>assay evidence show &lt;evidence_id&gt;</code></td><td>查看证据元数据与已校验 payload</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-cmd-group>门禁与宿主</h3>
+        <div class="table-wrap cmd-table">
+          <table>
+            <thead><tr><th>命令</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay gate run --pack &lt;pack.yaml&gt; --workspace &lt;dir&gt; [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--json]</code></td><td>通过统一门禁执行一次验证，输出 action / completion_status / 修复轮次</td></tr>
+              <tr><td><code>assay gate show &lt;completion_request_id&gt;</code></td><td>查看一次完成请求的完整决定</td></tr>
+              <tr><td><code>assay gate review &lt;completion_request_id&gt; --result correct|incorrect|unknown --reviewer &lt;name&gt;</code></td><td>人工复核门禁决定</td></tr>
+              <tr><td><code>assay gate report [--out &lt;file&gt;]</code></td><td>影子汇总：误拒 / UNKNOWN / 复核基线</td></tr>
+              <tr><td><code>assay task show &lt;task_id&gt;</code></td><td>任务状态机、目标修订、修复预算</td></tr>
+              <tr><td><code>assay hook install --pack &lt;pack.yaml&gt; [--workspace &lt;dir&gt;] [--mode audit|enforce] [--write]</code></td><td>写适配器配置与项目级 Hook；enforce 需 qualified Pack 与 <code>--acknowledge-enforce</code></td></tr>
+              <tr><td><code>assay event record [--file &lt;event.json&gt;]</code></td><td>摄入统一事件；省略 <code>--file</code> 时读 stdin</td></tr>
+              <tr><td><code>assay mcp serve</code></td><td>stdio MCP 服务，暴露 7 个 Agent 工具</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-cmd-group>回归与 CI</h3>
+        <div class="table-wrap cmd-table">
+          <table>
+            <thead><tr><th>命令</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay scenario export --run &lt;run_id&gt; --out &lt;dir&gt; [--mode evidence|environment] [--workspace &lt;dir&gt;]</code></td><td>导出可回放场景</td></tr>
+              <tr><td><code>assay scenario replay &lt;dir&gt; [--json]</code></td><td>离线回放；不调用 Provider</td></tr>
+              <tr><td><code>assay sample candidates [--run &lt;run_id&gt;] [--out &lt;file&gt;]</code></td><td>把失败转成候选样本</td></tr>
+              <tr><td><code>assay sample approve --run &lt;run_id&gt; --workspace &lt;dir&gt; --category known_good|known_bad|adversarial --reviewer &lt;name&gt; --basis "…" --out &lt;dir&gt;</code></td><td>人工审批样本入库</td></tr>
+              <tr><td><code>assay sample list [--dir &lt;dir&gt;] [--json]</code></td><td>列出样本库</td></tr>
+              <tr><td><code>assay ci --pack &lt;pack.yaml&gt; --workspace &lt;dir&gt; [--policy &lt;ci-policy.json&gt;] [--report junit.xml] [--json]</code></td><td>CI 运行；固定退出码，默认一次性工作区</td></tr>
+              <tr><td><code>assay export run &lt;run_id&gt; --target langsmith [--out &lt;file&gt;] [--endpoint &lt;url&gt;]</code></td><td>导出 LangSmith 兼容数据</td></tr>
+              <tr><td><code>assay shadow record --pack &lt;pack.yaml&gt; --workspace &lt;dir&gt; --repo &lt;id&gt; --task &lt;id&gt;</code></td><td>记录影子门禁假设</td></tr>
+              <tr><td><code>assay shadow review &lt;entry_id&gt; --result correct|incorrect|unknown --reviewer &lt;name&gt;</code></td><td>复核影子记录</td></tr>
+              <tr><td><code>assay shadow report [--out &lt;file&gt;]</code></td><td>影子误拒/UNKNOWN 基线</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-cmd-group>凭证</h3>
+        <div class="table-wrap cmd-table">
+          <table>
+            <thead><tr><th>命令</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay credential key generate [--key-id &lt;id&gt;] [--keys &lt;dir&gt;]</code></td><td>生成 Ed25519 密钥对，默认在 <code>.assay/keys</code></td></tr>
+              <tr><td><code>assay credential key rotate|list|export</code></td><td>轮换、列出、导出公钥</td></tr>
+              <tr><td><code>assay credential issue --run &lt;run_id&gt; [--usage-scope CURRENT_TASK|EXPERIENCE_SOURCE] [--expires-in &lt;s&gt;] [--out &lt;file&gt;]</code></td><td>对 PASS 结果签发凭证</td></tr>
+              <tr><td><code>assay credential verify &lt;credential.json&gt; [--keys &lt;dir&gt;] [--snapshot &lt;file&gt;] [--json]</code></td><td>离线验签与状态检查</td></tr>
+              <tr><td><code>assay credential assert &lt;credential.json&gt; --dimension &lt;name&gt; --context &lt;json|file&gt; [--snapshot &lt;file&gt;] [--json]</code></td><td>按用途/上下文断言是否可复用</td></tr>
+              <tr><td><code>assay credential revoke &lt;credential_id&gt; --reason "…" --by &lt;name&gt;</code></td><td>撤销凭证并推进快照</td></tr>
+              <tr><td><code>assay credential snapshot [--out &lt;dir&gt;] [--interval-seconds &lt;n&gt;] [--json]</code></td><td>生成撤销快照</td></tr>
+              <tr><td><code>assay credential derived add|list &lt;credential_id&gt; …</code></td><td>记录派生凭证关系</td></tr>
+              <tr><td><code>assay credential show &lt;credential_id&gt; [--json]</code></td><td>查看登记信息</td></tr>
+              <tr><td><code>assay credential contract validate &lt;file&gt; [--json]</code></td><td>校验下游消费契约</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-cmd-group>Provider 与企业</h3>
+        <div class="table-wrap cmd-table">
+          <table>
+            <thead><tr><th>命令</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>assay provider conformance --module &lt;file&gt; [--manifest &lt;file&gt;] [--samples &lt;file&gt;] [--json]</code></td><td>运行 Provider 一致性套件</td></tr>
+              <tr><td><code>assay provider certify --module &lt;file&gt; --samples &lt;file&gt; [--out &lt;file&gt;]</code></td><td>生成 Provider 认证</td></tr>
+              <tr><td><code>assay provider verify-certification &lt;certification.json&gt; [--samples &lt;file&gt;] [--require-certified] [--json]</code></td><td>接收方校验认证</td></tr>
+              <tr><td><code>assay enterprise bootstrap --name &lt;tenant&gt; [--database &lt;path&gt;] [--json]</code></td><td>创建租户与管理员 token（只显示一次）</td></tr>
+              <tr><td><code>assay enterprise serve [--host 127.0.0.1] [--port 8787] [--database &lt;path&gt;]</code></td><td>启动企业控制面</td></tr>
+              <tr><td><code>assay enterprise audit export --token-env &lt;ENV&gt; [--out &lt;file&gt;]</code></td><td>导出租户审计哈希链</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= 07 TROUBLESHOOT ================= -->
+      <section class="section" id="troubleshoot" aria-labelledby="troubleshoot-title">
+        <div class="section-head"><span class="section-num">07</span><h2 id="troubleshoot-title">排错</h2></div>
+        <p class="deck">先跑 <code>assay status</code> 和 <code>assay doctor</code>。下面是最常见的报错与处理方式。</p>
+
+        <details>
+          <summary>找不到命令 <code>assay</code></summary>
+          <div class="detail-body">
+            <p><code>npm run setup</code> 的 <code>npm link</code> 没有成功，或 npm 全局 bin 不在 <code>PATH</code>。执行 <code>npm prefix -g</code> 找到全局前缀，把其中的 bin 目录加入 <code>PATH</code>；或者暂时用完整路径：</p>
+            <div class="code"><div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div><pre><code>node &lt;assay目录&gt;/packages/cli/dist/index.js status</code></pre></div>
+          </div>
+        </details>
+
+        <details>
+          <summary><code>assay.config.json not found … run "assay init" first</code></summary>
+          <div class="detail-body">
+            <p>当前目录不在已初始化项目内。直接运行 <code>assay start</code> 会在当前目录完成初始化；如果你在子目录，命令会向上找到项目根，但建议先 <code>cd</code> 到项目根再执行。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary><code>Evidence directory … must be outside workspace …</code></summary>
+          <div class="detail-body">
+            <p>证据目录不能位于被验证工作区内部。用 <code>assay start</code> 接入时它会自动把 <code>evidence_dir</code> 移到项目同级的 <code>.assay-evidence/&lt;项目名&gt;</code>；如果是旧配置，手工编辑 <code>assay.config.json</code> 的 <code>evidence_dir</code>，或重新运行 <code>assay start</code>。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary><code>Node 模板要求工作区根目录存在 package.json</code></summary>
+          <div class="detail-body">
+            <p>模板 Pack 只适用于 Node 项目。给目标目录加 <code>package.json</code>，或用手写 Pack：<code>assay start --pack &lt;你的 pack.yaml&gt;</code>。没有可发现的测试时，安装仍会完成，但试跑会提示 <code>u-test-discovery</code>，无法给出有意义的 PASS。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Pack 不能运行：<code>not frozen or qualified</code></summary>
+          <div class="detail-body">
+            <p>Pack 必须是 <code>frozen</code>（或 <code>qualified</code>）且带有效 digest/审批才能运行。用 <code>assay start --force</code> 重新编译并冻结；不要手工改 <code>status</code>，digest 会对不上。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Claude Code 里没有触发验证 / Hook 不生效</summary>
+          <div class="detail-body">
+            <p>按顺序检查：</p>
+            <ol>
+              <li>接完后是否重启了 Claude Code 会话；</li>
+              <li><code>assay doctor --host claude-code</code> 是否显示 <code>project_hook: configured</code> 与 <code>result: ok</code>；</li>
+              <li>Claude Code 版本是否在适配器声明的 <code>&gt;=2.1.0 &lt;3.0.0</code> 范围内；</li>
+              <li><code>.claude/settings.json</code> 是否包含五类事件的 <code>hook claude</code> 命令；</li>
+              <li>是否把 Hook 写到了用户级设置——Assay 只改项目级设置。</li>
+            </ol>
+          </div>
+        </details>
+
+        <details>
+          <summary>已有 Pack 的目标与我想要的不一致</summary>
+          <div class="detail-body">
+            <p><code>assay start</code> 会复用已有 <code>pack.yaml</code> 的目标。换目标必须显式重建：</p>
+            <div class="code"><div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div><pre><code>assay start --force --goal "新的验收目标"</code></pre></div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Windows 上 <code>--project</code> 指向不存在的路径却在 Git 安装目录下报错</summary>
+          <div class="detail-body">
+            <p>Git Bash 会把某些绝对路径参数转换到 Git 安装根目录。最稳妥的方式是先 <code>cd</code> 到目标项目再执行 <code>assay start</code>；必须用 <code>--project</code> 时传 Windows 原生绝对路径（如 <code>D:\work\app</code>）。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>UNKNOWN 一直不消失</summary>
+          <div class="detail-body">
+            <p>UNKNOWN 表示“无法证明”，不是失败。用 <code>assay report show &lt;run_id&gt;</code> 看 ③/④ 段：常见原因是 Provider 不可用、超时、缺少 Git 基线、证据缺失或只有 Agent 自述。补齐证据或把确实无法自动验证的项写进 Pack 的 <code>unverifiable</code>，再重新冻结。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary><code>--mode enforce</code> 被拒绝</summary>
+          <div class="detail-body">
+            <p>enforce 只对 <code>qualified</code> 且 <code>recommended_use=enforce_eligible</code> 的 Pack 开放，并且需要显式 <code>--acknowledge-enforce</code>。先用 <code>audit</code> 跑影子数据并完成 P2-A 签核；默认保持 audit。</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>手册打不开</summary>
+          <div class="detail-body">
+            <p><code>assay manual --path</code> 会打印文件绝对路径，手动用浏览器打开即可。若提示找不到 <code>assay-manual.html</code>，说明 CLI 构建被复制到了别处；从 Assay 仓库重新运行 <code>npm run build</code>。</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- ================= 08 SAFETY ================= -->
+      <section class="section" id="safety" aria-labelledby="safety-title">
+        <div class="section-head"><span class="section-num">08</span><h2 id="safety-title">边界与成熟度</h2></div>
+        <p class="deck">这一节不是免责声明，而是使用前提。读一遍，能避免把 Assay 放在错误的位置。</p>
+
+        <h3>威胁模型</h3>
+        <p>Assay 的 MVP 是<strong>可信本地开发环境中的防误判、防漏验工具</strong>，不是抵抗同机最高权限恶意 Agent 的安全边界。“独立进程”不等于“强隔离”：当 Agent 与 Assay 使用同一个操作系统用户时，Agent 仍可能修改 Pack、测试、证据、进程或配置。目录约定与摘要校验只能帮助检测篡改，不能提供操作系统级防写或不可否认性。需要强隔离时，请使用独立用户、只读挂载、沙箱或独立 Runner。</p>
+
+        <h3>当前成熟度</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>范围</th><th>状态</th><th>不要宣称</th></tr></thead>
+            <tbody>
+              <tr><td>Windows + Linux</td><td>P0–P7 各阶段 DoD 已验收/关闭（P4、P7 含范围例外）；P7 <code>verify:platform</code> 20/20</td><td>macOS 已支持或已验收</td></tr>
+              <tr><td>Claude Code / Hermes</td><td>两家必需宿主已发布；Hermes L2 真实模型证据在 Windows</td><td>Linux 已实机验证 Hermes L2；其他宿主已被强制</td></tr>
+              <tr><td>enforce</td><td>仅在试点仓库与单个 <code>qualified</code> Pack 上开启，默认 audit</td><td>enforce 已在生产项目启用</td></tr>
+              <tr><td>P4 外部证据</td><td>远端 PR 展示与供应商评测平台实机接收未取得，按范围例外关闭</td><td>已对接供应商评测平台 / 已在远端 PR 展示</td></tr>
+              <tr><td>P7 外部证据</td><td>外部团队互操作、非 Assay 团队 Provider 认证、5 名真实用户 4 周留存未取得，按范围例外关闭</td><td>规范 v1.0 已冻结 / 外部互操作已完成 / 生产可用</td></tr>
+              <tr><td>P6 企业能力</td><td>真实 Postgres / k3s / Keycloak 已实测；AI 代理安全评审签核</td><td>生产可用；KMS/HSM/TLS/HA 已实现</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="danger">
+          <strong>不要用 Assay 做什么</strong>
+          不要把它当作多租户安全隔离、网络攻击面防护、合规认证或“永远不会被绕过的门禁”。不要在同机最高权限恶意 Agent 的场景下依赖它。不要把 PASS 当成对未声明目标的保证。
+        </div>
+
+        <h3>权威文档</h3>
+        <ul>
+          <li><a href="README.md">README</a>：当前状态、各阶段实现与验收口径；</li>
+          <li><a href="doc/README.md">分阶段实施基线</a>；</li>
+          <li><a href="doc/P0_验收记录.md">P0</a> / <a href="doc/P1_验收记录.md">P1</a> / <a href="doc/P2_验收记录.md">P2</a> / <a href="doc/P3_验收记录.md">P3</a> / <a href="doc/P4_验收记录.md">P4</a> / <a href="doc/P5_验收记录.md">P5</a> / <a href="doc/P6_验收记录.md">P6</a> / <a href="doc/P7_验收记录.md">P7</a> 验收记录；</li>
+          <li><a href="doc/P7_Pack规范_v1.0.md">Pack 规范 v1.0（1.0.0-rc.1）</a>；</li>
+          <li><a href="doc/P7_阶段出口决定.md">P7 阶段出口决定（范围例外）</a>。</li>
+        </ul>
+      </section>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div>
+            <strong>符验 Assay · 使用手册</strong><br>
+            对应 Assay 0.1.0 · 2026-12-14 · 单文件、无外部依赖
+          </div>
+          <div>
+            快速回到：<a href="#quickstart">上手</a> · <a href="#commands">命令</a> · <a href="#troubleshoot">排错</a><br>
+            终端里可随时运行 <code>assay manual</code>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  var toggle = document.getElementById('themeToggle');
+  var icon = document.getElementById('themeIcon');
+  var text = document.getElementById('themeText');
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      if (icon) icon.textContent = '☾';
+      if (text) text.textContent = '浅色';
+      if (toggle) toggle.setAttribute('aria-pressed', 'true');
+    } else {
+      root.removeAttribute('data-theme');
+      if (icon) icon.textContent = '◐';
+      if (text) text.textContent = '深色';
+      if (toggle) toggle.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem('assay-manual-theme'); } catch (e) { /* private mode */ }
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem('assay-manual-theme', next); } catch (e) { /* ignore */ }
+    });
+  }
+
+  function copyText(value) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(value);
+    }
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement('textarea');
+      area.value = value;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        var ok = document.execCommand('copy');
+        document.body.removeChild(area);
+        ok ? resolve() : reject(new Error('copy failed'));
+      } catch (error) {
+        document.body.removeChild(area);
+        reject(error);
+      }
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (button) {
+    button.addEventListener('click', function () {
+      var block = button.closest('.code');
+      var code = block ? block.querySelector('code') : null;
+      if (!code) return;
+      copyText(code.innerText).then(function () {
+        var original = button.textContent;
+        button.textContent = '已复制';
+        button.classList.add('done');
+        window.setTimeout(function () {
+          button.textContent = original;
+          button.classList.remove('done');
+        }, 1600);
+      }).catch(function () {
+        button.textContent = '复制失败';
+      });
+    });
+  });
+
+  var search = document.getElementById('cmdSearch');
+  var empty = document.getElementById('searchEmpty');
+  var tables = Array.prototype.slice.call(document.querySelectorAll('.cmd-table'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('[data-cmd-group]'));
+
+  function filterCommands() {
+    var query = (search && search.value ? search.value : '').trim().toLowerCase();
+    var visible = 0;
+    tables.forEach(function (table) {
+      var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+      var tableVisible = 0;
+      rows.forEach(function (row) {
+        var match = query.length === 0 || row.textContent.toLowerCase().indexOf(query) !== -1;
+        row.classList.toggle('is-hidden', !match);
+        if (match) tableVisible += 1;
+      });
+      table.classList.toggle('is-hidden', query.length > 0 && tableVisible === 0);
+      visible += tableVisible;
+    });
+    groups.forEach(function (group) {
+      var next = group.nextElementSibling;
+      var hidden = next && next.classList ? next.classList.contains('is-hidden') : false;
+      group.style.display = hidden ? 'none' : '';
+    });
+    if (empty) empty.classList.toggle('show', query.length > 0 && visible === 0);
+  }
+
+  if (search) {
+    search.addEventListener('input', filterCommands);
+    search.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        search.value = '';
+        filterCommands();
+        search.blur();
+      }
+    });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var sections = links.map(function (link) {
+    var id = link.getAttribute('href');
+    return id ? document.querySelector(id) : null;
+  }).filter(Boolean);
+
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (link) {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+      if (window.matchMedia && window.matchMedia('(max-width: 1020px)').matches) {
+        var active = links.filter(function (link) { return link.classList.contains('active'); })[0];
+        if (active) active.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
+    }, { rootMargin: '-20% 0px -68% 0px', threshold: 0 });
+    sections.forEach(function (section) { observer.observe(section); });
+  }
+})();
+</script>
+</body>
+</html>
