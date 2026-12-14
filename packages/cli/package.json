@@ -19,6 +19,7 @@
     "@assay/regression": "0.1.0",
     "@assay/runtime": "0.1.0",
     "@assay/schemas": "0.1.0",
+    "@assay/sdk": "0.1.0",
     "@assay/storage": "0.1.0"
   }
 }

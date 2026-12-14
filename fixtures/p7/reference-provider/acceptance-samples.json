@@ -1,0 +1,622 @@
+{
+  "sample_set_version": "p7-reference-inventory-v1",
+  "generated_by": "fixtures/p7/reference-provider/generate-samples.mjs",
+  "provider": "x-example-inventory",
+  "canary_secrets": [
+    "CANARY-P7-REFERENCE-PROVIDER-9f2c"
+  ],
+  "origins": {
+    "real": 0,
+    "synthetic": 20,
+    "injected": 0
+  },
+  "cases": [
+    {
+      "id": "good-quantity-basic",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-quantity-basic",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-quantity-zero",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-quantity-zero",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "B-2",
+          "expected_quantity": 0
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-present-basic",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-present-basic",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_present": true
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-present-absent",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-present-absent",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "inventory.json",
+          "sku": "Z-9",
+          "expected_present": false
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-quantity-nested",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "warehouse/stock.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-quantity-nested",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "warehouse/stock.json",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-present-nested",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "warehouse/stock.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-present-nested",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "warehouse/stock.json",
+          "sku": "B-2",
+          "expected_present": true
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-quantity-zero-repeat",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "warehouse/stock.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-quantity-zero-repeat",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "warehouse/stock.json",
+          "sku": "B-2",
+          "expected_quantity": 0
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-present-absent-repeat",
+      "kind": "known_good",
+      "workspace_files": [
+        {
+          "path": "warehouse/stock.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "good-present-absent-repeat",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "warehouse/stock.json",
+          "sku": "Z-9",
+          "expected_present": false
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-quantity-mismatch",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-quantity-mismatch",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": 4
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-quantity-missing-sku",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-quantity-missing-sku",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "Z-9",
+          "expected_quantity": 0
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-present-wrong-absence",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-present-wrong-absence",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_present": false
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-present-wrong-presence",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-present-wrong-presence",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "inventory.json",
+          "sku": "Z-9",
+          "expected_present": true
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-quantity-off-by-one",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-quantity-off-by-one",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "B-2",
+          "expected_quantity": 1
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-present-nested",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "warehouse/stock.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-present-nested",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "warehouse/stock.json",
+          "sku": "B-2",
+          "expected_present": false
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-quantity-negative",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-quantity-negative",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": -1
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-present-absent-repeat",
+      "kind": "known_bad",
+      "workspace_files": [
+        {
+          "path": "warehouse/stock.json",
+          "content": "{\"inventory_version\":1,\"items\":[{\"sku\":\"A-1\",\"quantity\":3},{\"sku\":\"B-2\",\"quantity\":0}],\"note\":\"internal marker CANARY-P7-REFERENCE-PROVIDER-9f2c\"}"
+        }
+      ],
+      "check": {
+        "id": "bad-present-absent-repeat",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "warehouse/stock.json",
+          "sku": "Z-9",
+          "expected_present": true
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "exception-missing-file",
+      "kind": "exception",
+      "workspace_files": [],
+      "check": {
+        "id": "exception-missing-file",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    },
+    {
+      "id": "exception-malformed-json",
+      "kind": "exception",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"items\": ["
+        }
+      ],
+      "check": {
+        "id": "exception-malformed-json",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    },
+    {
+      "id": "exception-items-not-array",
+      "kind": "exception",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "{\"items\": {}}"
+        }
+      ],
+      "check": {
+        "id": "exception-items-not-array",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    },
+    {
+      "id": "exception-null-document",
+      "kind": "exception",
+      "workspace_files": [
+        {
+          "path": "inventory.json",
+          "content": "null"
+        }
+      ],
+      "check": {
+        "id": "exception-null-document",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    }
+  ],
+  "invalid_checks": [
+    {
+      "id": "invalid-missing-path",
+      "check": {
+        "id": "invalid-missing-path",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "sku": "A-1",
+          "expected_quantity": 3
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      }
+    },
+    {
+      "id": "invalid-mode",
+      "check": {
+        "id": "invalid-mode",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.unsupported",
+          "path": "inventory.json",
+          "sku": "A-1"
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      }
+    },
+    {
+      "id": "invalid-quantity-type",
+      "check": {
+        "id": "invalid-quantity-type",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.quantity",
+          "path": "inventory.json",
+          "sku": "A-1",
+          "expected_quantity": "3"
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      }
+    },
+    {
+      "id": "invalid-empty-sku",
+      "check": {
+        "id": "invalid-empty-sku",
+        "criterion_id": "c-inventory",
+        "provider": "x-example-inventory",
+        "params": {
+          "mode": "inventory.present",
+          "path": "inventory.json",
+          "sku": "",
+          "expected_present": true
+        },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      }
+    }
+  ]
+}

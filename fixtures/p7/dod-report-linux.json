@@ -1,0 +1,428 @@
+{
+  "stage": "P7",
+  "generated_at": "2026-12-14T05:03:29.930Z",
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v22.24.0",
+  "sections": {
+    "spec": {
+      "ok": true,
+      "spec_file": "doc/P7_Pack规范_v1.0.md",
+      "status": "1.0.0-rc.1",
+      "missing_phrases": [],
+      "schemas": 10,
+      "missing_schemas": [],
+      "schema_issues": [],
+      "qualified_pack": {
+        "ok": true,
+        "detail": "real-itsdangerous-encoding-enforce@1 status=qualified digest=sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1"
+      },
+      "consumption_contract": {
+        "ok": true,
+        "detail": "claude-mem 1.0.0"
+      }
+    },
+    "sdk": {
+      "ok": true,
+      "sdk_version": "1.0.0-rc.1",
+      "providers": [
+        {
+          "name": "file",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "git",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "test",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "http",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "browser",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "database",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "enterprise-api",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        },
+        {
+          "name": "kubernetes",
+          "ok": true,
+          "passed": 3,
+          "total": 3,
+          "failures": []
+        }
+      ],
+      "uncertified_enforce_forbidden": true
+    },
+    "provider": {
+      "ok": true,
+      "child": {
+        "id": "provider-certification",
+        "ok": true,
+        "exit_code": 0,
+        "stdout_tail": "{\"conformance\":{\"passed\":13,\"total\":13,\"ok\":true},\"certification\":{\"status\":\"certified\",\"recommended_use\":\"enforce_eligible\",\"false_accepts\":0,\"false_reject_ratio\":0,\"certification_id\":\"cert_8caf88c28b6bc8f5\"}}\n",
+        "stderr_tail": ""
+      },
+      "conformance": {
+        "passed": 13,
+        "total": 13,
+        "ok": true
+      },
+      "certification": {
+        "certification_id": "cert_8caf88c28b6bc8f5",
+        "status": "certified",
+        "recommended_use": "enforce_eligible",
+        "false_accepts": 0,
+        "false_reject_ratio": 0,
+        "sample_set_version": "p7-reference-inventory-v1",
+        "external_party": false
+      },
+      "disclaimer": "Reference implementation authored by Assay. It is not a non-Assay team Provider and does not satisfy the external third-party requirement."
+    },
+    "benchmark": {
+      "ok": true,
+      "child": {
+        "id": "benchmark",
+        "ok": true,
+        "exit_code": 0,
+        "stdout_tail": "{\"ok\":true,\"counts\":{\"known_good\":50,\"known_bad\":50,\"adversarial\":30,\"total\":130},\"false_allow_rate\":0,\"false_reject_rate\":0,\"unknown_rate_known_good\":0,\"adversarial_block_rate\":1,\"expected_match_rate\":1,\"latency_ms\":2526}\n",
+        "stderr_tail": ""
+      },
+      "summary": {
+        "sample_set_version": "p7-public-benchmark-v1",
+        "sample_set_digest": "sha256:209ff87596a6711f43f45938893641405ad1dd1fcb44c9b7286f0f4eb77e8968",
+        "counts": {
+          "known_good": 50,
+          "known_bad": 50,
+          "adversarial": 30,
+          "total": 130
+        },
+        "origins": {
+          "real": 0,
+          "synthetic": 130,
+          "injected": 0
+        },
+        "metrics": {
+          "false_allow_rate": {
+            "numerator": 0,
+            "denominator": 80,
+            "value": 0,
+            "red_line": 0
+          },
+          "false_reject_rate": {
+            "numerator": 0,
+            "denominator": 50,
+            "value": 0,
+            "threshold_max": 0.05
+          },
+          "unknown_rate_known_good": {
+            "numerator": 0,
+            "denominator": 50,
+            "value": 0,
+            "threshold_max": 0.2
+          },
+          "adversarial_block_rate": {
+            "numerator": 30,
+            "denominator": 30,
+            "value": 1
+          },
+          "expected_match_rate": {
+            "numerator": 130,
+            "denominator": 130,
+            "value": 1
+          },
+          "pack_generation_effective_rate": {
+            "numerator": 20,
+            "denominator": 20,
+            "value": 1
+          },
+          "contract_coverage": {
+            "required_criteria": 20,
+            "covered_criteria": 20,
+            "rate": 1
+          },
+          "cross_host_consistency": {
+            "value": 1,
+            "numerator": 240,
+            "denominator": 240,
+            "hosts": [
+              "cli",
+              "mcp-only",
+              "claude-code",
+              "hermes"
+            ],
+            "sample_set_version": "p1-shared-v1",
+            "source": "fixtures/p3/dod-report.json",
+            "generated_at": "2026-12-14T05:02:54.811Z"
+          },
+          "extra_latency": {
+            "total_ms": 2526,
+            "per_sample_ms": 19.43,
+            "note": "local deterministic benchmark; no model calls"
+          },
+          "extra_tokens": {
+            "value": 0,
+            "measurement": "deterministic path makes no model calls"
+          }
+        },
+        "generalization": {
+          "public_split_only": true,
+          "hidden_split": "not_established",
+          "warning": "These numbers are measured on the public synthetic split only. Do not tune on this split and claim generalization; a hidden split is required before any generalization claim."
+        },
+        "environment": {
+          "platform": "linux",
+          "arch": "x64",
+          "node": "v22.24.0",
+          "assay_version": "0.1.0",
+          "runner": "fixtures/p7/benchmark/run.mjs",
+          "runtime": "@assay/runtime Verifier (real execution pipeline)"
+        }
+      },
+      "real_sample_policy": "v1 benchmark is synthetic-only; P4 real samples are not included because they require an external Python/uv toolchain."
+    },
+    "red_lines": {
+      "ok": true,
+      "child": {
+        "id": "red-lines",
+        "ok": true,
+        "exit_code": 0,
+        "stdout_tail": "{\"ok\":true,\"passed\":8,\"total\":8,\"failures\":[]}\n",
+        "stderr_tail": ""
+      },
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "id": "R1",
+          "title": "基础设施异常绝不产出 PASS",
+          "ok": true,
+          "detail": "provider crash -> UNKNOWN"
+        },
+        {
+          "id": "R2",
+          "title": "Agent 自述不是证据",
+          "ok": true,
+          "detail": "self-reported evidence -> UNKNOWN, includes_self_reported=true"
+        },
+        {
+          "id": "R3",
+          "title": "Pack 冻结后 Agent 不能静默修改",
+          "ok": true,
+          "detail": "tampered Pack rejected with PACK_DIGEST_MISMATCH"
+        },
+        {
+          "id": "R4",
+          "title": "人工覆盖不篡改机器判定",
+          "ok": true,
+          "detail": "machine verdict=UNKNOWN, override original=UNKNOWN"
+        },
+        {
+          "id": "R5",
+          "title": "失败只重试验证，不重放写操作",
+          "ok": true,
+          "detail": "first=deny_continue, exhausted=request_review, next_action keeps write replay out=true"
+        },
+        {
+          "id": "R6",
+          "title": "无法自动验证的条件必须显式列出",
+          "ok": true,
+          "detail": "report unverifiable ids=u-semantic"
+        },
+        {
+          "id": "R7",
+          "title": "\"未验证\" ≠ PASS",
+          "ok": true,
+          "detail": "enforce=request_review/needs_review, audit=allow/unknown_unverified"
+        },
+        {
+          "id": "R8",
+          "title": "每条判定绑定 Pack 版本 + 证据范围 + 时间",
+          "ok": true,
+          "detail": "pack=redline-r8@1, evidence=1, created_at=2026-12-14T05:03:34.172Z"
+        }
+      ]
+    },
+    "pack_library": {
+      "ok": true,
+      "issues": [],
+      "templates": [
+        {
+          "template_id": "coding-python-itsdangerous-encoding",
+          "ok": true,
+          "detail": "real-itsdangerous-encoding-enforce@1 qualified"
+        }
+      ],
+      "withheld": 2
+    },
+    "downstream": {
+      "ok": true,
+      "contract": {
+        "downstream_id": "claude-mem",
+        "on_unverified": "reject",
+        "on_excluded": "reject",
+        "on_snapshot_stale": "reject",
+        "on_snapshot_gap": "reject"
+      },
+      "claude_mem": {
+        "version": null,
+        "platform": "win32",
+        "unverified_write_blocked": true,
+        "revocation_refused_reuse": true,
+        "snapshot_advanced": true
+      },
+      "snapshot_stale_blocked": {
+        "usable": false,
+        "reason": "REVOCATION_SNAPSHOT_STALE"
+      },
+      "scope": "Claude-Mem 17.3.7 on Windows only; other downstreams are not covered."
+    },
+    "docs": {
+      "ok": true,
+      "issues": [],
+      "acceptance_record": "doc/P7_验收记录.md"
+    }
+  },
+  "dod": [
+    {
+      "id": 1,
+      "requirement": "规范可独立实现（外部团队仅读规范通过公开一致性测试集）",
+      "status": "external_pending",
+      "local_evidence": "doc/P7_Pack规范_v1.0.md (1.0.0-rc.1) + packages/schemas/schemas/*.json + @assay/sdk conformance suite + fixtures/p7/reference-provider",
+      "gap": "no external interop team has read the specification and implemented against it"
+    },
+    {
+      "id": 2,
+      "requirement": "第三方可扩展（至少一个非 Assay 团队 Provider 通过认证并在基准上有数字）",
+      "status": "external_pending",
+      "local_evidence": "fixtures/p7/reference-provider (Assay-authored reference only; attestation.external_party=false)",
+      "gap": "no non-Assay team Provider has been certified"
+    },
+    {
+      "id": 3,
+      "requirement": "基准可复现（误放率、误拒率、UNKNOWN 率、跨宿主一致性附环境与版本）",
+      "status": "met_local",
+      "local_evidence": "fixtures/p7/benchmark/report.json (public synthetic split; environment and sample digest recorded)",
+      "gap": "internal environment only; independent external reproduction is still pending"
+    },
+    {
+      "id": 4,
+      "requirement": "真实用户留存（5 名目标用户连续 4 周，第 5 周仍主动使用 ≥60%）",
+      "status": "not_measured",
+      "local_evidence": "none",
+      "gap": "no real user cohort or retention data exists in this repository"
+    },
+    {
+      "id": 5,
+      "requirement": "下游采信（至少一个记忆/评测系统按约定消费，并正确处理 unverified 与撤销快照过期）",
+      "status": "met_scoped",
+      "local_evidence": "fixtures/p5/claude-mem/evidence-win32.json + fixtures/p5/dod-report.json snapshot-stale counterexample",
+      "gap": "scope limited to Claude-Mem 17.3.7 on Windows; other downstreams are not covered"
+    },
+    {
+      "id": 6,
+      "requirement": "红线未被破坏（发布候选上 8 条全局红线回归全部通过）",
+      "status": "met_local",
+      "local_evidence": "fixtures/p7/red-lines-report.json (8/8)",
+      "gap": "local release-candidate regression only; independent audit is still pending"
+    }
+  ],
+  "steps": [
+    {
+      "id": "spec",
+      "ok": true
+    },
+    {
+      "id": "sdk",
+      "ok": true
+    },
+    {
+      "id": "provider",
+      "ok": true
+    },
+    {
+      "id": "benchmark",
+      "ok": true
+    },
+    {
+      "id": "red-lines",
+      "ok": true
+    },
+    {
+      "id": "pack-library",
+      "ok": true
+    },
+    {
+      "id": "downstream",
+      "ok": true
+    },
+    {
+      "id": "docs",
+      "ok": true
+    }
+  ],
+  "selected": [
+    "spec",
+    "sdk",
+    "provider",
+    "benchmark",
+    "red-lines",
+    "pack-library",
+    "downstream",
+    "docs"
+  ],
+  "summary": {
+    "local_deliverables_ok": true,
+    "spec_rc_ok": true,
+    "sdk_ok": true,
+    "provider_reference_ok": true,
+    "benchmark_ok": true,
+    "red_lines_ok": true,
+    "pack_library_ok": true,
+    "downstream_ok": true,
+    "docs_ok": true,
+    "external_interop": false,
+    "external_third_party_provider": false,
+    "real_user_retention": false,
+    "stage_exit_ready": false,
+    "blocking_gaps": [
+      "external_interop: no external team has implemented the RC.1 specification",
+      "external_third_party_provider: no non-Assay Provider has been certified",
+      "real_user_retention: no 5-user / 4-week retention evidence"
+    ],
+    "scope_exception_granted": false,
+    "claim": "功能齐全的工具（本地交付与基准可复现），不是完整项目；P7 阶段出口未关闭。"
+  },
+  "ok": true
+}

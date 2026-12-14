@@ -5,7 +5,7 @@
 > **本文档集性质**：把 V0.1 的 P0–P7 路线图拆成每阶段可执行规格；P7 同时承担“完整项目终态”定义
 > **文档集版本**：V0.2（实施复核版）
 > **整理日期**：2026-12-12
-> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（模板/模型草案/锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已由项目所有者授权的 AI 代理签字为 approved）、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验（全量 121 项测试、P0 DoD 12/12、P1 DoD 16/16、Compiler 比例验收通过、共享集 20/20/10 误放/误拒 0）；真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，P1 范围限定为 Windows + Linux，不得宣称 macOS 支持；P2 完成门禁代码能力已实现（Gate、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、19 项 DoD、Claude Code 2.1.346 headless 宿主实测；Windows 与 Linux 的 `verify:platform` 均 13/13，全量测试 161 项），P2 的 P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；P2 出口已关闭（附条件：`enforce` 仅试点仓库与单个 `qualified` Pack 开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项）；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、Hermes L2 Python 插件、MCP/CLI L1 路径、`doctor --host`；已发布路径跨宿主一致性 20 组 × 3 次 × 4 路径：CLI、MCP-only、Claude Code、Hermes，verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12；真实 Hermes `2026.9.24` + 真实模型实测 PASS 放行与 FAILED → `deny_continue` 同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 14/14，Linux 全量测试 190/190、P3 跨宿主 240/240），P3 本阶段验证范围限定为 **Claude Code + Hermes**：两家必需宿主均已发布，P3 阶段出口已关闭；Hermes 的 L2 真实模型证据平台为 Windows，Linux 只验证确定性契约与跨宿主驱动，不得表述为“Linux 已实机验证 L2”；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口；不得将兼容表述为已支持/已强制；P4 回归资产已实现并完成本地 DoD 复验（证据回放 7/7 一致且 Provider 调用 0、环境复跑 1 个真实 FAILED 并显式降级不可复现项、样本 53 条含真实 3 条、CI 退出码 0/1/2/3 与 JUnit、Pack diff、LangSmith 兼容导出契约、零业务写），Windows 与 Linux 的 `verify:platform` 均 16/16；远端 PR 展示与供应商托管评测平台实机接收两项外部证据未取得，已由项目所有者于 2026-12-13 批准为范围例外并据此关闭 P4 阶段出口；两项仍是遗留观察项，不得宣称已在 PR 上展示或已对接供应商平台；P5 可信经验输出已实现并完成本地 DoD（Ed25519 结果凭证、覆盖范围四段语义、离线校验、签名撤销快照与派生级联、机器可读下游消费契约；25/25 构造反例拦截、误复用 25 → 0、43/43 受签名字段/结构注入篡改拒绝、私钥扫描干净），本地 DoD 通过（Windows 与 Linux `verify:platform` 均 17/17）；2026-12-14 通过 Claude-Mem `17.3.7` 真实 MCP 接入补验（`save_memory` 写入受 `assert_usable_for` 门禁、`dumb_search` / `get_observations` 回读、`credential_id + dimension` 幂等、撤销快照推进后拒绝复用、专用项目清理），P5 阶段出口已关闭；范围仅限该下游版本与 Windows 宿主，不扩展为 Zep 或其他平台已接入，不得宣称“可信经验层已全面生产可用”；P6 浏览器与企业场景已实现四类只读 Provider 与企业控制面并完成模拟/只读环境本地 DoD（204 条冻结样本全部符合预期、租户隔离 11/11 拒绝、Secret canary 零泄漏、Windows 与 Linux `verify:platform` 均 19/19、真实 Edge/CDP E2E 3/3）；真实 PostgreSQL 16.16 只读 RBAC/控制面运行时、真实 k3s v1.31.5 Kubernetes 集群与真实 Keycloak 26.0.8 企业权限/审批 API 已实测，AI 代理安全评审签核 `APPROVED_WITH_CONDITIONS`（未关闭 High/阻断级 0）；**P6 阶段出口已关闭，五项阻断缺口全部关闭（无范围例外）**；k3s 为单节点 Docker 集群、Keycloak 为 dev mode + H2，均非生产部署；AI 代理签核不是独立第三方评审/渗透测试/人类签字，不得宣称生产可用
+> **状态**：实施基线；Gate 0 已通过（有条件 Go）；P0 按 Windows + Linux 范围完成，macOS 经四位签字人确认 P0 豁免；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（模板/模型草案/锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已由项目所有者授权的 AI 代理签字为 approved）、CLI Shadow 工具与两个演示已完成 Windows + Linux 技术复验（全量 121 项测试、P0 DoD 12/12、P1 DoD 16/16、Compiler 比例验收通过、共享集 20/20/10 误放/误拒 0）；真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，P1 范围限定为 Windows + Linux，不得宣称 macOS 支持；P2 完成门禁代码能力已实现（Gate、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、19 项 DoD、Claude Code 2.1.346 headless 宿主实测；Windows 与 Linux 的 `verify:platform` 均 13/13，全量测试 161 项），P2 的 P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；P2 出口已关闭（附条件：`enforce` 仅试点仓库与单个 `qualified` Pack 开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项）；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、Hermes L2 Python 插件、MCP/CLI L1 路径、`doctor --host`；已发布路径跨宿主一致性 20 组 × 3 次 × 4 路径：CLI、MCP-only、Claude Code、Hermes，verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12；真实 Hermes `2026.9.24` + 真实模型实测 PASS 放行与 FAILED → `deny_continue` 同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 14/14，Linux 全量测试 190/190、P3 跨宿主 240/240），P3 本阶段验证范围限定为 **Claude Code + Hermes**：两家必需宿主均已发布，P3 阶段出口已关闭；Hermes 的 L2 真实模型证据平台为 Windows，Linux 只验证确定性契约与跨宿主驱动，不得表述为“Linux 已实机验证 L2”；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口；不得将兼容表述为已支持/已强制；P4 回归资产已实现并完成本地 DoD 复验（证据回放 7/7 一致且 Provider 调用 0、环境复跑 1 个真实 FAILED 并显式降级不可复现项、样本 53 条含真实 3 条、CI 退出码 0/1/2/3 与 JUnit、Pack diff、LangSmith 兼容导出契约、零业务写），Windows 与 Linux 的 `verify:platform` 均 16/16；远端 PR 展示与供应商托管评测平台实机接收两项外部证据未取得，已由项目所有者于 2026-12-13 批准为范围例外并据此关闭 P4 阶段出口；两项仍是遗留观察项，不得宣称已在 PR 上展示或已对接供应商平台；P5 可信经验输出已实现并完成本地 DoD（Ed25519 结果凭证、覆盖范围四段语义、离线校验、签名撤销快照与派生级联、机器可读下游消费契约；25/25 构造反例拦截、误复用 25 → 0、43/43 受签名字段/结构注入篡改拒绝、私钥扫描干净），本地 DoD 通过（Windows 与 Linux `verify:platform` 均 17/17）；2026-12-14 通过 Claude-Mem `17.3.7` 真实 MCP 接入补验（`save_memory` 写入受 `assert_usable_for` 门禁、`dumb_search` / `get_observations` 回读、`credential_id + dimension` 幂等、撤销快照推进后拒绝复用、专用项目清理），P5 阶段出口已关闭；范围仅限该下游版本与 Windows 宿主，不扩展为 Zep 或其他平台已接入，不得宣称“可信经验层已全面生产可用”；P6 浏览器与企业场景已实现四类只读 Provider 与企业控制面并完成模拟/只读环境本地 DoD（204 条冻结样本全部符合预期、租户隔离 11/11 拒绝、Secret canary 零泄漏、Windows 与 Linux `verify:platform` 均 19/19、真实 Edge/CDP E2E 3/3）；真实 PostgreSQL 16.16 只读 RBAC/控制面运行时、真实 k3s v1.31.5 Kubernetes 集群与真实 Keycloak 26.0.8 企业权限/审批 API 已实测，AI 代理安全评审签核 `APPROVED_WITH_CONDITIONS`（未关闭 High/阻断级 0）；**P6 阶段出口已关闭，五项阻断缺口全部关闭（无范围例外）**；k3s 为单节点 Docker 集群、Keycloak 为 dev mode + H2，均非生产部署；AI 代理签核不是独立第三方评审/渗透测试/人类签字，不得宣称生产可用；P7 标准与生态已完成本地可实施交付（Pack 规范 `1.0.0-rc.1`、Provider SDK 与一致性/认证、50/50/30 公开基准、8/8 红线回归、受控模板库与下游采信复核；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 20/20），但**P7 阶段出口未关闭**：外部团队互操作、非 Assay 团队 Provider 认证、5 名真实用户连续 4 周留存三项 external 证据未取得，且未给予范围例外；不得宣称完整项目、规范 v1.0 已冻结或生产可用
 
 ---
 
@@ -42,7 +42,7 @@ Assay 在 Agent 宣称"我完成了"时，独立回到真实环境采集证据�
 | **P4** | 回归资产 | 一次判定变成下一次的防线 | 证据回放、环境复跑、评测平台回写、CI 集成 | P3 出口通过；Pack 版本稳定、回放数据齐备 |
 | **P5** | 可信经验输出 | 让下游敢用这个结论 | 结果凭证、覆盖范围语义、撤销与失效传播 | P4 出口通过；下游接受 Verdict 语义 |
 | **P6** | 浏览器与企业场景 | 把 Provider 扩到真实业务状态 | Browser/DB/企业 API/K8s Provider、集中控制面 | P3 出口通过；企业威胁模型、只读凭据与安全评审就绪 |
-| **P7** | 标准与生态（**完整项目**） | 发布规范、SDK 与质量基准 | Pack 规范 v1.0、Provider SDK、基准、全量架构 | P4、P5、P6 全部出口通过；有真实用户与跨宿主需求 |
+| **P7** | 标准与生态（**完整项目**） | 发布规范、SDK 与质量基准 | Pack 规范 v1.0（RC.1 已发布）、Provider SDK、公开基准、全量架构 | P4、P5、P6 全部出口通过；有真实用户与跨宿主需求；当前本地交付完成，外部证据未取得，阶段出口未关闭 |
 
 ### 阶段依赖关系
 
@@ -141,6 +141,7 @@ assay/
 │  ├─ gate/              Completion Gate    P2
 │  ├─ regression/        回放/样本/CI/导出   P4
 │  ├─ credential/        结果凭证/撤销/消费契约 P5
+│  ├─ sdk/               Provider SDK / 一致性 / 认证 P7
 │  ├─ mcp/               MCP Server         P2
 │  ├─ cli/               CLI 入口
 │  └─ adapters/
@@ -179,6 +180,8 @@ assay/
 | [P6_验收记录.md](./P6_验收记录.md) | P6 本地 DoD、四类 Provider 样本、企业控制面、真实 PostgreSQL/k3s/Keycloak 证据与阶段出口判定 |
 | [P6_安全评审记录.md](./P6_安全评审记录.md) | §3.6 威胁复核、发现清单、残留风险、代理签核边界与部署条件 |
 | [P7_完整项目与生态.md](./P7_完整项目与生态.md) | **完整项目终态**：全量架构、能力矩阵、Pack 规范 v1.0、Provider SDK、质量基准、运营模型 |
+| [P7_Pack规范_v1.0.md](./P7_Pack规范_v1.0.md) | RC.1 规范文本：`spec_version`、向后兼容/废弃、Pack 不变量、Provider SDK、一致性、能力与边界、v1.0 升级条件 |
+| [P7_验收记录.md](./P7_验收记录.md) | P7 本地交付、公开基准、SDK/认证、8 条红线、下游复核、外部证据缺口与阶段出口未关闭 |
 
 ---
 
@@ -263,7 +266,8 @@ assay/
 5. P4 的两项外部证据已由项目所有者于 2026-12-13 批准为范围例外：远端 PR 展示与供应商托管评测平台（LangSmith/Braintrust/Kitaru）实机接收转为遗留观察项。本地接收端与等价 PR 表格已完成，仍不替代外部证据；后续取得凭据或分支授权时应补验。
 5. P5 首个真实下游已完成补验：Windows 上的 Claude-Mem `17.3.7` 通过 MCP `save_memory` / `dumb_search` / `get_observations` 完成写入、回读、幂等与撤销后拒绝复用，证据 `fixtures/p5/claude-mem/evidence-win32.json`；Zep、其他 Claude-Mem 版本与其他平台仍未接入，不得扩展表述。撤销快照当前以文件分发（`latest.json` + `snapshot-<sequence>.json`），密钥托管为本地 Ed25519 + 可选 `ASSAY_KEY_PASSPHRASE`，经验类凭证默认 24 小时、最长新鲜度仍待策略冻结。
 6. P6 目标客户的数据分类、合规保留期、只读凭据和安全评审要求。
-7. 项目名称、开源许可证及对外发布权。
+7. P7 外部证据：外部团队仅凭 RC.1 规范互操作、非 Assay 团队 Provider 认证、5 名真实用户连续 4 周留存，以及独立环境基准复现与独立安全/规范审计。三项外部证据未取得前，P7 阶段出口保持未关闭，不得宣称完整项目。
+8. 项目名称、开源许可证及对外发布权。
 
 ---
 

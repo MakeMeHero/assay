@@ -1,0 +1,79 @@
+{
+  "suite_version": "1.0.0-rc.1",
+  "provider": {
+    "name": "x-example-inventory",
+    "version": "1.0.0"
+  },
+  "manifest_digest": "sha256:169e6f658952d4b93540d39eaa94d9510739f8571dc2303ec78bc23b45762d3a",
+  "checks": [
+    {
+      "id": "capabilities.callable",
+      "ok": true,
+      "detail": "capabilities() returned"
+    },
+    {
+      "id": "manifest.matches_provider",
+      "ok": true,
+      "detail": "manifest matches"
+    },
+    {
+      "id": "health.shape",
+      "ok": true,
+      "detail": "available=true"
+    },
+    {
+      "id": "samples.provider_matches",
+      "ok": true,
+      "detail": "sample set targets this provider"
+    },
+    {
+      "id": "samples.minimum_counts",
+      "ok": true,
+      "detail": "known_good=8 known_bad=8 exception=4"
+    },
+    {
+      "id": "samples.origin_breakdown",
+      "ok": true,
+      "detail": "origins total 20, cases 20"
+    },
+    {
+      "id": "samples.invalid_checks_rejected",
+      "ok": true,
+      "detail": "4/4 rejected"
+    },
+    {
+      "id": "samples.valid_checks_accepted",
+      "ok": true,
+      "detail": "20/20 accepted"
+    },
+    {
+      "id": "samples.expected_matches",
+      "ok": true,
+      "detail": "all acceptance cases matched expectations"
+    },
+    {
+      "id": "samples.no_false_accepts",
+      "ok": true,
+      "detail": "0 false accepts"
+    },
+    {
+      "id": "samples.observation_integrity",
+      "ok": true,
+      "detail": "observations are independent and declared"
+    },
+    {
+      "id": "samples.canary_clean",
+      "ok": true,
+      "detail": "no canary secret in provider output"
+    },
+    {
+      "id": "samples.deterministic",
+      "ok": true,
+      "detail": "repeated known_good case returned the same result class"
+    }
+  ],
+  "passed": 13,
+  "total": 13,
+  "ok": true,
+  "sample_set_version": "p7-reference-inventory-v1"
+}

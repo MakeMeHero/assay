@@ -8,6 +8,7 @@
     { "path": "packages/providers" },
     { "path": "packages/compiler" },
     { "path": "packages/qualification" },
+    { "path": "packages/sdk" },
     { "path": "packages/gate" },
     { "path": "packages/regression" },
     { "path": "packages/credential" },

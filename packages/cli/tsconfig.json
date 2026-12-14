@@ -17,6 +17,7 @@
     { "path": "../qualification" },
     { "path": "../gate" },
     { "path": "../regression" },
+    { "path": "../sdk" },
     { "path": "../credential" },
     { "path": "../enterprise" },
     { "path": "../mcp" },

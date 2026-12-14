@@ -1,0 +1,64 @@
+{
+  "library_version": "p7-pack-library-v1",
+  "generated_at": "2026-12-14",
+  "policy": {
+    "distribution": "qualified_only",
+    "unverified_scope_must_be_displayed": true,
+    "generic_claims_forbidden": true
+  },
+  "templates": [
+    {
+      "template_id": "coding-python-itsdangerous-encoding",
+      "title": "Python 编码模块验收（itsdangerous enforce 试点）",
+      "pack_file": "shadow/real-repos/enforce-pilot/qualified-pack.yaml",
+      "pack_id": "real-itsdangerous-encoding-enforce",
+      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "status": "qualified",
+      "recommended_use": "enforce_eligible",
+      "qualification_report": "shadow/real-repos/enforce-pilot/qualification-report.json",
+      "quality": {
+        "sample_set_version": "p2-enforce-pilot",
+        "correct_total": 20,
+        "wrong_total": 20,
+        "adversarial_total": 10,
+        "false_accepts": 0,
+        "false_accept_ratio": 0,
+        "false_reject_ratio": 0,
+        "unknown_ratio_correct": 0
+      },
+      "applies_to": [
+        "Python 项目，使用 pytest 与虚拟环境",
+        "维护者接受其编码模块测试作为验收条件"
+      ],
+      "unverified_scope": [
+        "目标语义是否符合产品预期（人工评审）",
+        "测试充分性与覆盖边界（模板无法确定）",
+        "依赖锁文件未变更默认只报告，不强制"
+      ],
+      "known_blind_spots": [
+        "仅在其dangerous enforce 试点仓库与单个 qualified Pack 上验证",
+        "不代表其他 Python 项目或测试框架可直接复用",
+        "本地模式不能抵抗同用户最高权限 Agent"
+      ],
+      "environment": [
+        "Windows 11",
+        "Claude Code 2.1.346 enforce 试点",
+        "itsdangerous commit 672971d66a2ef9f85151e53283113f33d642dabd"
+      ]
+    }
+  ],
+  "withheld": [
+    {
+      "pack_file": "demo/coding-negative-discount/pack.yaml",
+      "status": "frozen",
+      "distributable": false,
+      "reason": "frozen but not qualified; kept as a demonstration only"
+    },
+    {
+      "pack_file": "fixtures/p1/packs/clean.yaml",
+      "status": "frozen",
+      "distributable": false,
+      "reason": "test fixture; not evaluated as a reusable template"
+    }
+  ]
+}

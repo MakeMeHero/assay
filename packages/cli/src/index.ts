@@ -59,6 +59,7 @@ import {
   commandEnterpriseBootstrap,
   commandEnterpriseServe,
 } from './commands-enterprise.js';
+import { commandProviderCertify, commandProviderConformance } from './commands-provider.js';
 import { EvidenceStoreError } from '@assay/runtime';
 import { CredentialError } from '@assay/credential';
 import { GateInputError } from '@assay/gate';
@@ -71,6 +72,8 @@ const HELP = `Assay - local verification kernel (P0)
 Usage:
   assay init
   assay doctor [--verbose] [--host <name>]
+  assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]
+  assay provider certify --module <file> --samples <file> [--out <file>] [--json]
   assay pack lint <pack.yaml> [--workspace <dir>]
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
@@ -128,7 +131,10 @@ malicious agent. "Independent process" is not "strong isolation".
 `;
 
 function printHelpFor(topic: string): void {
-  if (topic === 'pack') {
+  if (topic === 'provider') {
+    process.stdout.write('Usage: assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]\n');
+    process.stdout.write('       assay provider certify --module <file> --samples <file> [--out <file>] [--json]\n');
+  } else if (topic === 'pack') {
     process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
     process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]\n');
     process.stdout.write('       assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]\n');
@@ -216,6 +222,39 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay doctor takes no positional arguments');
     return await commandDoctor(cwd, parsed);
+  }
+
+  if (command === 'provider') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('provider');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'conformance') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['module', 'manifest', 'samples'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('provider');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay provider conformance takes options only');
+      return await commandProviderConformance(cwd, parsed);
+    }
+    if (subcommand === 'certify') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['module', 'manifest', 'samples', 'out'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('provider');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay provider certify takes options only');
+      return await commandProviderCertify(cwd, parsed);
+    }
+    throw new UsageError(`unknown provider subcommand: ${subcommand}`);
   }
 
   if (command === 'pack') {

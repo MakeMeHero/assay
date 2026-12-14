@@ -1,0 +1,124 @@
+{
+  "certification_version": "1.0.0-rc.1",
+  "provider": {
+    "name": "x-example-inventory",
+    "version": "1.0.0",
+    "vendor": "Example Third Party (Assay reference implementation, not an external team)",
+    "manifest_digest": "sha256:169e6f658952d4b93540d39eaa94d9510739f8571dc2303ec78bc23b45762d3a"
+  },
+  "sdk_version": "1.0.0-rc.1",
+  "suite_version": "1.0.0-rc.1",
+  "sample_set_version": "p7-reference-inventory-v1",
+  "sample_set_digest": "sha256:1eefbe21b1e18cbac5b1b8cf31c2ef7464e139892cb9562c70be67ffc5708e66",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.24.0",
+    "harness": "fixtures/p7/reference-provider/run-certification.mjs",
+    "provider_sdk": "1.0.0-rc.1"
+  },
+  "conformance": {
+    "total": 13,
+    "passed": 13,
+    "ok": true,
+    "checks": [
+      {
+        "id": "capabilities.callable",
+        "ok": true,
+        "detail": "capabilities() returned"
+      },
+      {
+        "id": "manifest.matches_provider",
+        "ok": true,
+        "detail": "manifest matches"
+      },
+      {
+        "id": "health.shape",
+        "ok": true,
+        "detail": "available=true"
+      },
+      {
+        "id": "samples.provider_matches",
+        "ok": true,
+        "detail": "sample set targets this provider"
+      },
+      {
+        "id": "samples.minimum_counts",
+        "ok": true,
+        "detail": "known_good=8 known_bad=8 exception=4"
+      },
+      {
+        "id": "samples.origin_breakdown",
+        "ok": true,
+        "detail": "origins total 20, cases 20"
+      },
+      {
+        "id": "samples.invalid_checks_rejected",
+        "ok": true,
+        "detail": "4/4 rejected"
+      },
+      {
+        "id": "samples.valid_checks_accepted",
+        "ok": true,
+        "detail": "20/20 accepted"
+      },
+      {
+        "id": "samples.expected_matches",
+        "ok": true,
+        "detail": "all acceptance cases matched expectations"
+      },
+      {
+        "id": "samples.no_false_accepts",
+        "ok": true,
+        "detail": "0 false accepts"
+      },
+      {
+        "id": "samples.observation_integrity",
+        "ok": true,
+        "detail": "observations are independent and declared"
+      },
+      {
+        "id": "samples.canary_clean",
+        "ok": true,
+        "detail": "no canary secret in provider output"
+      },
+      {
+        "id": "samples.deterministic",
+        "ok": true,
+        "detail": "repeated known_good case returned the same result class"
+      }
+    ]
+  },
+  "metrics": {
+    "known_good_total": 8,
+    "known_good_pass": 8,
+    "false_rejects": 0,
+    "unknown_on_known_good": 0,
+    "known_bad_total": 8,
+    "known_bad_pass": 0,
+    "exception_total": 4,
+    "exception_pass": 0,
+    "errors": 0,
+    "false_accepts": 0,
+    "false_accept_ratio": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio_known_good": 0
+  },
+  "status": "certified",
+  "recommended_use": "enforce_eligible",
+  "attestation": {
+    "external_party": false,
+    "asserted_by": "Assay reference implementation (authorized AI agent proxy, not an external team)",
+    "note": "Conformance and certification cover the submitted synthetic acceptance set only; no external production system was used."
+  },
+  "limitations": [
+    "single JSON document per check",
+    "no network access",
+    "no write capability",
+    "acceptance sample set is synthetic; no external production inventory system was used"
+  ],
+  "issued_at": "2026-12-14T00:00:00.000Z",
+  "failures": [],
+  "certification_id": "cert_8caf88c28b6bc8f5",
+  "digest": "sha256:8caf88c28b6bc8f56e428addd42c84d0a303551c846c94ed9c3fba9477403282"
+}

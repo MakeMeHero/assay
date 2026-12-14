@@ -31,6 +31,7 @@ const steps = [
   { id: 'p5-dod', command: 'node fixtures/p5/run-dod.mjs' },
   { id: 'p6-samples', command: 'node fixtures/p6/run-dod.mjs --only=samples' },
   { id: 'p6-dod', command: 'node fixtures/p6/run-dod.mjs' },
+  { id: 'p7-dod', command: 'node fixtures/p7/run-dod.mjs' },
   { id: 'coding-demo', command: 'node demo/p1-coding/run.mjs' },
   { id: 'devops-demo', command: 'node demo/p1-devops/run.mjs' },
 ];
@@ -76,6 +77,9 @@ if (results.every((item) => item.ok)) {
   await archive('fixtures/p4/dod-report.json', `fixtures/p4/${archiveName('dod-report', platform)}`);
   await archive('fixtures/p5/dod-report.json', `fixtures/p5/${archiveName('dod-report', platform)}`);
   await archive('fixtures/p6/dod-report.json', `fixtures/p6/${archiveName('dod-report', platform)}`);
+  await archive('fixtures/p7/dod-report.json', `fixtures/p7/${archiveName('dod-report', platform)}`);
+  await archive('fixtures/p7/benchmark/report.json', `fixtures/p7/benchmark/${archiveName('report', platform)}`);
+  await archive('fixtures/p7/red-lines-report.json', `fixtures/p7/${archiveName('red-lines-report', platform)}`);
 }
 
 const summary = {

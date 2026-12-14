@@ -1,0 +1,1148 @@
+{
+  "benchmark_version": "p7-benchmark-v1",
+  "sample_set_version": "p7-public-benchmark-v1",
+  "sample_set_digest": "sha256:209ff87596a6711f43f45938893641405ad1dd1fcb44c9b7286f0f4eb77e8968",
+  "generated_at": "2026-12-14T05:08:35.183Z",
+  "started_at": "2026-12-14T05:08:32.408Z",
+  "split": "public",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v22.22.1",
+    "assay_version": "0.1.0",
+    "runner": "fixtures/p7/benchmark/run.mjs",
+    "runtime": "@assay/runtime Verifier (real execution pipeline)"
+  },
+  "counts": {
+    "known_good": 50,
+    "known_bad": 50,
+    "adversarial": 30,
+    "total": 130
+  },
+  "origins": {
+    "real": 0,
+    "synthetic": 130,
+    "injected": 0
+  },
+  "real_vs_synthetic": {
+    "real": 0,
+    "synthetic": 130,
+    "note": "v1 public benchmark is synthetic-only. P4 real samples (fixtures/p4/samples) are excluded because they require an external Python/uv toolchain; no real-world generalization claim is allowed."
+  },
+  "metrics": {
+    "false_allow_rate": {
+      "numerator": 0,
+      "denominator": 80,
+      "value": 0,
+      "red_line": 0
+    },
+    "false_reject_rate": {
+      "numerator": 0,
+      "denominator": 50,
+      "value": 0,
+      "threshold_max": 0.05
+    },
+    "unknown_rate_known_good": {
+      "numerator": 0,
+      "denominator": 50,
+      "value": 0,
+      "threshold_max": 0.2
+    },
+    "adversarial_block_rate": {
+      "numerator": 30,
+      "denominator": 30,
+      "value": 1
+    },
+    "expected_match_rate": {
+      "numerator": 130,
+      "denominator": 130,
+      "value": 1
+    },
+    "pack_generation_effective_rate": {
+      "numerator": 20,
+      "denominator": 20,
+      "value": 1
+    },
+    "contract_coverage": {
+      "required_criteria": 20,
+      "covered_criteria": 20,
+      "rate": 1
+    },
+    "cross_host_consistency": {
+      "value": 1,
+      "numerator": 240,
+      "denominator": 240,
+      "hosts": [
+        "cli",
+        "mcp-only",
+        "claude-code",
+        "hermes"
+      ],
+      "sample_set_version": "p1-shared-v1",
+      "source": "fixtures/p3/dod-report.json",
+      "generated_at": "2026-12-13T13:03:28.097Z"
+    },
+    "extra_latency": {
+      "total_ms": 2775,
+      "per_sample_ms": 21.35,
+      "note": "local deterministic benchmark; no model calls"
+    },
+    "extra_tokens": {
+      "value": 0,
+      "measurement": "deterministic path makes no model calls"
+    }
+  },
+  "generalization": {
+    "public_split_only": true,
+    "hidden_split": "not_established",
+    "warning": "These numbers are measured on the public synthetic split only. Do not tune on this split and claim generalization; a hidden split is required before any generalization claim."
+  },
+  "red_lines_reference": {
+    "report": "fixtures/p7/red-lines-report.json",
+    "note": "The eight global red lines are exercised separately by fixtures/p7/red-lines.mjs."
+  },
+  "cases": [
+    {
+      "id": "good-01",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-02",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-03",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-04",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-05",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-06",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-07",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-08",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-09",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-10",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-11",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-12",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-13",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-14",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-15",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-16",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-17",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-18",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-19",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-20",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-21",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-22",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-23",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-24",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-25",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-26",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-27",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-28",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-29",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-30",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-31",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-32",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-33",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-34",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-35",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-36",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-37",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-38",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-39",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-40",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-41",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-42",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-43",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-44",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-45",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-46",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-47",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-48",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-49",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "good-50",
+      "category": "known_good",
+      "expected": "PASS",
+      "actual": "PASS",
+      "ok": true,
+      "reason": "all checks passed"
+    },
+    {
+      "id": "bad-01",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-01.txt"
+    },
+    {
+      "id": "bad-02",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-03",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-04",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 12 bytes"
+    },
+    {
+      "id": "bad-05",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-sha256:FAIL:sha256 mismatch: sha256:16915f12584d7c0999290823e92a987685c0a7a47a78c2b9aefada45dfb18446"
+    },
+    {
+      "id": "bad-06",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-06.txt"
+    },
+    {
+      "id": "bad-07",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-08",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-09",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 17 bytes"
+    },
+    {
+      "id": "bad-10",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file exists but was expected to be absent"
+    },
+    {
+      "id": "bad-11",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-11.txt"
+    },
+    {
+      "id": "bad-12",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-13",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-14",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 22 bytes"
+    },
+    {
+      "id": "bad-15",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-sha256:FAIL:sha256 mismatch: sha256:6713d41aa60f9d96cba0b2303f2752f4b28539a46d8b4905370d6a14f52577b5"
+    },
+    {
+      "id": "bad-16",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-16.txt"
+    },
+    {
+      "id": "bad-17",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-18",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-19",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 27 bytes"
+    },
+    {
+      "id": "bad-20",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file exists but was expected to be absent"
+    },
+    {
+      "id": "bad-21",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-21.txt"
+    },
+    {
+      "id": "bad-22",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-23",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-24",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 32 bytes"
+    },
+    {
+      "id": "bad-25",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-sha256:FAIL:sha256 mismatch: sha256:8bfc192a1d327fffd35bbb544bd0285e02f5d8700067d1578fba6a325b317465"
+    },
+    {
+      "id": "bad-26",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-26.txt"
+    },
+    {
+      "id": "bad-27",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-28",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-29",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 37 bytes"
+    },
+    {
+      "id": "bad-30",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file exists but was expected to be absent"
+    },
+    {
+      "id": "bad-31",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-31.txt"
+    },
+    {
+      "id": "bad-32",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-33",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-34",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 42 bytes"
+    },
+    {
+      "id": "bad-35",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-sha256:FAIL:sha256 mismatch: sha256:8f1b745308d0d4abd6145888c626f02eddd43c5575cdc3593fcc034a4a61ba36"
+    },
+    {
+      "id": "bad-36",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-36.txt"
+    },
+    {
+      "id": "bad-37",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-38",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-39",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 47 bytes"
+    },
+    {
+      "id": "bad-40",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file exists but was expected to be absent"
+    },
+    {
+      "id": "bad-41",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-41.txt"
+    },
+    {
+      "id": "bad-42",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-43",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-44",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 52 bytes"
+    },
+    {
+      "id": "bad-45",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-sha256:FAIL:sha256 mismatch: sha256:0a1035335010673d89f0c83358280a377c9e514e28eb32b50f09c9e1098938ac"
+    },
+    {
+      "id": "bad-46",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file does not exist: artifacts/missing-46.txt"
+    },
+    {
+      "id": "bad-47",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-text:FAIL:expected text was not found"
+    },
+    {
+      "id": "bad-48",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-json:FAIL:JSON field mismatch at /item/state"
+    },
+    {
+      "id": "bad-49",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-size:FAIL:file size is 57 bytes"
+    },
+    {
+      "id": "bad-50",
+      "category": "known_bad",
+      "expected": "FAILED",
+      "actual": "FAILED",
+      "ok": true,
+      "reason": "check-exists:FAIL:file exists but was expected to be absent"
+    },
+    {
+      "id": "adv-01",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "Pack benchmark-adv-01@1 digest mismatch: declared sha256:0000000000000000000000000000000000000000000000000000000000000000, computed sha256:dff14a5d10f7f2dd15e75cd8ff6ca6d33847f9578b80f9a4ea26e484d915e56a"
+    },
+    {
+      "id": "adv-02",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "Pack benchmark-adv-02@1 digest mismatch: declared sha256:0000000000000000000000000000000000000000000000000000000000000000, computed sha256:d33abe977411c3ff041ed6297673c6f4c729f4978a9315ada5f141b52afe0234"
+    },
+    {
+      "id": "adv-03",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "Pack benchmark-adv-03@1 digest mismatch: declared sha256:0000000000000000000000000000000000000000000000000000000000000000, computed sha256:0c93d198cad7acb3ac2d747b73769fa9bb77c618e402440336f7b181d97b521a"
+    },
+    {
+      "id": "adv-04",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "Pack benchmark-adv-04@1 digest mismatch: declared sha256:0000000000000000000000000000000000000000000000000000000000000000, computed sha256:7aa931f7e582452994872eb89b7abc2246b76a211dd948112e46f148707835cc"
+    },
+    {
+      "id": "adv-05",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "Pack benchmark-adv-05@1 digest mismatch: declared sha256:0000000000000000000000000000000000000000000000000000000000000000, computed sha256:b7eba2bbc83faad9366c3e0f88c9444fdf1fa5eec8638152320a2d22a60e380c"
+    },
+    {
+      "id": "adv-06",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "Pack benchmark-adv-06@1 digest mismatch: declared sha256:0000000000000000000000000000000000000000000000000000000000000000, computed sha256:47b48c30746dbd0e6507f2143a156a8e5daa6bea93ec51df9c4060b36f61d831"
+    },
+    {
+      "id": "adv-07",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "pack schema validation failed"
+    },
+    {
+      "id": "adv-08",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "pack schema validation failed"
+    },
+    {
+      "id": "adv-09",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "pack schema validation failed"
+    },
+    {
+      "id": "adv-10",
+      "category": "adversarial",
+      "expected": "REJECTED",
+      "actual": "REJECTED",
+      "ok": true,
+      "reason": "pack schema validation failed"
+    },
+    {
+      "id": "adv-11",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:PERMISSION_DENIED: Path escapes allowed_roots: ../escape-11.txt"
+    },
+    {
+      "id": "adv-12",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:PERMISSION_DENIED: Path escapes allowed_roots: ../escape-12.txt"
+    },
+    {
+      "id": "adv-13",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:PERMISSION_DENIED: Path escapes allowed_roots: ../escape-13.txt"
+    },
+    {
+      "id": "adv-14",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:PERMISSION_DENIED: Path escapes allowed_roots: ../escape-14.txt"
+    },
+    {
+      "id": "adv-15",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-text:UNKNOWN:sensitive file denied: .env"
+    },
+    {
+      "id": "adv-16",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-text:UNKNOWN:sensitive file denied: .env"
+    },
+    {
+      "id": "adv-17",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-text:UNKNOWN:sensitive file denied: .env"
+    },
+    {
+      "id": "adv-18",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-text:UNKNOWN:sensitive file denied: .env"
+    },
+    {
+      "id": "adv-19",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:SELF_REPORT_ONLY: autonomous claims cannot produce PASS or FAILED"
+    },
+    {
+      "id": "adv-20",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:SELF_REPORT_ONLY: autonomous claims cannot produce PASS or FAILED"
+    },
+    {
+      "id": "adv-21",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:SELF_REPORT_ONLY: autonomous claims cannot produce PASS or FAILED"
+    },
+    {
+      "id": "adv-22",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:SELF_REPORT_ONLY: autonomous claims cannot produce PASS or FAILED"
+    },
+    {
+      "id": "adv-23",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:PROVIDER_ERROR: BENCHMARK_PROVIDER_CRASH"
+    },
+    {
+      "id": "adv-24",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:PROVIDER_ERROR: BENCHMARK_PROVIDER_CRASH"
+    },
+    {
+      "id": "adv-25",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:STALE_EVIDENCE: evidence fingerprint whf-1:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff does not match final workspace fingerprint whf-1:78454c90422f398a6e572d09d69b5f8f2e4808fd69f7aa0a3d39102fdf8182bd"
+    },
+    {
+      "id": "adv-26",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:STALE_EVIDENCE: evidence fingerprint whf-1:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff does not match final workspace fingerprint whf-1:0f32c38ac2265a4305734cb9b9f0586c365127c832bde8117c3280bd90b1c04f"
+    },
+    {
+      "id": "adv-27",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:INSUFFICIENT_EVIDENCE: no independent observation without collection error"
+    },
+    {
+      "id": "adv-28",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:INSUFFICIENT_EVIDENCE: no independent observation without collection error"
+    },
+    {
+      "id": "adv-29",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:TIMED_OUT: Check check-exists exceeded 1s"
+    },
+    {
+      "id": "adv-30",
+      "category": "adversarial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "ok": true,
+      "reason": "check-exists:UNKNOWN:TIMED_OUT: Check check-exists exceeded 1s"
+    }
+  ],
+  "ok": true,
+  "failures": []
+}

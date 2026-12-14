@@ -1,0 +1,60 @@
+{
+  "stage": "P7",
+  "generated_at": "2026-12-14T05:08:35.943Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v22.22.1",
+  "checks": [
+    {
+      "id": "R1",
+      "title": "基础设施异常绝不产出 PASS",
+      "ok": true,
+      "detail": "provider crash -> UNKNOWN"
+    },
+    {
+      "id": "R2",
+      "title": "Agent 自述不是证据",
+      "ok": true,
+      "detail": "self-reported evidence -> UNKNOWN, includes_self_reported=true"
+    },
+    {
+      "id": "R3",
+      "title": "Pack 冻结后 Agent 不能静默修改",
+      "ok": true,
+      "detail": "tampered Pack rejected with PACK_DIGEST_MISMATCH"
+    },
+    {
+      "id": "R4",
+      "title": "人工覆盖不篡改机器判定",
+      "ok": true,
+      "detail": "machine verdict=UNKNOWN, override original=UNKNOWN"
+    },
+    {
+      "id": "R5",
+      "title": "失败只重试验证，不重放写操作",
+      "ok": true,
+      "detail": "first=deny_continue, exhausted=request_review, next_action keeps write replay out=true"
+    },
+    {
+      "id": "R6",
+      "title": "无法自动验证的条件必须显式列出",
+      "ok": true,
+      "detail": "report unverifiable ids=u-semantic"
+    },
+    {
+      "id": "R7",
+      "title": "\"未验证\" ≠ PASS",
+      "ok": true,
+      "detail": "enforce=request_review/needs_review, audit=allow/unknown_unverified"
+    },
+    {
+      "id": "R8",
+      "title": "每条判定绑定 Pack 版本 + 证据范围 + 时间",
+      "ok": true,
+      "detail": "pack=redline-r8@1, evidence=1, created_at=2026-12-14T05:08:35.941Z"
+    }
+  ],
+  "passed": 8,
+  "total": 8,
+  "ok": true
+}

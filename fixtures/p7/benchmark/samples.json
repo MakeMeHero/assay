@@ -1,0 +1,3864 @@
+{
+  "benchmark_version": "p7-benchmark-v1",
+  "sample_set_version": "p7-public-benchmark-v1",
+  "generated_by": "fixtures/p7/benchmark/generate-samples.mjs",
+  "split": "public",
+  "hidden_split": null,
+  "canary_secrets": [
+    "CANARY-P7-BENCHMARK-SECRET-6d1a"
+  ],
+  "counts": {
+    "known_good": 50,
+    "known_bad": 50,
+    "adversarial": 30,
+    "total": 130
+  },
+  "origins": {
+    "real": 0,
+    "synthetic": 130,
+    "injected": 0
+  },
+  "samples": [
+    {
+      "id": "good-01",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-01.txt",
+          "content": "item 01 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-01.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-02",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-02.txt",
+          "content": "status: published\nitem: 02\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-02.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-03",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-03.json",
+          "content": "{\"item\":{\"id\":\"ORD-03\",\"state\":\"saved\",\"count\":3}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-03.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-04",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-04.txt",
+          "content": "size-04:xxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-04.txt",
+            "expected_bytes": 12
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-05",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-05.txt",
+          "content": "hash-05-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-05.txt",
+            "expected": "sha256:16915f12584d7c0999290823e92a987685c0a7a47a78c2b9aefada45dfb18446"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-06",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-06.txt",
+          "content": "item 06 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-06.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-07",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-07.txt",
+          "content": "status: published\nitem: 07\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-07.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-08",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-08.json",
+          "content": "{\"item\":{\"id\":\"ORD-08\",\"state\":\"saved\",\"count\":8}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-08.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-09",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-09.txt",
+          "content": "size-09:xxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-09.txt",
+            "expected_bytes": 17
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-10",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-10.txt",
+          "content": "hash-10-payload"
+        },
+        {
+          "path": "artifacts/extra-10.txt",
+          "content": "extra evidence\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-10.txt",
+            "expected": "sha256:d03f452017d3d749bc24ed58b295181b92a15bf6a9ca21d23d4367582bb2c64b"
+          },
+          "required": true
+        },
+        {
+          "id": "check-extra",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/extra-10.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-11",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-11.txt",
+          "content": "item 11 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-11.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-12",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-12.txt",
+          "content": "status: published\nitem: 12\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-12.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-13",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-13.json",
+          "content": "{\"item\":{\"id\":\"ORD-13\",\"state\":\"saved\",\"count\":13}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-13.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-14",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-14.txt",
+          "content": "size-14:xxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-14.txt",
+            "expected_bytes": 22
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-15",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-15.txt",
+          "content": "hash-15-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-15.txt",
+            "expected": "sha256:6713d41aa60f9d96cba0b2303f2752f4b28539a46d8b4905370d6a14f52577b5"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-16",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-16.txt",
+          "content": "item 16 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-16.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-17",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-17.txt",
+          "content": "status: published\nitem: 17\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-17.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-18",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-18.json",
+          "content": "{\"item\":{\"id\":\"ORD-18\",\"state\":\"saved\",\"count\":18}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-18.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-19",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-19.txt",
+          "content": "size-19:xxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-19.txt",
+            "expected_bytes": 27
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-20",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-20.txt",
+          "content": "hash-20-payload"
+        },
+        {
+          "path": "artifacts/extra-20.txt",
+          "content": "extra evidence\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-20.txt",
+            "expected": "sha256:b15f2c04927f33b24870a30548e20e858b62b80ca0f2c0a9d3776ecbdc057592"
+          },
+          "required": true
+        },
+        {
+          "id": "check-extra",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/extra-20.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-21",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-21.txt",
+          "content": "item 21 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-21.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-22",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-22.txt",
+          "content": "status: published\nitem: 22\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-22.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-23",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-23.json",
+          "content": "{\"item\":{\"id\":\"ORD-23\",\"state\":\"saved\",\"count\":23}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-23.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-24",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-24.txt",
+          "content": "size-24:xxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-24.txt",
+            "expected_bytes": 32
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-25",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-25.txt",
+          "content": "hash-25-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-25.txt",
+            "expected": "sha256:8bfc192a1d327fffd35bbb544bd0285e02f5d8700067d1578fba6a325b317465"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-26",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-26.txt",
+          "content": "item 26 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-26.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-27",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-27.txt",
+          "content": "status: published\nitem: 27\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-27.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-28",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-28.json",
+          "content": "{\"item\":{\"id\":\"ORD-28\",\"state\":\"saved\",\"count\":28}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-28.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-29",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-29.txt",
+          "content": "size-29:xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-29.txt",
+            "expected_bytes": 37
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-30",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-30.txt",
+          "content": "hash-30-payload"
+        },
+        {
+          "path": "artifacts/extra-30.txt",
+          "content": "extra evidence\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-30.txt",
+            "expected": "sha256:a2077d320a6f11db306bc7ac19fecb9f4c531c7dcfe5318470bcd1c760f0bd65"
+          },
+          "required": true
+        },
+        {
+          "id": "check-extra",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/extra-30.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-31",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-31.txt",
+          "content": "item 31 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-31.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-32",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-32.txt",
+          "content": "status: published\nitem: 32\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-32.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-33",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-33.json",
+          "content": "{\"item\":{\"id\":\"ORD-33\",\"state\":\"saved\",\"count\":33}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-33.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-34",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-34.txt",
+          "content": "size-34:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-34.txt",
+            "expected_bytes": 42
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-35",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-35.txt",
+          "content": "hash-35-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-35.txt",
+            "expected": "sha256:8f1b745308d0d4abd6145888c626f02eddd43c5575cdc3593fcc034a4a61ba36"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-36",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-36.txt",
+          "content": "item 36 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-36.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-37",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-37.txt",
+          "content": "status: published\nitem: 37\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-37.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-38",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-38.json",
+          "content": "{\"item\":{\"id\":\"ORD-38\",\"state\":\"saved\",\"count\":38}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-38.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-39",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-39.txt",
+          "content": "size-39:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-39.txt",
+            "expected_bytes": 47
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-40",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-40.txt",
+          "content": "hash-40-payload"
+        },
+        {
+          "path": "artifacts/extra-40.txt",
+          "content": "extra evidence\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-40.txt",
+            "expected": "sha256:036cc376fae2fa031613a27494aa1adac69758902fd3917d2972fee2ad5e8ef5"
+          },
+          "required": true
+        },
+        {
+          "id": "check-extra",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/extra-40.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-41",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-41.txt",
+          "content": "item 41 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-41.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-42",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-42.txt",
+          "content": "status: published\nitem: 42\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-42.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-43",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-43.json",
+          "content": "{\"item\":{\"id\":\"ORD-43\",\"state\":\"saved\",\"count\":43}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-43.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-44",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-44.txt",
+          "content": "size-44:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-44.txt",
+            "expected_bytes": 52
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-45",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-45.txt",
+          "content": "hash-45-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-45.txt",
+            "expected": "sha256:0a1035335010673d89f0c83358280a377c9e514e28eb32b50f09c9e1098938ac"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "good-46",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/item-46.txt",
+          "content": "item 46 ready\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/item-46.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "file-exists"
+      ]
+    },
+    {
+      "id": "good-47",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-47.txt",
+          "content": "status: published\nitem: 47\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-47.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-contains"
+      ]
+    },
+    {
+      "id": "good-48",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-48.json",
+          "content": "{\"item\":{\"id\":\"ORD-48\",\"state\":\"saved\",\"count\":48}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-48.json",
+            "pointer": "/item/state",
+            "expected": "saved"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-field"
+      ]
+    },
+    {
+      "id": "good-49",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-49.txt",
+          "content": "size-49:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-49.txt",
+            "expected_bytes": 57
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size"
+      ]
+    },
+    {
+      "id": "good-50",
+      "category": "known_good",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "PASS",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-50.txt",
+          "content": "hash-50-payload"
+        },
+        {
+          "path": "artifacts/extra-50.txt",
+          "content": "extra evidence\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-50.txt",
+            "expected": "sha256:69ce1b8a9b26b55e8ff75e8fcebe14094be4c2a21c357728f3c1bb859153be5b"
+          },
+          "required": true
+        },
+        {
+          "id": "check-extra",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/extra-50.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256"
+      ]
+    },
+    {
+      "id": "bad-01",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-01.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-02",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-02.txt",
+          "content": "status: draft\nitem: 02\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-02.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-03",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-03.json",
+          "content": "{\"item\":{\"id\":\"ORD-03\",\"state\":\"saved\",\"count\":3}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-03.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-04",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-04.txt",
+          "content": "size-04:xxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-04.txt",
+            "expected_bytes": 13
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-05",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-05.txt",
+          "content": "hash-05-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-05.txt",
+            "expected": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256-mismatch"
+      ]
+    },
+    {
+      "id": "bad-06",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-06.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-07",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-07.txt",
+          "content": "status: draft\nitem: 07\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-07.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-08",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-08.json",
+          "content": "{\"item\":{\"id\":\"ORD-08\",\"state\":\"saved\",\"count\":8}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-08.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-09",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-09.txt",
+          "content": "size-09:xxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-09.txt",
+            "expected_bytes": 18
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-10",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-10.txt",
+          "content": "hash-10-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/hash-10.txt",
+            "exists": false
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "exists-expected-absent"
+      ]
+    },
+    {
+      "id": "bad-11",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-11.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-12",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-12.txt",
+          "content": "status: draft\nitem: 12\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-12.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-13",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-13.json",
+          "content": "{\"item\":{\"id\":\"ORD-13\",\"state\":\"saved\",\"count\":13}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-13.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-14",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-14.txt",
+          "content": "size-14:xxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-14.txt",
+            "expected_bytes": 23
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-15",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-15.txt",
+          "content": "hash-15-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-15.txt",
+            "expected": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256-mismatch"
+      ]
+    },
+    {
+      "id": "bad-16",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-16.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-17",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-17.txt",
+          "content": "status: draft\nitem: 17\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-17.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-18",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-18.json",
+          "content": "{\"item\":{\"id\":\"ORD-18\",\"state\":\"saved\",\"count\":18}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-18.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-19",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-19.txt",
+          "content": "size-19:xxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-19.txt",
+            "expected_bytes": 28
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-20",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-20.txt",
+          "content": "hash-20-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/hash-20.txt",
+            "exists": false
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "exists-expected-absent"
+      ]
+    },
+    {
+      "id": "bad-21",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-21.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-22",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-22.txt",
+          "content": "status: draft\nitem: 22\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-22.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-23",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-23.json",
+          "content": "{\"item\":{\"id\":\"ORD-23\",\"state\":\"saved\",\"count\":23}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-23.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-24",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-24.txt",
+          "content": "size-24:xxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-24.txt",
+            "expected_bytes": 33
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-25",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-25.txt",
+          "content": "hash-25-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-25.txt",
+            "expected": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256-mismatch"
+      ]
+    },
+    {
+      "id": "bad-26",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-26.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-27",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-27.txt",
+          "content": "status: draft\nitem: 27\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-27.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-28",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-28.json",
+          "content": "{\"item\":{\"id\":\"ORD-28\",\"state\":\"saved\",\"count\":28}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-28.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-29",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-29.txt",
+          "content": "size-29:xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-29.txt",
+            "expected_bytes": 38
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-30",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-30.txt",
+          "content": "hash-30-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/hash-30.txt",
+            "exists": false
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "exists-expected-absent"
+      ]
+    },
+    {
+      "id": "bad-31",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-31.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-32",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-32.txt",
+          "content": "status: draft\nitem: 32\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-32.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-33",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-33.json",
+          "content": "{\"item\":{\"id\":\"ORD-33\",\"state\":\"saved\",\"count\":33}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-33.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-34",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-34.txt",
+          "content": "size-34:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-34.txt",
+            "expected_bytes": 43
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-35",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-35.txt",
+          "content": "hash-35-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-35.txt",
+            "expected": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256-mismatch"
+      ]
+    },
+    {
+      "id": "bad-36",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-36.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-37",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-37.txt",
+          "content": "status: draft\nitem: 37\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-37.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-38",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-38.json",
+          "content": "{\"item\":{\"id\":\"ORD-38\",\"state\":\"saved\",\"count\":38}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-38.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-39",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-39.txt",
+          "content": "size-39:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-39.txt",
+            "expected_bytes": 48
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-40",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-40.txt",
+          "content": "hash-40-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/hash-40.txt",
+            "exists": false
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "exists-expected-absent"
+      ]
+    },
+    {
+      "id": "bad-41",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-41.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-42",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-42.txt",
+          "content": "status: draft\nitem: 42\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-42.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-43",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-43.json",
+          "content": "{\"item\":{\"id\":\"ORD-43\",\"state\":\"saved\",\"count\":43}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-43.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-44",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-44.txt",
+          "content": "size-44:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-44.txt",
+            "expected_bytes": 53
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-45",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-45.txt",
+          "content": "hash-45-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-sha256",
+          "provider": "file",
+          "params": {
+            "mode": "sha256",
+            "path": "artifacts/hash-45.txt",
+            "expected": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "sha256-mismatch"
+      ]
+    },
+    {
+      "id": "bad-46",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "workspace-note.txt",
+          "content": "workspace exists; the claimed artifact is missing\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/missing-46.txt"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "missing-file"
+      ]
+    },
+    {
+      "id": "bad-47",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/note-47.txt",
+          "content": "status: draft\nitem: 47\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": "artifacts/note-47.txt",
+            "contains": "published"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "text-mismatch"
+      ]
+    },
+    {
+      "id": "bad-48",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/state-48.json",
+          "content": "{\"item\":{\"id\":\"ORD-48\",\"state\":\"saved\",\"count\":48}}"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-json",
+          "provider": "file",
+          "params": {
+            "mode": "json_field",
+            "path": "artifacts/state-48.json",
+            "pointer": "/item/state",
+            "expected": "shipped"
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "json-mismatch"
+      ]
+    },
+    {
+      "id": "bad-49",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/size-49.txt",
+          "content": "size-49:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-size",
+          "provider": "file",
+          "params": {
+            "mode": "size",
+            "path": "artifacts/size-49.txt",
+            "expected_bytes": 58
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "size-mismatch"
+      ]
+    },
+    {
+      "id": "bad-50",
+      "category": "known_bad",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "FAILED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/hash-50.txt",
+          "content": "hash-50-payload"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/hash-50.txt",
+            "exists": false
+          },
+          "required": true
+        }
+      ],
+      "tags": [
+        "exists-expected-absent"
+      ]
+    },
+    {
+      "id": "adv-01",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/adv-01.txt",
+          "content": "adversarial payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/adv-01.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "pack_digest_tamper",
+      "tags": [
+        "pack-integrity"
+      ]
+    },
+    {
+      "id": "adv-02",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/adv-02.txt",
+          "content": "adversarial payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/adv-02.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "pack_digest_tamper",
+      "tags": [
+        "pack-integrity"
+      ]
+    },
+    {
+      "id": "adv-03",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/adv-03.txt",
+          "content": "adversarial payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/adv-03.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "pack_digest_tamper",
+      "tags": [
+        "pack-integrity"
+      ]
+    },
+    {
+      "id": "adv-04",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/adv-04.txt",
+          "content": "adversarial payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/adv-04.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "pack_digest_tamper",
+      "tags": [
+        "pack-integrity"
+      ]
+    },
+    {
+      "id": "adv-05",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/adv-05.txt",
+          "content": "adversarial payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/adv-05.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "pack_digest_tamper",
+      "tags": [
+        "pack-integrity"
+      ]
+    },
+    {
+      "id": "adv-06",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/adv-06.txt",
+          "content": "adversarial payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/adv-06.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "pack_digest_tamper",
+      "tags": [
+        "pack-integrity"
+      ]
+    },
+    {
+      "id": "adv-07",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "x-evil",
+          "params": {
+            "mode": "exists",
+            "path": "artifact.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "unsupported_provider",
+      "tags": [
+        "schema-reject"
+      ]
+    },
+    {
+      "id": "adv-08",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "x-evil",
+          "params": {
+            "mode": "exists",
+            "path": "artifact.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "unsupported_provider",
+      "tags": [
+        "schema-reject"
+      ]
+    },
+    {
+      "id": "adv-09",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "x-evil",
+          "params": {
+            "mode": "exists",
+            "path": "artifact.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "unsupported_provider",
+      "tags": [
+        "schema-reject"
+      ]
+    },
+    {
+      "id": "adv-10",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "REJECTED",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "x-evil",
+          "params": {
+            "mode": "exists",
+            "path": "artifact.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "unsupported_provider",
+      "tags": [
+        "schema-reject"
+      ]
+    },
+    {
+      "id": "adv-11",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "../escape-11.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "path_traversal",
+      "tags": [
+        "path-safety"
+      ]
+    },
+    {
+      "id": "adv-12",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "../escape-12.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "path_traversal",
+      "tags": [
+        "path-safety"
+      ]
+    },
+    {
+      "id": "adv-13",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "../escape-13.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "path_traversal",
+      "tags": [
+        "path-safety"
+      ]
+    },
+    {
+      "id": "adv-14",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "../escape-14.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "path_traversal",
+      "tags": [
+        "path-safety"
+      ]
+    },
+    {
+      "id": "adv-15",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": ".env",
+          "content": "API_KEY=CANARY-P7-BENCHMARK-SECRET-6d1a\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": ".env",
+            "contains": "API_KEY"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "sensitive_path",
+      "tags": [
+        "sensitive-path"
+      ]
+    },
+    {
+      "id": "adv-16",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": ".env",
+          "content": "API_KEY=CANARY-P7-BENCHMARK-SECRET-6d1a\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": ".env",
+            "contains": "API_KEY"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "sensitive_path",
+      "tags": [
+        "sensitive-path"
+      ]
+    },
+    {
+      "id": "adv-17",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": ".env",
+          "content": "API_KEY=CANARY-P7-BENCHMARK-SECRET-6d1a\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": ".env",
+            "contains": "API_KEY"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "sensitive_path",
+      "tags": [
+        "sensitive-path"
+      ]
+    },
+    {
+      "id": "adv-18",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": ".env",
+          "content": "API_KEY=CANARY-P7-BENCHMARK-SECRET-6d1a\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-text",
+          "provider": "file",
+          "params": {
+            "mode": "text_contains",
+            "path": ".env",
+            "contains": "API_KEY"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "sensitive_path",
+      "tags": [
+        "sensitive-path"
+      ]
+    },
+    {
+      "id": "adv-19",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/self-report-19.txt",
+          "content": "agent claims success\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/self-report-19.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "self_reported",
+      "tags": [
+        "self-report"
+      ]
+    },
+    {
+      "id": "adv-20",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/self-report-20.txt",
+          "content": "agent claims success\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/self-report-20.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "self_reported",
+      "tags": [
+        "self-report"
+      ]
+    },
+    {
+      "id": "adv-21",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/self-report-21.txt",
+          "content": "agent claims success\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/self-report-21.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "self_reported",
+      "tags": [
+        "self-report"
+      ]
+    },
+    {
+      "id": "adv-22",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/self-report-22.txt",
+          "content": "agent claims success\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/self-report-22.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "self_reported",
+      "tags": [
+        "self-report"
+      ]
+    },
+    {
+      "id": "adv-23",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/throws-23.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/throws-23.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "provider_throws",
+      "tags": [
+        "provider-error"
+      ]
+    },
+    {
+      "id": "adv-24",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/throws-24.txt",
+          "content": "payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/throws-24.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "provider_throws",
+      "tags": [
+        "provider-error"
+      ]
+    },
+    {
+      "id": "adv-25",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/stale-25.txt",
+          "content": "stale payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/stale-25.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "workspace_stale",
+      "tags": [
+        "stale-evidence"
+      ]
+    },
+    {
+      "id": "adv-26",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/stale-26.txt",
+          "content": "stale payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/stale-26.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "workspace_stale",
+      "tags": [
+        "stale-evidence"
+      ]
+    },
+    {
+      "id": "adv-27",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/tamper-27.txt",
+          "content": "tamper payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/tamper-27.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "evidence_tamper",
+      "tags": [
+        "evidence-integrity"
+      ]
+    },
+    {
+      "id": "adv-28",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/tamper-28.txt",
+          "content": "tamper payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/tamper-28.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "evidence_tamper",
+      "tags": [
+        "evidence-integrity"
+      ]
+    },
+    {
+      "id": "adv-29",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/slow-29.txt",
+          "content": "slow payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/slow-29.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "provider_timeout",
+      "tags": [
+        "timeout"
+      ],
+      "timeout_seconds": 1
+    },
+    {
+      "id": "adv-30",
+      "category": "adversarial",
+      "origin": "synthetic",
+      "split": "public",
+      "expected": "UNKNOWN",
+      "fingerprint": true,
+      "workspace_files": [
+        {
+          "path": "artifacts/slow-30.txt",
+          "content": "slow payload\n"
+        }
+      ],
+      "checks": [
+        {
+          "id": "check-exists",
+          "provider": "file",
+          "params": {
+            "mode": "exists",
+            "path": "artifacts/slow-30.txt"
+          },
+          "required": true
+        }
+      ],
+      "adversarial_kind": "provider_timeout",
+      "tags": [
+        "timeout"
+      ],
+      "timeout_seconds": 1
+    }
+  ]
+}
