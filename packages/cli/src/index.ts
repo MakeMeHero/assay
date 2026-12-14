@@ -226,7 +226,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     return 0;
   }
   if (argv[0] === '--version' || argv[0] === 'version') {
-    process.stdout.write('assay 0.1.0\n');
+    process.stdout.write('assay 0.2.0\n');
     return 0;
   }
 

@@ -30,7 +30,7 @@ export async function handleMcpRequest(request: JsonRpcRequest, context: McpCont
     return {
       protocolVersion,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'assay', version: '0.1.0' },
+      serverInfo: { name: 'assay', version: '0.2.0' },
       instructions:
         'Assay verifies completion claims. assay_claim_submit records SELF_REPORTED claims only; assay_verify returns a machine verdict. Approval tools are not exposed.',
     };
