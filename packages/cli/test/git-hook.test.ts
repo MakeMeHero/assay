@@ -43,6 +43,9 @@ test('hook install --git writes an idempotent pre-push hook', async (t) => {
   const second = run(project, ['hook', 'install', '--git', '--write']);
   assert.equal(second.status, 0, second.stderr);
   assert.equal(await readFile(hook, 'utf8'), content);
+
+  const executed = spawnSync('sh', [hook], { cwd: project, encoding: 'utf8', timeout: 120000 });
+  assert.notEqual(executed.status, 0, 'a non-PASS verdict must block the hook');
 });
 
 test('hook install --git refuses to overwrite a foreign hook without --force', async (t) => {
