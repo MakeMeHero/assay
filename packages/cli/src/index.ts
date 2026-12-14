@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ConfigError } from './config.js';
 import { onePositional, parseOptions, UsageError } from './args.js';
@@ -923,7 +924,18 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   throw new UsageError(`unknown command: ${command}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+function isEntryPoint(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    // Global npm bins are symlinks on Unix; import.meta.url is already resolved.
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (error) {

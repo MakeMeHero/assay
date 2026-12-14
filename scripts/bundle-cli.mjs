@@ -1,0 +1,62 @@
+import { build } from 'esbuild';
+import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cliDir = path.join(root, 'packages', 'cli');
+
+async function workspaceAliases() {
+  const aliases = {};
+  for (const group of ['packages', 'packages/adapters']) {
+    const groupDir = path.join(root, group);
+    for (const entry of await readdir(groupDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const packageDir = path.join(groupDir, entry.name);
+      const manifestPath = path.join(packageDir, 'package.json');
+      if (!existsSync(manifestPath)) continue;
+      const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+      const sourceEntry = path.join(packageDir, 'src', 'index.ts');
+      if (typeof manifest.name === 'string' && manifest.name.startsWith('@assay/') && existsSync(sourceEntry)) {
+        aliases[manifest.name] = sourceEntry;
+      }
+    }
+  }
+  return aliases;
+}
+
+await build({
+  entryPoints: [path.join(cliDir, 'src', 'index.ts')],
+  outfile: path.join(cliDir, 'dist', 'assay.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  alias: await workspaceAliases(),
+  external: ['better-sqlite3', 'pg'],
+  banner: {
+    js: "import { createRequire as __assayCreateRequire } from 'node:module'; const require = __assayCreateRequire(import.meta.url);",
+  },
+  logLevel: 'info',
+});
+
+// Runtime assets are resolved relative to the bundled file, so mirror them into
+// the CLI package layout expected by import.meta.url lookups in a shipped install.
+await mkdir(path.join(cliDir, 'manual'), { recursive: true });
+await copyFile(path.join(root, 'assay-manual.html'), path.join(cliDir, 'manual', 'assay-manual.html'));
+
+const schemaSource = path.join(root, 'packages', 'schemas', 'schemas');
+const schemaTarget = path.join(cliDir, 'schemas');
+await mkdir(schemaTarget, { recursive: true });
+for (const name of await readdir(schemaSource)) {
+  if (name.endsWith('.schema.json')) {
+    await copyFile(path.join(schemaSource, name), path.join(schemaTarget, name));
+  }
+}
+
+await mkdir(path.join(cliDir, 'src'), { recursive: true });
+await copyFile(
+  path.join(root, 'packages', 'providers', 'src', 'win-job-helper.cs'),
+  path.join(cliDir, 'src', 'win-job-helper.cs'),
+);

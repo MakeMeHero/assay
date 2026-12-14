@@ -12,6 +12,8 @@
   ],
   "scripts": {
     "build": "tsc -b",
+    "build:bundle": "node scripts/bundle-cli.mjs",
+    "verify:package": "node scripts/verify-cli-package.mjs",
     "setup": "npm ci && npm run build && npm link",
     "test": "npm run build && node scripts/test.mjs",
     "test:only": "node scripts/test.mjs",
@@ -67,6 +69,7 @@
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.23.1",
+    "esbuild": "0.28.2",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }

@@ -1,6 +1,6 @@
 # Assay（符验）
 
-> **第一次使用？** 先打开 [HTML 使用手册](assay-manual.html)，或按三步走：`npm run setup` → 在项目里 `assay start` → `assay status`。命令行里随时 `assay manual` 打开手册。
+> **第一次使用？** 直接在你的项目里运行 `npx -y @makemehero008/assay start`（首次会自动下载，无需克隆仓库），之后用 `npx -y @makemehero008/assay status` 查看状态。也可以打开 [HTML 使用手册](assay-manual.html)，或在 Assay 仓库内用 `npm run setup` 开发。
 
 > **当前状态：Gate 0 已通过（有条件 Go）；P0 在 Windows + Linux 范围完成（P0 DoD 12/12，fixture 因 CRLF 归一化重新冻结）；P1-A 新鲜度、报告 v1、`protected_paths`、Compiler（纯模板 + 模型草案校验 + 锁文件策略）、Qualification（库 + per-Pack CLI + `qualified` 写回）、共享样本集（已签字为 approved）、CLI Shadow 工具与两个演示已实现并在 Windows + Linux 复验（全量 121 项测试：Windows 120 通过 + 1 平台跳过，Linux 121/121；P0 DoD 12/12、P1 DoD 16/16；Compiler 比例验收通过：一次通过率 20/20、合同有效覆盖率 20/20；共享集 20/20/10，误放/误拒 0，`recommended_use=enforce_eligible`）。真实仓库 Shadow 已在 4 个开源仓库完成 33 条请求并全部复核正确（误拒 0%、UNKNOWN 0%，达到 ≥3 仓库/≥30 请求/≥20 条复核正确的门槛），P1 出口在 Windows + Linux 范围内关闭；macOS 按项目所有者决定豁免，范围限定为 Windows + Linux，不表示 macOS 已通过验证。P2 的完成门禁代码能力已实现（`packages/gate`、Claude Code Stop 适配器、MCP v1、完整状态机、2 轮修复治理、人工覆盖、事件样本与 19 项 DoD 场景；Claude Code 2.1.346 headless 实测确认 Stop 阻断与同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 13/13，全量测试 161 项：Windows 160 通过 + 1 平台跳过、Linux 161/161）；P2-A 真实数据、enforce 四角色代理签核与真实仓库试点已完成，项目级 `.claude/settings.json` 在 Claude Code `2.1.346` 会话中实测加载并落库五类事件；**P2 出口已关闭（附条件）**：`enforce` 仅在试点仓库与单个 `qualified` Pack 上开启、默认仍为 `audit`，交互式 TUI 目视确认与真实误放样本仍为遗留观察项；P3 协议底座已实现并复验（统一事件规范 `1.0.0`、Mock Host、Adapter Contract Test、Claude Code L2 适配器迁移、Hermes L2 Python 插件、MCP/CLI L1 路径、`doctor --host`；跨宿主一致性在已发布路径上完成 20 组 × 3 次 × 4 路径：CLI、MCP-only、Claude Code、Hermes，verdict、失败条件集合与工作区指纹均 60/60 一致，期望匹配 240/240；契约测试 Claude Code 11/11、Hermes 12/12；真实 Hermes `2026.9.24` + 真实模型实测 PASS 放行与 FAILED → `deny_continue` 同会话继续；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 14/14，Linux 全量测试 190/190、P3 跨宿主 240/240）。**P3 本阶段验证范围限定为 Claude Code + Hermes，两家必需宿主均已发布，阶段出口已关闭**；Hermes 的 L2 真实模型证据平台为 Windows，Linux 只验证确定性契约与跨宿主驱动，不得表述为“Linux 已实机验证 L2”；DeepSeek Harness、WorkBuddy、pi 等其他 Agent 仅保留 MCP/CLI 兼容路径，不验证、不计入出口。P4 回归资产已实现并完成本地 DoD 复验（证据回放 7/7 一致且 Provider 调用 0、环境复跑 1 个真实 FAILED 并显式降级不可复现项、样本 53 条含真实 3 条、CI 退出码 0/1/2/3 与 JUnit、Pack diff、LangSmith 兼容导出契约、零业务写；Windows 与 Linux `verify:platform` 均 16/16），远端 PR 展示与供应商托管评测平台实机接收两项外部证据未取得，已由项目所有者于 2026-12-13 批准为范围例外并据此关闭 P4 阶段出口；两项仍是遗留观察项，不得宣称已对接供应商评测平台或已在远端 PR 上展示。P5 可信经验输出已实现并完成本地 DoD（Ed25519 结果凭证与离线校验、覆盖范围四段语义、签名撤销快照与派生级联、机器可读下游消费契约；25/25 构造反例拦截、误复用 25 → 0、43/43 受签名字段/结构注入篡改拒绝、私钥扫描干净），本地 DoD 通过（Windows 与 Linux `verify:platform` 均 17/17），2026-12-14 通过 Claude-Mem `17.3.7` 真实 MCP 接入补验（`save_memory` 写入受 `assert_usable_for` 门禁、回读、幂等、撤销快照推进后拒绝复用、专用项目清理），P5 阶段出口已关闭；范围仅限该下游版本与 Windows 宿主，不扩展为 Zep 或其他平台已接入，不得宣称“可信经验层已全面生产可用”。P6 浏览器与企业场景已实现四类只读 Provider（Browser / Database / Enterprise API / Kubernetes）与企业控制面（租户隔离、Runner 授权、Secret Broker、审计导出、保留策略），在模拟/只读环境完成本地 DoD（204 条冻结样本全部符合预期，租户隔离 11/11 拒绝，Secret canary 6 类工件零泄漏），Windows 与 Linux `verify:platform` 均 19/19（Windows 测试 264 项：263 通过 + 1 平台跳过；Linux 264/264），真实浏览器 Edge/CDP E2E 3/3；真实 PostgreSQL 16.16 只读角色 RBAC 与 PostgreSQL 控制面运行时（租户隔离、Runner、Secret、审计链、保留策略、HTTP + Worker、非 owner RLS）已实测，AI 代理安全评审已签核（`APPROVED_WITH_CONDITIONS`，未关闭 High/阻断级 0）；**P6 阶段出口已关闭，五项阻断缺口全部关闭（无范围例外）**：真实 k3s v1.31.5 Kubernetes 集群与真实 Keycloak 26.0.8 企业权限/审批 API 已实测；AI 代理签核不等同于独立第三方评审/渗透测试/人类签字，**不得宣称生产可用**。详见《P6 验收记录》与《P6 安全评审记录》。P7 标准与生态已完成本地可实施交付：Pack 规范 `1.0.0-rc.1`、Provider SDK 与一致性/认证套件、50 已知正确 + 50 已知错误 + 30 对抗样本的公开基准（误放 0、误拒 0、UNKNOWN 0、期望匹配 130/130）、8/8 全局红线回归、受控 Pack 模板库与下游采信复核（Claude-Mem 17.3.7，Windows）；Windows 与 Linux（Docker `node:22`）`verify:platform` 均 20/20（Linux 全量测试 268/268）。**P7 阶段出口已按项目所有者批准的范围例外关闭**：外部团队仅凭规范互操作、非 Assay 团队 Provider 认证、5 名真实用户连续 4 周留存三项外部证据仍未取得，作为遗留观察项处理；已补交语言无关互操作套件、不导入 Assay 包的 clean-room 实现、认证接收校验与留存计算工具。范围例外不等于外部证据已取得，因此只能称为“功能齐全、具备公开规范候选与可复现基准的工具”，**不得宣称完整项目、规范 v1.0 已冻结、外部互操作已经完成或生产可用**。决定见《P7 阶段出口决定》，《P7 验收记录》与《P7 Pack 规范》同步记录。**
 > 初始验收由授权 AI 代理签核，其后由小赵、小钱、小孙、小李确认范围；方案 A 修复证据见《P0 验收记录》§11，P1 证据见《P1 验收记录》，P2 证据见《P2 验收记录》，P3 证据见《P3 验收记录》与《P3 能力核实》，P4 证据见《P4 验收记录》与 `fixtures/p4/`。共享样本集签字、P2 宿主实测与 P2 出口签核、P3 协议底座验收同样由项目所有者授权的 AI 代理执行，不等同于具名人类签字。不得把 P1/P2/P3 剩余项及后续规划表述为已实现，不得宣称 macOS 支持或 `enforce` 已在生产项目启用，不得宣称 Hermes 在 Linux 已完成真实模型 L2 验证（其 Windows 实机证据与平台边界见《P3 验收记录》§3.8/§5），也不得把 DeepSeek Harness、WorkBuddy、pi 的 MCP/CLI 兼容写成“已支持/已强制”；`enforce` 目前仅在试点仓库与单个 `qualified` Pack 上开启，默认仍为 `audit`，P2 的遗留观察项见《P2 验收记录》§11，P3 的平台边界与观察项见《P3 验收记录》§5，P4 的外部证据缺口见《P4 验收记录》§5；不得把本地 LangSmith 兼容接收端写成供应商平台已接收，也不得把 `ci-pr-report.md` 写成远端 PR 已展示。
@@ -74,7 +74,32 @@ P1 的版本化报告、共享样本集和修复建议现可被 P2 门禁直接�
 
 > 完整图文手册：[assay-manual.html](assay-manual.html)。命令行里随时 `assay manual` 打开。
 
-**准备一次（在 Assay 仓库）**，需要 Node >= 22.16：
+需要 Node >= 22.16。以下示例中的 `assay` 若未全局安装，等价于 `npx -y @makemehero008/assay`。
+
+### 方式 A：从 npm 一条命令接入（推荐，无需克隆仓库）
+
+```bash
+cd <目标项目>
+npx -y @makemehero008/assay start
+```
+
+之后可用 `npx -y @makemehero008/assay status` 查看状态。如果会在多个项目反复使用，建议全局安装一次：
+
+```bash
+npm i -g @makemehero008/assay
+assay start
+assay status
+```
+
+中国网络首次安装 `better-sqlite3` 前，建议先执行一次二进制镜像配置：
+
+```bash
+npm config set better_sqlite3_binary_host_mirror https://npmmirror.com/mirrors/better-sqlite3
+```
+
+### 方式 B：在 Assay 仓库内使用（开发/贡献）
+
+**准备一次（在 Assay 仓库）**：
 
 ```bash
 npm run setup     # npm ci + npm run build + npm link

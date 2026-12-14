@@ -480,8 +480,8 @@
     <div class="steps">
       <article class="step" data-step="1">
         <h3>安装一次</h3>
-        <p>在 Assay 仓库执行 <code>npm run setup</code>：安装依赖、构建、把 <code>assay</code> 链到命令行。</p>
-        <span class="mini">npm run setup</span>
+        <p>从 npm 全局安装，无需克隆仓库；也可以不安装，直接在项目里 <code>npx</code> 运行。</p>
+        <span class="mini">npm i -g @makemehero008/assay</span>
       </article>
       <article class="step" data-step="2">
         <h3>一条命令接入项目</h3>
@@ -535,15 +535,14 @@
         <h3>第 1 步：安装 Assay（每台机器一次）</h3>
         <div class="code">
           <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
-          <pre><code>git clone &lt;Assay 仓库地址&gt; assay
-cd assay
-npm run setup</code></pre>
+          <pre><code>npm i -g @makemehero008/assay</code></pre>
         </div>
-        <p><code>npm run setup</code> 等价于 <code>npm ci &amp;&amp; npm run build &amp;&amp; npm link</code>。最后一步会把 <code>assay</code> 命令链接到当前 npm 全局前缀，之后在任何项目目录都能直接运行。</p>
+        <p>安装后 <code>assay</code> 命令在任意项目目录可用。不想全局安装时，也可以直接在项目里运行 <code>npx -y @makemehero008/assay start</code>，首次会自动下载，无需克隆仓库。</p>
         <div class="warn">
-          <strong>如果 <code>npm link</code> 失败</strong>
-          先确认 npm 全局 bin 目录在 <code>PATH</code> 中（<code>npm prefix -g</code> 可查看）。也可以跳过全局链接，改用完整路径：<code>node &lt;assay目录&gt;/packages/cli/dist/index.js &lt;命令&gt;</code>。
+          <strong>中国网络首次安装</strong>
+          <code>better-sqlite3</code> 的预编译包默认从 GitHub 下载。建议先执行一次：<code>npm config set better_sqlite3_binary_host_mirror https://npmmirror.com/mirrors/better-sqlite3</code>。
         </div>
+        <p>在 Assay 仓库内开发或贡献时，仍使用 <code>npm run setup</code>（<code>npm ci &amp;&amp; npm run build &amp;&amp; npm link</code>）。若 <code>npm link</code> 失败，确认 npm 全局 bin 目录在 <code>PATH</code> 中（<code>npm prefix -g</code>），或使用完整路径 <code>node &lt;assay目录&gt;/packages/cli/dist/index.js &lt;命令&gt;</code>。</p>
 
         <h3>第 2 步：接入你的项目</h3>
         <div class="code">
@@ -551,7 +550,7 @@ npm run setup</code></pre>
           <pre><code>cd &lt;你的项目&gt;
 assay start</code></pre>
         </div>
-        <p>它会问一个问题：<strong>“这次任务完成后，什么应该为真？”</strong> 直接回车会使用默认目标，也可以输入你自己的验收目标。随后一条命令完成：</p>
+        <p>若第 1 步没有全局安装，这里运行 <code>npx -y @makemehero008/assay start</code>。它会问一个问题：<strong>“这次任务完成后，什么应该为真？”</strong> 直接回车会使用默认目标，也可以输入你自己的验收目标。随后一条命令完成：</p>
         <ol>
           <li>创建 <code>assay.config.json</code> 与 SQLite 数据库；</li>
           <li>根据项目结构编译 <code>pack.yaml</code>，校验并冻结（写入 digest、签字人与时间）；</li>

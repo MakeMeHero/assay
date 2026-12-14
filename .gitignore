@@ -9,3 +9,6 @@ gate0/.cache/
 *.tsbuildinfo
 .assay-test-report.tap
 fixtures/p0/workspaces/*/.assay-test-report.tap
+packages/cli/manual/
+packages/cli/schemas/
+packages/cli/src/win-job-helper.cs

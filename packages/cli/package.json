@@ -1,25 +1,32 @@
 {
-  "name": "@assay/cli",
+  "name": "@makemehero008/assay",
   "version": "0.1.0",
-  "private": true,
+  "description": "Assay (符验) - local verification with evidence",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "bin": {
+    "assay": "dist/assay.js"
+  },
+  "files": [
+    "dist/assay.js",
+    "manual/",
+    "schemas/",
+    "src/win-job-helper.cs"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/bundle-cli.mjs"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitee.com/missstar008/assay.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
-    "@assay/adapter-claude-code": "0.1.0",
-    "@assay/adapter-contract": "0.1.0",
-    "@assay/compiler": "0.1.0",
-    "@assay/core": "0.1.0",
-    "@assay/credential": "0.1.0",
-    "@assay/enterprise": "0.1.0",
-    "@assay/gate": "0.1.0",
-    "@assay/mcp": "0.1.0",
-    "@assay/providers": "0.1.0",
-    "@assay/qualification": "0.1.0",
-    "@assay/regression": "0.1.0",
-    "@assay/runtime": "0.1.0",
-    "@assay/schemas": "0.1.0",
-    "@assay/sdk": "0.1.0",
-    "@assay/storage": "0.1.0"
+    "better-sqlite3": "^12.6.0",
+    "pg": "^8.23.1"
   }
 }
