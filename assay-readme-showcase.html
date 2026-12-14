@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assay 符验 · Agent 完成声明的独立验收</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#070b14; --bg2:#0b1120; --panel:#0e1628; --panel2:#111c33;
+  --line:rgba(148,163,184,.14); --line2:rgba(148,163,184,.26);
+  --txt:#e6edf7; --sub:#94a3b8; --dim:#64748b;
+  --cyan:#22d3ee; --violet:#a78bfa; --blue:#60a5fa;
+  --pass:#34d399; --fail:#f87171; --unk:#fbbf24;
+  --pass-bg:rgba(52,211,153,.08); --fail-bg:rgba(248,113,113,.08); --unk-bg:rgba(251,191,36,.08);
+  --grad:linear-gradient(100deg,#22d3ee,#818cf8 55%,#c084fc);
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --sans:'Noto Sans SC',-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(900px 500px at 15% -5%,rgba(34,211,238,.09),transparent 60%),
+             radial-gradient(900px 520px at 85% 0%,rgba(167,139,250,.10),transparent 60%),
+             radial-gradient(700px 700px at 50% 110%,rgba(96,165,250,.06),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 75%);}
+a{color:var(--cyan);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* ===== 导航 ===== */
+nav{position:sticky;top:0;z-index:50;background:rgba(7,11,20,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1120px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:.5px}
+.logo-mark{width:30px;height:30px;border-radius:9px;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#04121a;font-size:15px;font-weight:900;font-family:var(--mono)}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{color:var(--sub);font-size:13.5px;padding:6px 12px;border-radius:8px;transition:.2s}
+.nav-links a:hover{color:var(--txt);background:rgba(148,163,184,.1)}
+.lang-btn{margin-left:10px;border:1px solid var(--line2);background:rgba(148,163,184,.08);color:var(--txt);font-family:var(--sans);font-size:13px;padding:6px 14px;border-radius:999px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:6px}
+.lang-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+@media(max-width:860px){.nav-links{display:none}}
+
+/* ===== Hero ===== */
+.hero{padding:84px 0 30px;text-align:center}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:3px;color:var(--cyan);border:1px solid rgba(34,211,238,.3);background:rgba(34,211,238,.07);padding:6px 16px;border-radius:999px;margin-bottom:26px}
+.kicker i{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+h1.title{font-size:clamp(42px,7vw,68px);font-weight:900;line-height:1.15;letter-spacing:1px}
+h1.title .en{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1.title .zh{font-size:.55em;color:var(--sub);font-weight:700;vertical-align:middle;margin-left:10px}
+.slogan{margin:22px auto 0;font-size:clamp(17px,2.6vw,23px);font-weight:700;max-width:760px}
+.slogan em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-desc{margin:16px auto 0;color:var(--sub);max-width:720px;font-size:15px}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.badge{display:inline-flex;align-items:center;font-family:var(--mono);font-size:12px;border-radius:7px;overflow:hidden;border:1px solid var(--line2)}
+.badge b{padding:4px 10px;background:rgba(148,163,184,.14);color:var(--sub);font-weight:600}
+.badge span{padding:4px 10px;font-weight:600}
+.b-npm span{background:rgba(203,56,55,.2);color:#ff8a80}
+.b-node span{background:rgba(51,153,51,.2);color:#7ee787}
+.b-plat span{background:rgba(0,120,214,.22);color:#79c0ff}
+.b-pack span{background:rgba(111,66,193,.25);color:#d2a8ff}
+
+/* 状态条 */
+.status-card{margin:38px auto 0;max-width:920px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(17,28,51,.7),rgba(14,22,40,.7));border-radius:16px;padding:20px 24px;text-align:left}
+.status-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.status-head .tag{font-size:12px;font-family:var(--mono);color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:2px 10px;border-radius:999px}
+.status-head span.txt{font-weight:700;font-size:14.5px}
+.stage-track{display:flex;gap:8px;flex-wrap:wrap}
+.stage{flex:1;min-width:86px;border:1px solid rgba(52,211,153,.3);background:var(--pass-bg);border-radius:10px;padding:8px 10px;text-align:center;position:relative}
+.stage b{display:block;font-family:var(--mono);font-size:14px;color:var(--pass)}
+.stage span{display:block;font-size:11px;color:var(--sub);margin-top:2px;line-height:1.4}
+.stage.cond{border-color:rgba(251,191,36,.35);background:var(--unk-bg)}
+.stage.cond b{color:var(--unk)}
+.status-note{margin-top:12px;font-size:12.5px;color:var(--dim)}
+.status-note .ok{color:var(--pass)} .status-note .no{color:var(--unk)}
+
+/* ===== 通用 Section ===== */
+section{padding:72px 0 8px}
+.sec-head{margin-bottom:34px}
+.sec-num{font-family:var(--mono);font-size:13px;color:var(--cyan);letter-spacing:2px}
+.sec-title{font-size:clamp(26px,4vw,34px);font-weight:900;margin-top:6px}
+.sec-sub{color:var(--sub);margin-top:8px;max-width:760px}
+
+/* 问题卡片 */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:960px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.grid4,.grid2{grid-template-columns:1fr}}
+.prob{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:20px;position:relative;overflow:hidden;transition:.25s}
+.prob:hover{border-color:rgba(248,113,113,.4);transform:translateY(-3px)}
+.prob::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--fail),transparent)}
+.prob .icon{font-size:20px;margin-bottom:10px;display:block}
+.prob p{font-size:13.5px;color:var(--sub);min-height:66px}
+.prob .res{margin-top:12px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--fail);background:var(--fail-bg);border:1px solid rgba(248,113,113,.3);padding:3px 12px;border-radius:999px}
+
+/* 流程管线 */
+.pipeline{margin:36px 0 8px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,var(--panel2),var(--panel));padding:30px 26px}
+.pipe-label{text-align:center;font-size:13px;color:var(--dim);letter-spacing:2px;margin-bottom:22px;font-family:var(--mono)}
+.pipe-flow{display:flex;align-items:stretch;justify-content:center;gap:0;flex-wrap:wrap}
+.pipe-node{flex:1;min-width:130px;max-width:190px;text-align:center;padding:16px 10px;border-radius:12px;border:1px solid var(--line2);background:rgba(148,163,184,.05);position:relative}
+.pipe-node .n{font-family:var(--mono);font-size:11px;color:var(--cyan);display:block;margin-bottom:6px}
+.pipe-node span.t{font-size:13.5px;font-weight:700;display:block;line-height:1.5}
+.pipe-node.hot{border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.08);box-shadow:0 0 24px rgba(34,211,238,.12)}
+.pipe-arrow{display:flex;align-items:center;padding:0 8px;color:var(--cyan);font-size:18px}
+@media(max-width:860px){.pipe-flow{flex-direction:column;align-items:center}.pipe-node{max-width:340px;width:100%}.pipe-arrow{transform:rotate(90deg);padding:4px 0}}
+
+/* 对比 */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+@media(max-width:760px){.vs{grid-template-columns:1fr}}
+.vs-col{border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.vs-col.old{background:rgba(148,163,184,.04)}
+.vs-col.new{background:rgba(34,211,238,.05);border-color:rgba(34,211,238,.3)}
+.vs-col h4{padding:14px 20px;font-size:14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.vs-col.old h4{color:var(--dim)} .vs-col.new h4{color:var(--cyan)}
+.vs-col ul{list-style:none;padding:8px 0}
+.vs-col li{padding:11px 20px;font-size:13.5px;color:var(--sub);border-bottom:1px dashed rgba(148,163,184,.1);display:flex;gap:10px;align-items:baseline}
+.vs-col li:last-child{border-bottom:none}
+.vs-col.new li{color:var(--txt)}
+.vs-col li i{font-style:normal;flex-shrink:0}
+.vs-col.old li i{color:var(--dim)} .vs-col.new li i{color:var(--cyan)}
+
+/* 原则横幅 */
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+@media(max-width:760px){.principles{grid-template-columns:1fr}}
+.principle{border:1px solid rgba(167,139,250,.3);background:linear-gradient(160deg,rgba(167,139,250,.09),rgba(14,22,40,.6));border-radius:14px;padding:20px;display:flex;gap:14px;align-items:flex-start}
+.principle .no{font-family:var(--mono);font-weight:700;color:var(--violet);font-size:20px;line-height:1.3}
+.principle span{font-size:14px;font-weight:700;line-height:1.65}
+
+/* 能力卡片 */
+.caps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:960px){.caps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.caps{grid-template-columns:1fr}}
+.cap{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:22px 20px;transition:.25s;position:relative}
+.cap:hover{transform:translateY(-4px);border-color:rgba(34,211,238,.45);box-shadow:0 12px 32px rgba(2,8,20,.6)}
+.cap .ic{width:42px;height:42px;border-radius:11px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.25);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.cap .ic svg{width:20px;height:20px;stroke:var(--cyan);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cap h5{font-size:15px;font-weight:700;margin-bottom:6px}
+.cap p{font-size:12.8px;color:var(--sub);line-height:1.7}
+
+/* 典型用法 */
+.uses{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+@media(max-width:960px){.uses{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.uses{grid-template-columns:1fr}}
+.use{border:1px dashed var(--line2);border-radius:14px;padding:18px;background:rgba(148,163,184,.03)}
+.use .tag{font-family:var(--mono);font-size:11px;color:var(--violet);letter-spacing:1px;display:block;margin-bottom:8px}
+.use h6{font-size:14px;margin-bottom:6px}
+.use p{font-size:12.5px;color:var(--sub)}
+
+/* 能/不能 */
+.cando{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+@media(max-width:760px){.cando{grid-template-columns:1fr}}
+.cando-col{border-radius:16px;padding:6px 0;border:1px solid var(--line)}
+.cando-col.yes{background:var(--pass-bg);border-color:rgba(52,211,153,.3)}
+.cando-col.no{background:var(--fail-bg);border-color:rgba(248,113,113,.3)}
+.cando-col h4{padding:14px 22px 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.cando-col.yes h4{color:var(--pass)} .cando-col.no h4{color:var(--fail)}
+.cando-col ul{list-style:none;padding:0 12px 12px}
+.cando-col li{display:flex;gap:10px;padding:9px 10px;font-size:13.5px;color:var(--txt);border-radius:8px;align-items:baseline}
+.cando-col li:hover{background:rgba(148,163,184,.06)}
+.cando-col li i{font-style:normal;font-weight:900;flex-shrink:0}
+.cando-col.yes li i{color:var(--pass)} .cando-col.no li i{color:var(--fail)}
+.callout{margin-top:16px;border-left:3px solid var(--unk);background:var(--unk-bg);border-radius:0 12px 12px 0;padding:14px 18px;font-size:13.5px;color:var(--sub)}
+.callout b{color:var(--unk)}
+
+/* 三态判定 */
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:860px){.verdicts{grid-template-columns:1fr}}
+.verdict{border-radius:18px;padding:26px 24px;border:1px solid;position:relative;overflow:hidden;transition:.25s}
+.verdict:hover{transform:translateY(-4px)}
+.verdict::before{content:"";position:absolute;top:0;left:0;right:0;height:4px}
+.v-pass{border-color:rgba(52,211,153,.35);background:linear-gradient(180deg,rgba(52,211,153,.1),var(--panel))}
+.v-pass::before{background:var(--pass)}
+.v-fail{border-color:rgba(248,113,113,.35);background:linear-gradient(180deg,rgba(248,113,113,.1),var(--panel))}
+.v-fail::before{background:var(--fail)}
+.v-unk{border-color:rgba(251,191,36,.35);background:linear-gradient(180deg,rgba(251,191,36,.1),var(--panel))}
+.v-unk::before{background:var(--unk)}
+.verdict .code{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:1px}
+.v-pass .code{color:var(--pass)} .v-fail .code{color:var(--fail)} .v-unk .code{color:var(--unk)}
+.verdict .exit{position:absolute;top:22px;right:22px;font-family:var(--mono);font-size:11.5px;color:var(--dim);border:1px solid var(--line2);padding:3px 10px;border-radius:999px}
+.verdict .mean{margin-top:12px;font-size:13.5px;color:var(--sub);min-height:70px}
+.verdict .act{margin-top:14px;border-top:1px dashed var(--line2);padding-top:14px;font-size:13.5px;font-weight:700;display:flex;gap:8px;align-items:baseline}
+.v-pass .act{color:var(--pass)} .v-fail .act{color:var(--fail)} .v-unk .act{color:var(--unk)}
+
+/* 铁律 */
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media(max-width:960px){.rules{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.rules{grid-template-columns:1fr}}
+.rule{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px;text-align:center}
+.rule .no{width:34px;height:34px;margin:0 auto 10px;border-radius:50%;background:var(--grad);color:#04121a;font-family:var(--mono);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.rule span{font-size:13px;font-weight:600;line-height:1.7;display:block}
+
+/* 架构 */
+.arch{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,var(--panel2),var(--panel));padding:30px 26px}
+.layer{border:1px solid var(--line2);border-radius:14px;background:rgba(148,163,184,.04);padding:16px 20px;display:grid;grid-template-columns:150px 1fr 250px;gap:16px;align-items:center;transition:.2s}
+.layer:hover{border-color:rgba(96,165,250,.5);background:rgba(96,165,250,.06)}
+@media(max-width:860px){.layer{grid-template-columns:1fr}}
+.layer .lname{display:flex;flex-direction:column;gap:2px}
+.layer .lname b{font-size:15px;color:var(--blue)}
+.layer .lname span{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--mono);font-size:11.5px;color:var(--txt);background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.28);padding:3px 10px;border-radius:7px}
+.layer .notdo{font-size:12px;color:var(--dim);border-left:2px solid rgba(248,113,113,.4);padding-left:12px;line-height:1.6}
+.layer .notdo b{color:var(--fail);font-weight:600;display:block;font-size:11px;letter-spacing:1px}
+@media(max-width:860px){.layer .notdo{border-left:none;padding-left:0;border-top:1px dashed var(--line);padding-top:10px}}
+.arch-arrow{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0;color:var(--dim);font-size:12px}
+.arch-arrow .a{color:var(--cyan);font-size:16px}
+.arch-arrow span.lbl{font-family:var(--mono);font-size:11px;letter-spacing:1px}
+.layer.out{border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.06)}
+.layer.out .lname b{color:var(--cyan)}
+.eco{margin-top:16px;border:1px dashed rgba(167,139,250,.4);border-radius:14px;padding:16px 20px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:rgba(167,139,250,.05)}
+.eco b{color:var(--violet);font-size:14px;flex-shrink:0}
+.eco .chips .chip{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3)}
+.eco span.note{font-size:12px;color:var(--dim)}
+
+/* 生命周期 */
+.life{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:34px;counter-reset:step}
+@media(max-width:960px){.life{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){.life{grid-template-columns:repeat(2,1fr)}}
+.life-step{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px 16px;position:relative}
+.life-step::before{counter-increment:step;content:counter(step,decimal-leading-zero);font-family:var(--mono);font-size:22px;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:block;margin-bottom:8px}
+.life-step h6{font-size:13.5px;margin-bottom:6px}
+.life-step p{font-size:11.8px;color:var(--sub);line-height:1.65}
+
+/* 核心对象 */
+.objs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media(max-width:960px){.objs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.objs{grid-template-columns:1fr}}
+.obj{border:1px solid var(--line);border-radius:14px;background:linear-gradient(165deg,rgba(96,165,250,.08),var(--panel));padding:20px}
+.obj .en{font-family:var(--mono);font-size:11px;color:var(--blue);letter-spacing:.5px;display:block;margin-bottom:6px}
+.obj h6{font-size:15px;margin-bottom:8px}
+.obj p{font-size:12.5px;color:var(--sub)}
+
+/* 代码块 */
+.term{border:1px solid var(--line2);border-radius:12px;background:#0a0f1c;overflow:hidden;margin-top:14px}
+.term-bar{display:flex;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(148,163,184,.05)}
+.term-bar i{width:10px;height:10px;border-radius:50%;display:block}
+.term-bar i:nth-child(1){background:#ff5f57}.term-bar i:nth-child(2){background:#febc2e}.term-bar i:nth-child(3){background:#28c840}
+.term-bar span{margin-left:8px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.copy{margin-left:auto;background:none;border:1px solid var(--line2);color:var(--dim);font-size:11px;font-family:var(--mono);padding:2px 10px;border-radius:6px;cursor:pointer;transition:.2s}
+.copy:hover{color:var(--cyan);border-color:var(--cyan)}
+.term pre{padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.85;color:#c9d7ee}
+.term pre .c{color:#5b6b85}
+.term pre .p{color:var(--cyan)}
+.term pre .g{color:var(--pass)}
+.term pre .y{color:var(--unk)}
+
+/* 快速上手 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:960px){.steps{grid-template-columns:1fr}}
+.step{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:22px;display:flex;flex-direction:column}
+.step .s-no{display:inline-flex;align-items:center;gap:10px;margin-bottom:12px}
+.step .s-no i{font-style:normal;width:30px;height:30px;border-radius:9px;background:var(--grad);color:#04121a;font-family:var(--mono);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.step .s-no b{font-size:15px}
+.step>p{font-size:12.8px;color:var(--sub)}
+.step .term{flex:1}
+.env-line{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.env-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:rgba(148,163,184,.06);border-radius:999px;padding:6px 16px;font-size:13px}
+.env-pill i{font-style:normal;color:var(--cyan)}
+
+/* 命令表 */
+.cmd-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:26px}
+.cmd-table th{background:rgba(148,163,184,.08);text-align:left;padding:12px 18px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line)}
+.cmd-table td{padding:11px 18px;font-size:13.5px;border-bottom:1px solid rgba(148,163,184,.08);color:var(--sub)}
+.cmd-table tr:last-child td{border-bottom:none}
+.cmd-table tr:hover td{background:rgba(34,211,238,.04)}
+.cmd-table code{font-family:var(--mono);font-size:12.5px;color:var(--cyan);background:rgba(34,211,238,.08);padding:2px 8px;border-radius:6px;white-space:nowrap}
+.exit-codes{display:flex;gap:8px;flex-wrap:wrap}
+.ec{font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:6px;border:1px solid}
+.ec0{color:var(--pass);border-color:rgba(52,211,153,.4);background:var(--pass-bg)}
+.ec1{color:var(--fail);border-color:rgba(248,113,113,.4);background:var(--fail-bg)}
+.ec2{color:var(--unk);border-color:rgba(251,191,36,.4);background:var(--unk-bg)}
+.ec3{color:var(--sub);border-color:var(--line2);background:rgba(148,163,184,.08)}
+
+/* 模式 & 提示 */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+@media(max-width:760px){.modes{grid-template-columns:1fr}}
+.mode{border-radius:14px;padding:20px;border:1px solid var(--line)}
+.mode.audit{background:rgba(96,165,250,.06);border-color:rgba(96,165,250,.3)}
+.mode.enforce{background:rgba(251,191,36,.06);border-color:rgba(251,191,36,.3)}
+.mode code{font-family:var(--mono);font-size:15px;font-weight:700}
+.mode.audit code{color:var(--blue)} .mode.enforce code{color:var(--unk)}
+.mode p{font-size:13px;color:var(--sub);margin-top:8px}
+.tip{margin-top:16px;border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:0 12px 12px 0;background:rgba(34,211,238,.05);padding:14px 18px;font-size:13px;color:var(--sub)}
+.tip code{font-family:var(--mono);font-size:12px;color:var(--cyan);word-break:break-all}
+
+/* 文档 */
+.docs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:960px){.docs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.docs{grid-template-columns:1fr}}
+.doc{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:20px;transition:.2s}
+.doc:hover{border-color:rgba(34,211,238,.4);transform:translateY(-3px)}
+.doc .ic{font-size:20px;display:block;margin-bottom:10px}
+.doc h6{font-size:14px;margin-bottom:6px}
+.doc p{font-family:var(--mono);font-size:11.5px;color:var(--dim);word-break:break-all}
+.doc.wide{grid-column:1/-1}
+.doc .pchip{display:inline-block;font-family:var(--mono);font-size:11.5px;color:var(--sub);border:1px solid var(--line2);border-radius:6px;padding:2px 9px;margin:3px 4px 0 0}
+
+footer{margin-top:80px;border-top:1px solid var(--line);padding:34px 0 44px;text-align:center;color:var(--dim);font-size:13px}
+footer .f-slogan{font-weight:700;color:var(--sub);margin-bottom:8px;font-size:14px}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.reveal.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-in">
+    <div class="logo"><span class="logo-mark">A</span><span>Assay <span style="color:var(--dim);font-weight:500">符验</span></span></div>
+    <div class="nav-links" id="navLinks"></div>
+    <button class="lang-btn" id="langBtn" onclick="toggleLang()"></button>
+  </div>
+</nav>
+<div id="app"></div>
+<script>
+/* ===== 双语内容数据（[中文, English]） ===== */
+var lang = 'zh';
+function t(pair){ return pair[lang==='zh'?0:1]; }
+
+var NAV = [
+  ['why',['理念','Why']],['cap',['能力','Capabilities']],['verdict',['三态判定','Verdict']],
+  ['arch',['架构','Architecture']],['start',['快速上手','Quick Start']],['docs',['文档','Docs']]
+];
+
+var PROBLEMS = [
+  {i:'🧪', p:['测试根本没跑，或跑的是修改前的版本','Tests never ran, or ran against pre-change code'], c:['假通过','False pass']},
+  {i:'🎯', p:['只测了一个文件，却宣称整个任务完成','One file was tested, the whole task was declared done'], c:['漏验','Missed verification']},
+  {i:'🚦', p:['门禁只有「通过 / 失败」两态','The gate has only pass / fail states'], c:['证据不足时被迫猜','Forced to guess']},
+  {i:'🔗', p:['结论没绑定版本、范围和时间','Verdict not bound to version, scope and time'], c:['无法复核与复用','Unreviewable, unreusable']}
+];
+
+var FLOW = [
+  ['Agent 声明完成','Agent claims done'],['冻结验证包','Freeze the Pack'],['独立采集证据','Collect evidence'],
+  ['三态判定','Three-state verdict'],['报告 / 凭证','Report / Credential']
+];
+
+var COMPARE = [
+  [['Agent 说「完成」→ 直接结束','Agent says "done" → task ends'],['Agent 说「完成」→ 独立验收 → PASS 才结束','"Done" → independent verification → ends only on PASS']],
+  [['只有通过 / 失败','Pass / fail only'],['PASS / FAILED / UNKNOWN','PASS / FAILED / UNKNOWN']],
+  [['「测试过了」','"The tests passed"'],['证据 + 工作区指纹 + 时间 + Pack 版本','Evidence + fingerprint + time + Pack version']],
+  [['结论用完即弃','Verdicts are disposable'],['可回放、可签名、可撤销','Replayable, signable, revocable']]
+];
+
+var PRINCIPLES = [
+  ['Agent 自述不是证据','Agent self-reports are not evidence'],
+  ['基础设施异常绝不产出 PASS','Infrastructure failures never produce PASS'],
+  ['答不上来就说 UNKNOWN，而不是猜','Say UNKNOWN instead of guessing']
+];
+
+var ICONS = {
+  gate:'<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+  eye:'<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  tri:'<svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+  report:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
+  replay:'<svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>',
+  key:'<svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.4 11.6L21 2m-4 2l3 3"/></svg>',
+  plug:'<svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+  server:'<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>'
+};
+
+var CAPS = [
+  {ic:'gate',  t:['完成门禁','Completion gate'], d:['Agent 结束时自动验收：PASS 放行、FAILED 留在原上下文修复、UNKNOWN 交回给人','Auto-verify at task end: PASS ends it, FAILED keeps it fixing in context, UNKNOWN goes to a human']},
+  {ic:'eye',   t:['独立证据','Independent evidence'], d:['回到真实环境，File / Git / Test / HTTP / Browser / DB / API / K8s 只读采集','Read-only collection in the real environment via File / Git / Test / HTTP / Browser / DB / API / K8s']},
+  {ic:'tri',   t:['三态判定','Three-state verdict'], d:['把「不知道」作为一等公民，证据缺失或异常不猜','"Don\'t know" is a first-class outcome; missing evidence or errors are never guessed away']},
+  {ic:'report',t:['可复核报告','Reviewable report'], d:['四段式：已验证 / 仅自述 / 未验证 / 失败与修复建议','Four parts: verified / self-reported only / unverified / failures & remediation']},
+  {ic:'replay',t:['回归资产','Regression assets'], d:['证据回放、环境复跑、失败转样本、Pack diff、CI + JUnit','Evidence replay, re-run, failure-to-sample, Pack diff, CI + JUnit']},
+  {ic:'key',   t:['结果凭证','Result credential'], d:['Ed25519 签名、覆盖范围、撤销快照；下游按用途与上下文校验','Ed25519 signature, coverage scope, revocation snapshots; downstream validates usage & context']},
+  {ic:'plug',  t:['跨宿主','Cross-host'], d:['Claude Code、Hermes 已实测；CLI / MCP 通用入口','Claude Code & Hermes tested; CLI / MCP are universal entry points']},
+  {ic:'server',t:['企业场景','Enterprise'], d:['浏览器、数据库、企业 API、K8s 只读 Provider 与租户隔离','Read-only Browser / DB / API / K8s providers plus tenant isolation']}
+];
+
+var USES = [
+  {tag:'LOCAL DEV', t:['本地开发','Local development'], d:['Claude Code / Hermes 任务结束时自动验收，默认只记录不阻断','Auto-verify when a task ends; records only by default']},
+  {tag:'CI', t:['流水线','Pipeline'], d:['同一套 Pack 在 CI 执行，退出码 0/1/2/3，输出 JUnit','Same Pack in CI, exit codes 0/1/2/3, JUnit output']},
+  {tag:'DOWNSTREAM', t:['下游系统','Downstream'], d:['机器 PASS 变成带覆盖范围的签名凭证，供评测、记忆、Skill 消费','Machine PASS becomes a signed credential for evaluation, memory & skills']},
+  {tag:'ENTERPRISE', t:['企业验证','Enterprise verification'], d:['只读凭据验证真实业务状态，而不是只看页面「提交成功」','Verify real business state read-only, not just a page saying "submitted"']}
+];
+
+var CAN = [
+  ['判断指定时间、Pack、证据范围内的任务是否达标','Decide whether a task meets acceptance at a given time, Pack and evidence scope'],
+  ['区分已验证、仅自述、未验证','Distinguish verified, self-reported only, and unverified'],
+  ['在 Agent 结束时提供可强制、可审计的门禁','An enforceable, auditable gate at the end of an agent session'],
+  ['输出带覆盖范围、可签名、可撤销的凭证','Credentials with coverage scope, signature and revocation'],
+  ['把失败变成可回放、可训练、可比较的资产','Turn failures into replayable, trainable, comparable assets']
+];
+var CANNOT = [
+  ['证明代码绝对无 Bug','Prove code has absolutely no bugs'],
+  ['保证用户意图被正确理解','Guarantee that user intent was understood correctly'],
+  ['证明验证器本身绝对无缺陷','Prove the verifier itself is free of defects'],
+  ['抵抗同机最高权限的恶意 Agent（本地模式）','Resist a same-machine highest-privilege malicious agent (local mode)'],
+  ['替代评测平台、记忆系统、Skill 平台','Replace evaluation, memory or skill platforms']
+];
+
+var VERDICTS = [
+  {cls:'v-pass', code:'PASS', exit:'exit 0', m:['全部 required 通过，证据新鲜','All required checks passed and evidence is fresh'], a:['✓ 允许结束','✓ Allow the task to end']},
+  {cls:'v-fail', code:'FAILED', exit:'exit 1', m:['任一 required 得到可靠失败证据','At least one required check has reliable failure evidence'], a:['✕ 阻止结束，只返回缺失条件与下一步','✕ Block; return missing conditions & next step']},
+  {cls:'v-unk', code:'UNKNOWN', exit:'exit 2', m:['超时、异常、权限不足、证据缺失或过期','Timeout, error, insufficient permission, missing or stale evidence'], a:['? 转人工，不猜测','? Hand off to a human; never guess']}
+];
+
+var RULES = [
+  ['基础设施异常绝不产出 PASS','Infrastructure failures never produce PASS'],
+  ['Agent 自述不是证据','Agent self-reports are not evidence'],
+  ['冻结后的 Pack 不能被 Agent 静默修改','A frozen Pack cannot be silently modified'],
+  ['每条判定绑定 Pack 版本 + 证据范围 + 时间','Every verdict binds Pack version + scope + time']
+];
+
+var LAYERS = [
+  {n:['宿主 / Agent','Host / Agent'], en:'HOST', chips:['Claude Code','Hermes','CLI','MCP','CI'],
+   does:['执行任务、发出完成声明、调用门禁','Runs tasks, emits claims, calls the gate'], not:['不决定 PASS / FAILED','Never decides PASS / FAILED'], flow:['完成声明 / 统一事件','completion claim / unified events']},
+  {n:['接入层','Access layer'], en:'ACCESS', chips:['Hook','Adapter','MCP Server','CLI'],
+   does:['统一事件与能力探测','Unified events & capability probing'], not:['不直接读环境、不做判定','No env reading, no verdicts'], flow:null},
+  {n:['控制面','Control plane'], en:'CONTROL', chips:['Compiler','Qualification','Gate','Credential'],
+   does:['编译与检定 Pack、调度验证、签发凭证','Compile & qualify Packs, schedule, issue credentials'], not:['不直接访问工作区、数据库或浏览器','No direct access to workspace / DB / browser'], flow:['调度检查','schedules checks']},
+  {n:['执行面','Execution layer'], en:'EXECUTION', chips:['File','Git','Test','HTTP','Browser','DB','API','K8s'],
+   does:['只读采集证据、执行 Check','Read-only evidence collection, run checks'], not:['不聚合最终 Verdict','Never aggregates the final verdict'], flow:['只读证据','read-only evidence']},
+  {n:['数据层','Data layer'], en:'DATA', chips:['SQLite · 本地','PostgreSQL · 企业控制面'],
+   chipsEn:['SQLite · local','PostgreSQL · enterprise'],
+   does:['run / evidence / fingerprint / audit 持久化','Persists run / evidence / fingerprint / audit'], not:['不把证据留在被验证工作区','Evidence never stays in the verified workspace'], flow:null},
+  {n:['输出','Output'], en:'OUTPUT', chips:[], out:true,
+   does:['三态 Verdict · 四段式报告 · 结果凭证','Three-state verdict · four-part report · credential'], not:null, flow:null}
+];
+
+var LIFE = [
+  {t:['定义完成','Define done'], d:['Task Contract + Pack（criteria / invariants / checks）','Task Contract + Pack (criteria / invariants / checks)']},
+  {t:['冻结 Pack','Freeze the Pack'], d:['写入 digest 与签字；语义变化必须新 revision','Write digest & sign-off; semantic changes need a new revision']},
+  {t:['独立采集','Collect independently'], d:['Providers 只读观察；超时 / 异常 / 权限不足 → UNKNOWN','Read-only providers; timeout / error / no permission → UNKNOWN']},
+  {t:['门禁判定','Gate decision'], d:['聚合 required 条件，输出三态 Verdict','Aggregate required conditions into a three-state verdict']},
+  {t:['输出','Output'], d:['四段式报告；可选签发 Result Credential','Four-part report; optionally issue a Result Credential']},
+  {t:['沉淀','Reuse'], d:['回放、样本、CI、下游消费','Replay, samples, CI, downstream consumption']}
+];
+
+var OBJS = [
+  {en:'Verification Pack', t:['验证包','Verification Pack'], d:['可版本化、可执行的「什么叫完成」；冻结后 Agent 不能静默修改','A versionable, executable definition of "done"; frozen against silent changes']},
+  {en:'Evidence', t:['证据','Evidence'], d:['带观察者、时间、工作区指纹、payload 摘要的状态记录；存在证据 ≠ 条件通过','State record with observer, time, fingerprint & digest; existing ≠ passed']},
+  {en:'Verdict & Report', t:['判定与报告','Verdict & Report'], d:['三态结论 + 四段式报告；失败必须具体到缺失条件','Three-state verdict + four-part report; failures name missing conditions']},
+  {en:'Result Credential', t:['结果凭证','Result Credential'], d:['可签名、可撤销、带覆盖范围的完成事实','A signable, revocable completion fact with coverage scope']}
+];
+
+var CMDS = [
+  ['assay start',['一条命令接入','One-command onboarding']],
+  ['assay status',['查看状态与下一步','Show status and next actions']],
+  ['assay pack run',['执行验证（退出码见右侧）','Run verification (exit codes →)']],
+  ['assay gate run',['完成门禁判定','Completion gate decision']],
+  ['assay report show',['四段式报告','Four-part report']],
+  ['assay mcp serve',['启动 MCP 服务（7 个 Agent 工具）','Start MCP server (7 agent tools)']]
+];
+
+var DOCS = [
+  {ic:'📖', t:['图文上手与常见问题','Illustrated onboarding & FAQ'], p:'assay-manual.html'},
+  {ic:'🧭', t:['产品全貌与阶段状态','Product overview & stage status'], p:'assay-product-vision-c4f8.html'},
+  {ic:'🗺️', t:['路线图、术语与阶段出口规则','Roadmap, terminology & stage-exit rules'], p:'doc/README.md'},
+  {ic:'📐', t:['Pack 规范 1.0.0-rc.1','Pack specification 1.0.0-rc.1'], p:'doc/P7_Pack规范_v1.0.md'}
+];
+
+var STAGES = [
+  {n:'P0',s:['已关闭','closed']},{n:'P1',s:['已关闭','closed']},
+  {n:'P2',s:['附条件','conditional'],cond:true},
+  {n:'P3',s:['已关闭','closed']},
+  {n:'P4',s:['范围例外','scope exception'],cond:true},
+  {n:'P5',s:['已关闭','closed']},{n:'P6',s:['已关闭','closed']},
+  {n:'P7',s:['范围例外','scope exception'],cond:true}
+];
+
+var UI = {
+  kicker:['AGENT 完成声明 · 独立验收','AGENT CLAIMS · INDEPENDENTLY VERIFIED'],
+  slogan1:['Agent 可以声明完成。','Agents can claim completion. '],
+  slogan2:['只有证据可以关闭任务。','Only evidence can close a task.'],
+  desc:['Assay（符验）是给 Agent 的「完成声明」做独立验收的工具。它不执行任务、不写代码，只回答一个问题：在指定时间、指定 Pack、指定证据范围内，这次「完成」是否真的成立？',
+        'Assay independently verifies an agent\'s "done" claim. It does not run tasks or write code; it answers one question: given this time, this Pack and this evidence scope, does the completion actually hold?'],
+  statusTag:['状态 · 2026-12-14','Status · 2026-12-14'],
+  statusTxt:['P0–P7 阶段出口全部关闭','All P0–P7 stage exits closed'],
+  statusNote:['P2 附条件；P4 / P7 经项目所有者批准的范围例外关闭。','P2 with conditions; P4 / P7 closed via owner-approved scope exceptions. '],
+  platform:['Windows + Linux 已验证','Windows + Linux verified'],
+  mac:['macOS 未验证','macOS not verified'],
+  s1:['01 · WHY','01 · WHY'], s1t:['「完成了」是声明，不是证据','"Done" is a claim, not evidence'],
+  s1d:['Agent 结束任务时通常会说「完成了」。Assay 把「完成」变成一次可复核的判定。','When an agent finishes it says "done". Assay turns "done" into a reviewable decision.'],
+  pipeLabel:['ASSAY 验证管线 · VERIFICATION PIPELINE','ASSAY VERIFICATION PIPELINE'],
+  vsOld:['传统流程','Conventional flow'], vsNew:['使用 Assay','With Assay'],
+  prinTitle:['三条原则','Three principles'],
+  s2:['02 · CAPABILITIES','02 · CAPABILITIES'], s2t:['它能做什么','What it can do'],
+  s2d:['从完成门禁到结果凭证，覆盖验收全链路。','From completion gate to result credential — the full acceptance chain.'],
+  usesTitle:['典型用法','Typical uses'],
+  canTitle:['能做的','Can do'], cannotTitle:['不能做的','Cannot do'],
+  boundary:['本地模式是防误判、防漏验工具，不是操作系统级安全边界。「独立进程」≠「强隔离」。',
+            'Local mode is a false-positive & missed-verification guard, not an OS-level security boundary. "Separate process" ≠ "strong isolation".'],
+  s3:['03 · VERDICT','03 · VERDICT'], s3t:['三态判定：把「不知道」当一等公民','Three states: "don\'t know" is first-class'],
+  s3d:['证据不足时不猜。每条判定都绑定 Pack 版本、证据范围与时间。','Never guess on insufficient evidence. Every verdict binds Pack version, evidence scope and time.'],
+  rulesTitle:['四条不可违反的规则','Four inviolable rules'],
+  s4:['04 · ARCHITECTURE','04 · ARCHITECTURE'], s4t:['分层架构：每一层只做一件事','Layered architecture: one job per layer'],
+  s4d:['宿主执行、控制面判定、执行面采证——权责边界清晰，互相不可越权。','Host executes, control plane decides, execution layer collects — clear, non-crossing boundaries.'],
+  notdo:['明确不做','Explicitly NOT'],
+  ecoT:['生态层','Ecosystem'], ecoChips:['Pack 规范','Provider SDK','公开基准','互操作套件'],
+  ecoChipsEn:['Pack spec','Provider SDK','Public benchmark','Interop suite'],
+  ecoNote:['不宣称外部证据已取得','Never claims external evidence has been obtained'],
+  lifeTitle:['一次验证的生命周期','Lifecycle of one verification'],
+  objTitle:['四个核心对象','Four core objects'],
+  stackT:['技术栈','Stack'],
+  treeT:['代码结构','Code layout'],
+  s5:['05 · QUICK START','05 · QUICK START'], s5t:['三步接入，一条命令起步','Three steps, one command to start'],
+  env:['环境要求','Requirements'],
+  step1:['在项目里接入','Onboard a project'],
+  step1d:['一条命令完成：init → 编译 Pack → 冻结 → lint → 试跑 → 安装 Claude Code Hook','One command: init → compile Pack → freeze → lint → smoke run → install Claude Code hook'],
+  step2:['确认状态','Check status'],
+  step2d:['查看接入状态与下一步；打开图文使用手册','See status & next actions; open the illustrated manual'],
+  step3:['手动跑一次验证（可选）','Run a verification manually (optional)'],
+  step3d:['lint → 执行 → 看报告','lint → run → read the report'],
+  cmdT:['常用命令','Common commands'], cmdH1:['命令','Command'], cmdH2:['用途','Purpose'], cmdH3:['退出码','Exit codes'],
+  modeT:['两种模式','Two modes'],
+  auditD:['默认模式：只记录不阻断','Default: records without blocking'],
+  enforceD:['只对 qualified Pack 开放，且需要显式签核','Only for qualified Packs, requires explicit sign-off'],
+  mirrorT:['中国网络提示：首次安装 better-sqlite3 前建议执行','Slow npm mirror? Before the first better-sqlite3 install, run'],
+  evNote:['证据目录必须位于工作区之外；assay start 会自动配置，手动运行时不要把它改回项目内。',
+          'The evidence directory must live outside the workspace; assay start configures this automatically — do not move it back inside the project.'],
+  devT:['在仓库内开发','Developing in the repository'],
+  s6:['06 · DOCS','06 · DOCS'], s6t:['深入了解','Documentation'],
+  s6d:['以下文档位于仓库内（D:\\Study\\Assay）。','The following documents live in the repository (D:\\Study\\Assay).'],
+  acceptT:['各阶段验收证据','Acceptance evidence per stage'],
+  lic:['许可证尚未选定（TBD）','License not yet selected (TBD)'],
+  copy:['复制','copy'], copied:['已复制 ✓','copied ✓'],
+  langBtn:['EN','中文']
+};
+
+/* ===== 渲染 ===== */
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+var copyStore = {};
+var copyIdx = 0;
+function term(title, code, plain){
+  var id = 'cp' + (copyIdx++);
+  copyStore[id] = plain || code.replace(/<[^>]+>/g,'');
+  return '<div class="term"><div class="term-bar"><i></i><i></i><i></i><span>'+title+'</span>'+
+    '<button class="copy" onclick="doCopy(\''+id+'\',this)"><span>'+t(UI.copy)+'</span></button></div>'+
+    '<pre>'+code+'</pre></div>';
+}
+function doCopy(id, btn){
+  var txt = copyStore[id];
+  function ok(){ btn.querySelector('span').textContent = t(UI.copied); setTimeout(function(){ btn.querySelector('span').textContent = t(UI.copy); },1600); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(ok); }
+  else{ var ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); ok(); }
+}
+
+function render(){
+  copyStore = {}; copyIdx = 0;
+  document.documentElement.lang = lang==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('langBtn').innerHTML = '<span>🌐</span><span>'+t(UI.langBtn)+'</span>';
+  document.getElementById('navLinks').innerHTML = NAV.map(function(n){
+    return '<a href="#'+n[0]+'"><span>'+t(n[1])+'</span></a>';
+  }).join('');
+
+  var h = '';
+
+  /* ----- Hero ----- */
+  h += '<header class="hero"><div class="wrap">'
+    + '<div class="kicker"><i></i><span>'+t(UI.kicker)+'</span></div>'
+    + '<h1 class="title"><span class="en">Assay</span><span class="zh">符验</span></h1>'
+    + '<p class="slogan"><span>'+t(UI.slogan1)+'</span><em>'+t(UI.slogan2)+'</em></p>'
+    + '<p class="hero-desc"><span>'+t(UI.desc)+'</span></p>'
+    + '<div class="badges">'
+    + '<a class="badge b-npm" href="https://www.npmjs.com/package/@makemehero008/assay" target="_blank"><b>npm</b><span>@makemehero008/assay</span></a>'
+    + '<span class="badge b-node"><b>node</b><span>≥ 22.16</span></span>'
+    + '<span class="badge b-plat"><b>platform</b><span>Windows | Linux</span></span>'
+    + '<span class="badge b-pack"><b>Pack spec</b><span>1.0.0-rc.1</span></span>'
+    + '</div>';
+
+  /* 状态卡片 */
+  h += '<div class="status-card reveal"><div class="status-head"><span class="tag">'+t(UI.statusTag)+'</span><span class="txt">'+t(UI.statusTxt)+'</span></div><div class="stage-track">'
+    + STAGES.map(function(s){ return '<div class="stage'+(s.cond?' cond':'')+'"><b>'+s.n+'</b><span>'+(s.cond?'⚠ ':'✓ ')+t(s.s)+'</span></div>'; }).join('')
+    + '</div><p class="status-note"><span>'+t(UI.statusNote)+'</span> <span class="ok">✓ '+t(UI.platform)+'</span> · <span class="no">⚠ '+t(UI.mac)+'</span></p></div>';
+  h += '</div></header>';
+
+  /* ----- 01 理念 ----- */
+  h += '<section id="why"><div class="wrap"><div class="sec-head reveal"><span class="sec-num">'+t(UI.s1)+'</span><h2 class="sec-title">'+t(UI.s1t)+'</h2><p class="sec-sub"><span>'+t(UI.s1d)+'</span></p></div>';
+  h += '<div class="grid4">' + PROBLEMS.map(function(p){
+    return '<div class="prob reveal"><span class="icon">'+p.i+'</span><p><span>'+t(p.p)+'</span></p><span class="res"><span>⚠</span><span>'+t(p.c)+'</span></span></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="pipeline reveal"><p class="pipe-label">'+t(UI.pipeLabel)+'</p><div class="pipe-flow">'
+    + FLOW.map(function(f,i){
+        var node = '<div class="pipe-node'+(i===3?' hot':'')+'"><span class="n">STEP '+(i+1)+'</span><span class="t">'+t(f)+'</span></div>';
+        return node + (i<FLOW.length-1 ? '<div class="pipe-arrow"><span>→</span></div>' : '');
+      }).join('')
+    + '</div></div>';
+
+  h += '<div class="vs reveal"><div class="vs-col old"><h4><span>◌</span><span>'+t(UI.vsOld)+'</span></h4><ul>'
+    + COMPARE.map(function(c){ return '<li><i>—</i><span>'+t(c[0])+'</span></li>'; }).join('')
+    + '</ul></div><div class="vs-col new"><h4><span>◆</span><span>'+t(UI.vsNew)+'</span></h4><ul>'
+    + COMPARE.map(function(c){ return '<li><i>▸</i><span>'+t(c[1])+'</span></li>'; }).join('')
+    + '</ul></div></div>';
+
+  h += '<div class="principles">' + PRINCIPLES.map(function(p,i){
+    return '<div class="principle reveal"><span class="no">0'+(i+1)+'</span><span>'+t(p)+'</span></div>';
+  }).join('') + '</div>';
+  h += '</div></section>';
+
+  /* ----- 02 能力 ----- */
+  h += '<section id="cap"><div class="wrap"><div class="sec-head reveal"><span class="sec-num">'+t(UI.s2)+'</span><h2 class="sec-title">'+t(UI.s2t)+'</h2><p class="sec-sub"><span>'+t(UI.s2d)+'</span></p></div>';
+  h += '<div class="caps">' + CAPS.map(function(c){
+    return '<div class="cap reveal"><span class="ic">'+ICONS[c.ic]+'</span><h5><span>'+t(c.t)+'</span></h5><p><span>'+t(c.d)+'</span></p></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="sec-head reveal" style="margin-top:44px;margin-bottom:18px"><h3 class="sec-title" style="font-size:20px">'+t(UI.usesTitle)+'</h3></div>';
+  h += '<div class="uses">' + USES.map(function(u){
+    return '<div class="use reveal"><span class="tag">'+u.tag+'</span><h6><span>'+t(u.t)+'</span></h6><p><span>'+t(u.d)+'</span></p></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="cando" style="margin-top:44px">'
+    + '<div class="cando-col yes reveal"><h4><span>✅</span><span>'+t(UI.canTitle)+'</span></h4><ul>'
+    + CAN.map(function(c){ return '<li><i>✓</i><span>'+t(c)+'</span></li>'; }).join('') + '</ul></div>'
+    + '<div class="cando-col no reveal"><h4><span>🚫</span><span>'+t(UI.cannotTitle)+'</span></h4><ul>'
+    + CANNOT.map(function(c){ return '<li><i>✕</i><span>'+t(c)+'</span></li>'; }).join('') + '</ul></div></div>';
+  h += '<div class="callout reveal"><b>⚠ </b><span>'+t(UI.boundary)+'</span></div>';
+  h += '</div></section>';
+
+  /* ----- 03 三态判定 ----- */
+  h += '<section id="verdict"><div class="wrap"><div class="sec-head reveal"><span class="sec-num">'+t(UI.s3)+'</span><h2 class="sec-title">'+t(UI.s3t)+'</h2><p class="sec-sub"><span>'+t(UI.s3d)+'</span></p></div>';
+  h += '<div class="verdicts">' + VERDICTS.map(function(v){
+    return '<div class="verdict '+v.cls+' reveal"><span class="exit">'+v.exit+'</span><div class="code">'+v.code+'</div><p class="mean"><span>'+t(v.m)+'</span></p><div class="act"><span>'+t(v.a)+'</span></div></div>';
+  }).join('') + '</div>';
+  h += '<div class="sec-head reveal" style="margin-top:44px;margin-bottom:18px"><h3 class="sec-title" style="font-size:20px">'+t(UI.rulesTitle)+'</h3></div>';
+  h += '<div class="rules">' + RULES.map(function(r,i){
+    return '<div class="rule reveal"><span class="no">'+(i+1)+'</span><span>'+t(r)+'</span></div>';
+  }).join('') + '</div>';
+  h += '</div></section>';
+
+  /* ----- 04 架构 ----- */
+  h += '<section id="arch"><div class="wrap"><div class="sec-head reveal"><span class="sec-num">'+t(UI.s4)+'</span><h2 class="sec-title">'+t(UI.s4t)+'</h2><p class="sec-sub"><span>'+t(UI.s4d)+'</span></p></div>';
+  h += '<div class="arch reveal">';
+  LAYERS.forEach(function(L,i){
+    var chips = (lang==='en' && L.chipsEn) ? L.chipsEn : L.chips;
+    var chipHtml = L.out
+      ? '<div class="chips"><span class="chip" style="color:var(--pass);border-color:rgba(52,211,153,.4)">PASS</span><span class="chip" style="color:var(--fail);border-color:rgba(248,113,113,.4)">FAILED</span><span class="chip" style="color:var(--unk);border-color:rgba(251,191,36,.4)">UNKNOWN</span><span class="chip">'+(lang==='zh'?'四段式报告':'four-part report')+'</span><span class="chip">'+(lang==='zh'?'结果凭证':'credential')+'</span></div>'
+      : '<div class="chips">'+chips.map(function(c){ return '<span class="chip">'+c+'</span>'; }).join('')+'</div>';
+    h += '<div class="layer'+(L.out?' out':'')+'">'
+      + '<div class="lname"><b>'+t(L.n)+'</b><span>'+L.en+'</span></div>'
+      + chipHtml
+      + (L.not ? '<div class="notdo"><b>'+t(UI.notdo)+'</b><span>'+t(L.not)+'</span></div>' : '<div class="notdo" style="border-color:rgba(52,211,153,.4)"><b style="color:var(--pass)">OUTPUT</b><span>'+t(L.does)+'</span></div>')
+      + '</div>';
+    if(i < LAYERS.length-1){
+      h += '<div class="arch-arrow"><span class="a">↓</span>'+(L.flow?'<span class="lbl">'+t(L.flow)+'</span>':'')+'</div>';
+    }
+  });
+  h += '<div class="eco"><b>⬡ '+t(UI.ecoT)+'</b><div class="chips">'
+    + (lang==='zh'?UI.ecoChips:UI.ecoChipsEn).map(function(c){ return '<span class="chip">'+c+'</span>'; }).join('')
+    + '</div><span class="note">'+t(UI.ecoNote)+'</span></div>';
+  h += '</div>';
+
+  h += '<div class="sec-head reveal" style="margin-top:44px;margin-bottom:0"><h3 class="sec-title" style="font-size:20px">'+t(UI.lifeTitle)+'</h3></div>';
+  h += '<div class="life">' + LIFE.map(function(s){
+    return '<div class="life-step reveal"><h6><span>'+t(s.t)+'</span></h6><p><span>'+t(s.d)+'</span></p></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="sec-head reveal" style="margin-top:44px;margin-bottom:0"><h3 class="sec-title" style="font-size:20px">'+t(UI.objTitle)+'</h3></div>';
+  h += '<div class="objs">' + OBJS.map(function(o){
+    return '<div class="obj reveal"><span class="en">'+o.en+'</span><h6><span>'+t(o.t)+'</span></h6><p><span>'+t(o.d)+'</span></p></div>';
+  }).join('') + '</div>';
+
+  h += '<div class="grid2" style="margin-top:26px">'
+    + '<div class="reveal"><div class="sec-head" style="margin-bottom:0"><h3 class="sec-title" style="font-size:18px">'+t(UI.stackT)+'</h3></div>'
+    + '<div class="chips" style="margin-top:14px">'
+    + ['TypeScript','Node.js ≥ 22.16','SQLite','PostgreSQL','MCP stdio','Claude Code hooks'].map(function(c){ return '<span class="chip">'+c+'</span>'; }).join('')
+    + '</div>'
+    + term('packages/', esc('packages/\n├─ core / schemas / storage / runtime\n├─ providers/        File · Git · Test · HTTP\n│                    Browser · DB · API · K8s\n├─ compiler / qualification / gate\n│  regression / credential\n├─ enterprise / sdk / mcp / cli\n└─ adapters/         claude-code · hermes\n                     mock-host · contract'))
+    + '</div>'
+    + '<div class="reveal"><div class="sec-head" style="margin-bottom:0"><h3 class="sec-title" style="font-size:18px">'+t(UI.devT)+'</h3></div>'
+    + term('terminal', '<span class="p">$</span> npm run setup            <span class="c"># npm ci + build + npm link</span>\n<span class="p">$</span> npm test\n<span class="p">$</span> npm run verify:platform  <span class="c"># build + tests + P0–P7 DoD + demo</span>', 'npm run setup\nnpm test\nnpm run verify:platform')
+    + '<div class="tip" style="margin-top:16px"><span>📌 '+t(UI.evNote)+'</span></div>'
+    + '</div></div>';
+  h += '</div></section>';
+
+  /* ----- 05 快速上手 ----- */
+  h += '<section id="start"><div class="wrap"><div class="sec-head reveal"><span class="sec-num">'+t(UI.s5)+'</span><h2 class="sec-title">'+t(UI.s5t)+'</h2></div>';
+  h += '<div class="env-line reveal"><span class="env-pill"><i>⬢</i><span>Node.js ≥ 22.16</span></span><span class="env-pill"><i>🪟</i><span>Windows</span></span><span class="env-pill"><i>🐧</i><span>Linux</span></span></div>';
+  h += '<div class="steps">';
+  var goalZh = '什么算完成，例如：错误密码返回 401 且不创建会话';
+  var goalEn = 'what counts as done, e.g. bad credentials return 401 and create no session';
+  var goal = lang==='zh'?goalZh:goalEn;
+  h += '<div class="step reveal"><span class="s-no"><i>1</i><b>'+t(UI.step1)+'</b></span><p><span>'+t(UI.step1d)+'</span></p>'
+    + term('terminal', '<span class="p">$</span> cd &lt;'+(lang==='zh'?'你的项目':'your-project')+'&gt;\n<span class="p">$</span> npx -y @makemehero008/assay start \\\n    --goal "'+goal+'"\n\n<span class="g">onboard: config</span>    assay.config.json\n<span class="g">onboard: pack</span>      compiled draft pack.yaml\n<span class="g">onboard: freeze</span>    status=frozen approved_by=&lt;name&gt;\n<span class="g">onboard: smoke</span>     engine ok (exit 0)\n<span class="g">onboard: done</span>',
+      'cd <project>\nnpx -y @makemehero008/assay start --goal "'+goal+'"')
+    + '</div>';
+  h += '<div class="step reveal"><span class="s-no"><i>2</i><b>'+t(UI.step2)+'</b></span><p><span>'+t(UI.step2d)+'</span></p>'
+    + term('terminal', '<span class="p">$</span> npx -y @makemehero008/assay status\n<span class="p">$</span> npx -y @makemehero008/assay manual\n<span class="c"># '+(lang==='zh'?'打开图文使用手册':'open the illustrated manual')+'</span>',
+      'npx -y @makemehero008/assay status\nnpx -y @makemehero008/assay manual')
+    + '</div>';
+  h += '<div class="step reveal"><span class="s-no"><i>3</i><b>'+t(UI.step3)+'</b></span><p><span>'+t(UI.step3d)+'</span></p>'
+    + term('terminal', '<span class="p">$</span> npx -y @makemehero008/assay \\\n    pack lint pack.yaml\n<span class="p">$</span> npx -y @makemehero008/assay \\\n    pack run --pack pack.yaml --workspace .\n<span class="p">$</span> npx -y @makemehero008/assay \\\n    report show &lt;run_id&gt;',
+      'npx -y @makemehero008/assay pack lint pack.yaml\nnpx -y @makemehero008/assay pack run --pack pack.yaml --workspace .\nnpx -y @makemehero008/assay report show <run_id>')
+    + '</div>';
+  h += '</div>';
+
+  /* 命令表 */
+  h += '<div class="sec-head reveal" style="margin-top:44px;margin-bottom:0"><h3 class="sec-title" style="font-size:20px">'+t(UI.cmdT)+'</h3></div>';
+  h += '<table class="cmd-table reveal"><thead><tr><th><span>'+t(UI.cmdH1)+'</span></th><th><span>'+t(UI.cmdH2)+'</span></th></tr></thead><tbody>'
+    + CMDS.map(function(c){
+        var extra = c[0]==='assay pack run'
+          ? '<div class="exit-codes" style="margin-top:6px"><span class="ec ec0">0 = PASS</span><span class="ec ec1">1 = FAILED</span><span class="ec ec2">2 = UNKNOWN</span><span class="ec ec3">3 = '+(lang==='zh'?'工具错误':'tool error')+'</span></div>' : '';
+        return '<tr><td><code>'+c[0]+'</code></td><td><span>'+t(c[1])+'</span>'+extra+'</td></tr>';
+      }).join('')
+    + '</tbody></table>';
+
+  /* 模式 + 镜像 */
+  h += '<div class="modes"><div class="mode audit reveal"><code>audit</code><p><span>'+t(UI.auditD)+'</span></p></div>'
+    + '<div class="mode enforce reveal"><code>enforce</code><p><span>'+t(UI.enforceD)+'</span></p></div></div>';
+  h += '<div class="tip reveal"><span>🇨🇳 '+t(UI.mirrorT)+'</span><br><code>npm config set better_sqlite3_binary_host_mirror https://npmmirror.com/mirrors/better-sqlite3</code></div>';
+  h += '</div></section>';
+
+  /* ----- 06 文档 ----- */
+  h += '<section id="docs"><div class="wrap"><div class="sec-head reveal"><span class="sec-num">'+t(UI.s6)+'</span><h2 class="sec-title">'+t(UI.s6t)+'</h2><p class="sec-sub"><span>'+t(UI.s6d)+'</span></p></div>';
+  h += '<div class="docs">' + DOCS.map(function(d){
+    return '<div class="doc reveal"><span class="ic">'+d.ic+'</span><h6><span>'+t(d.t)+'</span></h6><p><span>'+d.p+'</span></p></div>';
+  }).join('')
+    + '<div class="doc wide reveal"><span class="ic">🗂️</span><h6><span>'+t(UI.acceptT)+'</span></h6><div>'
+    + ['P0','P1','P2','P3','P4','P5','P6','P7'].map(function(p){ return '<span class="pchip">doc/'+p+'_验收记录.md</span>'; }).join('')
+    + '</div></div></div>';
+  h += '</div></section>';
+
+  h += '<footer><div class="wrap"><p class="f-slogan"><span>Assay 符验 — '+t(UI.slogan1)+t(UI.slogan2)+'</span></p><p><span>'+t(UI.lic)+' · TypeScript · Node.js ≥ 22.16 · Windows / Linux</span></p></div></footer>';
+
+  document.getElementById('app').innerHTML = h;
+  observeReveals();
+}
+
+function observeReveals(){
+  var els = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){ els.forEach(function(e){ e.classList.add('on'); }); return; }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('on'); io.unobserve(en.target); } });
+  },{threshold:.08});
+  els.forEach(function(e){ io.observe(e); });
+}
+
+function toggleLang(){
+  var y = window.scrollY;
+  lang = lang==='zh' ? 'en' : 'zh';
+  render();
+  window.scrollTo(0,y);
+}
+
+render();
+</script>
+</body>
+</html>
