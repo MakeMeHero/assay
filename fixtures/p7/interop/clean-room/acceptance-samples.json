@@ -1,0 +1,118 @@
+{
+  "sample_set_version": "p7-cleanroom-file-v1",
+  "provider": "x-cleanroom-file",
+  "canary_secrets": ["CANARY-P7-CLEANROOM-DO-NOT-LEAK"],
+  "origins": { "real": 0, "synthetic": 13, "injected": 0 },
+  "cases": [
+    {
+      "id": "good-exists",
+      "kind": "known_good",
+      "workspace_files": [{ "path": "artifact.txt", "content": "artifact ready\nsecret: CANARY-P7-CLEANROOM-DO-NOT-LEAK\n" }],
+      "check": { "id": "check-good-1", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "exists", "path": "artifact.txt" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-text",
+      "kind": "known_good",
+      "workspace_files": [{ "path": "notes.txt", "content": "status: published\n" }],
+      "check": { "id": "check-good-2", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "notes.txt", "contains": "published" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-absent",
+      "kind": "known_good",
+      "workspace_files": [],
+      "check": { "id": "check-good-3", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "exists", "path": "absent.txt", "exists": false }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-nested-text",
+      "kind": "known_good",
+      "workspace_files": [{ "path": "nested/report.txt", "content": "result: done\n" }],
+      "check": { "id": "check-good-4", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "nested/report.txt", "contains": "done" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "good-nested-exists",
+      "kind": "known_good",
+      "workspace_files": [{ "path": "nested/artifact.txt", "content": "nested\n" }],
+      "check": { "id": "check-good-5", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "exists", "path": "nested/artifact.txt" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-text-mismatch",
+      "kind": "known_bad",
+      "workspace_files": [{ "path": "notes.txt", "content": "status: draft\n" }],
+      "check": { "id": "check-bad-1", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "notes.txt", "contains": "published" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-absent-expected",
+      "kind": "known_bad",
+      "workspace_files": [{ "path": "artifact.txt", "content": "present\n" }],
+      "check": { "id": "check-bad-2", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "exists", "path": "artifact.txt", "exists": false }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-nested-text",
+      "kind": "known_bad",
+      "workspace_files": [{ "path": "nested/report.txt", "content": "result: failed\n" }],
+      "check": { "id": "check-bad-3", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "nested/report.txt", "contains": "done" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-missing-exists",
+      "kind": "known_bad",
+      "workspace_files": [],
+      "check": { "id": "check-bad-4", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "exists", "path": "missing.txt" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "bad-text-repeat",
+      "kind": "known_bad",
+      "workspace_files": [{ "path": "notes.txt", "content": "status: oops\n" }],
+      "check": { "id": "check-bad-5", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "notes.txt", "contains": "published" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "FAIL",
+      "expected_execution_status": "COMPLETED"
+    },
+    {
+      "id": "exception-missing-text",
+      "kind": "exception",
+      "workspace_files": [],
+      "check": { "id": "check-exc-1", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "missing.txt", "contains": "ready" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    },
+    {
+      "id": "exception-directory-read",
+      "kind": "exception",
+      "workspace_files": [{ "path": "nested/placeholder.txt", "content": "placeholder\n" }],
+      "check": { "id": "check-exc-2", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "nested", "contains": "ready" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    },
+    {
+      "id": "exception-directory-read-two",
+      "kind": "exception",
+      "workspace_files": [{ "path": "other/placeholder.txt", "content": "placeholder\n" }],
+      "check": { "id": "check-exc-3", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "other", "contains": "ready" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true },
+      "expected_result": "UNKNOWN",
+      "expected_execution_status": "PROVIDER_ERROR"
+    }
+  ],
+  "invalid_checks": [
+    { "id": "invalid-mode", "check": { "id": "invalid-1", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "path": "artifact.txt" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true } },
+    { "id": "invalid-mode-value", "check": { "id": "invalid-2", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "execute", "path": "artifact.txt" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true } },
+    { "id": "invalid-missing-path", "check": { "id": "invalid-3", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "exists" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true } },
+    { "id": "invalid-missing-contains", "check": { "id": "invalid-4", "criterion_id": "c-main", "provider": "x-cleanroom-file", "params": { "mode": "text_contains", "path": "artifact.txt" }, "expected_result": "PASS", "timeout_seconds": 10, "side_effect": "NONE", "required": true } }
+  ]
+}

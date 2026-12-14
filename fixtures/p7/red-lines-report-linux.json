@@ -1,6 +1,6 @@
 {
   "stage": "P7",
-  "generated_at": "2026-12-14T05:03:34.173Z",
+  "generated_at": "2026-12-14T05:50:26.518Z",
   "platform": "linux",
   "arch": "x64",
   "node": "v22.24.0",
@@ -51,7 +51,7 @@
       "id": "R8",
       "title": "每条判定绑定 Pack 版本 + 证据范围 + 时间",
       "ok": true,
-      "detail": "pack=redline-r8@1, evidence=1, created_at=2026-12-14T05:03:34.172Z"
+      "detail": "pack=redline-r8@1, evidence=1, created_at=2026-12-14T05:50:26.517Z"
     }
   ],
   "passed": 8,

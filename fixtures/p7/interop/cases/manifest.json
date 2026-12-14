@@ -1,0 +1,7 @@
+{
+  "suite_version": "p7-interop-v1",
+  "pack_cases": 20,
+  "runtime_cases": 6,
+  "pack_cases_sha256": "sha256:39b13917599ecddacd2d61b321319dc677d2704d1a34b598abdc0feec2313a4d",
+  "runtime_cases_sha256": "sha256:bf0d90eb9a7a6a02ec3b35ccbefdab6a2a602f3005a2e37cb015f720b5a73f7c"
+}

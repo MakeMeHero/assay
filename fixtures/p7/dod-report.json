@@ -1,6 +1,6 @@
 {
   "stage": "P7",
-  "generated_at": "2026-12-14T05:08:32.047Z",
+  "generated_at": "2026-12-14T05:50:32.769Z",
   "platform": "win32",
   "arch": "x64",
   "node": "v22.22.1",
@@ -108,7 +108,384 @@
         "sample_set_version": "p7-reference-inventory-v1",
         "external_party": false
       },
+      "certification_verification": {
+        "ok": true,
+        "status": "valid",
+        "certification_id": "cert_064b155fa5d104e2",
+        "provider": {
+          "name": "x-example-inventory",
+          "version": "1.0.0"
+        },
+        "recommended_use": "enforce_eligible",
+        "digest_matches": true,
+        "sample_set_digest_matches": true,
+        "failures": []
+      },
       "disclaimer": "Reference implementation authored by Assay. It is not a non-Assay team Provider and does not satisfy the external third-party requirement."
+    },
+    "interop": {
+      "ok": true,
+      "reference": {
+        "passed": 20,
+        "total": 20,
+        "digest_issues": []
+      },
+      "clean_room": {
+        "authorship": "Assay-authored clean-room implementation; not an external team and not external evidence",
+        "pack_cases": {
+          "total": 20,
+          "passed": 20,
+          "results": [
+            {
+              "id": "valid-minimal-0.1.0",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-frozen-0.2.0",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-qualified",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-unverifiable",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-optional-check",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-invariant",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-multiple-criteria",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-test-profile",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-adversarial-cases",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "valid-draft",
+              "expected_valid": true,
+              "actual_valid": true,
+              "ok": true,
+              "issues": []
+            },
+            {
+              "id": "invalid-spec-version",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/spec_version",
+                  "keyword": "enum",
+                  "message": "must be equal to one of the allowed values"
+                }
+              ]
+            },
+            {
+              "id": "invalid-missing-fingerprint",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/fingerprint",
+                  "keyword": "assaySemantic",
+                  "message": "spec_version 0.2.0 requires fingerprint.include and fingerprint.exclude"
+                }
+              ]
+            },
+            {
+              "id": "invalid-self-reported-pass",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/policy/allow_self_reported_pass",
+                  "keyword": "const",
+                  "message": "must be equal to constant"
+                }
+              ]
+            },
+            {
+              "id": "invalid-digest-only-retention",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/evidence_policy/retention",
+                  "keyword": "assaySemantic",
+                  "message": "digest_only retention is reserved for a future version"
+                }
+              ]
+            },
+            {
+              "id": "invalid-unknown-provider",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/checks/0/provider",
+                  "keyword": "enum",
+                  "message": "must be equal to one of the allowed values"
+                }
+              ]
+            },
+            {
+              "id": "invalid-unknown-criterion",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/checks/0/criterion_id",
+                  "keyword": "assaySemantic",
+                  "message": "unknown criterion: c-missing"
+                },
+                {
+                  "path": "/criteria/0/check_ids",
+                  "keyword": "assaySemantic",
+                  "message": "check check-main belongs to c-missing"
+                }
+              ]
+            },
+            {
+              "id": "invalid-required-criterion-without-required-check",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/criteria/0/check_ids",
+                  "keyword": "assaySemantic",
+                  "message": "required criterion c-main needs at least one required check"
+                }
+              ]
+            },
+            {
+              "id": "invalid-duplicate-check-id",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/checks/1/id",
+                  "keyword": "assaySemantic",
+                  "message": "duplicate check id: check-main"
+                }
+              ]
+            },
+            {
+              "id": "invalid-test-side-effect",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/checks/0/side_effect",
+                  "keyword": "assaySemantic",
+                  "message": "test provider must declare TEST_SIDE_EFFECTS"
+                },
+                {
+                  "path": "/checks/0/timeout_seconds",
+                  "keyword": "assaySemantic",
+                  "message": "check timeout 10s is shorter than profile timeout 30s"
+                }
+              ]
+            },
+            {
+              "id": "invalid-frozen-without-approval",
+              "expected_valid": false,
+              "actual_valid": false,
+              "ok": true,
+              "issues": [
+                {
+                  "path": "/approved_by",
+                  "keyword": "assaySemantic",
+                  "message": "frozen pack requires approved_by"
+                },
+                {
+                  "path": "/approved_at",
+                  "keyword": "assaySemantic",
+                  "message": "frozen pack requires approved_at"
+                }
+              ]
+            }
+          ]
+        },
+        "runtime_cases": {
+          "total": 6,
+          "passed": 6,
+          "results": [
+            {
+              "id": "runtime-pass-exists",
+              "expected": "PASS",
+              "actual": "PASS",
+              "ok": true,
+              "records": [
+                {
+                  "check_id": "check-main",
+                  "result": "PASS",
+                  "execution_status": "COMPLETED"
+                }
+              ]
+            },
+            {
+              "id": "runtime-fail-missing",
+              "expected": "FAILED",
+              "actual": "FAILED",
+              "ok": true,
+              "records": [
+                {
+                  "check_id": "check-main",
+                  "result": "FAIL",
+                  "execution_status": "COMPLETED"
+                }
+              ]
+            },
+            {
+              "id": "runtime-unknown-provider-error",
+              "expected": "UNKNOWN",
+              "actual": "UNKNOWN",
+              "ok": true,
+              "records": [
+                {
+                  "check_id": "check-main",
+                  "result": "UNKNOWN",
+                  "execution_status": "PROVIDER_ERROR"
+                }
+              ]
+            },
+            {
+              "id": "runtime-unknown-self-reported",
+              "expected": "UNKNOWN",
+              "actual": "UNKNOWN",
+              "ok": true,
+              "records": [
+                {
+                  "check_id": "check-main",
+                  "result": "UNKNOWN",
+                  "execution_status": "NOT_RUN"
+                }
+              ]
+            },
+            {
+              "id": "runtime-pass-optional-missing",
+              "expected": "PASS",
+              "actual": "PASS",
+              "ok": true,
+              "records": [
+                {
+                  "check_id": "check-main",
+                  "result": "PASS",
+                  "execution_status": "COMPLETED"
+                },
+                {
+                  "check_id": "check-extra",
+                  "result": "FAIL",
+                  "execution_status": "COMPLETED"
+                }
+              ]
+            },
+            {
+              "id": "runtime-fail-required-among-optional",
+              "expected": "FAILED",
+              "actual": "FAILED",
+              "ok": true,
+              "records": [
+                {
+                  "check_id": "check-main",
+                  "result": "FAIL",
+                  "execution_status": "COMPLETED"
+                },
+                {
+                  "check_id": "check-extra",
+                  "result": "PASS",
+                  "execution_status": "COMPLETED"
+                }
+              ]
+            }
+          ]
+        },
+        "implemented": [
+          "Pack JSON Schema validation (published schema)",
+          "RC.1 Pack invariants for the published cases",
+          "Pack digest recomputation",
+          "Provider contract (capabilities/validate/collect/health/metadata)",
+          "three-state aggregation for required criteria"
+        ],
+        "not_implemented": [
+          "workspace fingerprint and freshness evaluation",
+          "evidence persistence and digest verification",
+          "credentials, revocation snapshots and consumption contracts",
+          "provider sandboxing and OS-level isolation"
+        ]
+      },
+      "spec_manifest": {
+        "spec_version": "1.0.0-rc.1",
+        "schemas": 10,
+        "digest_issues": []
+      },
+      "clean_room_conformance": {
+        "passed": 13,
+        "total": 13,
+        "ok": true
+      },
+      "clean_room_certification_verification": {
+        "ok": true,
+        "status": "valid",
+        "certification_id": "cert_9f82025f872a0645",
+        "provider": {
+          "name": "x-cleanroom-file",
+          "version": "1.0.0"
+        },
+        "recommended_use": "enforce_eligible",
+        "digest_matches": true,
+        "sample_set_digest_matches": true,
+        "failures": []
+      },
+      "external_evidence": false,
+      "limitation": "Assay-authored clean-room implementation; no external team has participated."
     },
     "benchmark": {
       "ok": true,
@@ -116,8 +493,24 @@
         "id": "benchmark",
         "ok": true,
         "exit_code": 0,
-        "stdout_tail": "{\"ok\":true,\"counts\":{\"known_good\":50,\"known_bad\":50,\"adversarial\":30,\"total\":130},\"false_allow_rate\":0,\"false_reject_rate\":0,\"unknown_rate_known_good\":0,\"adversarial_block_rate\":1,\"expected_match_rate\":1,\"latency_ms\":2775}\n",
+        "stdout_tail": "{\"ok\":true,\"counts\":{\"known_good\":50,\"known_bad\":50,\"adversarial\":30,\"total\":130},\"false_allow_rate\":0,\"false_reject_rate\":0,\"unknown_rate_known_good\":0,\"adversarial_block_rate\":1,\"expected_match_rate\":1,\"latency_ms\":2847}\n",
         "stderr_tail": ""
+      },
+      "report_verification": {
+        "canonical": {
+          "id": "benchmark-verify",
+          "ok": true,
+          "exit_code": 0,
+          "stdout_tail": "{\"report\":\"fixtures\\\\p7\\\\benchmark\\\\report.json\",\"sample_set_version\":\"p7-public-benchmark-v1\",\"sample_set_digest\":\"sha256:209ff87596a6711f43f45938893641405ad1dd1fcb44c9b7286f0f4eb77e8968\",\"environment\":{\"platform\":\"win32\",\"arch\":\"x64\",\"node\":\"v22.22.1\",\"assay_version\":\"0.1.0\",\"runner\":\"fixtures/p7/benchmark/run.mjs\",\"runtime\":\"@assay/runtime Verifier (real execution pipeline)\"},\"ok\":true,\"failures\":[]}\n",
+          "stderr_tail": ""
+        },
+        "linux": {
+          "id": "benchmark-verify-linux",
+          "ok": true,
+          "exit_code": 0,
+          "stdout_tail": "{\"report\":\"fixtures\\\\p7\\\\benchmark\\\\report-linux.json\",\"sample_set_version\":\"p7-public-benchmark-v1\",\"sample_set_digest\":\"sha256:209ff87596a6711f43f45938893641405ad1dd1fcb44c9b7286f0f4eb77e8968\",\"environment\":{\"platform\":\"linux\",\"arch\":\"x64\",\"node\":\"v22.24.0\",\"assay_version\":\"0.1.0\",\"runner\":\"fixtures/p7/benchmark/run.mjs\",\"runtime\":\"@assay/runtime Verifier (real execution pipeline)\"},\"ok\":true,\"failures\":[]}\n",
+          "stderr_tail": ""
+        }
       },
       "summary": {
         "sample_set_version": "p7-public-benchmark-v1",
@@ -187,8 +580,8 @@
             "generated_at": "2026-12-13T13:03:28.097Z"
           },
           "extra_latency": {
-            "total_ms": 2775,
-            "per_sample_ms": 21.35,
+            "total_ms": 2847,
+            "per_sample_ms": 21.9,
             "note": "local deterministic benchmark; no model calls"
           },
           "extra_tokens": {
@@ -270,9 +663,28 @@
           "id": "R8",
           "title": "每条判定绑定 Pack 版本 + 证据范围 + 时间",
           "ok": true,
-          "detail": "pack=redline-r8@1, evidence=1, created_at=2026-12-14T05:08:35.941Z"
+          "detail": "pack=redline-r8@1, evidence=1, created_at=2026-12-14T05:50:37.217Z"
         }
       ]
+    },
+    "users": {
+      "ok": true,
+      "child": {
+        "id": "users-retention",
+        "ok": true,
+        "exit_code": 0,
+        "stdout_tail": "{\"cohort_id\":\"p7-retention-synthetic-demo\",\"origin\":\"synthetic-demonstration\",\"enrolled\":5,\"retained\":4,\"retention_ratio\":0.8,\"threshold_met\":true,\"satisfies_real_user_retention\":false}\n",
+        "stderr_tail": ""
+      },
+      "cohort_id": "p7-retention-synthetic-demo",
+      "origin": "synthetic-demonstration",
+      "enrolled": 5,
+      "retained": 4,
+      "retention_ratio": 0.8,
+      "threshold_met": true,
+      "real_cohort": false,
+      "satisfies_real_user_retention": false,
+      "limitation": "The bundled cohort is synthetic. The tool computes retention correctly, but DoD #4 still requires a real 5-user / 4-week cohort."
     },
     "pack_library": {
       "ok": true,
@@ -318,30 +730,30 @@
     {
       "id": 1,
       "requirement": "规范可独立实现（外部团队仅读规范通过公开一致性测试集）",
-      "status": "external_pending",
-      "local_evidence": "doc/P7_Pack规范_v1.0.md (1.0.0-rc.1) + packages/schemas/schemas/*.json + @assay/sdk conformance suite + fixtures/p7/reference-provider",
-      "gap": "no external interop team has read the specification and implemented against it"
+      "status": "accepted_scope_exception",
+      "local_evidence": "doc/P7_Pack规范_v1.0.md (1.0.0-rc.1) + spec-manifest + 20 Pack cases + 6 runtime cases + Assay clean-room implementation (20/20 + 6/6)",
+      "gap": "no external team has read the specification and implemented against it; project owner accepted this as a scope exception on 2026-12-14"
     },
     {
       "id": 2,
       "requirement": "第三方可扩展（至少一个非 Assay 团队 Provider 通过认证并在基准上有数字）",
-      "status": "external_pending",
-      "local_evidence": "fixtures/p7/reference-provider (Assay-authored reference only; attestation.external_party=false)",
-      "gap": "no non-Assay team Provider has been certified"
+      "status": "accepted_scope_exception",
+      "local_evidence": "reference Provider and clean-room Provider each certified 13/13 (external_party=false) + certification intake verifier + submission template",
+      "gap": "no non-Assay team Provider has been certified; project owner accepted this as a scope exception on 2026-12-14"
     },
     {
       "id": 3,
       "requirement": "基准可复现（误放率、误拒率、UNKNOWN 率、跨宿主一致性附环境与版本）",
       "status": "met_local",
-      "local_evidence": "fixtures/p7/benchmark/report.json (public synthetic split; environment and sample digest recorded)",
-      "gap": "internal environment only; independent external reproduction is still pending"
+      "local_evidence": "fixtures/p7/benchmark/report.json + report-linux.json, both verified by fixtures/p7/benchmark/verify-report.mjs against the frozen manifest",
+      "gap": "independent external-environment reproduction is still pending; two self-built environments passed"
     },
     {
       "id": 4,
       "requirement": "真实用户留存（5 名目标用户连续 4 周，第 5 周仍主动使用 ≥60%）",
-      "status": "not_measured",
-      "local_evidence": "none",
-      "gap": "no real user cohort or retention data exists in this repository"
+      "status": "accepted_scope_exception",
+      "local_evidence": "fixtures/p7/users/retention.mjs computes the frozen definition; synthetic demo cohort 4/5, explicitly marked non-real",
+      "gap": "no real 5-user / 4-week cohort; project owner accepted this as a scope exception on 2026-12-14"
     },
     {
       "id": 5,
@@ -372,11 +784,19 @@
       "ok": true
     },
     {
+      "id": "interop",
+      "ok": true
+    },
+    {
       "id": "benchmark",
       "ok": true
     },
     {
       "id": "red-lines",
+      "ok": true
+    },
+    {
+      "id": "users",
       "ok": true
     },
     {
@@ -396,33 +816,54 @@
     "spec",
     "sdk",
     "provider",
+    "interop",
     "benchmark",
     "red-lines",
+    "users",
     "pack-library",
     "downstream",
     "docs"
   ],
+  "scope_exception": {
+    "approved": true,
+    "approved_by": "Project owner Mr.Li (session instruction, 2026-12-14)",
+    "recorded_by": "Claude Code (AI agent)",
+    "decision_record": "doc/P7_阶段出口决定.md",
+    "items": [
+      "DoD #1 external interop team",
+      "DoD #2 non-Assay third-party Provider",
+      "DoD #4 real-user retention cohort"
+    ],
+    "note": "Scope exception closure is not evidence that the external verification happened."
+  },
   "summary": {
     "local_deliverables_ok": true,
     "spec_rc_ok": true,
     "sdk_ok": true,
     "provider_reference_ok": true,
+    "interop_kit_ok": true,
     "benchmark_ok": true,
     "red_lines_ok": true,
+    "retention_kit_ok": true,
     "pack_library_ok": true,
     "downstream_ok": true,
     "docs_ok": true,
     "external_interop": false,
     "external_third_party_provider": false,
     "real_user_retention": false,
-    "stage_exit_ready": false,
-    "blocking_gaps": [
+    "stage_exit_ready": true,
+    "stage_exit_status": "closed_with_scope_exceptions",
+    "blocking_gaps": [],
+    "residual_external_gaps": [
       "external_interop: no external team has implemented the RC.1 specification",
       "external_third_party_provider: no non-Assay Provider has been certified",
-      "real_user_retention: no 5-user / 4-week retention evidence"
+      "real_user_retention: no 5-user / 4-week retention evidence",
+      "independent_external_reproduction: only Windows and Linux self-built environments are recorded",
+      "independent_security_spec_audit: not performed"
     ],
-    "scope_exception_granted": false,
-    "claim": "功能齐全的工具（本地交付与基准可复现），不是完整项目；P7 阶段出口未关闭。"
+    "scope_exception_granted": true,
+    "complete_project_claim": false,
+    "claim": "P7 阶段出口按项目所有者批准的范围例外关闭；仍是功能齐全、具备公开规范候选与可复现基准的工具，不是完整项目，也不是生产可用。"
   },
   "ok": true
 }

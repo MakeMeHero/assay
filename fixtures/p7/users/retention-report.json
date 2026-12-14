@@ -1,0 +1,93 @@
+{
+  "cohort_id": "p7-retention-synthetic-demo",
+  "origin": "synthetic-demonstration",
+  "real_cohort": false,
+  "generated_at": "2026-12-14T05:50:37.271Z",
+  "definition": {
+    "continuous_weeks": 4,
+    "week5_active_required": true,
+    "threshold": 0.6
+  },
+  "target_size": 5,
+  "enrolled": 5,
+  "four_week_continuous": 4,
+  "week5_active": 5,
+  "retained": 4,
+  "retention_ratio": 0.8,
+  "threshold_met": true,
+  "users": [
+    {
+      "user_id": "demo-u1",
+      "first_active": "2026-01-05",
+      "active_weeks": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "four_week_continuous": true,
+      "week5_active": true,
+      "retained": true
+    },
+    {
+      "user_id": "demo-u2",
+      "first_active": "2026-01-05",
+      "active_weeks": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "four_week_continuous": true,
+      "week5_active": true,
+      "retained": true
+    },
+    {
+      "user_id": "demo-u3",
+      "first_active": "2026-01-06",
+      "active_weeks": [
+        0,
+        2,
+        3,
+        4
+      ],
+      "four_week_continuous": false,
+      "week5_active": true,
+      "retained": false
+    },
+    {
+      "user_id": "demo-u4",
+      "first_active": "2026-01-07",
+      "active_weeks": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "four_week_continuous": true,
+      "week5_active": true,
+      "retained": true
+    },
+    {
+      "user_id": "demo-u5",
+      "first_active": "2026-01-05",
+      "active_weeks": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "four_week_continuous": true,
+      "week5_active": true,
+      "retained": true
+    }
+  ],
+  "dod_evidence": {
+    "satisfies_real_user_retention": false,
+    "note": "Synthetic demonstration data only. This does not satisfy the P7 real-user retention requirement."
+  }
+}

@@ -2,13 +2,14 @@
 /**
  * P7 Definition of Done for the locally executable deliverables.
  *
- * Important: P7's six-part definition includes external evidence that cannot be
- * produced by this repository alone (an external interop team, a third-party
- * Provider from a non-Assay team, and 5 real users retained for 4+ weeks).
- * This runner verifies every local deliverable and reports those external gaps
- * explicitly with stage_exit_ready=false. It never turns a missing external
- * evidence item into a pass.
+ * P7's six-part definition includes external evidence that cannot be produced
+ * by this repository alone. The project owner approved scope exceptions for
+ * the three external items on 2026-12-14 and directed P7 closure (see
+ * doc/P7_阶段出口决定.md). This runner maximizes and verifies every local
+ * deliverable, and reports the scope exceptions explicitly. It never turns a
+ * missing external evidence item into "external verification completed".
  */
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -19,6 +20,7 @@ import {
   manifestFromCapabilities,
   providerUsageDecision,
   runProviderConformance,
+  verifyProviderCertification,
 } from '@assay/sdk';
 import {
   loadPackFile,
@@ -50,6 +52,10 @@ function exists(relative) {
   } catch {
     return false;
   }
+}
+
+function sha256File(relative) {
+  return `sha256:${createHash('sha256').update(readFileSync(path.join(repo, relative))).digest('hex')}`;
 }
 
 function runChild(id, args) {
@@ -197,6 +203,12 @@ if (!only || only === 'provider') {
   }
   const conformanceFile = `fixtures/p7/reference-provider/conformance-report${suffix}.json`;
   const conformance = exists(conformanceFile) ? readJson(conformanceFile) : null;
+  const verification = certification
+    ? verifyProviderCertification(certification, {
+        samples: readJson('fixtures/p7/reference-provider/acceptance-samples.json'),
+        requireCertified: true,
+      })
+    : null;
   const ok =
     child.ok &&
     certification !== null &&
@@ -205,7 +217,8 @@ if (!only || only === 'provider') {
     certification.metrics.false_accepts === 0 &&
     certification.metrics.false_reject_ratio <= 0.05 &&
     certification.attestation?.external_party === false &&
-    conformance?.ok === true;
+    conformance?.ok === true &&
+    verification?.ok === true;
   report.sections.provider = {
     ok,
     child,
@@ -223,10 +236,97 @@ if (!only || only === 'provider') {
           external_party: certification.attestation?.external_party ?? null,
         }
       : null,
+    certification_verification: verification,
     disclaimer:
       'Reference implementation authored by Assay. It is not a non-Assay team Provider and does not satisfy the external third-party requirement.',
   };
   steps.push({ id: 'provider', ok });
+}
+
+/* ------------------------------------------------------------------ */
+/* 3b. Published interop kit + clean-room implementation               */
+/* ------------------------------------------------------------------ */
+if (!only || only === 'interop') {
+  const referenceChild = runChild('interop-reference', ['fixtures/p7/interop/run-conformance.mjs']);
+  const cleanRoomChild = runChild('interop-clean-room', ['fixtures/p7/interop/clean-room/run.mjs']);
+  const reference = exists('fixtures/p7/interop/reference-report.json')
+    ? readJson('fixtures/p7/interop/reference-report.json')
+    : null;
+  const cleanRoom = exists('fixtures/p7/interop/clean-room-report.json')
+    ? readJson('fixtures/p7/interop/clean-room-report.json')
+    : null;
+  const specManifest = readJson('fixtures/p7/interop/spec-manifest.json');
+  const digestIssues = [];
+  const checkDigest = (entry) => {
+    if (!exists(entry.path)) {
+      digestIssues.push(`${entry.path}: missing`);
+      return;
+    }
+    const actual = sha256File(entry.path);
+    if (actual !== entry.sha256) digestIssues.push(`${entry.path}: digest mismatch`);
+  };
+  checkDigest(specManifest.spec_document);
+  for (const schema of specManifest.schemas ?? []) checkDigest(schema);
+
+  const cleanRoomSamples = readJson('fixtures/p7/interop/clean-room/acceptance-samples.json');
+  const cleanRoomProviderModule = await import(
+    new URL('./interop/clean-room/provider.mjs', import.meta.url).href
+  );
+  const cleanRoomConformance = await runProviderConformance({
+    manifest: cleanRoomProviderModule.manifest,
+    provider: cleanRoomProviderModule.provider,
+    samples: cleanRoomSamples,
+  });
+  const cleanRoomCertification = exists('fixtures/p7/interop/clean-room/certification.json')
+    ? readJson('fixtures/p7/interop/clean-room/certification.json')
+    : null;
+  const cleanRoomCertificationVerification = cleanRoomCertification
+    ? verifyProviderCertification(cleanRoomCertification, {
+        samples: cleanRoomSamples,
+        requireCertified: true,
+      })
+    : null;
+  const ok =
+    referenceChild.ok &&
+    cleanRoomChild.ok &&
+    reference?.ok === true &&
+    reference?.passed === 20 &&
+    cleanRoom?.ok === true &&
+    cleanRoom?.pack_cases?.passed === 20 &&
+    cleanRoom?.runtime_cases?.passed === 6 &&
+    digestIssues.length === 0 &&
+    cleanRoomConformance.ok === true &&
+    cleanRoomCertificationVerification?.ok === true &&
+    /not an external/i.test(cleanRoom?.authorship ?? '');
+  report.sections.interop = {
+    ok,
+    reference: reference
+      ? { passed: reference.passed, total: reference.total, digest_issues: reference.case_digest_issues }
+      : null,
+    clean_room: cleanRoom
+      ? {
+          authorship: cleanRoom.authorship,
+          pack_cases: cleanRoom.pack_cases,
+          runtime_cases: cleanRoom.runtime_cases,
+          implemented: cleanRoom.implemented,
+          not_implemented: cleanRoom.not_implemented,
+        }
+      : null,
+    spec_manifest: {
+      spec_version: specManifest.spec_version,
+      schemas: specManifest.schemas?.length ?? 0,
+      digest_issues: digestIssues,
+    },
+    clean_room_conformance: {
+      passed: cleanRoomConformance.passed,
+      total: cleanRoomConformance.total,
+      ok: cleanRoomConformance.ok,
+    },
+    clean_room_certification_verification: cleanRoomCertificationVerification,
+    external_evidence: false,
+    limitation: 'Assay-authored clean-room implementation; no external team has participated.',
+  };
+  steps.push({ id: 'interop', ok });
 }
 
 /* ------------------------------------------------------------------ */
@@ -240,8 +340,20 @@ if (!only || only === 'benchmark') {
   } catch {
     benchmark = null;
   }
+  const canonicalVerification = runChild('benchmark-verify', [
+    'fixtures/p7/benchmark/verify-report.mjs',
+    '--report',
+    'fixtures/p7/benchmark/report.json',
+  ]);
+  const linuxVerification = runChild('benchmark-verify-linux', [
+    'fixtures/p7/benchmark/verify-report.mjs',
+    '--report',
+    'fixtures/p7/benchmark/report-linux.json',
+  ]);
   const ok =
     child.ok &&
+    canonicalVerification.ok &&
+    linuxVerification.ok &&
     benchmark !== null &&
     benchmark.ok === true &&
     benchmark.counts.known_good === 50 &&
@@ -256,6 +368,10 @@ if (!only || only === 'benchmark') {
   report.sections.benchmark = {
     ok,
     child,
+    report_verification: {
+      canonical: canonicalVerification,
+      linux: linuxVerification,
+    },
     summary: benchmark
       ? {
           sample_set_version: benchmark.sample_set_version,
@@ -299,6 +415,41 @@ if (!only || only === 'red-lines') {
     checks: redLines?.checks ?? [],
   };
   steps.push({ id: 'red-lines', ok });
+}
+
+/* ------------------------------------------------------------------ */
+/* 5b. Retention measurement kit (synthetic data only)                 */
+/* ------------------------------------------------------------------ */
+if (!only || only === 'users') {
+  const child = runChild('users-retention', ['fixtures/p7/users/retention.mjs']);
+  let retention = null;
+  try {
+    retention = readJson('fixtures/p7/users/retention-report.json');
+  } catch {
+    retention = null;
+  }
+  const ok =
+    child.ok &&
+    retention !== null &&
+    retention.enrolled === 5 &&
+    retention.threshold_met === true &&
+    retention.real_cohort === false &&
+    retention.dod_evidence?.satisfies_real_user_retention === false;
+  report.sections.users = {
+    ok,
+    child,
+    cohort_id: retention?.cohort_id ?? null,
+    origin: retention?.origin ?? null,
+    enrolled: retention?.enrolled ?? null,
+    retained: retention?.retained ?? null,
+    retention_ratio: retention?.retention_ratio ?? null,
+    threshold_met: retention?.threshold_met ?? null,
+    real_cohort: retention?.real_cohort ?? null,
+    satisfies_real_user_retention: retention?.dod_evidence?.satisfies_real_user_retention ?? null,
+    limitation:
+      'The bundled cohort is synthetic. The tool computes retention correctly, but DoD #4 still requires a real 5-user / 4-week cohort.',
+  };
+  steps.push({ id: 'users', ok });
 }
 
 /* ------------------------------------------------------------------ */
@@ -411,6 +562,8 @@ if (!only || only === 'docs') {
   const spec = readFileSync(path.join(repo, 'doc/P7_Pack规范_v1.0.md'), 'utf8');
   const acceptanceFile = 'doc/P7_验收记录.md';
   const acceptance = exists(acceptanceFile) ? readFileSync(path.join(repo, acceptanceFile), 'utf8') : '';
+  const decisionFile = 'doc/P7_阶段出口决定.md';
+  const decision = exists(decisionFile) ? readFileSync(path.join(repo, decisionFile), 'utf8') : '';
   const html = readFileSync(path.join(repo, 'assay-product-vision-c4f8.html'), 'utf8');
   const issues = [];
   for (const [label, text] of [
@@ -423,8 +576,16 @@ if (!only || only === 'docs') {
   }
   if (!html.includes('不能做')) issues.push('vision page lacks the boundary statement');
   if (acceptance.length === 0) issues.push(`${acceptanceFile} is missing`);
-  if (!acceptance.includes('阶段出口未关闭')) issues.push('acceptance record must state 阶段出口未关闭');
+  if (!acceptance.includes('范围例外')) issues.push('acceptance record must state the scope exception');
+  if (!acceptance.includes('阶段出口')) issues.push('acceptance record must state the stage exit status');
   if (!acceptance.includes('external')) issues.push('acceptance record must enumerate external evidence gaps');
+  if (decision.length === 0) issues.push(`${decisionFile} is missing`);
+  if (!decision.includes('范围例外')) issues.push('decision record must state the scope exception');
+  if (!decision.includes('不得')) issues.push('decision record must state the prohibited claims');
+  if (!/范围例外/.test(readme)) issues.push('README must state the P7 scope exception closure');
+  if (/完整项目已完成|外部互操作已验证|已生产可用|生产可用已验证/.test(readme)) {
+    issues.push('README contains a prohibited completion/production claim');
+  }
   const ok = issues.length === 0;
   report.sections.docs = { ok, issues, acceptance_record: acceptanceFile };
   steps.push({ id: 'docs', ok });
@@ -436,36 +597,40 @@ if (!only || only === 'docs') {
 const sectionOk = (name) => report.sections[name]?.ok === true;
 const selected = steps.map((item) => item.id);
 const localDeliverablesOk = steps.every((item) => item.ok);
+const fullRun = only === null;
 
 const dod = [
   {
     id: 1,
     requirement: '规范可独立实现（外部团队仅读规范通过公开一致性测试集）',
-    status: 'external_pending',
+    status: 'accepted_scope_exception',
     local_evidence:
-      'doc/P7_Pack规范_v1.0.md (1.0.0-rc.1) + packages/schemas/schemas/*.json + @assay/sdk conformance suite + fixtures/p7/reference-provider',
-    gap: 'no external interop team has read the specification and implemented against it',
+      'doc/P7_Pack规范_v1.0.md (1.0.0-rc.1) + spec-manifest + 20 Pack cases + 6 runtime cases + Assay clean-room implementation (20/20 + 6/6)',
+    gap: 'no external team has read the specification and implemented against it; project owner accepted this as a scope exception on 2026-12-14',
   },
   {
     id: 2,
     requirement: '第三方可扩展（至少一个非 Assay 团队 Provider 通过认证并在基准上有数字）',
-    status: 'external_pending',
-    local_evidence: 'fixtures/p7/reference-provider (Assay-authored reference only; attestation.external_party=false)',
-    gap: 'no non-Assay team Provider has been certified',
+    status: 'accepted_scope_exception',
+    local_evidence:
+      'reference Provider and clean-room Provider each certified 13/13 (external_party=false) + certification intake verifier + submission template',
+    gap: 'no non-Assay team Provider has been certified; project owner accepted this as a scope exception on 2026-12-14',
   },
   {
     id: 3,
     requirement: '基准可复现（误放率、误拒率、UNKNOWN 率、跨宿主一致性附环境与版本）',
     status: sectionOk('benchmark') ? 'met_local' : 'failed',
-    local_evidence: 'fixtures/p7/benchmark/report.json (public synthetic split; environment and sample digest recorded)',
-    gap: 'internal environment only; independent external reproduction is still pending',
+    local_evidence:
+      'fixtures/p7/benchmark/report.json + report-linux.json, both verified by fixtures/p7/benchmark/verify-report.mjs against the frozen manifest',
+    gap: 'independent external-environment reproduction is still pending; two self-built environments passed',
   },
   {
     id: 4,
     requirement: '真实用户留存（5 名目标用户连续 4 周，第 5 周仍主动使用 ≥60%）',
-    status: 'not_measured',
-    local_evidence: 'none',
-    gap: 'no real user cohort or retention data exists in this repository',
+    status: 'accepted_scope_exception',
+    local_evidence:
+      'fixtures/p7/users/retention.mjs computes the frozen definition; synthetic demo cohort 4/5, explicitly marked non-real',
+    gap: 'no real 5-user / 4-week cohort; project owner accepted this as a scope exception on 2026-12-14',
   },
   {
     id: 5,
@@ -484,32 +649,52 @@ const dod = [
   },
 ];
 
-const blockingGaps = [
+const residualExternalGaps = [
   'external_interop: no external team has implemented the RC.1 specification',
   'external_third_party_provider: no non-Assay Provider has been certified',
   'real_user_retention: no 5-user / 4-week retention evidence',
+  'independent_external_reproduction: only Windows and Linux self-built environments are recorded',
+  'independent_security_spec_audit: not performed',
 ];
 
 report.dod = dod;
 report.steps = steps;
 report.selected = selected;
+report.scope_exception = {
+  approved: true,
+  approved_by: 'Project owner Mr.Li (session instruction, 2026-12-14)',
+  recorded_by: 'Claude Code (AI agent)',
+  decision_record: 'doc/P7_阶段出口决定.md',
+  items: [
+    'DoD #1 external interop team',
+    'DoD #2 non-Assay third-party Provider',
+    'DoD #4 real-user retention cohort',
+  ],
+  note: 'Scope exception closure is not evidence that the external verification happened.',
+};
 report.summary = {
   local_deliverables_ok: localDeliverablesOk,
   spec_rc_ok: sectionOk('spec'),
   sdk_ok: sectionOk('sdk'),
   provider_reference_ok: sectionOk('provider'),
+  interop_kit_ok: sectionOk('interop'),
   benchmark_ok: sectionOk('benchmark'),
   red_lines_ok: sectionOk('red_lines'),
+  retention_kit_ok: sectionOk('users'),
   pack_library_ok: sectionOk('pack_library'),
   downstream_ok: sectionOk('downstream'),
   docs_ok: sectionOk('docs'),
   external_interop: false,
   external_third_party_provider: false,
   real_user_retention: false,
-  stage_exit_ready: false,
-  blocking_gaps: blockingGaps,
-  scope_exception_granted: false,
-  claim: '功能齐全的工具（本地交付与基准可复现），不是完整项目；P7 阶段出口未关闭。',
+  stage_exit_ready: fullRun && localDeliverablesOk,
+  stage_exit_status: fullRun && localDeliverablesOk ? 'closed_with_scope_exceptions' : 'not_evaluated',
+  blocking_gaps: [],
+  residual_external_gaps: residualExternalGaps,
+  scope_exception_granted: true,
+  complete_project_claim: false,
+  claim:
+    'P7 阶段出口按项目所有者批准的范围例外关闭；仍是功能齐全、具备公开规范候选与可复现基准的工具，不是完整项目，也不是生产可用。',
 };
 
 report.ok = localDeliverablesOk;
@@ -520,7 +705,9 @@ process.stdout.write(
     ok: report.ok,
     sections: Object.fromEntries(Object.entries(report.sections).map(([key, value]) => [key, value.ok])),
     stage_exit_ready: report.summary.stage_exit_ready,
-    blocking_gaps: blockingGaps,
+    stage_exit_status: report.summary.stage_exit_status,
+    scope_exception_granted: report.summary.scope_exception_granted,
+    residual_external_gaps: residualExternalGaps,
   })}\n`,
 );
 if (!report.ok) process.exitCode = 1;

@@ -59,7 +59,11 @@ import {
   commandEnterpriseBootstrap,
   commandEnterpriseServe,
 } from './commands-enterprise.js';
-import { commandProviderCertify, commandProviderConformance } from './commands-provider.js';
+import {
+  commandProviderCertify,
+  commandProviderConformance,
+  commandProviderVerifyCertification,
+} from './commands-provider.js';
 import { EvidenceStoreError } from '@assay/runtime';
 import { CredentialError } from '@assay/credential';
 import { GateInputError } from '@assay/gate';
@@ -73,7 +77,8 @@ Usage:
   assay init
   assay doctor [--verbose] [--host <name>]
   assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]
-  assay provider certify --module <file> --samples <file> [--out <file>] [--json]
+  assay provider certify --module <file> --samples <file> [--out <file>] [--now <iso>] [--json]
+  assay provider verify-certification <certification.json> [--samples <file>] [--require-certified] [--json]
   assay pack lint <pack.yaml> [--workspace <dir>]
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
@@ -133,7 +138,8 @@ malicious agent. "Independent process" is not "strong isolation".
 function printHelpFor(topic: string): void {
   if (topic === 'provider') {
     process.stdout.write('Usage: assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]\n');
-    process.stdout.write('       assay provider certify --module <file> --samples <file> [--out <file>] [--json]\n');
+    process.stdout.write('       assay provider certify --module <file> --samples <file> [--out <file>] [--now <iso>] [--json]\n');
+    process.stdout.write('       assay provider verify-certification <certification.json> [--samples <file>] [--require-certified] [--json]\n');
   } else if (topic === 'pack') {
     process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
     process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]\n');
@@ -245,7 +251,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     if (subcommand === 'certify') {
       const parsed = parseOptions(argv.slice(2), {
         boolean: ['help', 'json'],
-        allowed: ['module', 'manifest', 'samples', 'out'],
+        allowed: ['module', 'manifest', 'samples', 'out', 'now'],
       });
       if (parsed.booleans.has('help')) {
         printHelpFor('provider');
@@ -253,6 +259,17 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       }
       if (parsed.positionals.length > 0) throw new UsageError('assay provider certify takes options only');
       return await commandProviderCertify(cwd, parsed);
+    }
+    if (subcommand === 'verify-certification') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json', 'require-certified'],
+        allowed: ['samples'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('provider');
+        return 0;
+      }
+      return await commandProviderVerifyCertification(cwd, parsed);
     }
     throw new UsageError(`unknown provider subcommand: ${subcommand}`);
   }

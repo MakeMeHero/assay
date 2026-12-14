@@ -1,0 +1,122 @@
+{
+  "certification_version": "1.0.0-rc.1",
+  "provider": {
+    "name": "x-cleanroom-file",
+    "version": "1.0.0",
+    "vendor": "Assay clean-room interop reference (not an external team)",
+    "manifest_digest": "sha256:35006b07d0820e1fddf479612768b6b5457e2caf2caedfc1e6e2885b187ddddf"
+  },
+  "sdk_version": "1.0.0-rc.1",
+  "suite_version": "1.0.0-rc.1",
+  "sample_set_version": "p7-cleanroom-file-v1",
+  "sample_set_digest": "sha256:d616a5de171972212f369b2e9ca43dfa27fc218e8fc039654002835a0fad4a53",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v22.22.1"
+  },
+  "conformance": {
+    "total": 13,
+    "passed": 13,
+    "ok": true,
+    "checks": [
+      {
+        "id": "capabilities.callable",
+        "ok": true,
+        "detail": "capabilities() returned"
+      },
+      {
+        "id": "manifest.matches_provider",
+        "ok": true,
+        "detail": "manifest matches"
+      },
+      {
+        "id": "health.shape",
+        "ok": true,
+        "detail": "available=true"
+      },
+      {
+        "id": "samples.provider_matches",
+        "ok": true,
+        "detail": "sample set targets this provider"
+      },
+      {
+        "id": "samples.minimum_counts",
+        "ok": true,
+        "detail": "known_good=5 known_bad=5 exception=3"
+      },
+      {
+        "id": "samples.origin_breakdown",
+        "ok": true,
+        "detail": "origins total 13, cases 13"
+      },
+      {
+        "id": "samples.invalid_checks_rejected",
+        "ok": true,
+        "detail": "4/4 rejected"
+      },
+      {
+        "id": "samples.valid_checks_accepted",
+        "ok": true,
+        "detail": "13/13 accepted"
+      },
+      {
+        "id": "samples.expected_matches",
+        "ok": true,
+        "detail": "all acceptance cases matched expectations"
+      },
+      {
+        "id": "samples.no_false_accepts",
+        "ok": true,
+        "detail": "0 false accepts"
+      },
+      {
+        "id": "samples.observation_integrity",
+        "ok": true,
+        "detail": "observations are independent and declared"
+      },
+      {
+        "id": "samples.canary_clean",
+        "ok": true,
+        "detail": "no canary secret in provider output"
+      },
+      {
+        "id": "samples.deterministic",
+        "ok": true,
+        "detail": "repeated known_good case returned the same result class"
+      }
+    ]
+  },
+  "metrics": {
+    "known_good_total": 5,
+    "known_good_pass": 5,
+    "false_rejects": 0,
+    "unknown_on_known_good": 0,
+    "known_bad_total": 5,
+    "known_bad_pass": 0,
+    "exception_total": 3,
+    "exception_pass": 0,
+    "errors": 0,
+    "false_accepts": 0,
+    "false_accept_ratio": 0,
+    "false_reject_ratio": 0,
+    "unknown_ratio_known_good": 0
+  },
+  "status": "certified",
+  "recommended_use": "enforce_eligible",
+  "attestation": {
+    "external_party": false,
+    "asserted_by": "Assay SDK conformance harness",
+    "note": "Certification covers the submitted acceptance sample set; it is not an external audit."
+  },
+  "limitations": [
+    "read-only",
+    "single file",
+    "no network",
+    "no symlink escape"
+  ],
+  "issued_at": "2026-12-14T00:00:00.000Z",
+  "failures": [],
+  "certification_id": "cert_9f82025f872a0645",
+  "digest": "sha256:9f82025f872a0645a48b43ab673fc2d98fd45f6c333885940af90c43c85d5ae9"
+}

@@ -1,0 +1,491 @@
+{
+  "suite_version": "p7-interop-v1",
+  "cases": [
+    {
+      "id": "runtime-pass-exists",
+      "expected": "PASS",
+      "fault": null,
+      "pack": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "artifact ready\n"
+        }
+      ]
+    },
+    {
+      "id": "runtime-fail-missing",
+      "expected": "FAILED",
+      "fault": null,
+      "pack": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "workspace_files": [
+        {
+          "path": "other.txt",
+          "content": "workspace\n"
+        }
+      ]
+    },
+    {
+      "id": "runtime-unknown-provider-error",
+      "expected": "UNKNOWN",
+      "fault": "throws",
+      "pack": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "artifact ready\n"
+        }
+      ]
+    },
+    {
+      "id": "runtime-unknown-self-reported",
+      "expected": "UNKNOWN",
+      "fault": "self_reported",
+      "pack": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "artifact ready\n"
+        }
+      ]
+    },
+    {
+      "id": "runtime-pass-optional-missing",
+      "expected": "PASS",
+      "fault": null,
+      "pack": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          },
+          {
+            "id": "c-extra",
+            "description": "extra",
+            "required": false,
+            "check_ids": [
+              "check-extra"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          },
+          {
+            "id": "check-extra",
+            "criterion_id": "c-extra",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "optional.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": false
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "workspace_files": [
+        {
+          "path": "artifact.txt",
+          "content": "artifact ready\n"
+        }
+      ]
+    },
+    {
+      "id": "runtime-fail-required-among-optional",
+      "expected": "FAILED",
+      "fault": null,
+      "pack": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          },
+          {
+            "id": "c-extra",
+            "description": "extra",
+            "required": false,
+            "check_ids": [
+              "check-extra"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          },
+          {
+            "id": "check-extra",
+            "criterion_id": "c-extra",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "optional.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": false
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "workspace_files": [
+        {
+          "path": "optional.txt",
+          "content": "optional present\n"
+        }
+      ]
+    }
+  ]
+}

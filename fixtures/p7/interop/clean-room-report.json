@@ -1,0 +1,334 @@
+{
+  "implementation": "clean-room interop reference",
+  "authorship": "Assay-authored clean-room implementation; not an external team and not external evidence",
+  "suite_version": "p7-interop-v1",
+  "implemented": [
+    "Pack JSON Schema validation (published schema)",
+    "RC.1 Pack invariants for the published cases",
+    "Pack digest recomputation",
+    "Provider contract (capabilities/validate/collect/health/metadata)",
+    "three-state aggregation for required criteria"
+  ],
+  "not_implemented": [
+    "workspace fingerprint and freshness evaluation",
+    "evidence persistence and digest verification",
+    "credentials, revocation snapshots and consumption contracts",
+    "provider sandboxing and OS-level isolation"
+  ],
+  "pack_cases": {
+    "total": 20,
+    "passed": 20,
+    "results": [
+      {
+        "id": "valid-minimal-0.1.0",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-frozen-0.2.0",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-qualified",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-unverifiable",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-optional-check",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-invariant",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-multiple-criteria",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-test-profile",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-adversarial-cases",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "valid-draft",
+        "expected_valid": true,
+        "actual_valid": true,
+        "ok": true,
+        "issues": []
+      },
+      {
+        "id": "invalid-spec-version",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/spec_version",
+            "keyword": "enum",
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "id": "invalid-missing-fingerprint",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/fingerprint",
+            "keyword": "assaySemantic",
+            "message": "spec_version 0.2.0 requires fingerprint.include and fingerprint.exclude"
+          }
+        ]
+      },
+      {
+        "id": "invalid-self-reported-pass",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/policy/allow_self_reported_pass",
+            "keyword": "const",
+            "message": "must be equal to constant"
+          }
+        ]
+      },
+      {
+        "id": "invalid-digest-only-retention",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/evidence_policy/retention",
+            "keyword": "assaySemantic",
+            "message": "digest_only retention is reserved for a future version"
+          }
+        ]
+      },
+      {
+        "id": "invalid-unknown-provider",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/checks/0/provider",
+            "keyword": "enum",
+            "message": "must be equal to one of the allowed values"
+          }
+        ]
+      },
+      {
+        "id": "invalid-unknown-criterion",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/checks/0/criterion_id",
+            "keyword": "assaySemantic",
+            "message": "unknown criterion: c-missing"
+          },
+          {
+            "path": "/criteria/0/check_ids",
+            "keyword": "assaySemantic",
+            "message": "check check-main belongs to c-missing"
+          }
+        ]
+      },
+      {
+        "id": "invalid-required-criterion-without-required-check",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/criteria/0/check_ids",
+            "keyword": "assaySemantic",
+            "message": "required criterion c-main needs at least one required check"
+          }
+        ]
+      },
+      {
+        "id": "invalid-duplicate-check-id",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/checks/1/id",
+            "keyword": "assaySemantic",
+            "message": "duplicate check id: check-main"
+          }
+        ]
+      },
+      {
+        "id": "invalid-test-side-effect",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/checks/0/side_effect",
+            "keyword": "assaySemantic",
+            "message": "test provider must declare TEST_SIDE_EFFECTS"
+          },
+          {
+            "path": "/checks/0/timeout_seconds",
+            "keyword": "assaySemantic",
+            "message": "check timeout 10s is shorter than profile timeout 30s"
+          }
+        ]
+      },
+      {
+        "id": "invalid-frozen-without-approval",
+        "expected_valid": false,
+        "actual_valid": false,
+        "ok": true,
+        "issues": [
+          {
+            "path": "/approved_by",
+            "keyword": "assaySemantic",
+            "message": "frozen pack requires approved_by"
+          },
+          {
+            "path": "/approved_at",
+            "keyword": "assaySemantic",
+            "message": "frozen pack requires approved_at"
+          }
+        ]
+      }
+    ]
+  },
+  "runtime_cases": {
+    "total": 6,
+    "passed": 6,
+    "results": [
+      {
+        "id": "runtime-pass-exists",
+        "expected": "PASS",
+        "actual": "PASS",
+        "ok": true,
+        "records": [
+          {
+            "check_id": "check-main",
+            "result": "PASS",
+            "execution_status": "COMPLETED"
+          }
+        ]
+      },
+      {
+        "id": "runtime-fail-missing",
+        "expected": "FAILED",
+        "actual": "FAILED",
+        "ok": true,
+        "records": [
+          {
+            "check_id": "check-main",
+            "result": "FAIL",
+            "execution_status": "COMPLETED"
+          }
+        ]
+      },
+      {
+        "id": "runtime-unknown-provider-error",
+        "expected": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "ok": true,
+        "records": [
+          {
+            "check_id": "check-main",
+            "result": "UNKNOWN",
+            "execution_status": "PROVIDER_ERROR"
+          }
+        ]
+      },
+      {
+        "id": "runtime-unknown-self-reported",
+        "expected": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "ok": true,
+        "records": [
+          {
+            "check_id": "check-main",
+            "result": "UNKNOWN",
+            "execution_status": "NOT_RUN"
+          }
+        ]
+      },
+      {
+        "id": "runtime-pass-optional-missing",
+        "expected": "PASS",
+        "actual": "PASS",
+        "ok": true,
+        "records": [
+          {
+            "check_id": "check-main",
+            "result": "PASS",
+            "execution_status": "COMPLETED"
+          },
+          {
+            "check_id": "check-extra",
+            "result": "FAIL",
+            "execution_status": "COMPLETED"
+          }
+        ]
+      },
+      {
+        "id": "runtime-fail-required-among-optional",
+        "expected": "FAILED",
+        "actual": "FAILED",
+        "ok": true,
+        "records": [
+          {
+            "check_id": "check-main",
+            "result": "FAIL",
+            "execution_status": "COMPLETED"
+          },
+          {
+            "check_id": "check-extra",
+            "result": "PASS",
+            "execution_status": "COMPLETED"
+          }
+        ]
+      }
+    ]
+  },
+  "ok": true
+}

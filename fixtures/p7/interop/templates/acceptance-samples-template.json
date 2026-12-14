@@ -1,0 +1,40 @@
+{
+  "sample_set_version": "vendor-capability-v1",
+  "provider": "x-vendor-capability",
+  "canary_secrets": ["REPLACE-WITH-A-SECRET-THAT-MUST-NEVER-APPEAR"],
+  "origins": { "real": 0, "synthetic": 0, "injected": 0 },
+  "cases": [
+    {
+      "id": "good-1",
+      "kind": "known_good",
+      "workspace_files": [{ "path": "state.json", "content": "{}" }],
+      "check": {
+        "id": "check-good-1",
+        "criterion_id": "c-main",
+        "provider": "x-vendor-capability",
+        "params": { "mode": "capability.check", "path": "state.json" },
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      },
+      "expected_result": "PASS",
+      "expected_execution_status": "COMPLETED"
+    }
+  ],
+  "invalid_checks": [
+    {
+      "id": "invalid-1",
+      "check": {
+        "id": "check-invalid-1",
+        "criterion_id": "c-main",
+        "provider": "x-vendor-capability",
+        "params": {},
+        "expected_result": "PASS",
+        "timeout_seconds": 10,
+        "side_effect": "NONE",
+        "required": true
+      }
+    }
+  ]
+}

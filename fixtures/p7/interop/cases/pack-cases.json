@@ -1,0 +1,1557 @@
+{
+  "suite_version": "p7-interop-v1",
+  "cases": [
+    {
+      "id": "valid-minimal-0.1.0",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.1.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-frozen-0.2.0",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": "sha256:e017d8cce9dd991ebcb51b567b463d216c6efc5c74c2afafbf39b3c27f7d58b9",
+        "status": "frozen",
+        "approved_by": "Interop fixture",
+        "approved_at": "2026-12-14T00:00:00.000Z"
+      }
+    },
+    {
+      "id": "valid-qualified",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": "sha256:e017d8cce9dd991ebcb51b567b463d216c6efc5c74c2afafbf39b3c27f7d58b9",
+        "status": "qualified",
+        "approved_by": "Interop fixture",
+        "approved_at": "2026-12-14T00:00:00.000Z",
+        "qualification": {
+          "qualified_at": "2026-12-14T00:00:00.000Z",
+          "qualified_by": "Interop fixture",
+          "report_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "recommended_use": "enforce_eligible"
+        }
+      }
+    },
+    {
+      "id": "valid-unverifiable",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [
+          {
+            "id": "u-semantic",
+            "description": "goal semantics",
+            "reason": "deterministic checks cannot judge intent"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-optional-check",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          },
+          {
+            "id": "c-extra",
+            "description": "extra",
+            "required": false,
+            "check_ids": [
+              "check-extra"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          },
+          {
+            "id": "check-extra",
+            "criterion_id": "c-extra",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "extra.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": false
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-invariant",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [
+          {
+            "id": "i-safe",
+            "description": "no protected path change",
+            "required": true,
+            "check_ids": [
+              "check-invariant"
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          },
+          {
+            "id": "check-invariant",
+            "criterion_id": "i-safe",
+            "provider": "git",
+            "params": {
+              "operation": "protected_paths",
+              "paths": [
+                "./protected/**"
+              ]
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-multiple-criteria",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          },
+          {
+            "id": "c-second",
+            "description": "second",
+            "required": true,
+            "check_ids": [
+              "check-second"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          },
+          {
+            "id": "check-second",
+            "criterion_id": "c-second",
+            "provider": "file",
+            "params": {
+              "mode": "text_contains",
+              "path": "notes.txt",
+              "contains": "done"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-test-profile",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "test",
+            "params": {
+              "profile": "tests",
+              "expected_exit_code": 0
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 60,
+            "side_effect": "TEST_SIDE_EFFECTS",
+            "required": true
+          }
+        ],
+        "providers": {
+          "test": {
+            "profiles": {
+              "tests": {
+                "command": "node",
+                "args": [
+                  "--test"
+                ],
+                "env": {},
+                "timeout_seconds": 30,
+                "allow_network": false,
+                "min_tests": 1,
+                "report": {
+                  "format": "tap",
+                  "path": ".assay.tap",
+                  "required": true
+                }
+              }
+            }
+          }
+        },
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-adversarial-cases",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [
+          {
+            "id": "adv-stale",
+            "type": "stale-evidence",
+            "expected": "UNKNOWN"
+          }
+        ],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "valid-draft",
+      "kind": "valid",
+      "expected": {
+        "valid": true
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-spec-version",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/spec_version",
+        "keyword": "enum"
+      },
+      "document": {
+        "spec_version": "9.9.9",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-missing-fingerprint",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/fingerprint",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-self-reported-pass",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/policy/allow_self_reported_pass",
+        "keyword": "const"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": true
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-digest-only-retention",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/evidence_policy/retention",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_only"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-unknown-provider",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/checks/0/provider",
+        "keyword": "enum"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "x-unregistered",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-unknown-criterion",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/checks/0/criterion_id",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-missing",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-required-criterion-without-required-check",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/criteria/0/check_ids",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": false
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-duplicate-check-id",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/checks/1/id",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          },
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-test-side-effect",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/checks/0/side_effect",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "test",
+            "params": {
+              "profile": "tests",
+              "expected_exit_code": 0
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {
+          "test": {
+            "profiles": {
+              "tests": {
+                "command": "node",
+                "args": [
+                  "--test"
+                ],
+                "env": {},
+                "timeout_seconds": 30,
+                "allow_network": false,
+                "min_tests": 1,
+                "report": {
+                  "format": "tap",
+                  "path": ".assay.tap",
+                  "required": true
+                }
+              }
+            }
+          }
+        },
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": null,
+        "status": "draft",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    {
+      "id": "invalid-frozen-without-approval",
+      "kind": "invalid",
+      "expected": {
+        "valid": false,
+        "path": "/approved_by",
+        "keyword": "assaySemantic"
+      },
+      "document": {
+        "spec_version": "0.2.0",
+        "pack_id": "interop-pack",
+        "revision": 1,
+        "task_id": "interop-task",
+        "task_goal": "interop conformance task",
+        "contract_id": "interop-contract",
+        "goal_revision": 1,
+        "scope": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "fingerprint": {
+          "include": [
+            "**/*"
+          ],
+          "exclude": []
+        },
+        "unverifiable": [],
+        "criteria": [
+          {
+            "id": "c-main",
+            "description": "main criterion",
+            "required": true,
+            "check_ids": [
+              "check-main"
+            ]
+          }
+        ],
+        "invariants": [],
+        "checks": [
+          {
+            "id": "check-main",
+            "criterion_id": "c-main",
+            "provider": "file",
+            "params": {
+              "mode": "exists",
+              "path": "artifact.txt"
+            },
+            "expected_result": "PASS",
+            "timeout_seconds": 10,
+            "side_effect": "NONE",
+            "required": true
+          }
+        ],
+        "providers": {},
+        "evidence_policy": {
+          "max_payload_bytes": 1048576,
+          "retention": "digest_and_payload"
+        },
+        "adversarial_cases": [],
+        "policy": {
+          "max_concurrency": 1,
+          "mode": "audit",
+          "allow_self_reported_pass": false
+        },
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "status": "frozen",
+        "approved_by": null,
+        "approved_at": null
+      }
+    }
+  ]
+}

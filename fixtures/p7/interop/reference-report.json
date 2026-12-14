@@ -1,0 +1,226 @@
+{
+  "implementation": "Assay reference implementation",
+  "authorship": "Reference checker; external interoperability is still pending",
+  "suite_version": "p7-interop-v1",
+  "case_digest_issues": [],
+  "total": 20,
+  "passed": 20,
+  "results": [
+    {
+      "id": "valid-minimal-0.1.0",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-frozen-0.2.0",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-qualified",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-unverifiable",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-optional-check",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-invariant",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-multiple-criteria",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-test-profile",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-adversarial-cases",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "valid-draft",
+      "expected_valid": true,
+      "actual_valid": true,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "id": "invalid-spec-version",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/spec_version",
+          "message": "must be equal to one of the allowed values",
+          "keyword": "enum"
+        }
+      ]
+    },
+    {
+      "id": "invalid-missing-fingerprint",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/fingerprint",
+          "message": "spec_version 0.2.0 requires fingerprint.include and fingerprint.exclude",
+          "keyword": "assaySemantic"
+        }
+      ]
+    },
+    {
+      "id": "invalid-self-reported-pass",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/policy/allow_self_reported_pass",
+          "message": "must be equal to constant",
+          "keyword": "const"
+        }
+      ]
+    },
+    {
+      "id": "invalid-digest-only-retention",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/evidence_policy/retention",
+          "message": "digest_only retention is reserved for P1",
+          "keyword": "assaySemantic"
+        }
+      ]
+    },
+    {
+      "id": "invalid-unknown-provider",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/checks/0/provider",
+          "message": "must be equal to one of the allowed values",
+          "keyword": "enum"
+        }
+      ]
+    },
+    {
+      "id": "invalid-unknown-criterion",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/checks/0/criterion_id",
+          "message": "unknown criterion: c-missing",
+          "keyword": "assaySemantic"
+        },
+        {
+          "path": "/criteria/0/check_ids",
+          "message": "check check-main belongs to c-missing",
+          "keyword": "assaySemantic"
+        }
+      ]
+    },
+    {
+      "id": "invalid-required-criterion-without-required-check",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/criteria/0/check_ids",
+          "message": "required criterion c-main needs at least one required check",
+          "keyword": "assaySemantic"
+        }
+      ]
+    },
+    {
+      "id": "invalid-duplicate-check-id",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/checks/1/id",
+          "message": "duplicate check id: check-main",
+          "keyword": "assaySemantic"
+        }
+      ]
+    },
+    {
+      "id": "invalid-test-side-effect",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/checks/0/side_effect",
+          "message": "test provider must declare TEST_SIDE_EFFECTS",
+          "keyword": "assaySemantic"
+        },
+        {
+          "path": "/checks/0/timeout_seconds",
+          "message": "check timeout 10s is shorter than profile timeout 30s",
+          "keyword": "assaySemantic"
+        }
+      ]
+    },
+    {
+      "id": "invalid-frozen-without-approval",
+      "expected_valid": false,
+      "actual_valid": false,
+      "ok": true,
+      "issues": [
+        {
+          "path": "/approved_by",
+          "message": "frozen pack requires approved_by",
+          "keyword": "assaySemantic"
+        },
+        {
+          "path": "/approved_at",
+          "message": "frozen pack requires approved_at",
+          "keyword": "assaySemantic"
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

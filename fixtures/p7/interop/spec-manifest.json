@@ -1,0 +1,54 @@
+{
+  "spec_version": "1.0.0-rc.1",
+  "sdk_version": "1.0.0-rc.1",
+  "event_spec_version": "1.0.0",
+  "spec_document": {
+    "path": "doc/P7_Pack规范_v1.0.md",
+    "sha256": "sha256:96693a30b6068d0f5afe963afc9ffad95a16c436662989ca89b01783d51730b6"
+  },
+  "schemas": [
+    {
+      "path": "packages/schemas/schemas/ci-policy.schema.json",
+      "sha256": "sha256:fd2c47f06642af65993f815e37ccf78f22ae533b2aa5860652b27a867fcb923e"
+    },
+    {
+      "path": "packages/schemas/schemas/consumption-contract.schema.json",
+      "sha256": "sha256:013a44ba5ef9ea99cb6ed2398e031015a2d3dcee43c2aefcc0e9071225088449"
+    },
+    {
+      "path": "packages/schemas/schemas/credential.schema.json",
+      "sha256": "sha256:d7998bdc810cd8c7011aff135d4f2efc0867a2b2737239f41b11042b43fe021f"
+    },
+    {
+      "path": "packages/schemas/schemas/event.schema.json",
+      "sha256": "sha256:5d33805d674026e17796c6d436d63cd41c18ca398c961eae1c4d05b125c94dfa"
+    },
+    {
+      "path": "packages/schemas/schemas/evidence.schema.json",
+      "sha256": "sha256:33d4ea93ff1473ede795ca4775c88682f5b627e3027c9dbdabb7f67ea241af7e"
+    },
+    {
+      "path": "packages/schemas/schemas/pack.schema.json",
+      "sha256": "sha256:030d933dc41f5dc252b33bf8978cec9b2ddb9da44c8a393124a0e9557dc4489b"
+    },
+    {
+      "path": "packages/schemas/schemas/revocation-snapshot.schema.json",
+      "sha256": "sha256:9584651eb19d62a15c5db841fec614fce7ea6edc47c17e5abb93e5a0a1950216"
+    },
+    {
+      "path": "packages/schemas/schemas/sample.schema.json",
+      "sha256": "sha256:af589d4cdb479aa53f4ffb542a516b3cf1253fac0b67ab57b0e3832c7262d92e"
+    },
+    {
+      "path": "packages/schemas/schemas/scenario.schema.json",
+      "sha256": "sha256:ffb5c8cdf9860ef5b995db9828025e3ccf1ba42c45945163447ecd1ba66e2128"
+    },
+    {
+      "path": "packages/schemas/schemas/verdict.schema.json",
+      "sha256": "sha256:6fade7cda2f313e336bc71889d5470dd8453308a1c0350d0f20b1004c046f6a0"
+    }
+  ],
+  "interop_suite_version": "p7-interop-v1",
+  "generated_by": "fixtures/p7/interop/generate-spec-manifest.mjs",
+  "note": "Any implementation claiming RC.1 conformance must validate these schema bytes and the published interop cases."
+}

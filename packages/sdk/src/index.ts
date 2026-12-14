@@ -172,6 +172,7 @@ interface CaseResult {
   case: AcceptanceCase;
   output: CheckOutput | null;
   error: string | null;
+  validated: boolean;
 }
 
 interface Evaluation {
@@ -239,6 +240,7 @@ function makeContext(root: string, pack: VerificationPack): ProviderContext {
 
 async function runCase(provider: SdkProvider, testCase: AcceptanceCase): Promise<CaseResult> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-sdk-case-'));
+  let validated = false;
   try {
     for (const file of testCase.workspace_files) {
       const target = safeRelativePath(root, file.path);
@@ -255,8 +257,9 @@ async function runCase(provider: SdkProvider, testCase: AcceptanceCase): Promise
       pack,
       pack_dir: root,
     });
+    validated = true;
     const output = await provider.collect(check, context);
-    return { case: testCase, output, error: null };
+    return { case: testCase, output, error: null, validated: true };
   } catch (error) {
     return {
       case: testCase,
@@ -267,6 +270,7 @@ async function runCase(provider: SdkProvider, testCase: AcceptanceCase): Promise
         observations: [],
       },
       error: errorMessage(error),
+      validated,
     };
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -321,7 +325,7 @@ function computeMetrics(results: CaseResult[]): CertificationMetrics {
   const unknownGood = knownGood.filter((item) => item.output?.result === 'UNKNOWN').length;
   const badPass = knownBad.filter((item) => item.output?.result === 'PASS').length;
   const exceptionPass = exceptions.filter((item) => item.output?.result === 'PASS').length;
-  const errors = results.filter((item) => item.error !== null).length;
+  const errors = results.filter((item) => item.error !== null && item.case.expected_result !== 'UNKNOWN').length;
   const falseAccepts = badPass + exceptionPass;
   return {
     known_good_total: knownGood.length,
@@ -470,7 +474,7 @@ async function evaluate(input: ConformanceInput): Promise<Evaluation> {
       for (const item of samples.cases) {
         const result = await runCase(provider, item);
         results.push(result);
-        if (!result.error) validAccepted += 1;
+        if (result.validated) validAccepted += 1;
       }
       push(
         'samples.valid_checks_accepted',
@@ -642,6 +646,140 @@ export async function certifyProvider(input: CertificationInput): Promise<Provid
     ...base,
     certification_id: `cert_${digest.slice('sha256:'.length, 'sha256:'.length + 16)}`,
     digest,
+  };
+}
+
+export interface CertificationVerification {
+  ok: boolean;
+  status: 'valid' | 'invalid';
+  certification_id: string | null;
+  provider: { name: string; version: string } | null;
+  recommended_use: string | null;
+  digest_matches: boolean;
+  sample_set_digest_matches: boolean | null;
+  failures: string[];
+}
+
+/**
+ * Independently re-checks a ProviderCertification record without trusting its
+ * declared status. Used by certification intake (human or automated) before a
+ * third-party Provider is allowed near enforce.
+ */
+export function verifyProviderCertification(
+  certification: unknown,
+  options: { samples?: AcceptanceSampleSet | null; requireCertified?: boolean } = {},
+): CertificationVerification {
+  const failures: string[] = [];
+  const record = certification as Partial<ProviderCertification> | null;
+  const invalid = (message: string): CertificationVerification => ({
+    ok: false,
+    status: 'invalid',
+    certification_id: typeof record?.certification_id === 'string' ? record.certification_id : null,
+    provider:
+      record?.provider && typeof record.provider.name === 'string' && typeof record.provider.version === 'string'
+        ? { name: record.provider.name, version: record.provider.version }
+        : null,
+    recommended_use: typeof record?.recommended_use === 'string' ? record.recommended_use : null,
+    digest_matches: false,
+    sample_set_digest_matches: null,
+    failures: [...failures, message],
+  });
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    return invalid('certification must be an object');
+  }
+  if (record.certification_version !== '1.0.0-rc.1') failures.push('unsupported certification_version');
+  if (record.sdk_version !== PROVIDER_SDK_VERSION) failures.push('sdk_version does not match this SDK');
+  if (record.suite_version !== CONFORMANCE_SUITE_VERSION) failures.push('suite_version does not match this suite');
+  if (!record.provider || typeof record.provider.name !== 'string' || typeof record.provider.version !== 'string') {
+    failures.push('provider name/version is missing');
+  }
+  if (typeof record.provider?.manifest_digest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(record.provider.manifest_digest)) {
+    failures.push('provider.manifest_digest is missing');
+  }
+  if (typeof record.sample_set_version !== 'string' || record.sample_set_version.length === 0) {
+    failures.push('sample_set_version is missing');
+  }
+  if (typeof record.sample_set_digest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(record.sample_set_digest)) {
+    failures.push('sample_set_digest must be a sha256 digest');
+  }
+  if (!record.environment || typeof record.environment !== 'object' || Array.isArray(record.environment)) {
+    failures.push('environment is missing');
+  }
+  if (
+    !record.conformance ||
+    typeof record.conformance.total !== 'number' ||
+    typeof record.conformance.passed !== 'number' ||
+    record.conformance.passed !== record.conformance.total ||
+    record.conformance.ok !== true ||
+    !Array.isArray(record.conformance.checks) ||
+    record.conformance.checks.some((item) => item.ok !== true)
+  ) {
+    failures.push('conformance is not fully passed');
+  }
+  const metrics = record.metrics;
+  if (!metrics || typeof metrics !== 'object') {
+    failures.push('metrics are missing');
+  } else {
+    if (metrics.false_accepts !== 0) failures.push('false_accepts must be 0');
+    if (!(typeof metrics.false_reject_ratio === 'number') || metrics.false_reject_ratio > 0.05) {
+      failures.push('false_reject_ratio exceeds 0.05');
+    }
+    if (!(typeof metrics.unknown_ratio_known_good === 'number') || metrics.unknown_ratio_known_good > 0.2) {
+      failures.push('unknown_ratio_known_good exceeds 0.2');
+    }
+    if (metrics.errors !== 0) failures.push('metrics.errors must be 0');
+  }
+  if (record.status !== 'certified' && record.status !== 'rejected') failures.push('invalid certification status');
+  if (record.recommended_use !== 'enforce_eligible' && record.recommended_use !== 'audit_only') {
+    failures.push('invalid recommended_use');
+  }
+  if (record.status === 'certified' && record.recommended_use !== 'enforce_eligible') {
+    failures.push('certified Provider must be enforce_eligible');
+  }
+  if (record.status === 'rejected' && record.recommended_use !== 'audit_only') {
+    failures.push('rejected Provider must be audit_only');
+  }
+  if (record.status === 'certified' && Array.isArray(record.failures) && record.failures.length > 0) {
+    failures.push('certified Provider must not list failures');
+  }
+  if (!record.attestation || typeof record.attestation.external_party !== 'boolean') {
+    failures.push('attestation.external_party is missing');
+  }
+  if (!Array.isArray(record.limitations)) failures.push('limitations must be an array');
+  if (typeof record.issued_at !== 'string' || Number.isNaN(Date.parse(record.issued_at))) {
+    failures.push('issued_at must be a valid timestamp');
+  }
+  if (typeof record.digest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(record.digest)) {
+    failures.push('digest must be a sha256 digest');
+  }
+  let digestMatches = false;
+  if (failures.length === 0 && record.digest) {
+    const { digest, certification_id: _certificationId, ...base } = record as ProviderCertification;
+    digestMatches = sha256(base) === digest;
+    if (!digestMatches) failures.push('certification digest does not match content');
+    const expectedId = `cert_${digest.slice('sha256:'.length, 'sha256:'.length + 16)}`;
+    if (record.certification_id !== expectedId) failures.push('certification_id does not match digest');
+  }
+  let sampleDigestMatches: boolean | null = null;
+  if (options.samples) {
+    sampleDigestMatches = record.sample_set_digest === sha256(options.samples);
+    if (!sampleDigestMatches) failures.push('sample_set_digest does not match the supplied sample set');
+  }
+  if (options.requireCertified && record.status !== 'certified') {
+    failures.push('certification status is not certified');
+  }
+  return {
+    ok: failures.length === 0,
+    status: failures.length === 0 ? 'valid' : 'invalid',
+    certification_id: typeof record.certification_id === 'string' ? record.certification_id : null,
+    provider:
+      record.provider && typeof record.provider.name === 'string' && typeof record.provider.version === 'string'
+        ? { name: record.provider.name, version: record.provider.version }
+        : null,
+    recommended_use: typeof record.recommended_use === 'string' ? record.recommended_use : null,
+    digest_matches: digestMatches,
+    sample_set_digest_matches: sampleDigestMatches,
+    failures,
   };
 }
 

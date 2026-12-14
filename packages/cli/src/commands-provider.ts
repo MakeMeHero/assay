@@ -4,11 +4,12 @@ import { readFile, writeFile } from 'node:fs/promises';
 import {
   certifyProvider,
   runProviderConformance,
+  verifyProviderCertification,
   type AcceptanceSampleSet,
   type ProviderManifest,
   type SdkProvider,
 } from '@assay/sdk';
-import { UsageError, requireFlag, type ParsedArgs } from './args.js';
+import { onePositional, UsageError, requireFlag, type ParsedArgs } from './args.js';
 
 interface LoadedSubject {
   manifest: ProviderManifest;
@@ -70,6 +71,32 @@ export async function commandProviderConformance(cwd: string, parsed: ParsedArgs
   return report.ok ? 0 : 1;
 }
 
+export async function commandProviderVerifyCertification(cwd: string, parsed: ParsedArgs): Promise<number> {
+  onePositional(parsed, 'certification');
+  const file = parsed.positionals[0] ?? '';
+  const text = await readFile(path.resolve(cwd, file), 'utf8');
+  const certification = JSON.parse(text) as unknown;
+  const samples = parsed.flags.has('samples') ? await loadSamples(cwd, parsed) : null;
+  const verification = verifyProviderCertification(certification, {
+    samples,
+    requireCertified: parsed.booleans.has('require-certified'),
+  });
+  if (parsed.booleans.has('json')) {
+    process.stdout.write(`${JSON.stringify(verification, null, 2)}\n`);
+  } else {
+    process.stdout.write(`Certification verification: ${file}\n`);
+    process.stdout.write(`  status:          ${verification.status}\n`);
+    process.stdout.write(`  certification:   ${verification.certification_id ?? '<none>'}\n`);
+    process.stdout.write(`  provider:        ${verification.provider ? `${verification.provider.name}@${verification.provider.version}` : '<none>'}\n`);
+    process.stdout.write(`  digest_matches:  ${String(verification.digest_matches)}\n`);
+    if (verification.sample_set_digest_matches !== null) {
+      process.stdout.write(`  sample_matches:  ${String(verification.sample_set_digest_matches)}\n`);
+    }
+    for (const failure of verification.failures) process.stdout.write(`  failure:         ${failure}\n`);
+  }
+  return verification.ok ? 0 : 1;
+}
+
 export async function commandProviderCertify(cwd: string, parsed: ParsedArgs): Promise<number> {
   const subject = await loadSubject(cwd, parsed);
   const samples = await loadSamples(cwd, parsed);
@@ -81,6 +108,7 @@ export async function commandProviderCertify(cwd: string, parsed: ParsedArgs): P
       asserted_by: 'Assay SDK conformance harness',
       note: 'Certification covers the submitted acceptance sample set; it is not an external audit.',
     },
+    now: parsed.flags.get('now'),
   });
   const out = parsed.flags.get('out');
   if (out) {

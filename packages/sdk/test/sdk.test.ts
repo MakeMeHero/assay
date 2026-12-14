@@ -15,6 +15,7 @@ import {
   manifestFromCapabilities,
   providerUsageDecision,
   runProviderConformance,
+  verifyProviderCertification,
   type AcceptanceCase,
   type AcceptanceSampleSet,
   type ProviderManifest,
@@ -253,4 +254,21 @@ test('certification produces stable digests and enforces provider usage', async 
 
   const rejected = { ...first, status: 'rejected' as const, recommended_use: 'audit_only' as const };
   assert.equal(providerUsageDecision(rejected, 'enforce').allowed, false);
+
+  const verified = verifyProviderCertification(first, { samples: samples(), requireCertified: true });
+  assert.equal(verified.ok, true, verified.failures.join('; '));
+  assert.equal(verified.digest_matches, true);
+  assert.equal(verified.sample_set_digest_matches, true);
+
+  const tampered = structuredClone(first);
+  tampered.metrics.false_accepts = 1;
+  const tamperedResult = verifyProviderCertification(tampered);
+  assert.equal(tamperedResult.ok, false);
+  assert.ok(tamperedResult.failures.some((failure) => failure.includes('false_accepts')));
+
+  const digestTampered = structuredClone(first);
+  digestTampered.provider.vendor = 'changed vendor';
+  const digestResult = verifyProviderCertification(digestTampered);
+  assert.equal(digestResult.ok, false);
+  assert.ok(digestResult.failures.some((failure) => failure.includes('digest')));
 });

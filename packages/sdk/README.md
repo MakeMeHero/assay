@@ -50,7 +50,10 @@ export const provider = {
 
 ```bash
 assay provider conformance --module ./provider.mjs --samples ./acceptance-samples.json --json
-assay provider certify --module ./provider.mjs --samples ./acceptance-samples.json --out certification.json
+assay provider certify --module ./provider.mjs --samples ./acceptance-samples.json --out certification.json [--now <iso>]
+assay provider verify-certification ./certification.json --samples ./acceptance-samples.json --require-certified
 ```
+
+`verifyProviderCertification` 会独立重算认证摘要、样本集摘要、误放/误拒阈值与 `enforce` 边界，不信任认证记录自报的 `status`。
 
 完整套件与认证门槛见 `doc/P7_Pack规范_v1.0.md` §4；参考实现见 `fixtures/p7/reference-provider/`。

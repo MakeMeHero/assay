@@ -2,8 +2,8 @@
   "benchmark_version": "p7-benchmark-v1",
   "sample_set_version": "p7-public-benchmark-v1",
   "sample_set_digest": "sha256:209ff87596a6711f43f45938893641405ad1dd1fcb44c9b7286f0f4eb77e8968",
-  "generated_at": "2026-12-14T05:03:33.085Z",
-  "started_at": "2026-12-14T05:03:30.559Z",
+  "generated_at": "2026-12-14T05:50:25.406Z",
+  "started_at": "2026-12-14T05:50:22.833Z",
   "split": "public",
   "environment": {
     "platform": "linux",
@@ -80,11 +80,11 @@
       ],
       "sample_set_version": "p1-shared-v1",
       "source": "fixtures/p3/dod-report.json",
-      "generated_at": "2026-12-14T05:02:54.811Z"
+      "generated_at": "2026-12-13T13:03:28.097Z"
     },
     "extra_latency": {
-      "total_ms": 2526,
-      "per_sample_ms": 19.43,
+      "total_ms": 2573,
+      "per_sample_ms": 19.79,
       "note": "local deterministic benchmark; no model calls"
     },
     "extra_tokens": {

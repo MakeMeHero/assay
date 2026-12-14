@@ -1,0 +1,14 @@
+{
+  "cohort_id": "p7-retention-synthetic-demo",
+  "origin": "synthetic-demonstration",
+  "target_size": 5,
+  "qualification": "daily Coding Agent use and repeated manual acceptance (declared, not verified by this file)",
+  "frozen_at": "2026-12-14",
+  "users": [
+    { "user_id": "demo-u1", "enrolled_at": "2026-01-05" },
+    { "user_id": "demo-u2", "enrolled_at": "2026-01-05" },
+    { "user_id": "demo-u3", "enrolled_at": "2026-01-05" },
+    { "user_id": "demo-u4", "enrolled_at": "2026-01-05" },
+    { "user_id": "demo-u5", "enrolled_at": "2026-01-05" }
+  ]
+}
