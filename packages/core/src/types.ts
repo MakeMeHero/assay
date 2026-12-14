@@ -50,10 +50,22 @@ export interface BrowserProviderConfig {
   max_screenshot_bytes?: number;
 }
 
+export interface PostgresConnectionConfig {
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  /** Environment variable holding the password; never written to evidence. */
+  password_env: string;
+  ssl?: boolean;
+}
+
 export interface DatabaseProfileConfig {
-  engine: 'sqlite';
-  /** Workspace-relative database file. */
-  path: string;
+  engine: 'sqlite' | 'postgres';
+  /** Workspace-relative database file (SQLite only). */
+  path?: string;
+  /** PostgreSQL read-only connection (PostgreSQL only). */
+  connection?: PostgresConnectionConfig;
   read_only: true;
   statement_timeout_ms: number;
   max_rows: number;

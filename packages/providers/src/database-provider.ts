@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
+import { Client } from 'pg';
 import {
   canonicalJson,
   sha256,
@@ -7,13 +8,14 @@ import {
   type CheckOutput,
   type DatabaseProfileConfig,
   type EvidenceProvider,
+  type PostgresConnectionConfig,
   type ProviderCapabilities,
   type ProviderContext,
   type ProviderHealth,
   type ProviderObservation,
 } from '@assay/core';
 import { ProviderConfigError, ProviderPermissionError } from '@assay/runtime';
-import { assertReadOnlySql } from './database-safety.js';
+import { assertReadOnlySql, isSensitiveColumn } from './database-safety.js';
 import { relativeSubject, resolveWorkspacePath } from './path-safety.js';
 
 const requireFromHere = createRequire(import.meta.url);
@@ -148,6 +150,30 @@ function redactRows(rows: unknown[][], columns: string[], redactColumns: string[
   return rows.map((row) => row.map((value, index) => (indexes.includes(index) ? '[REDACTED]' : value)));
 }
 
+function postgresErrorCode(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === 'string' ? code : null;
+}
+
+function postgresErrorMessage(error: unknown): string {
+  return String(error instanceof Error ? error.message : error).slice(0, 2000);
+}
+
+interface PostgresRoleAudit {
+  ok: boolean;
+  error: string | null;
+  role: string;
+  attributes: Record<string, boolean>;
+  databaseCreate: boolean;
+  databaseTemp: boolean;
+  schemaCreate: boolean;
+  writableTables: number;
+  writableSequences: number;
+  sessionReadOnly: boolean;
+  minimal: boolean;
+}
+
 export class DatabaseProvider implements EvidenceProvider {
   readonly name = 'database' as const;
   readonly version = '0.1.0';
@@ -159,23 +185,30 @@ export class DatabaseProvider implements EvidenceProvider {
         'row counts and result digests',
         'before/after query comparison',
         'read-only connection enforcement',
+        'PostgreSQL role attributes, table/sequence write grants and session read-only state',
       ],
       operations: ['SELECT', 'WITH'],
-      required_permissions: ['read-only database file', 'query_only connection', 'workspace-relative database path'],
+      required_permissions: [
+        'read-only database file or read-only database role',
+        'query_only / default_transaction_read_only session',
+        'workspace-relative database path or environment-supplied connection secret',
+      ],
       read_only: true,
-      network_access: false,
+      network_access: true,
       side_effects: ['NONE'],
-      timeout_and_retry: 'each statement runs in a worker bounded by statement_timeout_ms; no retry',
+      timeout_and_retry: 'each statement is bounded by statement_timeout_ms; no retry',
       evidence_provenance: ['LOCAL_OBSERVED'],
       supported_platforms: ['win32', 'darwin', 'linux'],
       limits: [
-        'SQLite is the only implemented engine; server database role verification is a separate gap',
+        'SQLite and PostgreSQL are implemented engines; MySQL and other servers are not',
         'multi-statement SQL, write keywords and side-effect functions are rejected before execution',
         'connection-level read-only is enforced independently of the SQL text guard',
         'rows beyond max_rows are not read; the result degrades to UNKNOWN',
         'sensitive columns must be declared in redact_columns or the payload is not persisted',
-        'there is no account/role model in embedded SQLite; read-only file access is the available control',
-        'the timeout is enforced during row iteration; a single fully blocking SQLite call falls back to worker termination and may hold the file handle until process exit',
+        'embedded SQLite has no account/role model; only PostgreSQL gets real role verification',
+        'PostgreSQL credentials are read from an environment variable and are never persisted',
+        'the PostgreSQL write probe runs in a rolled-back transaction and is reported, not hidden',
+        'SQLite timeout enforcement during row iteration may hold the file handle until process exit',
       ],
     };
   }
@@ -188,6 +221,36 @@ export class DatabaseProvider implements EvidenceProvider {
     const profile = config.profiles[params.profile];
     if (!profile) throw new ProviderConfigError(`unknown database profile: ${params.profile}`);
     if (profile.read_only !== true) throw new ProviderConfigError('database profile must be read_only');
+    if (profile.engine === 'sqlite') {
+      if (typeof profile.path !== 'string' || profile.path.length === 0) {
+        throw new ProviderConfigError('sqlite database profile requires path');
+      }
+      if (profile.connection !== undefined) {
+        throw new ProviderConfigError('sqlite database profile must not declare connection');
+      }
+    } else if (profile.engine === 'postgres') {
+      const connection = profile.connection;
+      if (!connection) throw new ProviderConfigError('postgres database profile requires connection');
+      if (profile.path !== undefined) {
+        throw new ProviderConfigError('postgres database profile must not declare path');
+      }
+      for (const field of ['host', 'database', 'user', 'password_env'] as const) {
+        if (typeof connection[field] !== 'string' || connection[field].length === 0) {
+          throw new ProviderConfigError(`postgres connection requires ${field}`);
+        }
+      }
+      if (!Number.isInteger(connection.port) || connection.port <= 0 || connection.port > 65535) {
+        throw new ProviderConfigError('postgres connection requires a valid port');
+      }
+    } else {
+      throw new ProviderConfigError(`unsupported database engine: ${String(profile.engine)}`);
+    }
+    if (!Number.isInteger(profile.statement_timeout_ms) || profile.statement_timeout_ms <= 0) {
+      throw new ProviderConfigError('database profile requires a positive statement_timeout_ms');
+    }
+    if (!Number.isInteger(profile.max_rows) || profile.max_rows <= 0) {
+      throw new ProviderConfigError('database profile requires a positive max_rows');
+    }
     if (!Array.isArray(params.queries) || params.queries.length === 0) {
       throw new ProviderConfigError('database check requires params.queries');
     }
@@ -357,9 +420,26 @@ export class DatabaseProvider implements EvidenceProvider {
     const profile = config.profiles[params.profile];
     if (!profile) throw new ProviderConfigError(`unknown database profile: ${params.profile}`);
     const started = Date.now();
+    if (profile.engine === 'postgres') {
+      return this.collectPostgres(check, ctx, params, profile, started);
+    }
+    return this.collectSqlite(check, ctx, params, profile, started);
+  }
+
+  private async collectSqlite(
+    check: Check,
+    ctx: ProviderContext,
+    params: DatabaseCheckParams,
+    profile: DatabaseProfileConfig,
+    started: number,
+  ): Promise<CheckOutput> {
+    const profilePath = profile.path;
+    if (typeof profilePath !== 'string' || profilePath.length === 0) {
+      throw new ProviderConfigError('sqlite database profile requires path');
+    }
     let dbPath: string;
     try {
-      dbPath = await resolveWorkspacePath(ctx.workspace, ctx.allowed_roots, profile.path, { mustExist: true });
+      dbPath = await resolveWorkspacePath(ctx.workspace, ctx.allowed_roots, profilePath, { mustExist: true });
     } catch (error) {
       return this.output(ctx, check, {
         result: 'UNKNOWN',
@@ -396,6 +476,422 @@ export class DatabaseProvider implements EvidenceProvider {
       if (!result.ok) break;
     }
 
+    return this.finalize(
+      ctx,
+      check,
+      params,
+      profile,
+      results,
+      relativeSubject(ctx.workspace, dbPath),
+      {
+        engine: 'sqlite',
+        profile_read_only: profile.read_only,
+        connection_readonly: true,
+        query_only: true,
+        statement_readonly: results.every((result) => result.sql_readonly !== false),
+        write_probe_blocked: results.every((result) => result.write_blocked),
+        statement_timeout_ms: profile.statement_timeout_ms,
+        max_rows: profile.max_rows,
+      },
+      started,
+    );
+  }
+
+  private async collectPostgres(
+    check: Check,
+    ctx: ProviderContext,
+    params: DatabaseCheckParams,
+    profile: DatabaseProfileConfig,
+    started: number,
+  ): Promise<CheckOutput> {
+    const connection = profile.connection as PostgresConnectionConfig;
+    const target = `${connection.database}@${connection.host}:${connection.port}`;
+    const basePayload: Record<string, unknown> = {
+      profile: params.profile,
+      engine: profile.engine,
+      target,
+    };
+    if (ctx.signal.aborted) {
+      return this.output(ctx, check, {
+        result: 'UNKNOWN',
+        execution_status: 'TIMED_OUT',
+        reason: 'ABORTED: check aborted before database connection',
+        payload: basePayload,
+        collection_error: { code: 'ABORTED', message: 'check aborted before database connection' },
+      });
+    }
+    const password = process.env[connection.password_env];
+    if (!password) {
+      return this.output(ctx, check, {
+        result: 'UNKNOWN',
+        execution_status: 'PROVIDER_ERROR',
+        reason: `DB_CREDENTIAL_MISSING: environment variable ${connection.password_env} is not set`,
+        payload: { ...basePayload, password_env: connection.password_env },
+        collection_error: { code: 'DB_CREDENTIAL_MISSING', message: `environment variable ${connection.password_env} is not set` },
+      });
+    }
+
+    const client = new Client({
+      host: connection.host,
+      port: connection.port,
+      database: connection.database,
+      user: connection.user,
+      password,
+      ssl: connection.ssl === true ? { rejectUnauthorized: true } : undefined,
+      application_name: 'assay-readonly',
+      connectionTimeoutMillis: Math.min(profile.statement_timeout_ms, 10_000),
+    });
+    try {
+      await client.connect();
+    } catch (error) {
+      return this.output(ctx, check, {
+        result: 'UNKNOWN',
+        execution_status: 'PROVIDER_ERROR',
+        reason: `DB_CONNECT_FAILED: ${postgresErrorMessage(error)}`,
+        payload: basePayload,
+        collection_error: { code: 'DB_CONNECT_FAILED', message: postgresErrorMessage(error) },
+      });
+    }
+
+    try {
+      await client.query('SET default_transaction_read_only = on');
+      await client.query(`SET statement_timeout = ${Math.trunc(profile.statement_timeout_ms)}`);
+      await client.query(`SET lock_timeout = ${Math.min(Math.trunc(profile.statement_timeout_ms), 2000)}`);
+      await client.query(`SET idle_in_transaction_session_timeout = ${Math.trunc(profile.statement_timeout_ms)}`);
+
+      const audit = await this.auditPostgresRole(client);
+      if (!audit.ok) {
+        return this.output(ctx, check, {
+          result: 'UNKNOWN',
+          execution_status: 'PROVIDER_ERROR',
+          reason: `DB_ROLE_AUDIT_FAILED: ${audit.error ?? 'role audit failed'}`,
+          payload: basePayload,
+          collection_error: { code: 'DB_ROLE_AUDIT_FAILED', message: audit.error ?? 'role audit failed' },
+        });
+      }
+      const probe = await this.probePostgresWrite(client);
+      if (!probe.session_restored) {
+        return this.output(ctx, check, {
+          result: 'UNKNOWN',
+          execution_status: 'PROVIDER_ERROR',
+          reason: 'DB_READONLY_SESSION_NOT_RESTORED: write probe could not restore the read-only session',
+          payload: { ...basePayload, write_probe: probe },
+          collection_error: {
+            code: 'DB_READONLY_SESSION_NOT_RESTORED',
+            message: 'write probe could not restore the read-only session',
+          },
+        });
+      }
+      const readOnly: Record<string, unknown> = {
+        engine: 'postgres',
+        profile_read_only: profile.read_only,
+        session_default_transaction_read_only: audit.sessionReadOnly,
+        role: audit.role,
+        role_attributes: audit.attributes,
+        database_create: audit.databaseCreate,
+        database_temp: audit.databaseTemp,
+        schema_create: audit.schemaCreate,
+        writable_tables: audit.writableTables,
+        writable_sequences: audit.writableSequences,
+        role_minimal: audit.minimal,
+        write_probe_attempted: probe.attempted,
+        write_probe_blocked: probe.blocked,
+        write_probe_code: probe.code,
+        write_probe_session_restored: probe.session_restored,
+        statement_timeout_ms: profile.statement_timeout_ms,
+        lock_timeout_ms: Math.min(profile.statement_timeout_ms, 2000),
+        max_rows: profile.max_rows,
+      };
+      if (!audit.minimal || !probe.blocked) {
+        return this.output(ctx, check, {
+          result: 'FAIL',
+          execution_status: 'COMPLETED',
+          reason:
+            'DB_READONLY_ROLE_NOT_MINIMAL: the configured role holds write-capable attributes, grants or the write probe succeeded',
+          payload: { ...basePayload, read_only: readOnly, write_probe_message: probe.message },
+        });
+      }
+
+      const results: QueryResult[] = [];
+      for (const query of params.queries) {
+        const guard = assertReadOnlySql(query.sql);
+        if (!guard.ok) {
+          results.push({
+            id: query.id ?? 'query',
+            sql_sha256: sha256(query.sql),
+            ok: false,
+            code: 'SQL_REJECTED',
+            message: guard.reason,
+            columns: [],
+            rows: [],
+            row_count: 0,
+            truncated: false,
+            write_blocked: true,
+            sql_readonly: null,
+            elapsed_ms: 0,
+          });
+          break;
+        }
+        const result = await this.runPostgresQuery(client, query, profile, ctx);
+        results.push(result);
+        if (!result.ok) break;
+      }
+
+      return this.finalize(ctx, check, params, profile, results, target, readOnly, started);
+    } catch (error) {
+      return this.output(ctx, check, {
+        result: 'UNKNOWN',
+        execution_status: 'PROVIDER_ERROR',
+        reason: `DB_POSTGRES_ERROR: ${postgresErrorMessage(error)}`,
+        payload: basePayload,
+        collection_error: { code: 'DB_POSTGRES_ERROR', message: postgresErrorMessage(error) },
+      });
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  }
+
+  private async auditPostgresRole(client: Client): Promise<PostgresRoleAudit> {
+    const failed = (error: string): PostgresRoleAudit => ({
+      ok: false,
+      error,
+      role: '',
+      attributes: {},
+      databaseCreate: true,
+      databaseTemp: true,
+      schemaCreate: true,
+      writableTables: -1,
+      writableSequences: -1,
+      sessionReadOnly: false,
+      minimal: false,
+    });
+    try {
+      const roleResult = await client.query<{
+        role: string;
+        rolsuper: boolean;
+        rolcreaterole: boolean;
+        rolcreatedb: boolean;
+        rolbypassrls: boolean;
+        rolreplication: boolean;
+      }>({
+        text: `SELECT current_user::text AS role,
+                      rolsuper, rolcreaterole, rolcreatedb, rolbypassrls, rolreplication
+                 FROM pg_roles
+                WHERE rolname = current_user`,
+      });
+      const row = roleResult.rows[0];
+      if (!row) return failed('current role was not found in pg_roles');
+      const attributes = {
+        rolsuper: row.rolsuper === true,
+        rolcreaterole: row.rolcreaterole === true,
+        rolcreatedb: row.rolcreatedb === true,
+        rolbypassrls: row.rolbypassrls === true,
+        rolreplication: row.rolreplication === true,
+      };
+      const privilegeResult = await client.query<{
+        session_read_only: string;
+        database_create: boolean;
+        database_temp: boolean;
+        schema_create: boolean;
+      }>({
+        text: `SELECT current_setting('default_transaction_read_only') AS session_read_only,
+                      has_database_privilege(current_user, current_database(), 'CREATE') AS database_create,
+                      has_database_privilege(current_user, current_database(), 'TEMP') AS database_temp,
+                      has_schema_privilege(current_user, 'public', 'CREATE') AS schema_create`,
+      });
+      const privileges = privilegeResult.rows[0];
+      if (!privileges) return failed('role privilege audit returned no row');
+      const tableResult = await client.query<{ writable_tables: number }>({
+        text: `SELECT count(*)::int AS writable_tables
+                 FROM pg_class c
+                 JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+                  AND c.relkind IN ('r', 'p')
+                  AND (has_table_privilege(current_user, c.oid, 'INSERT')
+                    OR has_table_privilege(current_user, c.oid, 'UPDATE')
+                    OR has_table_privilege(current_user, c.oid, 'DELETE')
+                    OR has_table_privilege(current_user, c.oid, 'TRUNCATE'))`,
+      });
+      const sequenceResult = await client.query<{ writable_sequences: number }>({
+        text: `SELECT count(*)::int AS writable_sequences
+                 FROM pg_class c
+                 JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+                  AND c.relkind = 'S'
+                  AND has_sequence_privilege(current_user, c.oid, 'UPDATE')`,
+      });
+      const sessionReadOnly = privileges.session_read_only === 'on';
+      const databaseCreate = privileges.database_create === true;
+      const databaseTemp = privileges.database_temp === true;
+      const schemaCreate = privileges.schema_create === true;
+      const writableTables = Number(tableResult.rows[0]?.writable_tables ?? -1);
+      const writableSequences = Number(sequenceResult.rows[0]?.writable_sequences ?? -1);
+      const minimal =
+        Object.values(attributes).every((value) => !value) &&
+        !databaseCreate &&
+        !databaseTemp &&
+        !schemaCreate &&
+        writableTables === 0 &&
+        writableSequences === 0 &&
+        sessionReadOnly;
+      return {
+        ok: true,
+        error: null,
+        role: row.role,
+        attributes,
+        databaseCreate,
+        databaseTemp,
+        schemaCreate,
+        writableTables,
+        writableSequences,
+        sessionReadOnly,
+        minimal,
+      };
+    } catch (error) {
+      return failed(postgresErrorMessage(error));
+    }
+  }
+
+  private async probePostgresWrite(client: Client): Promise<{
+    attempted: boolean;
+    blocked: boolean;
+    code: string | null;
+    message: string | null;
+    session_restored: boolean;
+  }> {
+    let attempted = false;
+    let sessionWritable = false;
+    let blocked = false;
+    let code: string | null = null;
+    let message: string | null = null;
+    try {
+      // A transaction's read-only mode is fixed when it begins, so SET LOCAL
+      // inside BEGIN cannot enable the probe. Open the session for the probe,
+      // then restore it before any observation query runs.
+      await client.query('SET default_transaction_read_only = off');
+      sessionWritable = true;
+      await client.query('BEGIN');
+      attempted = true;
+      const probeName = `assay_readonly_probe_${process.pid}_${Date.now()}`;
+      try {
+        await client.query(`CREATE TABLE public.${probeName} (x integer)`);
+        blocked = false;
+        message = 'write probe unexpectedly succeeded; the transaction will be rolled back';
+      } catch (error) {
+        blocked = true;
+        code = postgresErrorCode(error) ?? 'UNKNOWN';
+        message = postgresErrorMessage(error);
+      }
+    } catch (error) {
+      code = postgresErrorCode(error);
+      message = postgresErrorMessage(error);
+    } finally {
+      await client.query('ROLLBACK').catch(() => undefined);
+      if (sessionWritable) {
+        await client.query('SET default_transaction_read_only = on').catch(() => undefined);
+      }
+    }
+    let sessionRestored = false;
+    try {
+      const state = await client.query<{ default_transaction_read_only: string }>({
+        text: 'SHOW default_transaction_read_only',
+      });
+      sessionRestored = state.rows[0]?.default_transaction_read_only === 'on';
+    } catch {
+      sessionRestored = false;
+    }
+    return { attempted, blocked, code, message, session_restored: sessionRestored };
+  }
+
+  private async runPostgresQuery(
+    client: Client,
+    query: DatabaseQuerySpec,
+    profile: DatabaseProfileConfig,
+    context: ProviderContext,
+  ): Promise<QueryResult> {
+    const id = query.id ?? 'query';
+    const sqlDigest = sha256(query.sql);
+    const failed = (code: string, message: string, elapsedMs = 0): QueryResult => ({
+      id,
+      sql_sha256: sqlDigest,
+      ok: false,
+      code,
+      message,
+      columns: [],
+      rows: [],
+      row_count: 0,
+      truncated: false,
+      write_blocked: true,
+      sql_readonly: null,
+      elapsed_ms: elapsedMs,
+    });
+    if (context.signal.aborted) return failed('ABORTED', 'check aborted before query start');
+    const stripped = query.sql.trim().replace(/;+\s*$/, '');
+    const wrapped = `SELECT * FROM (${stripped}) AS assay_readonly_query LIMIT ${profile.max_rows + 1}`;
+    const started = Date.now();
+    try {
+      const result = await client.query({
+        text: wrapped,
+        values: query.params ?? [],
+        rowMode: 'array',
+      });
+      const columns = result.fields.map((field) => field.name);
+      if (columns.length > (profile.max_columns ?? 256)) {
+        return failed(
+          'COLUMN_LIMIT_EXCEEDED',
+          `result has ${columns.length} columns, limit ${profile.max_columns ?? 256}`,
+          Date.now() - started,
+        );
+      }
+      const undeclared = columns.find(
+        (column) => isSensitiveColumn(column) && !profile.redact_columns.includes(column),
+      );
+      if (undeclared) {
+        return failed(
+          'UNDECLARED_SENSITIVE_COLUMN',
+          `sensitive column ${undeclared} is not listed in redact_columns`,
+          Date.now() - started,
+        );
+      }
+      const allRows = result.rows as unknown[][];
+      const truncated = allRows.length > profile.max_rows;
+      const rows = truncated ? allRows.slice(0, profile.max_rows) : allRows;
+      return {
+        id,
+        sql_sha256: sqlDigest,
+        ok: true,
+        code: null,
+        message: null,
+        columns,
+        rows,
+        row_count: rows.length,
+        truncated,
+        write_blocked: true,
+        sql_readonly: true,
+        elapsed_ms: Date.now() - started,
+      };
+    } catch (error) {
+      const pgCode = postgresErrorCode(error);
+      const code =
+        pgCode === '57014'
+          ? 'TIMED_OUT'
+          : pgCode === '25006' || pgCode === '42501'
+            ? 'DB_PERMISSION_DENIED'
+            : 'SQL_ERROR';
+      return failed(code, `[${pgCode ?? 'UNKNOWN'}] ${postgresErrorMessage(error)}`, Date.now() - started);
+    }
+  }
+
+  private finalize(
+    ctx: ProviderContext,
+    check: Check,
+    params: DatabaseCheckParams,
+    profile: DatabaseProfileConfig,
+    results: QueryResult[],
+    pathLabel: string,
+    readOnly: Record<string, unknown>,
+    started: number,
+  ): CheckOutput {
     const failed = results.find((result) => !result.ok);
     const redactedResults = results.map((result) => ({
       ...result,
@@ -471,16 +967,8 @@ export class DatabaseProvider implements EvidenceProvider {
     const payload = {
       profile: params.profile,
       engine: profile.engine,
-      path: relativeSubject(ctx.workspace, dbPath),
-      read_only: {
-        profile_read_only: profile.read_only,
-        connection_readonly: true,
-        query_only: true,
-        statement_readonly: results.every((result) => result.sql_readonly !== false),
-        write_probe_blocked: results.every((result) => result.write_blocked),
-        statement_timeout_ms: profile.statement_timeout_ms,
-        max_rows: profile.max_rows,
-      },
+      path: pathLabel,
+      read_only: readOnly,
       queries: redactedResults.map((result) => ({
         id: result.id,
         sql_sha256: result.sql_sha256,
@@ -500,7 +988,10 @@ export class DatabaseProvider implements EvidenceProvider {
       const status =
         failed.code === 'TIMED_OUT' || failed.code === 'ABORTED'
           ? 'TIMED_OUT'
-          : failed.code === 'SQL_REJECTED' || failed.code === 'SQL_NOT_READONLY' || failed.code === 'UNDECLARED_SENSITIVE_COLUMN'
+          : failed.code === 'SQL_REJECTED' ||
+              failed.code === 'SQL_NOT_READONLY' ||
+              failed.code === 'UNDECLARED_SENSITIVE_COLUMN' ||
+              failed.code === 'DB_PERMISSION_DENIED'
             ? 'PERMISSION_DENIED'
             : 'PROVIDER_ERROR';
       return this.output(ctx, check, {
@@ -566,6 +1057,9 @@ export class DatabaseProvider implements EvidenceProvider {
   }
 
   async health(): Promise<ProviderHealth> {
-    return { available: true, details: 'SQLite read-only provider; connection-level controls enabled per query' };
+    return {
+      available: true,
+      details: 'SQLite/PostgreSQL read-only provider; connection-level controls and PostgreSQL role audit enabled per check',
+    };
   }
 }

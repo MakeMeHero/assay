@@ -1,0 +1,129 @@
+{
+  "schema": "assay.p6.postgres-rbac.v1",
+  "generated_at": "2026-12-14T02:52:36.719Z",
+  "platform": "win32-x64",
+  "engine": "PostgreSQL 16.16",
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 55432,
+    "database": "assay",
+    "ssl": false
+  },
+  "fixture_digest": "sha256:02fed530cd3128e8a0265f681150ec8f4e6e7b453c51664984f70ddca103c6f2",
+  "positive_control": {
+    "result": "PASS",
+    "role": "assay_readonly",
+    "read_only": {
+      "engine": "postgres",
+      "profile_read_only": true,
+      "session_default_transaction_read_only": true,
+      "role": "assay_readonly",
+      "role_attributes": {
+        "rolsuper": false,
+        "rolcreaterole": false,
+        "rolcreatedb": false,
+        "rolbypassrls": false,
+        "rolreplication": false
+      },
+      "database_create": false,
+      "database_temp": false,
+      "schema_create": false,
+      "writable_tables": 0,
+      "writable_sequences": 0,
+      "role_minimal": true,
+      "write_probe_attempted": true,
+      "write_probe_blocked": true,
+      "write_probe_code": "42501",
+      "write_probe_session_restored": true,
+      "statement_timeout_ms": 3000,
+      "lock_timeout_ms": 2000,
+      "max_rows": 10
+    },
+    "queries": [
+      {
+        "id": "accounts",
+        "sql_sha256": "sha256:05e4d286a057c28dd16c686356f462df01bb2bc1ef148a1c7e29e20faa5baa21",
+        "columns": [
+          "id",
+          "email",
+          "api_token"
+        ],
+        "row_count": 2,
+        "row_limit_exceeded": false,
+        "rows": [
+          [
+            1,
+            "ada@example.test",
+            "[REDACTED]"
+          ],
+          [
+            2,
+            "bob@example.test",
+            "[REDACTED]"
+          ]
+        ],
+        "rows_omitted": 0,
+        "elapsed_ms": 1
+      }
+    ],
+    "assertions": [
+      {
+        "id": "accounts",
+        "row_count": 2,
+        "columns": [
+          "id",
+          "email",
+          "api_token"
+        ],
+        "expected_row_count": 2,
+        "row_count_matches": true,
+        "expected_columns": [
+          "id",
+          "email",
+          "api_token"
+        ],
+        "columns_match": true,
+        "pass": true
+      }
+    ]
+  },
+  "side_effect_function": {
+    "result": "UNKNOWN",
+    "execution_status": "PERMISSION_DENIED",
+    "reason": "DB_PERMISSION_DENIED: [25006] cannot execute INSERT in a read-only transaction",
+    "audit_log_rows_after": 0
+  },
+  "undeclared_sensitive_column": {
+    "result": "UNKNOWN",
+    "execution_status": "PERMISSION_DENIED",
+    "reason": "UNDECLARED_SENSITIVE_COLUMN: sensitive column api_token is not listed in redact_columns"
+  },
+  "statement_timeout": {
+    "result": "UNKNOWN",
+    "execution_status": "TIMED_OUT",
+    "reason": "TIMED_OUT: [57014] canceling statement due to statement timeout",
+    "configured_ms": 800
+  },
+  "row_limit": {
+    "result": "UNKNOWN",
+    "execution_status": "COMPLETED",
+    "reason": "ROW_LIMIT_EXCEEDED: result set exceeded max_rows; full state was not observed",
+    "configured_max_rows": 10
+  },
+  "negative_control_admin": {
+    "result": "FAIL",
+    "reason": "DB_READONLY_ROLE_NOT_MINIMAL: the configured role holds write-capable attributes, grants or the write probe succeeded",
+    "role_attributes": {
+      "rolsuper": true,
+      "rolcreaterole": true,
+      "rolcreatedb": true,
+      "rolbypassrls": true,
+      "rolreplication": true
+    },
+    "write_probe_blocked": false
+  },
+  "write_probe_tables_left_behind": 0,
+  "secret_values_persisted": false,
+  "passwords_persisted": false,
+  "sql_guard_sha256": "sha256:a49a3fc1e178ea1a6d9bda8509e7e691ad8923da4bf6a040f0e2bd3db516fb3f"
+}

@@ -108,9 +108,9 @@ export async function createControlPlaneServer(
   const maxBodyBytes = options.maxBodyBytes ?? 1024 * 1024;
   const host = options.host ?? '127.0.0.1';
 
-  const authenticate = (request: IncomingMessage): Actor => {
+  const authenticate = async (request: IncomingMessage): Promise<Actor> => {
     try {
-      return store.authenticate(bearerToken(request));
+      return await store.authenticate(bearerToken(request));
     } catch (error) {
       if (error instanceof EnterpriseError) throw new HttpError(error.status, error.code, error.message);
       throw error;
@@ -130,10 +130,10 @@ export async function createControlPlaneServer(
         return;
       }
 
-      const actor = authenticate(request);
+      const actor = await authenticate(request);
       if (method === 'POST' && pathName === '/v1/runners') {
         const body = bodyObject(await readJson(request, maxBodyBytes));
-        const result = store.registerRunner(actor, stringField(body, 'name'));
+        const result = await store.registerRunner(actor, stringField(body, 'name'));
         status = 201;
         sendJson(response, status, result);
         return;
@@ -143,25 +143,25 @@ export async function createControlPlaneServer(
         const runnerId = decodeURIComponent(runnerAction[1] as string);
         if (runnerAction[2] === 'heartbeat') {
           if (actor.runner_id !== runnerId) throw new HttpError(403, 'FORBIDDEN', 'runner id does not match token');
-          const runner = store.heartbeat(actor);
+          const runner = await store.heartbeat(actor);
           status = 200;
           sendJson(response, status, { runner });
           return;
         }
-        const runner = store.revokeRunner(actor, runnerId);
+        const runner = await store.revokeRunner(actor, runnerId);
         status = 200;
         sendJson(response, status, { runner });
         return;
       }
       if (method === 'POST' && pathName === '/v1/jobs') {
         const body = bodyObject(await readJson(request, maxBodyBytes));
-        const job = store.createJob(actor, stringField(body, 'kind'), body.payload ?? null);
+        const job = await store.createJob(actor, stringField(body, 'kind'), body.payload ?? null);
         status = 201;
         sendJson(response, status, { job });
         return;
       }
       if (method === 'POST' && pathName === '/v1/jobs/claim') {
-        const job = store.claimJob(actor);
+        const job = await store.claimJob(actor);
         status = job ? 200 : 204;
         if (!job) {
           response.writeHead(204, { 'cache-control': 'no-store' });
@@ -175,27 +175,27 @@ export async function createControlPlaneServer(
       if (method === 'POST' && jobResult) {
         const body = bodyObject(await readJson(request, maxBodyBytes));
         const statusValue = body.status === 'failed' ? 'failed' : 'completed';
-        const job = store.completeJob(actor, decodeURIComponent(jobResult[1] as string), body.result ?? null, statusValue);
+        const job = await store.completeJob(actor, decodeURIComponent(jobResult[1] as string), body.result ?? null, statusValue);
         status = 200;
         sendJson(response, status, { job });
         return;
       }
       const jobRead = /^\/v1\/jobs\/([^/]+)$/.exec(pathName);
       if (method === 'GET' && jobRead) {
-        const job = store.getJob(actor, decodeURIComponent(jobRead[1] as string));
+        const job = await store.getJob(actor, decodeURIComponent(jobRead[1] as string));
         status = 200;
         sendJson(response, status, { job });
         return;
       }
       if (method === 'GET' && pathName === '/v1/jobs') {
         status = 200;
-        sendJson(response, status, { jobs: store.listJobs(actor) });
+        sendJson(response, status, { jobs: await store.listJobs(actor) });
         return;
       }
       if (method === 'POST' && pathName === '/v1/secrets/lease') {
         const body = bodyObject(await readJson(request, maxBodyBytes));
         const ttl = typeof body.ttl_seconds === 'number' ? body.ttl_seconds : 60;
-        const result = store.issueSecret(actor, stringField(body, 'scope'), ttl);
+        const result = await store.issueSecret(actor, stringField(body, 'scope'), ttl);
         status = 201;
         sendJson(response, status, result);
         return;
@@ -204,23 +204,23 @@ export async function createControlPlaneServer(
       if (method === 'POST' && secretAction) {
         const leaseId = decodeURIComponent(secretAction[1] as string);
         if (secretAction[2] === 'redeem') {
-          const result = store.redeemSecret(actor, leaseId);
+          const result = await store.redeemSecret(actor, leaseId);
           status = 200;
           sendJson(response, status, result);
           return;
         }
-        const lease = store.revokeSecret(actor, leaseId);
+        const lease = await store.revokeSecret(actor, leaseId);
         status = 200;
         sendJson(response, status, { lease });
         return;
       }
       if (method === 'GET' && pathName === '/v1/leases') {
         status = 200;
-        sendJson(response, status, { leases: store.listLeaseMetadata(actor) });
+        sendJson(response, status, { leases: await store.listLeaseMetadata(actor) });
         return;
       }
       if (method === 'GET' && pathName === '/v1/audit/export') {
-        const exported = store.exportAudit(actor);
+        const exported = await store.exportAudit(actor);
         status = 200;
         response.writeHead(status, {
           'content-type': 'application/x-ndjson; charset=utf-8',
@@ -233,7 +233,7 @@ export async function createControlPlaneServer(
       if (method === 'POST' && pathName === '/v1/artifacts') {
         const body = bodyObject(await readJson(request, maxBodyBytes));
         const kind = artifactKind(body.kind);
-        const artifact = store.putArtifact(actor, kind, stringField(body, 'ref'), body.content ?? null, {
+        const artifact = await store.putArtifact(actor, kind, stringField(body, 'ref'), body.content ?? null, {
           expires_at: typeof body.expires_at === 'string' ? body.expires_at : null,
         });
         status = 201;
@@ -242,7 +242,7 @@ export async function createControlPlaneServer(
       }
       const artifactRead = /^\/v1\/artifacts\/([^/]+)$/.exec(pathName);
       if (method === 'GET' && artifactRead) {
-        const artifact = store.getArtifact(actor, decodeURIComponent(artifactRead[1] as string));
+        const artifact = await store.getArtifact(actor, decodeURIComponent(artifactRead[1] as string));
         status = 200;
         sendJson(response, status, { artifact });
         return;
@@ -251,12 +251,12 @@ export async function createControlPlaneServer(
         const kindParam = url.searchParams.get('kind');
         const kind = kindParam === null ? undefined : artifactKind(kindParam);
         status = 200;
-        sendJson(response, status, { artifacts: store.listArtifacts(actor, kind) });
+        sendJson(response, status, { artifacts: await store.listArtifacts(actor, kind) });
         return;
       }
       if (method === 'POST' && pathName === '/v1/retention') {
         const body = bodyObject(await readJson(request, maxBodyBytes));
-        const policy = store.setRetention(
+        const policy = await store.setRetention(
           actor,
           artifactKind(body.kind),
           typeof body.retention_days === 'number' ? body.retention_days : 0,
@@ -266,7 +266,7 @@ export async function createControlPlaneServer(
         return;
       }
       if (method === 'POST' && pathName === '/v1/retention/apply') {
-        const results = store.applyRetention(actor);
+        const results = await store.applyRetention(actor);
         status = 200;
         sendJson(response, status, { results });
         return;

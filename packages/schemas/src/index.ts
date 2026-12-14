@@ -240,13 +240,29 @@ function validateDatabaseCheck(
   if (profile.read_only !== true) {
     push(`/providers/database/profiles/${profileName}/read_only`, 'database profiles must be read_only');
   }
-  if (
-    /^[A-Za-z]:[\\/]/.test(profile.path) ||
-    profile.path.startsWith('/') ||
-    profile.path.startsWith('\\') ||
-    profile.path.split(/[\\/]+/).includes('..')
-  ) {
-    push(`/providers/database/profiles/${profileName}/path`, 'database path must be workspace-relative');
+  if (profile.engine === 'sqlite') {
+    if (typeof profile.path !== 'string' || profile.path.length === 0) {
+      push(`/providers/database/profiles/${profileName}/path`, 'sqlite profiles require a path');
+    } else if (
+      /^[A-Za-z]:[\\/]/.test(profile.path) ||
+      profile.path.startsWith('/') ||
+      profile.path.startsWith('\\') ||
+      profile.path.split(/[\\/]+/).includes('..')
+    ) {
+      push(`/providers/database/profiles/${profileName}/path`, 'database path must be workspace-relative');
+    }
+    if (profile.connection) {
+      push(`/providers/database/profiles/${profileName}/connection`, 'sqlite profiles must not declare a postgres connection');
+    }
+  } else if (profile.engine === 'postgres') {
+    if (!profile.connection) {
+      push(`/providers/database/profiles/${profileName}/connection`, 'postgres profiles require a connection');
+    }
+    if (profile.path) {
+      push(`/providers/database/profiles/${profileName}/path`, 'postgres profiles must not declare a file path');
+    }
+  } else {
+    push(`/providers/database/profiles/${profileName}/engine`, `unsupported database engine: ${String(profile.engine)}`);
   }
   const queries = check.params.queries;
   if (!Array.isArray(queries) || queries.length === 0) {
