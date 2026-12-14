@@ -1,6 +1,6 @@
 {
   "name": "@makemehero008/assay",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Assay (符验) - local verification with evidence",
   "type": "module",
   "bin": {

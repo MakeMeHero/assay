@@ -663,3 +663,53 @@ test('CLI start is zero-flag onboarding, status summarizes, and manual resolves'
   assert.ok(manualPath, manual.stdout);
   assert.ok(existsSync(manualPath), `manual not found: ${manualPath}`);
 });
+
+test('CLI start from a nested directory reuses the configured Pack and workspace', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-start-nested-'));
+  const project = path.join(root, 'java-project');
+  const ui = path.join(project, 'ui');
+  const backend = path.join(project, 'backend');
+  await mkdir(path.join(ui, 'test'), { recursive: true });
+  await mkdir(backend, { recursive: true });
+  await writeFile(path.join(ui, 'package.json'), '{"name":"ui","type":"module"}\n', 'utf8');
+  await writeFile(
+    path.join(ui, 'test', 'ok.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+    'utf8',
+  );
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const first = run(project, [
+    'start',
+    '--yes',
+    '--workspace',
+    'ui',
+    '--out',
+    'ui-pack.yaml',
+    '--approved-by',
+    'Nested Approver',
+  ]);
+  assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
+  assert.match(first.stdout, /onboard: done/);
+
+  const nested = run(backend, ['start', '--yes']);
+  assert.equal(nested.status, 0, `${nested.stdout}${nested.stderr}`);
+  assert.match(nested.stdout, /start: project root .*java-project/);
+  assert.match(nested.stdout, /start: reusing Pack ui-pack\.yaml \(workspace ui\)/);
+  assert.match(nested.stdout, /onboard: pack\s+use .*ui-pack\.yaml/);
+  assert.match(nested.stdout, /onboard: freeze\s+already frozen/);
+  assert.match(nested.stdout, /verdict: PASS/);
+  assert.match(nested.stdout, /onboard: done/);
+  assert.doesNotMatch(nested.stdout + nested.stderr, /compilerTemplate|Node 模板要求/);
+  assert.equal(existsSync(path.join(backend, 'pack.yaml')), false);
+  assert.equal(existsSync(path.join(backend, 'assay.config.json')), false);
+
+  const adapter = JSON.parse(await readFile(path.join(project, '.assay', 'claude-code.json'), 'utf8')) as {
+    pack: string;
+    workspace: string;
+  };
+  assert.equal(adapter.pack, 'ui-pack.yaml');
+  assert.equal(adapter.workspace, 'ui');
+});

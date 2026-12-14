@@ -550,7 +550,7 @@
           <pre><code>cd &lt;你的项目&gt;
 assay start</code></pre>
         </div>
-        <p>若第 1 步没有全局安装，这里运行 <code>npx -y @makemehero008/assay start</code>。它会问一个问题：<strong>“这次任务完成后，什么应该为真？”</strong> 直接回车会使用默认目标，也可以输入你自己的验收目标。随后一条命令完成：</p>
+        <p>若第 1 步没有全局安装，这里运行 <code>npx -y @makemehero008/assay start</code>。已经配置过的项目，可以从任意子目录执行，Assay 会向上找到 <code>assay.config.json</code> 并复用已有的 Pack 与工作区。它会问一个问题：<strong>“这次任务完成后，什么应该为真？”</strong> 直接回车会使用默认目标，也可以输入你自己的验收目标。随后一条命令完成：</p>
         <ol>
           <li>创建 <code>assay.config.json</code> 与 SQLite 数据库；</li>
           <li>根据项目结构编译 <code>pack.yaml</code>，校验并冻结（写入 digest、签字人与时间）；</li>

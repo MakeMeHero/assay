@@ -8,7 +8,7 @@ import { loadPackFile } from '@assay/schemas';
 import { Store, type RunRow } from '@assay/storage';
 import { commandOnboard } from './commands-onboard.js';
 import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
-import type { ParsedArgs } from './args.js';
+import { UsageError, type ParsedArgs } from './args.js';
 
 const DEFAULT_GOAL = '完成本次任务，现有测试全部通过，且没有回归';
 
@@ -342,14 +342,52 @@ function forwardedOnboardArgs(parsed: ParsedArgs, goal: string | null): ParsedAr
 }
 
 export async function commandStart(cwd: string, parsed: ParsedArgs): Promise<number> {
-  const projectRoot = path.resolve(cwd, parsed.flags.get('project') ?? '.');
+  const explicitProject = parsed.flags.get('project');
+  const inspected = inspectProject(cwd);
+  const projectRoot = explicitProject
+    ? path.resolve(cwd, explicitProject)
+    : inspected.configFound
+      ? inspected.projectRoot
+      : path.resolve(cwd);
+  const snapshot = explicitProject ? inspectProject(projectRoot) : inspected;
+
   const packOption = parsed.flags.get('pack');
-  const packPath = path.resolve(projectRoot, packOption ?? parsed.flags.get('out') ?? 'pack.yaml');
+  const outOption = parsed.flags.get('out');
+  const force = parsed.booleans.has('force');
+  const existingPack =
+    snapshot.configFound && snapshot.projectRoot === projectRoot ? snapshot.packPath : null;
+  const reuseExisting = packOption === undefined && outOption === undefined && existingPack !== null;
+  const reusePack = reuseExisting && !force;
+  const packPath =
+    packOption !== undefined
+      ? path.resolve(projectRoot, packOption)
+      : outOption !== undefined
+        ? path.resolve(projectRoot, outOption)
+        : reusePack && existingPack
+          ? existingPack
+          : path.resolve(projectRoot, 'pack.yaml');
+
+  if (reusePack && snapshot.pack) {
+    const requestedGoal = parsed.flags.get('goal')?.trim();
+    const requestedTaskId = parsed.flags.get('task-id')?.trim();
+    if (requestedGoal && requestedGoal !== snapshot.pack.task_goal) {
+      throw new UsageError(
+        `existing Pack targets goal "${snapshot.pack.task_goal}"; rerun with --force to regenerate`,
+      );
+    }
+    if (requestedTaskId && requestedTaskId !== snapshot.pack.task_id) {
+      throw new UsageError(
+        `existing Pack targets task ${snapshot.pack.task_id}; rerun with --force to regenerate`,
+      );
+    }
+  }
+
   let goal = parsed.flags.get('goal')?.trim() ?? null;
   const needsGoal =
     goal === null &&
+    !reusePack &&
     packOption === undefined &&
-    (!existsSync(packPath) || parsed.booleans.has('force'));
+    (!existsSync(packPath) || force);
 
   if (needsGoal) {
     const fallback = defaultGoal(packPath);
@@ -362,10 +400,28 @@ export async function commandStart(cwd: string, parsed: ParsedArgs): Promise<num
     }
   }
 
-  const exit = await commandOnboard(cwd, forwardedOnboardArgs(parsed, goal));
+  const forwarded = forwardedOnboardArgs(parsed, goal);
+  forwarded.flags.delete('project');
+  const adapterWorkspace = parsed.flags.get('workspace') ?? snapshot.adapter.workspace ?? null;
+  if (reusePack && existingPack) {
+    forwarded.flags.set('pack', displayPath(projectRoot, existingPack));
+    if (adapterWorkspace) forwarded.flags.set('workspace', adapterWorkspace);
+    forwarded.flags.delete('goal');
+    forwarded.flags.delete('task-id');
+  }
+  if (projectRoot !== path.resolve(cwd)) {
+    process.stdout.write(`start: project root ${projectRoot}\n`);
+  }
+  if (reusePack && existingPack) {
+    process.stdout.write(
+      `start: reusing Pack ${displayPath(projectRoot, existingPack)} (workspace ${adapterWorkspace ?? '.'})\n`,
+    );
+  }
+
+  const exit = await commandOnboard(projectRoot, forwarded);
   if (exit === 0) {
-    const relativePack = path.relative(projectRoot, packPath).split(path.sep).join('/') || 'pack.yaml';
-    const workspace = parsed.flags.get('workspace') ?? '.';
+    const relativePack = displayPath(projectRoot, packPath) || 'pack.yaml';
+    const workspace = parsed.flags.get('workspace') ?? (reusePack ? snapshot.adapter.workspace ?? '.' : '.');
     process.stdout.write('\nstart: everyday commands\n');
     process.stdout.write('  assay status                                    # what is set up now\n');
     process.stdout.write(
