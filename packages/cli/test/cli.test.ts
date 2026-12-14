@@ -531,3 +531,80 @@ test('CLI shadow records, reviews and summarizes non-blocking verification reque
   assert.equal(summary.incorrect_samples.false_accept_ratio, 0);
   assert.equal(summary.sufficient_for_ratio, false);
 });
+
+test('CLI onboard installs a frozen Pack and hooks in one command', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-onboard-'));
+  const project = path.join(root, 'onboard-demo');
+  await mkdir(path.join(project, 'test'), { recursive: true });
+  await writeFile(path.join(project, 'package.json'), '{"name":"onboard-demo","type":"module"}\n', 'utf8');
+  await writeFile(
+    path.join(project, 'test', 'ok.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+    'utf8',
+  );
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const first = run(project, ['onboard', '--goal', '测试通过', '--approved-by', 'Test Approver']);
+  assert.equal(first.status, 0, `${first.stdout}${first.stderr}`);
+  assert.match(first.stdout, /onboard: config/);
+  assert.match(first.stdout, /onboard: freeze\s+status=frozen approved_by=Test Approver/);
+  assert.match(first.stdout, /verdict: PASS/);
+  assert.match(first.stdout, /onboard: smoke\s+engine ok \(exit 0\)/);
+  assert.match(first.stdout, /onboard: done/);
+
+  const config = JSON.parse(await readFile(path.join(project, 'assay.config.json'), 'utf8')) as {
+    evidence_dir: string;
+  };
+  const evidenceDir = path.resolve(project, config.evidence_dir);
+  assert.ok(
+    !evidenceDir.startsWith(`${path.resolve(project)}${path.sep}`),
+    `evidence directory must stay outside the workspace, got ${evidenceDir}`,
+  );
+
+  const pack = parseYaml(await readFile(path.join(project, 'pack.yaml'), 'utf8')) as {
+    status: string;
+    digest: string;
+    approved_by: string;
+    approved_at: string;
+  };
+  assert.equal(pack.status, 'frozen');
+  assert.equal(pack.approved_by, 'Test Approver');
+  assert.match(pack.approved_at, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(computePackDigest(pack as never), pack.digest);
+
+  const adapter = JSON.parse(await readFile(path.join(project, '.assay', 'claude-code.json'), 'utf8')) as {
+    mode: string;
+    pack: string;
+    workspace: string;
+  };
+  assert.equal(adapter.mode, 'audit');
+  assert.equal(adapter.pack, 'pack.yaml');
+  assert.equal(adapter.workspace, '.');
+
+  const settingsText = await readFile(path.join(project, '.claude', 'settings.json'), 'utf8');
+  assert.equal((settingsText.match(/ hook claude/g) ?? []).length, 5);
+  const settings = JSON.parse(settingsText) as {
+    hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>>;
+  };
+  for (const event of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd']) {
+    assert.ok(
+      settings.hooks[event]?.some((entry) => entry.hooks.some((hook) => hook.command.includes('hook claude'))),
+      `missing hook for ${event}`,
+    );
+  }
+
+  const second = run(project, ['onboard', '--goal', '测试通过', '--skip-run']);
+  assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
+  assert.match(second.stdout, /onboard: pack\s+reuse pack\.yaml/);
+  assert.match(second.stdout, /onboard: freeze\s+already frozen/);
+  assert.doesNotMatch(second.stdout, /onboard: smoke/);
+  assert.equal(await readFile(path.join(project, '.claude', 'settings.json'), 'utf8'), settingsText);
+
+  const empty = path.join(root, 'empty-project');
+  await mkdir(empty);
+  const failed = run(empty, ['onboard', '--goal', 'no package', '--skip-run']);
+  assert.equal(failed.status, 3);
+  assert.match(failed.stderr, /package\.json/);
+});

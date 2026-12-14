@@ -68,6 +68,39 @@ P6 浏览器与企业场景已实现并在模拟/只读环境完成本地 DoD：
 
 P1 的版本化报告、共享样本集和修复建议现可被 P2 门禁直接消费。P2 代码能力已实现：`packages/gate` 提供统一 `decide(request) → { action, mode, enforced, verdict, feedback, coverage, remediation_round, idempotency_key }`；完整任务状态机（含 `HUMAN_OVERRIDDEN`）；每任务最多 2 轮自动修复、失败签名去重、时间/Token/轮数超限转 `request_review`；完成请求幂等（task + goal revision + pack digest + request id + 工作区指纹）；人工覆盖保留原 Verdict 并写审计。`packages/adapters/claude-code` 映射五类 Claude Hook，Stop 输出顶层 `decision:"block"` 或 `systemMessage`；`packages/mcp` 暴露 7 个 Agent 工具并拒绝 `pack_approve` 等 4 个禁用工具；CLI 增加 `gate run/show/review/report`、`hook install/claude`、`task show`、`mcp serve`。`fixtures/p2/run-dod.mjs` 的 19 个场景全部通过；Claude Code 2.1.346 headless 实测确认 Stop 阻断、同会话继续与重复失败转人工（证据见 `fixtures/p2/host-e2e-report.json`）。默认 `audit`，`enforce` 仅对 `qualified` Pack 开放且安装时需 `--acknowledge-enforce`；enforce 已在真实 `itsdangerous` 试点仓库与单个 qualified Pack 上开启（见《P2 enforce 签核与试点》），默认仍为 `audit`，P2 出口已关闭（附条件，遗留观察项见《P2 验收记录》§11）。
 
+## 另一台电脑 / 新项目：一条命令接入
+
+在 Assay 仓库的机器上准备一次（需要 Node >= 22.16）：
+
+```bash
+npm ci
+npm run build
+```
+
+之后对任意项目执行一条命令，即可完成 `init → 编译 Pack → 冻结（自动写 digest/签字）→ lint → 试跑一次 → 安装 Claude Code Hook`：
+
+```bash
+# 在 Assay 仓库目录执行；--project 指向要接入的项目
+npm run onboard -- --project <目标项目目录> --goal "<本任务的验收目标>"
+
+# 或者先 cd 到目标项目，再执行
+node <assay目录>/packages/cli/dist/index.js onboard --goal "<本任务的验收目标>"
+```
+
+命令会写出：
+
+- `<项目>/assay.config.json` 与 `.assay/assay.db`
+- `<项目>/pack.yaml`：冻结的 Pack（自动写入 `digest` / `status: frozen` / `approved_by` / `approved_at`）
+- `<项目>/.assay/claude-code.json` 与 `<项目>/.claude/settings.json`：Claude Code hooks，默认 `audit`（不阻断结束）
+
+常用选项：
+
+- `--approved-by <name>`：指定签字人；默认取 `git config user.name`，取不到时用系统用户名，命令会打印实际签字人。
+- `--skip-run`：跳过安装后的试跑；`--force`：重新编译并冻结；`--pack <file>`：直接使用已有 Pack；`--workspace <dir>`：验证项目子目录。
+- 若被验证工作区就是项目根目录，命令会自动把 `evidence_dir` 移到项目同级的 `.assay-evidence/<项目名>`（runtime 要求证据目录位于工作区之外，`assay init` 的默认值在单项目布局下会被拒绝）。
+- 模板 Pack 要求目标项目有 `package.json` 和可被 `node --test` 发现的测试；没有测试时仍会完成安装，但试跑结果会反映“无法给出有意义的 PASS”。自定义验收可用 `--pack` 指定手写 Pack。
+- 完成后在目标项目中重启 Claude Code 会话以加载 hooks；`node <assay目录>/packages/cli/dist/index.js doctor --host claude-code` 可检查宿主状态。
+
 ## 快速开始
 
 ```bash

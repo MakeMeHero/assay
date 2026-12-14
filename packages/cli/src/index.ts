@@ -10,6 +10,7 @@ import {
   commandPackRun,
   verdictExit,
 } from './commands-manage.js';
+import { commandOnboard } from './commands-onboard.js';
 import {
   commandEvidenceShow,
   commandReportShow,
@@ -75,6 +76,7 @@ const HELP = `Assay - local verification kernel (P0)
 
 Usage:
   assay init
+  assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force]
   assay doctor [--verbose] [--host <name>]
   assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]
   assay provider certify --module <file> --samples <file> [--out <file>] [--now <iso>] [--json]
@@ -218,6 +220,22 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay init takes no positional arguments');
     return await commandInit(cwd);
+  }
+
+  if (command === 'onboard') {
+    const parsed = parseOptions(argv.slice(1), {
+      boolean: ['help', 'skip-run', 'force'],
+      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by'],
+    });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write(
+        'Usage: assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] ' +
+          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force]\n',
+      );
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay onboard takes options only');
+    return await commandOnboard(cwd, parsed);
   }
 
   if (command === 'doctor') {

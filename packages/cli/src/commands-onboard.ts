@@ -1,0 +1,219 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { parse as parseYaml, stringify } from 'yaml';
+import { computePackDigest, type VerificationPack } from '@assay/core';
+import { loadPackFile, validatePackDocument } from '@assay/schemas';
+import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
+import { commandInit, commandPackCompile, commandPackLint, commandPackRun } from './commands-manage.js';
+import { commandHookInstall } from './commands-gate.js';
+import { UsageError, type ParsedArgs } from './args.js';
+import { resolveWorkspace } from './support.js';
+
+function commandArgs(
+  positionals: string[],
+  flags: Record<string, string | undefined>,
+  booleans: string[] = [],
+): ParsedArgs {
+  const map = new Map<string, string>();
+  for (const [key, value] of Object.entries(flags)) {
+    if (value !== undefined) map.set(key, value);
+  }
+  return { positionals, flags: map, booleans: new Set(booleans) };
+}
+
+function isInside(root: string, target: string): boolean {
+  const relative = path.relative(root, target);
+  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+function defaultTaskId(workspace: string): string {
+  const base = path.basename(workspace) || 'assay-task';
+  const slug = base
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[^A-Za-z0-9]+/, '')
+    .replace(/-+$/, '')
+    .slice(0, 128);
+  return slug.length > 0 ? slug : 'assay-task';
+}
+
+function defaultApprover(projectRoot: string): string {
+  try {
+    const result = spawnSync('git', ['config', 'user.name'], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    const name = result.stdout?.trim();
+    if (result.status === 0 && name) return name;
+  } catch {
+    // Fall through to the OS user name.
+  }
+  try {
+    return os.userInfo().username;
+  } catch {
+    return 'assay-local-user';
+  }
+}
+
+/**
+ * `assay init` writes `.assay/evidence` inside the project. When the verified
+ * workspace is the project root itself, the runtime rejects that layout. Move
+ * the evidence store to a sibling directory before the first run.
+ */
+function ensureEvidenceOutsideWorkspace(config: ResolvedConfig, workspace: string): ResolvedConfig {
+  if (!isInside(workspace, config.evidenceDir)) return config;
+  const root = path.dirname(config.path);
+  const external = path.resolve(root, '..', '.assay-evidence', path.basename(root) || 'project');
+  mkdirSync(external, { recursive: true });
+  const document = JSON.parse(readFileSync(config.path, 'utf8')) as Record<string, unknown>;
+  document.evidence_dir = path.relative(root, external) || '.';
+  writeFileSync(config.path, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
+  process.stdout.write(`onboard: config    evidence_dir moved outside the workspace -> ${external}\n`);
+  return loadConfig(root);
+}
+
+async function freezePack(packPath: string, approver: string, approvedAt: string): Promise<VerificationPack> {
+  const text = await readFile(packPath, 'utf8');
+  const document = packPath.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
+  const pack = validatePackDocument(document);
+  const frozen: VerificationPack = {
+    ...pack,
+    digest: computePackDigest(pack),
+    status: 'frozen',
+    approved_by: approver,
+    approved_at: approvedAt,
+  };
+  await writeFile(packPath, stringify(frozen, { lineWidth: 0 }), 'utf8');
+  return loadPackFile(packPath, { requireFrozen: true });
+}
+
+export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const projectRoot = path.resolve(cwd, parsed.flags.get('project') ?? '.');
+  if (!existsSync(projectRoot)) throw new UsageError(`project directory does not exist: ${projectRoot}`);
+  if (!statSync(projectRoot).isDirectory()) throw new UsageError(`project path is not a directory: ${projectRoot}`);
+  const workspaceArgument = parsed.flags.get('workspace') ?? '.';
+  const packOption = parsed.flags.get('pack');
+  const out = parsed.flags.get('out') ?? 'pack.yaml';
+  const force = parsed.booleans.has('force');
+
+  if (packOption && (parsed.flags.has('goal') || parsed.flags.has('task-id') || parsed.flags.has('out') || force)) {
+    throw new UsageError('--pack cannot be combined with --goal, --task-id, --out or --force');
+  }
+
+  const configPath = findConfigPath(projectRoot);
+  let config: ResolvedConfig;
+  if (configPath) {
+    config = loadConfig(projectRoot);
+    process.stdout.write(`onboard: config    reuse ${config.path}\n`);
+  } else {
+    const exit = await commandInit(projectRoot);
+    if (exit !== 0) return exit;
+    config = loadConfig(projectRoot);
+  }
+  const workspace = await resolveWorkspace(workspaceArgument, projectRoot, config.workspaceRoots);
+  config = ensureEvidenceOutsideWorkspace(config, workspace);
+
+  const packPath = path.resolve(projectRoot, packOption ?? out);
+  let pack: VerificationPack;
+  let compiled = false;
+
+  if (packOption) {
+    if (!existsSync(packPath)) throw new UsageError(`pack does not exist: ${packPath}`);
+    pack = loadPackFile(packPath);
+    process.stdout.write(`onboard: pack      use ${packPath}\n`);
+  } else if (existsSync(packPath) && !force) {
+    try {
+      pack = loadPackFile(packPath);
+    } catch (error) {
+      throw new UsageError(`existing ${out} is not a loadable Pack (${(error as Error).message}); rerun with --force to regenerate`);
+    }
+    const requestedGoal = parsed.flags.get('goal')?.trim();
+    const requestedTaskId = parsed.flags.get('task-id')?.trim();
+    if (requestedGoal && requestedGoal !== pack.task_goal) {
+      throw new UsageError(`existing Pack targets goal "${pack.task_goal}"; rerun with --force to regenerate`);
+    }
+    if (requestedTaskId && requestedTaskId !== pack.task_id) {
+      throw new UsageError(`existing Pack targets task ${pack.task_id}; rerun with --force to regenerate`);
+    }
+    if (pack.status === 'revoked') throw new UsageError(`Pack ${out} is revoked`);
+    process.stdout.write(`onboard: pack      reuse ${out} (${pack.pack_id}@${pack.revision}, ${pack.status})\n`);
+  } else {
+    let goal = parsed.flags.get('goal')?.trim();
+    let taskId = parsed.flags.get('task-id')?.trim();
+    if ((!goal || !taskId) && existsSync(packPath)) {
+      try {
+        const previous = loadPackFile(packPath);
+        goal ??= previous.task_goal;
+        taskId ??= previous.task_id;
+      } catch {
+        // An unreadable previous Pack cannot supply defaults.
+      }
+    }
+    if (!goal) throw new UsageError('missing required option --goal (or point --pack at an existing Pack)');
+    taskId ??= defaultTaskId(workspace);
+    const outRelative = path.relative(projectRoot, packPath);
+    if (!outRelative || outRelative.startsWith('..') || path.isAbsolute(outRelative)) {
+      throw new UsageError('--out must be inside the project directory');
+    }
+    const exit = await commandPackCompile(
+      projectRoot,
+      commandArgs([], { 'task-id': taskId, goal, workspace: workspaceArgument, out: outRelative }),
+    );
+    if (exit !== 0) return exit;
+    pack = loadPackFile(packPath);
+    compiled = true;
+  }
+
+  const lintExit = await commandPackLint(projectRoot, commandArgs([packPath], { workspace: workspaceArgument }));
+  if (lintExit !== 0) return lintExit;
+
+  if (pack.status !== 'frozen' && pack.status !== 'qualified') {
+    const approver = parsed.flags.get('approved-by')?.trim() || defaultApprover(projectRoot);
+    const approvedAt = new Date().toISOString();
+    pack = await freezePack(packPath, approver, approvedAt);
+    process.stdout.write(`onboard: freeze    status=frozen approved_by=${approver} approved_at=${approvedAt}\n`);
+    process.stdout.write(`onboard: freeze    digest=${pack.digest}\n`);
+  } else {
+    process.stdout.write(`onboard: freeze    already ${pack.status} (${pack.digest})\n`);
+  }
+  if (compiled && pack.unverifiable?.some((item) => item.id === 'u-test-discovery')) {
+    process.stdout.write('onboard: pack      warning: no test files found; the template Pack cannot produce a meaningful PASS yet\n');
+  }
+
+  if (!parsed.booleans.has('skip-run')) {
+    const runExit = await commandPackRun(
+      projectRoot,
+      commandArgs([], { pack: packPath, workspace: workspaceArgument }),
+    );
+    if (runExit !== 0 && runExit !== 1 && runExit !== 2) return runExit;
+    process.stdout.write(
+      `onboard: smoke     engine ok (exit ${runExit}); verdict reflects the current task state, not onboarding health\n`,
+    );
+  }
+
+  if (pack.status !== 'frozen' && pack.status !== 'qualified') {
+    throw new UsageError('Pack is not frozen after onboarding');
+  }
+  const hookExit = await commandHookInstall(
+    projectRoot,
+    commandArgs([], { 'task-id': pack.task_id, pack: packPath, workspace: workspaceArgument }, ['write']),
+  );
+  if (hookExit !== 0) return hookExit;
+
+  const relativeConfig = path.relative(projectRoot, config.path) || 'assay.config.json';
+  const relativePack = path.relative(projectRoot, packPath) || 'pack.yaml';
+  process.stdout.write('\nonboard: done\n');
+  process.stdout.write(`  config:  ${relativeConfig}\n`);
+  process.stdout.write(`  pack:    ${relativePack} (${pack.pack_id}@${pack.revision}, ${pack.digest})\n`);
+  process.stdout.write('  adapter: .assay/claude-code.json\n');
+  process.stdout.write('  hooks:   .claude/settings.json (audit mode; restart Claude Code to load them)\n');
+  process.stdout.write('\nNext:\n');
+  process.stdout.write('  1. Restart Claude Code in this project so the hooks load.\n');
+  process.stdout.write(`  2. Check the host: node "${process.argv[1]}" doctor --host claude-code\n`);
+  process.stdout.write('  3. Keep the task goal in step with the Pack; use --force to rebuild after changing goals.\n');
+  return 0;
+}

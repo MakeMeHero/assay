@@ -50,7 +50,8 @@
     "fixtures:check": "node fixtures/p0/hash-fixtures.mjs --check",
     "fixtures:check:p1": "node fixtures/p1/hash-fixtures.mjs --check",
     "capabilities": "node scripts/dump-capabilities.mjs",
-    "assay": "node packages/cli/dist/index.js"
+    "assay": "node packages/cli/dist/index.js",
+    "onboard": "node packages/cli/dist/index.js onboard"
   },
   "engines": {
     "node": ">=22.16.0"

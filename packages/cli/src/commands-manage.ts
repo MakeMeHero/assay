@@ -22,7 +22,7 @@ export function verdictExit(verdict: VerdictState): number {
 export async function commandInit(cwd: string): Promise<number> {
   const config = writeDefaultConfig(cwd);
   process.stdout.write(`Initialized Assay project.\n${describeConfig(config)}\n`);
-  process.stdout.write('\nNext:\n  assay doctor\n  assay pack lint <pack.yaml>\n');
+  process.stdout.write('\nNext:\n  assay onboard --goal "<task goal>"   # compile, freeze, smoke-run and install the Claude Code hook\n  assay doctor\n  assay pack lint <pack.yaml>\n');
   return 0;
 }
 
