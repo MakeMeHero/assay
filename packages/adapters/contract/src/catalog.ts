@@ -3,6 +3,7 @@ export type HostStatus = 'released' | 'unverified' | 'not_released';
 export type HostProbe =
   | { kind: 'builtin' }
   | { kind: 'command'; command: string; args: string[] }
+  | { kind: 'path'; path: string }
   | { kind: 'none' };
 
 /**
@@ -163,6 +164,42 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
     adapter: null,
     note: '兼容 L1 MCP/CLI 路径；P3 不要求验证，指代对象未确认，适配器未实现、未发布，不计入 P3 出口',
     probe: { kind: 'command', command: 'workbuddy', args: ['--version'] },
+  },
+  {
+    host: 'qoder-cn',
+    display_name: 'Qoder CN',
+    recommended_level: 'L1',
+    source_changes: '否',
+    auto_event_collection: '否',
+    can_block_stop: '否',
+    can_resume_same_context: '否',
+    degradation: '仅主动验证 + git/CI 边界',
+    maintenance_cost: '低',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: '@assay/mcp',
+    note: 'skills 目录与 mcp.json 已在真机确认；会话内阻断未核实，未实测前不计入已支持',
+    probe: { kind: 'path', path: '~/.qoder-cn' },
+  },
+  {
+    host: 'trae-cn',
+    display_name: 'Trae CN',
+    recommended_level: 'L1',
+    source_changes: '否',
+    auto_event_collection: '否',
+    can_block_stop: '否',
+    can_resume_same_context: '否',
+    degradation: '仅主动验证 + git/CI 边界',
+    maintenance_cost: '低',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: '@assay/mcp',
+    note: 'skills 目录与 User/mcp.json 已在真机确认；会话内阻断未核实，未实测前不计入已支持',
+    probe: { kind: 'path', path: '~/.trae-cn' },
   },
 ];
 

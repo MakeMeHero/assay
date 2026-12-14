@@ -558,6 +558,8 @@ assay start</code></pre>
           <li>把 Claude Code 的五类 Hook 写入项目级 <code>.claude/settings.json</code>，默认 <code>audit</code> 模式。</li>
         </ol>
 
+        <p><strong>在其他 Agent 中使用</strong>：Qoder CN / Trae CN 等宿主可运行 <code>assay start --host qoder-cn,trae-cn --git-hook</code>。Assay 会写入对应 skills 目录、合并 MCP 配置，并安装 pre-push 钩子。会话内为建议性引导；落地由 git/CI 强制，验证失败会阻止 <code>git push</code>。这些宿主在真实验收前为 <code>unverified</code>，用 <code>assay doctor --host qoder-cn</code> 查看。</p>
+
         <div class="code">
           <div class="code-head"><span class="code-label">接入成功后的输出（节选）</span></div>
           <pre><code><span class="ok">onboard: freeze</span>    status=frozen approved_by=&lt;git user.name&gt;

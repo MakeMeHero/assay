@@ -19,6 +19,7 @@ import { ConfigError, findConfigPath, loadConfig, type ResolvedConfig } from './
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
+import { findProjectPack, installGitHook } from './hosts.js';
 
 function numberFlag(parsed: ParsedArgs, name: string): number | undefined {
   const raw = parsed.flags.get(name);
@@ -446,10 +447,11 @@ export async function commandHookInstall(cwd: string, parsed: ParsedArgs): Promi
   return 0;
 }
 
-export async function commandMcpServe(cwd: string): Promise<number> {
+export async function commandMcpServe(cwd: string, workspace?: string): Promise<number> {
+  const root = workspace ? path.resolve(cwd, workspace) : cwd;
   let config: ResolvedConfig | null = null;
   try {
-    config = loadConfig(cwd);
+    config = loadConfig(root);
   } catch {
     config = null;
   }
@@ -457,7 +459,7 @@ export async function commandMcpServe(cwd: string): Promise<number> {
   try {
     await runMcpServer({
       context: {
-        cwd,
+        cwd: root,
         config: config
           ? { database: config.database, evidenceDir: config.evidenceDir, workspaceRoots: config.workspaceRoots }
           : null,
@@ -470,4 +472,33 @@ export async function commandMcpServe(cwd: string): Promise<number> {
   } finally {
     store?.close();
   }
+}
+
+export async function commandGitHookInstall(cwd: string, parsed: ParsedArgs): Promise<number> {
+  let config: ResolvedConfig;
+  try {
+    config = loadConfig(cwd);
+  } catch (error) {
+    if (error instanceof ConfigError) throw new UsageError(`${error.message}; run "assay init" first`);
+    throw error;
+  }
+  const projectRoot = path.dirname(config.path);
+  const packPath = findProjectPack(projectRoot);
+  if (!packPath) throw new UsageError('no frozen Pack found; run "assay start" first');
+  const cliPath = parsed.flags.get('cli-path') ?? process.argv[1];
+  if (!cliPath) throw new UsageError('cannot resolve the Assay CLI path; pass --cli-path <path>');
+  const hook = parsed.booleans.has('pre-commit') ? 'pre-commit' : 'pre-push';
+  const packRelative = path.relative(projectRoot, packPath).split(path.sep).join('/');
+  const result = await installGitHook({
+    projectRoot,
+    cliPath: path.resolve(cliPath),
+    hook,
+    packRelative,
+    force: parsed.booleans.has('force'),
+  });
+  process.stdout.write(`git hook:      ${result.file} (${result.action})\n`);
+  process.stdout.write(`pack:          ${packRelative}\n`);
+  process.stdout.write('mode:          enforce (blocks on FAILED / UNKNOWN / tool error)\n');
+  process.stdout.write('bypass:        git push --no-verify (documented; CI still enforces)\n');
+  return 0;
 }

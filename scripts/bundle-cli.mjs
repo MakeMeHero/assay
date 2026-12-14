@@ -60,3 +60,8 @@ await copyFile(
   path.join(root, 'packages', 'providers', 'src', 'win-job-helper.cs'),
   path.join(cliDir, 'src', 'win-job-helper.cs'),
 );
+
+const skillSource = path.join(root, 'skills', 'assay', 'SKILL.md');
+const skillTarget = path.join(cliDir, 'skills', 'assay');
+await mkdir(skillTarget, { recursive: true });
+await copyFile(skillSource, path.join(skillTarget, 'SKILL.md'));

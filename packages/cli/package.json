@@ -10,6 +10,7 @@
     "dist/assay.js",
     "manual/",
     "schemas/",
+    "skills/",
     "src/win-job-helper.cs"
   ],
   "scripts": {

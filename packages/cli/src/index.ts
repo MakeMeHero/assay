@@ -12,6 +12,7 @@ import {
   verdictExit,
 } from './commands-manage.js';
 import { commandOnboard } from './commands-onboard.js';
+import { commandHostSetup } from './commands-host.js';
 import { commandManual, commandStart, commandStatus, renderHome } from './commands-start.js';
 import {
   commandEvidenceShow,
@@ -37,6 +38,7 @@ import {
   commandGateReview,
   commandGateRun,
   commandGateShow,
+  commandGitHookInstall,
   commandHookClaude,
   commandHookInstall,
   commandMcpServe,
@@ -83,7 +85,7 @@ Getting started:
 
 Usage:
   assay init
-  assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force] [--yes]
+  assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host <id[,id]>] [--git-hook] [--skip-run] [--force] [--yes]
   assay status
   assay manual [--path]
   assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force]
@@ -101,9 +103,11 @@ Usage:
   assay gate report [--out <report.json>]
   assay task show <task_id>
   assay event record [--file <event.json>]
+  assay host setup --host <id[,id]> [--write] [--global] [--force]
   assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
+  assay hook install --git [--pre-commit] [--force] [--cli-path <path>]
   assay hook claude
-  assay mcp serve
+  assay mcp serve [--workspace <dir>]
   assay verdict show <run_id>
   assay verdict override <run_id> --human <name> --reason <text>
   assay report show <run_id>
@@ -201,9 +205,10 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay event record [--file <event.json>]   (reads stdin when --file is omitted)\n');
   } else if (topic === 'hook') {
     process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]\n');
+    process.stdout.write('       assay hook install --git [--pre-commit] [--force] [--cli-path <path>]\n');
     process.stdout.write('       assay hook claude   (reads a Claude Code hook event from stdin)\n');
   } else if (topic === 'mcp') {
-    process.stdout.write('Usage: assay mcp serve\n');
+    process.stdout.write('Usage: assay mcp serve [--workspace <dir>]\n');
   } else if (topic === 'task') {
     process.stdout.write('Usage: assay task show <task_id>\n');
   } else {
@@ -226,15 +231,36 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   }
 
   const command = argv[0];
+  if (command === 'host') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force]\n');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'setup') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'write', 'global', 'force'],
+        allowed: ['host'],
+      });
+      if (parsed.booleans.has('help')) {
+        process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force]\n');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('host setup takes options only');
+      return await commandHostSetup(cwd, parsed);
+    }
+    throw new UsageError(`unknown host subcommand: ${subcommand}`);
+  }
   if (command === 'start') {
     const parsed = parseOptions(argv.slice(1), {
-      boolean: ['help', 'skip-run', 'force', 'yes'],
-      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by'],
+      boolean: ['help', 'skip-run', 'force', 'yes', 'git-hook'],
+      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by', 'host'],
     });
     if (parsed.booleans.has('help')) {
       process.stdout.write(
         'Usage: assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] ' +
-          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force] [--yes]\n',
+          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host <id[,id]>] [--git-hook] ' +
+          '[--skip-run] [--force] [--yes]\n',
       );
       return 0;
     }
@@ -521,7 +547,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (subcommand === 'install') {
       const parsed = parseOptions(argv.slice(2), {
-        boolean: ['help', 'write', 'acknowledge-enforce'],
+        boolean: ['help', 'write', 'acknowledge-enforce', 'git', 'pre-commit', 'force'],
         allowed: ['task-id', 'goal', 'pack', 'workspace', 'mode', 'repo', 'cli-path', 'max-rounds', 'max-elapsed-ms', 'max-tokens'],
       });
       if (parsed.booleans.has('help')) {
@@ -529,6 +555,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
         return 0;
       }
       if (parsed.positionals.length > 0) throw new UsageError('assay hook install takes options only');
+      if (parsed.booleans.has('git')) return await commandGitHookInstall(cwd, parsed);
       return await commandHookInstall(cwd, parsed);
     }
     throw new UsageError(`unknown hook subcommand: ${subcommand}`);
@@ -541,13 +568,13 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       return subcommand ? 0 : 3;
     }
     if (subcommand !== 'serve') throw new UsageError(`unknown mcp subcommand: ${subcommand}`);
-    const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+    const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: ['workspace'] });
     if (parsed.booleans.has('help')) {
       printHelpFor('mcp');
       return 0;
     }
-    if (parsed.positionals.length > 0) throw new UsageError('assay mcp serve takes no arguments');
-    return await commandMcpServe(cwd);
+    if (parsed.positionals.length > 0) throw new UsageError('assay mcp serve takes no positional arguments');
+    return await commandMcpServe(cwd, parsed.flags.get('workspace'));
   }
 
   if (command === 'shadow') {

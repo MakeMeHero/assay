@@ -11,4 +11,5 @@ gate0/.cache/
 fixtures/p0/workspaces/*/.assay-test-report.tap
 packages/cli/manual/
 packages/cli/schemas/
+packages/cli/skills/
 packages/cli/src/win-job-helper.cs

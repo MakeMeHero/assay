@@ -1,4 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { HostCatalogEntry } from './catalog.js';
 
 export interface HostProbeResult {
@@ -44,6 +47,22 @@ function runProbe(command: string, args: string[]): { status: number | null; std
 export function probeHost(entry: HostCatalogEntry): HostProbeResult {
   if (entry.probe.kind === 'builtin') {
     return { host: entry.host, installed: true, version: 'builtin', command: null, error: null };
+  }
+  if (entry.probe.kind === 'path') {
+    const expanded =
+      entry.probe.path === '~'
+        ? os.homedir()
+        : entry.probe.path.startsWith('~/')
+          ? path.join(os.homedir(), entry.probe.path.slice(2))
+          : entry.probe.path;
+    const installed = existsSync(expanded);
+    return {
+      host: entry.host,
+      installed,
+      version: null,
+      command: expanded,
+      error: installed ? null : `path not found: ${expanded}`,
+    };
   }
   if (entry.probe.kind === 'none') {
     return { host: entry.host, installed: false, version: null, command: null, error: 'no probe command defined' };

@@ -10,6 +10,7 @@ import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { commandInit, commandPackCompile, commandPackLint, commandPackRun } from './commands-manage.js';
 import { commandHookInstall } from './commands-gate.js';
 import { UsageError, type ParsedArgs } from './args.js';
+import { findHostSetupSpec, findProjectPack, installGitHook, installMcpConfig, writeSkillForHosts } from './hosts.js';
 import { resolveWorkspace } from './support.js';
 
 function commandArgs(
@@ -217,5 +218,41 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   process.stdout.write('  3. Check the host:   assay doctor --host claude-code\n');
   process.stdout.write('  4. Open the manual:  assay manual\n');
   process.stdout.write('  5. Keep the task goal in step with the Pack; use --force to rebuild after changing goals.\n');
+
+  const hostFlag = parsed.flags.get('host')?.trim();
+  const hostIds = hostFlag
+    ? hostFlag
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    : [];
+  if (hostIds.length > 0) {
+    for (const id of hostIds) {
+      if (!findHostSetupSpec(id)) throw new UsageError(`unknown host: ${id}`);
+    }
+    const skill = await writeSkillForHosts({ projectRoot, hostIds, global: false });
+    process.stdout.write(`\nhosts:  ${hostIds.join(', ')}\n`);
+    process.stdout.write(`  skill files: ${skill.files.length} (${skill.changed.length} changed)\n`);
+    for (const id of hostIds) {
+      const spec = findHostSetupSpec(id)!;
+      if (!spec.mcp) continue;
+      const result = await installMcpConfig(spec, projectRoot, { force: true });
+      process.stdout.write(`  mcp ${id}: ${result.file} (${result.action})\n`);
+    }
+    process.stdout.write('  capability:  L1 only; git/CI enforces the landing boundary\n');
+  }
+  if (parsed.booleans.has('git-hook')) {
+    const gitPack = findProjectPack(projectRoot, packPath);
+    if (!gitPack) throw new UsageError('cannot install git hook: no Pack found');
+    const cliPath = process.argv[1];
+    if (!cliPath) throw new UsageError('cannot resolve the Assay CLI path; pass --cli-path');
+    const result = await installGitHook({
+      projectRoot,
+      cliPath: path.resolve(cliPath),
+      hook: 'pre-push',
+      packRelative: path.relative(projectRoot, gitPack).split(path.sep).join('/'),
+    });
+    process.stdout.write(`  git hook:   ${result.file} (${result.action})\n`);
+  }
   return 0;
 }

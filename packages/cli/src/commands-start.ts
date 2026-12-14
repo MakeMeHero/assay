@@ -9,6 +9,7 @@ import { Store, type RunRow } from '@assay/storage';
 import { commandOnboard } from './commands-onboard.js';
 import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
+import { findProjectPack } from './hosts.js';
 
 const DEFAULT_GOAL = '完成本次任务，现有测试全部通过，且没有回归';
 
@@ -72,16 +73,6 @@ function hooksConfigured(projectRoot: string): boolean {
   }
 }
 
-function findPack(projectRoot: string, adapter: AdapterInfo): string | null {
-  const candidates = [adapter.pack, 'pack.yaml', 'pack.yml'].filter(
-    (item): item is string => typeof item === 'string' && item.length > 0,
-  );
-  for (const candidate of candidates) {
-    const resolved = path.resolve(projectRoot, candidate);
-    if (existsSync(resolved)) return resolved;
-  }
-  return null;
-}
 
 function readRuns(config: ResolvedConfig): {
   databaseError: string | null;
@@ -137,7 +128,7 @@ function inspectProject(cwd: string): ProjectSnapshot {
   }
   const projectRoot = path.dirname(configPath);
   const adapter = readAdapter(projectRoot);
-  const packPath = findPack(projectRoot, adapter);
+  const packPath = findProjectPack(projectRoot, adapter.pack);
   let config: ResolvedConfig | null = null;
   let configError: string | null = null;
   try {
