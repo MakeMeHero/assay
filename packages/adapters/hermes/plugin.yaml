@@ -4,6 +4,7 @@ description: "Assay completion gate for Hermes: maps Hermes lifecycle hooks to A
 author: "Assay"
 provides_hooks:
   - on_session_start
+  - pre_llm_call
   - post_tool_call
   - pre_verify
   - on_session_end

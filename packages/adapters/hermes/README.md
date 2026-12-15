@@ -19,15 +19,17 @@ Hermes 的 Assay 薄适配器：把 Hermes 生命周期 Hook 映射为 Assay 统
 | Hermes Hook | Assay 事件 | 说明 |
 |---|---|---|
 | `on_session_start` | `task.started` | 记录平台与模型 |
+| `pre_llm_call` | 无 | 缓存本轮用户问题，供 `pre_verify` 做回复验证 |
 | `post_tool_call` | `tool.completed` / `tool.failed` | 记录工具名、调用 ID、输入/输出摘要 |
-| `pre_verify` | `agent.completion_requested` + Gate | 编辑代码后、准备结束前触发；`deny_continue` 映射为 `{"decision":"block","reason":...}` |
+| `pre_verify` | `agent.completion_requested` + Gate | 有 `final_response` 与用户问题时调用 `assay answer verify`；`changed_paths` 非空时再跑项目 Pack，`deny_continue` 映射为 `{"decision":"block","reason":...}` |
 | `on_session_end` | `session.ended` | 记录原因 |
 
 `agent_loop_stopped` 是 observer-only（返回值被忽略），**不用于**阻断结束。
 
 ## 能力边界（重要）
 
-- `pre_verify` **只在 `coding=true` 且 `changed_paths` 非空时触发**。纯聊天、非编码任务不会进入 L2 门禁，只能走 L1 主动验证。Hermes 的 coding 判定以当前工作目录为基准，因此要让门禁生效，必须在代码工作区中启动 Hermes。
+- Hermes 宿主自身只在有文件改动的回合调用 `pre_verify`；插件在 `pre_verify` 中不再因 `coding` 标志跳过，但纯只读问答/聊天回合宿主不会触发 `pre_verify`，需要走 L1 的 skill + MCP `assay_answer_verify` 主动验证路径。
+- 回复验证（`assay answer verify`）为 audit 模式：只落库并记录日志，不阻断结束；项目 Pack 的 `deny_continue` 才会映射为继续指令。
 - Hermes 对连续 `continue` 指令有 `agent.max_verify_nudges` 上限（默认 3）；Assay 自己的 2 轮修复预算仍然生效。真实实测中第一次 FAILED 返回 `deny_continue`，相同失败第二次出现时 Assay 升级为 `request_review`，不会无限循环。
 - `deny_continue` 会让同一 Hermes 会话继续，缺失条件作为合成用户消息回灌；这是同上下文继续，不是新会话。
 - `PASS` 与 `request_review` 不阻断：PASS 直接结束；`request_review` 结束但插件日志标注“未验证”。Hermes 的 `pre_verify` 没有非阻断的用户可见消息通道，L1 的“未验证”以插件日志与 Assay 报告为准。

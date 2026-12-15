@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   createAssayEvent,
@@ -11,8 +11,15 @@ import {
   type AssayEventKind,
   type HostCapabilities,
 } from '@assay/core';
-import type { GateDecision, GateRunInput, GateRunResult, GateServiceConfig } from '@assay/gate';
-import { ingestProtocolEvent, runGate } from '@assay/gate';
+import type {
+  AnswerGateInput,
+  AnswerGateResult,
+  GateDecision,
+  GateRunInput,
+  GateRunResult,
+  GateServiceConfig,
+} from '@assay/gate';
+import { ingestProtocolEvent, runAnswerGate, runGate } from '@assay/gate';
 import { loadPackFile } from '@assay/schemas';
 import type { Store } from '@assay/storage';
 import {
@@ -38,6 +45,7 @@ export interface AdapterRuntime {
    */
   hostCapabilities?: HostCapabilities;
   adapterDescriptor?: AdapterDescriptor;
+  answerGateRunner?: (input: AnswerGateInput) => Promise<AnswerGateResult>;
 }
 
 export interface ClaudeHookResult {
@@ -52,6 +60,8 @@ export interface ClaudeHookResult {
   degraded?: boolean;
   reused?: boolean;
   event_id?: string;
+  answer_decision?: GateDecision;
+  answer_run_id?: string;
 }
 
 interface PackMeta {
@@ -78,6 +88,86 @@ function transcriptSize(event: ClaudeHookEvent): number | null {
   } catch {
     return null;
   }
+}
+
+function transcriptText(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (!Array.isArray(value)) return '';
+  return value
+    .map((item) => asRecord(item))
+    .filter((item) => item.type === 'text' && typeof item.text === 'string')
+    .map((item) => (item.text as string).trim())
+    .filter((text) => text.length > 0)
+    .join('\n');
+}
+
+const READ_ONLY_TOOL_NAMES = new Set([
+  'Read',
+  'Grep',
+  'Glob',
+  'LS',
+  'NotebookRead',
+  'WebSearch',
+  'WebFetch',
+  'TodoRead',
+]);
+
+function transcriptToolNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => asRecord(item))
+    .filter((item) => item.type === 'tool_use' && typeof item.name === 'string')
+    .map((item) => item.name as string);
+}
+
+interface TranscriptTurn {
+  question: string;
+  answer: string;
+  readOnly: boolean;
+}
+
+function extractTranscriptTurn(transcriptPath: string | undefined): TranscriptTurn | null {
+  if (!transcriptPath) return null;
+  let raw: string;
+  try {
+    raw = readFileSync(transcriptPath, 'utf8');
+  } catch {
+    return null;
+  }
+  let lastUser = '';
+  let lastAssistant = '';
+  let turnTools: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed.length === 0) continue;
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = asRecord(JSON.parse(trimmed) as unknown);
+    } catch {
+      continue;
+    }
+    const message = asRecord(parsed.message);
+    const role = typeof message.role === 'string' ? message.role : typeof parsed.type === 'string' ? parsed.type : '';
+    const content = message.content ?? parsed.content;
+    if (role === 'assistant') {
+      turnTools.push(...transcriptToolNames(content));
+    }
+    const text = transcriptText(content);
+    if (text.length === 0) continue;
+    if (role === 'user') {
+      lastUser = text;
+      lastAssistant = '';
+      turnTools = [];
+    } else if (role === 'assistant') {
+      lastAssistant = text;
+    }
+  }
+  if (lastUser.length === 0 || lastAssistant.length === 0) return null;
+  return {
+    question: lastUser,
+    answer: lastAssistant,
+    readOnly: turnTools.every((name) => READ_ONLY_TOOL_NAMES.has(name)),
+  };
 }
 
 function descriptorFor(runtime: AdapterRuntime): AdapterDescriptor {
@@ -359,11 +449,63 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
   const elapsed = sessionElapsedMs(runtime, sessionId, now);
   if (elapsed !== undefined) usage.elapsed_ms = Math.max(usage.elapsed_ms ?? 0, elapsed);
   const host = gateHostFor(runtime);
+  const transcriptTurn = extractTranscriptTurn(event.transcript_path);
+  const workspace = path.resolve(runtime.projectRoot, runtime.config.workspace);
+  const runAnswerLane = async (): Promise<{ result: AnswerGateResult | null; error: string | null }> => {
+    if (!transcriptTurn) return { result: null, error: null };
+    try {
+      const answerRunner = runtime.answerGateRunner ?? runAnswerGate;
+      const result = await answerRunner({
+        config: runtime.projectConfig,
+        workspace,
+        question: transcriptTurn.question,
+        answer: transcriptTurn.answer,
+        host,
+        repoId: runtime.config.repo_id ?? 'default',
+        now,
+        store: runtime.store,
+        actor: 'assay-claude-adapter',
+      });
+      return { result, error: null };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      try {
+        runtime.store.audit('assay-claude-adapter', 'ANSWER_GATE_HOOK_ERROR', taskId ?? 'unknown', {
+          message,
+        });
+      } catch {
+        // Answer verification failure must not hide the project gate result.
+      }
+      return { result: null, error: message };
+    }
+  };
+  const answerNoteFor = (answerResult: AnswerGateResult | null, answerError: string | null): string =>
+    answerResult
+      ? `Assay 回复验证：${answerResult.decision.feedback.display_label}（verdict ${answerResult.verdict.verdict}，run ${answerResult.run_id}）。${answerResult.decision.feedback.summary}`
+      : answerError
+        ? `Assay 回复验证故障，未验证：${truncate(answerError, 500)}`
+        : '';
+
+  if (transcriptTurn?.readOnly) {
+    const { result: answerResult, error: answerError } = await runAnswerLane();
+    const note = answerNoteFor(answerResult, answerError);
+    const base: ClaudeHookResult = {
+      output: {},
+      action: 'allow',
+      error: answerError,
+      duplicate: ingested.status === 'duplicate',
+      event_id: record.event_id,
+      ...(answerResult ? { answer_decision: answerResult.decision, answer_run_id: answerResult.run_id } : {}),
+      ...(answerError ? { degraded: true } : {}),
+    };
+    return { ...base, output: note.length > 0 ? { systemMessage: note } : {} };
+  }
+
   try {
     const result = await gateRunner({
       config: runtime.projectConfig,
       packPath: path.resolve(runtime.projectRoot, runtime.config.pack),
-      workspace: path.resolve(runtime.projectRoot, runtime.config.workspace),
+      workspace,
       mode: runtime.config.mode,
       completionRequestId,
       expectedTaskId: runtime.config.task_id,
@@ -375,6 +517,7 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       store: runtime.store,
       actor: 'assay-claude-adapter',
     });
+    const { result: answerResult, error: answerError } = await runAnswerLane();
     const base: ClaudeHookResult = {
       output: {},
       action: 'allow',
@@ -385,22 +528,41 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       event_id: record.event_id,
       ...(result.reused ? { reused: true } : {}),
       ...(host.hook_enabled && host.can_block_stop && host.can_resume_same_context ? {} : { degraded: true }),
+      ...(answerResult ? { answer_decision: answerResult.decision, answer_run_id: answerResult.run_id } : {}),
     };
+    const answerNote = answerNoteFor(answerResult, answerError);
+    const appendNote = (text: string): string => (answerNote ? `${text}\n${answerNote}` : text);
     if (result.decision.action === 'deny_continue' && host.can_block_stop && host.can_resume_same_context) {
-      return { ...base, output: { decision: 'block', reason: renderBlockReason(result.decision) }, action: 'block' };
+      return {
+        ...base,
+        output: { decision: 'block', reason: truncate(appendNote(renderBlockReason(result.decision)), 6000) },
+        action: 'block',
+      };
     }
     if (result.decision.action === 'deny_continue') {
       return {
         ...base,
         degraded: true,
         output: {
-          systemMessage:
+          systemMessage: appendNote(
             'Assay: 宿主能力降级，未强制/未验证（无法阻止结束并恢复同一上下文）。' +
-            result.decision.feedback.summary,
+              result.decision.feedback.summary,
+          ),
         },
       };
     }
-    return { ...base, output: systemMessageFor(base) };
+    const baseOutput = systemMessageFor(base);
+    const output =
+      answerNote.length > 0
+        ? {
+            ...baseOutput,
+            systemMessage:
+              typeof baseOutput.systemMessage === 'string' && baseOutput.systemMessage.length > 0
+                ? `${baseOutput.systemMessage}\n${answerNote}`
+                : answerNote,
+          }
+        : baseOutput;
+    return { ...base, output };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     try {

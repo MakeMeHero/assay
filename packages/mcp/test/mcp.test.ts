@@ -63,8 +63,8 @@ function context(t: TestContext): McpContext & { store: Store } {
   };
 }
 
-test('tools/list exposes only the seven Agent-facing tools', async () => {
-  assert.equal(MCP_TOOLS.length, 7);
+test('tools/list exposes only the eight Agent-facing tools', async () => {
+  assert.equal(MCP_TOOLS.length, 8);
   const names = MCP_TOOLS.map((tool) => tool.name);
   for (const forbidden of FORBIDDEN_TOOL_NAMES) {
     assert.equal(names.includes(forbidden), false);
@@ -188,10 +188,73 @@ test('stdio server handles initialize, tools/list, parse errors and unknown meth
   assert.equal(initialize.result.protocolVersion, '2025-06-18');
   assert.equal(initialize.result.serverInfo.name, 'assay');
   const list = messages.find((message) => message.id === 2) as { result: { tools: unknown[] } };
-  assert.equal(list.result.tools.length, 7);
+  assert.equal(list.result.tools.length, 8);
   const parseError = messages.find((message) => message.id === null);
   assert.equal(parseError?.error?.code, -32700);
   const unknown = messages.find((message) => message.id === 4);
   assert.equal(unknown?.error?.code, -32601);
   assert.equal(messages.some((message) => message.id === 3), false);
+});
+test('assay_answer_verify verifies draft replies every turn, including read-only Q&A, in audit mode', async (t) => {
+  const ctx = context(t);
+  const calls: Array<{
+    question: string;
+    answer: string;
+    context?: string;
+    workspace: string;
+    completionRequestId?: string;
+  }> = [];
+  const result = await callMcpTool(
+    'assay_answer_verify',
+    {
+      question: '用户列表是什么接口，参数是什么',
+      answer: '用户列表接口是 GET /api/users，参数是 page、size。',
+      context: '上一轮在问用户模块',
+      completion_request_id: 'crq-answer',
+    },
+    {
+      ...ctx,
+      answerGateRunner: async (input) => {
+        calls.push({
+          question: input.question,
+          answer: input.answer,
+          ...(input.context ? { context: input.context } : {}),
+          workspace: input.workspace,
+          ...(input.completionRequestId ? { completionRequestId: input.completionRequestId } : {}),
+        });
+        return {
+          run_id: 'run_answer',
+          completion_request_id: 'crq-answer',
+          independence: 'same_model_isolated',
+          decision: decision(),
+          verdict: { verdict: 'PASS' } as GateRunResult['verdict'],
+          reused: false,
+          completion_request: {} as GateRunResult['completion_request'],
+          report: null,
+        };
+      },
+    },
+  );
+  assert.equal(result.isError, undefined);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.question, '用户列表是什么接口，参数是什么');
+  assert.match(calls[0]?.answer ?? '', /GET \/api\/users/);
+  assert.equal(calls[0]?.context, '上一轮在问用户模块');
+  assert.equal(calls[0]?.workspace, ctx.cwd);
+  assert.equal(calls[0]?.completionRequestId, 'crq-answer');
+  const payload = result.structuredContent as {
+    verdict: string;
+    run_id: string;
+    completion_request_id: string;
+    independence: string;
+  };
+  assert.equal(payload.verdict, 'PASS');
+  assert.equal(payload.run_id, 'run_answer');
+  assert.equal(payload.completion_request_id, 'crq-answer');
+  assert.equal(payload.independence, 'same_model_isolated');
+
+  const invalid = await callMcpTool('assay_answer_verify', { question: 'q', answer: '' }, ctx);
+  assert.equal(invalid.isError, true);
+  const invalidPayload = JSON.parse(invalid.content[0]?.text ?? '{}') as { error?: string };
+  assert.equal(invalidPayload.error, 'INVALID_PARAMS');
 });

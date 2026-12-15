@@ -5,8 +5,14 @@ import { compilePackTemplate, compilePackWithDraft, type ModelDraft } from '@ass
 import { isInside } from '@assay/providers';
 import { buildReportV1, renderReportV1 } from '@assay/runtime';
 import type { Store } from '@assay/storage';
-import type { GateRunInput, GateRunResult, GateServiceConfig } from '@assay/gate';
-import { runGate } from '@assay/gate';
+import type {
+  AnswerGateInput,
+  AnswerGateResult,
+  GateRunInput,
+  GateRunResult,
+  GateServiceConfig,
+} from '@assay/gate';
+import { runAnswerGate, runGate } from '@assay/gate';
 import { stringify } from 'yaml';
 
 export type GateRunner = (input: GateRunInput) => Promise<GateRunResult>;
@@ -17,6 +23,7 @@ export interface McpContext {
   store: Store | null;
   now?: () => string;
   gateRunner?: GateRunner;
+  answerGateRunner?: (input: AnswerGateInput) => Promise<AnswerGateResult>;
 }
 
 export class McpToolError extends Error {
@@ -47,6 +54,7 @@ export const MCP_TOOL_NAMES = [
   'assay_pack_get',
   'assay_claim_submit',
   'assay_verify',
+  'assay_answer_verify',
   'assay_verdict_get',
   'assay_report_get',
 ] as const;
@@ -128,6 +136,25 @@ export const MCP_TOOLS: McpToolDefinition[] = [
         completion_request_id: { type: 'string' },
       },
       ['pack', 'workspace'],
+    ),
+  },
+  {
+    name: 'assay_answer_verify',
+    description:
+      'Verify whether a draft answer satisfies the user question before sending it. Use for EVERY final reply, including read-only Q&A, code lookup and explanations; no file changes are required. Checks cited files/routes against the workspace and runs an isolated same-model judge call. Audit-only; report the returned verdict and run_id.',
+    inputSchema: objectSchema(
+      {
+        question: { type: 'string', description: 'The user question verbatim for this turn.' },
+        answer: { type: 'string', description: 'The final answer you plan to send to the user.' },
+        workspace: { type: 'string', description: 'Workspace root; defaults to the MCP server cwd.' },
+        context: {
+          type: 'string',
+          description:
+            'Optional minimal prior context (for example the previous user question) only when this question cannot be understood alone. Never pass the full conversation history or internal reasoning.',
+        },
+        completion_request_id: { type: 'string' },
+      },
+      ['question', 'answer'],
     ),
   },
   {
@@ -253,6 +280,8 @@ export async function callMcpTool(
         return await toolClaimSubmit(args, context);
       case 'assay_verify':
         return await toolVerify(args, context);
+      case 'assay_answer_verify':
+        return await toolAnswerVerify(args, context);
       case 'assay_verdict_get':
         return await toolVerdictGet(args, context);
       case 'assay_report_get':
@@ -440,6 +469,39 @@ async function toolVerify(args: Record<string, unknown>, context: McpContext): P
     decision: result.decision,
     reused: result.reused,
     note: 'MCP verification is audit-only and does not block the host',
+  });
+}
+
+async function toolAnswerVerify(args: Record<string, unknown>, context: McpContext): Promise<McpToolResult> {
+  const config = requireConfig(context);
+  const question = requiredString(args, 'question');
+  const answer = requiredString(args, 'answer');
+  const workspace = await resolveInsideRoots(
+    context,
+    args.workspace === undefined ? '.' : requiredString(args, 'workspace'),
+    'workspace',
+  );
+  const priorContext = optionalString(args, 'context');
+  const completionRequestId = optionalString(args, 'completion_request_id');
+  const runner = context.answerGateRunner ?? runAnswerGate;
+  const result = await runner({
+    config,
+    workspace,
+    question,
+    answer,
+    ...(priorContext ? { context: priorContext } : {}),
+    ...(completionRequestId ? { completionRequestId } : {}),
+    ...(context.store ? { store: context.store } : {}),
+  });
+  return textResult({
+    run_id: result.run_id,
+    completion_request_id: result.completion_request_id,
+    verdict: result.verdict.verdict,
+    coverage: result.verdict.coverage,
+    decision: result.decision,
+    reused: result.reused,
+    independence: result.independence,
+    note: 'Answer verification is audit-only and does not block the host; report verdict and run_id in the final reply.',
   });
 }
 

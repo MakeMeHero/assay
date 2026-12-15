@@ -527,7 +527,7 @@
               <tr><td>Node.js</td><td>≥ 22.16（由 <code>engines</code> 声明）</td><td><code>node --version</code></td></tr>
               <tr><td>npm</td><td>随 Node 安装</td><td><code>npm --version</code></td></tr>
               <tr><td>Git</td><td>用于读取签字人、保护路径基线</td><td><code>git --version</code></td></tr>
-              <tr><td>可选：Claude Code</td><td>要自动完成门禁时安装；仅用 CLI 验证可不装</td><td><code>claude --version</code></td></tr>
+              <tr><td>可选：Agent 宿主</td><td>Claude Code / Hermes / Qoder CN / Trae CN，用于会话内或 git 边界自动验证；仅用 CLI 验证可不装</td><td><code>assay doctor --host &lt;id&gt;</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -558,7 +558,7 @@ assay start</code></pre>
           <li>把 Claude Code 的五类 Hook 写入项目级 <code>.claude/settings.json</code>，默认 <code>audit</code> 模式。</li>
         </ol>
 
-        <p><strong>在其他 Agent 中使用（Qoder CN / Trae CN）</strong>：在 Git 仓库根目录运行 <code>assay start --host qoder-cn,trae-cn --git-hook</code>。Assay 会写入 <code>.agents/skills/assay/SKILL.md</code> 与宿主 skills 目录（<code>.qoder/skills/assay/SKILL.md</code>、<code>.trae/skills/assay/SKILL.md</code>），合并 <code>~/.qoder-cn/mcp.json</code> 与 <code>%APPDATA%/Trae CN/User/mcp.json</code>（保留其他 server），并安装 <code>.git/hooks/pre-push</code> 钩子。会话内为建议性引导；落地由 git/CI 强制，验证失败会阻止 <code>git push</code>。只想配置 skill 与 MCP 时可单独运行 <code>assay host setup --host qoder-cn,trae-cn --write</code>；只装钩子用 <code>assay hook install --git</code>。这些宿主在真实验收前为 <code>unverified</code>，用 <code>assay doctor --host qoder-cn</code> 查看。</p>
+        <p><strong>在其他 Agent 中使用（Claude Code / Hermes / Qoder CN / Trae CN）</strong>：在 Git 仓库根目录运行 <code>assay start --host all --yes</code>（只接入本机已检测到的宿主用 <code>--host auto</code>），一条命令写入各宿主的 skill、MCP / 插件与 pre-push 钩子；四个宿主的安装内容、会话内用法与落地边界见<a href="#hosts-setup">任务配方第 10 节</a>。</p>
 
         <div class="code">
           <div class="code-head"><span class="code-label">接入成功后的输出（节选）</span></div>
@@ -930,18 +930,34 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
         </div>
         <p>适合在正式开启门禁前评估误拒/UNKNOWN 基线；影子记录不会阻断 Agent。</p>
 
-        <h3>10. 接入 Qoder CN / Trae CN</h3>
+        <h3 id="hosts-setup">10. 接入 Claude Code / Hermes / Qoder CN / Trae CN</h3>
         <div class="code">
           <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
-          <pre><code><span class="comment"># 一条命令：skill + MCP + pre-push 钩子（在 Git 仓库根目录执行）</span>
-assay start --host qoder-cn,trae-cn --git-hook
+          <pre><code><span class="comment"># 一条命令接入四宿主：编译并冻结 Pack、写入各宿主接入物、安装 pre-push 钩子（在 Git 仓库根目录执行）</span>
+assay start --host all --yes
+
+<span class="comment"># 只接入本机已检测到的宿主 / 指定宿主</span>
+assay start --host auto --yes
+assay start --host claude-code,hermes,qoder-cn,trae-cn --yes
 
 <span class="comment"># 或分开执行</span>
-assay host setup --host qoder-cn,trae-cn --write
+assay host setup --host all --write
 assay hook install --git
 assay doctor --host qoder-cn</code></pre>
         </div>
-        <p>会写入 <code>.agents/skills/assay/SKILL.md</code>、<code>.qoder/skills/assay/SKILL.md</code>、<code>.trae/skills/assay/SKILL.md</code>，合并 <code>~/.qoder-cn/mcp.json</code> 与 <code>%APPDATA%/Trae CN/User/mcp.json</code>（保留其他 server），并安装执行 <code>assay pack run --mode audit</code> 的 pre-push 钩子。会话内为建议性引导，落地由 git/CI 边界强制；宿主状态在真实验收前保持 <code>unverified</code>。</p>
+        <p>一条命令完成 <code>init → 编译 Pack → lint → 冻结 → 试跑</code>，并按宿主写入接入物；安装完成后重启宿主一次生效。指定 <code>--host</code> 时默认安装 <code>.git/hooks/pre-push</code>（<code>--no-git-hook</code> 可关闭）。单独接入可执行 <code>assay start --host &lt;id&gt; --yes</code>（<code>start</code> 始终写入 Claude Code 默认 Hook）。四个宿主的安装内容与使用方式如下：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Agent</th><th>级别 / 状态</th><th>安装内容</th><th>会话内怎么用</th><th>落地边界</th><th>就绪检查</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Claude Code</strong></td><td>L2 · 已发布</td><td><code>.claude/skills/assay/SKILL.md</code>、<code>.claude/settings.json</code>（五类 Hook）、<code>.mcp.json</code>、<code>.assay/claude-code.json</code></td><td>重启后生效；Stop Hook 自动验收：<code>PASS</code> 放行，<code>enforce</code> 下 <code>FAILED</code> 反馈缺失条件并在同会话继续修复（默认 <code>audit</code> 只记录不阻断）；skill 要求每轮回复前调用 <code>assay_answer_verify</code></td><td>会话内 Stop Hook + git pre-push</td><td><code>assay doctor --host claude-code</code></td></tr>
+              <tr><td><strong>Hermes</strong></td><td>L2 · 已发布</td><td><code>.agents/skills/assay/SKILL.md</code>、<code>$HERMES_HOME/plugins/assay</code> 插件、<code>.assay/hermes.json</code></td><td>重启后生效；<code>pre_verify</code> 在每轮结束时执行回复验证，有文件改动时叠加项目 Pack：<code>PASS</code> 放行，<code>enforce</code> 下 <code>FAILED</code> 返回 block 同会话继续（默认 <code>audit</code> 只记录不阻断）；纯只读问答由 skill 引导调用 <code>assay answer verify</code> 补位</td><td>插件 <code>pre_verify</code> + git pre-push</td><td><code>assay doctor --host hermes</code></td></tr>
+              <tr><td><strong>Qoder CN</strong></td><td>L1 · <code>unverified</code></td><td><code>.agents/skills/assay/SKILL.md</code>、<code>.qoder/skills/assay/SKILL.md</code>、合并 <code>~/.qoder-cn/mcp.json</code>（保留其他 server）</td><td>重启后生效；AI 按 skill 主动调用 MCP <code>assay_answer_verify</code> / <code>assay_verify</code>（8 个工具，不可用时退回 CLI），最终答复带 <code>verdict</code> 与 <code>run_id</code>；不拦截完成消息</td><td>会话内仅建议；<code>git push</code> 前执行 <code>assay pack run --mode audit</code>，非 <code>PASS</code> 阻止推送</td><td><code>assay doctor --host qoder-cn</code></td></tr>
+              <tr><td><strong>Trae CN</strong></td><td>L1 · <code>unverified</code></td><td><code>.agents/skills/assay/SKILL.md</code>、<code>.trae/skills/assay/SKILL.md</code>、合并 <code>%APPDATA%/Trae CN/User/mcp.json</code>（保留其他 server）</td><td>同 Qoder CN（skill + MCP 主动验证，不拦截完成消息）</td><td>同 Qoder CN（git / CI）</td><td><code>assay doctor --host trae-cn</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>生成的 MCP / hook 配置自动指向已安装的 CLI；安装器结束前会实际拉起 MCP 服务完成握手校验（8 个工具）。也可分开执行 <code>assay host setup --host all --write</code>（只装 skill、MCP 与 Hermes 插件；<code>--global</code> 写入用户级 skills 目录）和 <code>assay hook install --git</code>（只装 pre-push 钩子，<code>--pre-commit</code> 可改为 pre-commit）。已接入过的宿主重新执行 <code>assay host setup --host all --write</code>（或 <code>assay start --host auto</code>）即可刷新 skill。<code>git push --no-verify</code> 可绕过钩子，CI 侧 <code>assay ci</code> 仍然生效。</p>
       </section>
 
       <!-- ================= 06 COMMANDS ================= -->
@@ -962,14 +978,14 @@ assay doctor --host qoder-cn</code></pre>
             <tbody>
               <tr><td><code>assay</code></td><td>友好首页：当前项目状态 + 开始命令</td></tr>
               <tr><td><code>assay help</code></td><td>完整命令清单</td></tr>
-              <tr><td><code>assay start [--goal "…"] [--host &lt;id[,id]&gt;] [--git-hook]</code></td><td>一键接入：init → 编译 Pack → lint → 冻结 → 试跑 → 安装 Hook；无参数时可交互询问目标</td></tr>
+              <tr><td><code>assay start [--goal "…"] [--host &lt;id[,id]|all|auto&gt;] [--no-git-hook]</code></td><td>一键接入：init → 编译 Pack → lint → 冻结 → 试跑 → 安装 Hook；<code>--host</code> 同时写入所选宿主的 skill / MCP / 插件并默认安装 pre-push；无参数时可交互询问目标</td></tr>
               <tr><td><code>assay status</code></td><td>当前 config / database / Pack / Hook / 最近判定 / 下一步</td></tr>
               <tr><td><code>assay manual [--path]</code></td><td>打开本手册；<code>--path</code> 只打印路径</td></tr>
               <tr><td><code>assay init</code></td><td>只创建配置与数据库（通常不需要；<code>start</code> 会自动做）</td></tr>
               <tr><td><code>assay doctor [--verbose]</code></td><td>环境、Provider、数据库健康检查</td></tr>
               <tr><td><code>assay doctor --host &lt;name&gt;</code></td><td>宿主能力矩阵、版本范围与探测；支持 claude-code / hermes / qoder-cn / trae-cn 等</td></tr>
               <tr><td><code>assay onboard --goal "…"</code></td><td>与 <code>start</code> 相同的接入流程，适合脚本；<code>--project</code> 可指向其他目录（<code>--host</code> / <code>--git-hook</code> 请用 <code>start</code>）</td></tr>
-              <tr><td><code>assay host setup --host &lt;id[,id]&gt; [--write] [--global] [--force] [--cli-path &lt;path&gt;]</code></td><td>打印或写入宿主的 skill 与 MCP 配置（Qoder CN / Trae CN）；默认 dry-run</td></tr>
+              <tr><td><code>assay host setup --host &lt;id[,id]&gt; [--write] [--global] [--force] [--cli-path &lt;path&gt;]</code></td><td>打印或写入宿主的 skill、MCP 与 Hermes 插件（支持 <code>--host all|auto</code>）；默认 dry-run</td></tr>
             </tbody>
           </table>
         </div>
@@ -1006,7 +1022,7 @@ assay doctor --host qoder-cn</code></pre>
               <tr><td><code>assay hook install --git [--pre-commit] [--force] [--cli-path &lt;path&gt;]</code></td><td>在 <code>.git/hooks</code> 安装 pre-push（或 pre-commit）钩子：运行 <code>pack run --mode audit</code>，非 PASS 阻止推送/提交</td></tr>
               <tr><td><code>assay hook claude</code></td><td>Claude Code Hook 入口：从 stdin 读取事件并记录/门禁</td></tr>
               <tr><td><code>assay event record [--file &lt;event.json&gt;]</code></td><td>摄入统一事件；省略 <code>--file</code> 时读 stdin</td></tr>
-              <tr><td><code>assay mcp serve [--workspace &lt;dir&gt;]</code></td><td>stdio MCP 服务，暴露 7 个 Agent 工具；<code>--workspace</code> 用于指定项目根</td></tr>
+              <tr><td><code>assay mcp serve [--workspace &lt;dir&gt;]</code></td><td>stdio MCP 服务，暴露 8 个 Agent 工具；<code>--workspace</code> 用于指定项目根</td></tr>
             </tbody>
           </table>
         </div>
@@ -1200,7 +1216,7 @@ assay doctor --host qoder-cn</code></pre>
         <div class="footer-inner">
           <div>
             <strong>符验 Assay · 使用手册</strong><br>
-            对应 Assay 0.2.0 · 2026-12-15 · 单文件、无外部依赖
+            对应 Assay 0.2.1 · 2026-12-15 · 单文件、无外部依赖
           </div>
           <div>
             快速回到：<a href="#quickstart">上手</a> · <a href="#commands">命令</a> · <a href="#troubleshoot">排错</a><br>

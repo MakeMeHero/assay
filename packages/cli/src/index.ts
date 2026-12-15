@@ -12,6 +12,7 @@ import {
   verdictExit,
 } from './commands-manage.js';
 import { commandOnboard } from './commands-onboard.js';
+import { commandAnswerVerify } from './commands-answer.js';
 import { commandHostSetup } from './commands-host.js';
 import { cliPackageVersion } from './hosts.js';
 import { commandManual, commandStart, commandStatus, renderHome } from './commands-start.js';
@@ -90,7 +91,7 @@ Usage:
   assay status
   assay manual [--path]
   assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host auto|all|<id[,id]>] [--git-hook|--no-git-hook] [--cli-path <path>] [--skip-run] [--force]
-  assay doctor [--verbose] [--host <name>]
+  assay doctor [--verbose] [--host <name>] [--judge]
   assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]
   assay provider certify --module <file> --samples <file> [--out <file>] [--now <iso>] [--json]
   assay provider verify-certification <certification.json> [--samples <file>] [--require-certified] [--json]
@@ -99,6 +100,7 @@ Usage:
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
   assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
+  assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer} from stdin)
   assay gate show <completion_request_id>
   assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
   assay gate report [--out <report.json>]
@@ -202,6 +204,8 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay gate show <completion_request_id>\n');
     process.stdout.write('       assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay gate report [--out <report.json>]\n');
+  } else if (topic === 'answer') {
+    process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?} from stdin)\n');
   } else if (topic === 'event') {
     process.stdout.write('Usage: assay event record [--file <event.json>]   (reads stdin when --file is omitted)\n');
   } else if (topic === 'hook') {
@@ -317,13 +321,29 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   }
 
   if (command === 'doctor') {
-    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose'], allowed: ['host'] });
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose', 'judge'], allowed: ['host'] });
     if (parsed.booleans.has('help')) {
-      process.stdout.write('Usage: assay doctor [--verbose] [--host <name>]\n');
+      process.stdout.write('Usage: assay doctor [--verbose] [--host <name>] [--judge]\n');
       return 0;
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay doctor takes no positional arguments');
     return await commandDoctor(cwd, parsed);
+  }
+
+  if (command === 'answer') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?} from stdin)\n');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand !== 'verify') throw new UsageError(`unknown answer subcommand: ${subcommand}`);
+    const parsed = parseOptions(argv.slice(2), { boolean: ['help', 'json'], allowed: ['workspace'] });
+    if (parsed.booleans.has('help')) {
+      process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?} from stdin)\n');
+      return 0;
+    }
+    if (parsed.positionals.length > 0) throw new UsageError('assay answer verify takes options only');
+    return await commandAnswerVerify(cwd, parsed);
   }
 
   if (command === 'provider') {

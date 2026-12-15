@@ -1,5 +1,8 @@
 export * from './file-provider.js';
 export * from './git-provider.js';
+export * from './answer-evidence.js';
+export * from './answer-provider.js';
+export * from './llm-judge-provider.js';
 export * from './http-provider.js';
 export * from './path-safety.js';
 export * from './process-runner.js';
@@ -14,6 +17,8 @@ export * from './kubernetes-provider.js';
 import type { EvidenceProvider } from '@assay/core';
 import { FileProvider } from './file-provider.js';
 import { GitProvider } from './git-provider.js';
+import { AnswerProvider } from './answer-provider.js';
+import { LlmJudgeProvider } from './llm-judge-provider.js';
 import { HttpProvider } from './http-provider.js';
 import { TestProvider } from './test-provider.js';
 import { BrowserProvider } from './browser-provider.js';
@@ -41,6 +46,8 @@ export function createDefaultProviders(): Map<string, EvidenceProvider> {
     new DatabaseProvider(),
     new EnterpriseApiProvider(),
     new KubernetesProvider(),
+    new AnswerProvider(),
+    new LlmJudgeProvider(),
   ] as EvidenceProvider[]) {
     providers.set(provider.name, provider);
   }

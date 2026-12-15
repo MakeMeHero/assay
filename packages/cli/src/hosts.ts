@@ -203,8 +203,8 @@ function modulePackageRoot(): string {
 export async function readSkillTemplate(): Promise<string> {
   const packageRoot = modulePackageRoot();
   const candidates = [
-    path.join(packageRoot, 'skills', 'assay', 'SKILL.md'),
     path.resolve(packageRoot, '..', '..', 'skills', 'assay', 'SKILL.md'),
+    path.join(packageRoot, 'skills', 'assay', 'SKILL.md'),
   ];
   for (const file of candidates) {
     try {
@@ -219,9 +219,9 @@ export async function readSkillTemplate(): Promise<string> {
 export async function readHermesPluginTemplate(): Promise<{ pluginYaml: string; initPy: string }> {
   const packageRoot = modulePackageRoot();
   const candidates = [
-    path.join(packageRoot, 'hermes'),
     path.resolve(packageRoot, '..', 'adapters', 'hermes'),
     path.resolve(packageRoot, '..', '..', 'packages', 'adapters', 'hermes'),
+    path.join(packageRoot, 'hermes'),
   ];
   for (const dir of candidates) {
     try {

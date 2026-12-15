@@ -1,0 +1,142 @@
+import { sha256 } from '@assay/core';
+import type {
+  Check,
+  CheckOutput,
+  EvidenceProvider,
+  ProviderCapabilities,
+  ProviderContext,
+  ProviderHealth,
+  ProviderObservation,
+} from '@assay/core';
+import { collectAnswerEvidence } from './answer-evidence.js';
+
+const PROVIDER_VERSION = '0.1.0';
+
+function observation(
+  ctx: ProviderContext,
+  subject: string,
+  payload: unknown,
+  overrides: Partial<ProviderObservation> = {},
+): ProviderObservation {
+  return {
+    provider_version: PROVIDER_VERSION,
+    observer: 'assay-answer-provider',
+    subject,
+    observed_at: ctx.now(),
+    collection_method: 'workspace_read',
+    provenance: 'LOCAL_OBSERVED',
+    workspace_fingerprint: null,
+    payload,
+    independently_observed: true,
+    self_reported: false,
+    redaction_status: 'NOT_REQUIRED',
+    collection_error: null,
+    ...overrides,
+  };
+}
+
+export class AnswerProvider implements EvidenceProvider {
+  readonly name = 'answer' as const;
+  readonly version = PROVIDER_VERSION;
+
+  capabilities(): ProviderCapabilities {
+    return {
+      observable_state: ['answer file citations', 'answer line references', 'answer interface/route claims'],
+      operations: ['read workspace files', 'search workspace text'],
+      required_permissions: ['read-only workspace access'],
+      read_only: true,
+      network_access: false,
+      side_effects: ['NONE'],
+      timeout_and_retry: 'bounded local read; no retry',
+      evidence_provenance: ['LOCAL_OBSERVED'],
+      supported_platforms: ['win32', 'darwin', 'linux'],
+      limits: ['cited files and route claims are checked against the workspace only'],
+    };
+  }
+
+  validate(_check: Check): void {
+    // Check parameters are fixed by the built-in answer verification template.
+  }
+
+  async health(): Promise<ProviderHealth> {
+    return {
+      available: true,
+      details: 'checks answer file/route claims against the workspace (read-only)',
+    };
+  }
+
+  async collect(_check: Check, ctx: ProviderContext): Promise<CheckOutput> {
+    const payload = ctx.answer;
+    if (!payload) {
+      const obs = observation(ctx, 'answer:references', {
+        kind: 'answer_references',
+        error: 'ANSWER_PAYLOAD_MISSING',
+      });
+      return {
+        result: 'UNKNOWN',
+        execution_status: 'NOT_RUN',
+        reason: 'ANSWER_PAYLOAD_MISSING: no answer payload was supplied to the verification run',
+        observations: [obs],
+      };
+    }
+    const result = await collectAnswerEvidence(ctx.workspace, payload.answer, {
+      include_snippets: false,
+      max_evidence_chars: 0,
+    });
+    const violations = [
+      ...result.missing_files.map((item) => `missing file: ${item}`),
+      ...result.out_of_range_lines.map((item) => `line out of range: ${item}`),
+      ...(result.scan_truncated && result.missing_routes.length > 0
+        ? []
+        : result.missing_routes.map((item) => `route/interface not found in workspace: ${item}`)),
+    ];
+    const scanIncomplete = result.scan_truncated && result.missing_routes.length > 0;
+    const basePayload = {
+      kind: 'answer_references',
+      question_digest: sha256(payload.question),
+      answer_digest: sha256(payload.answer),
+      citations: result.citations,
+      route_claims: result.route_claims,
+      symbols: result.symbols,
+      missing_files: result.missing_files,
+      out_of_range_lines: result.out_of_range_lines,
+      missing_routes: result.missing_routes,
+      files_scanned: result.files_scanned,
+      scan_truncated: result.scan_truncated,
+    };
+    const obs = observation(ctx, 'answer:references', basePayload);
+
+    if (violations.length > 0) {
+      return {
+        result: 'FAIL',
+        execution_status: 'COMPLETED',
+        reason: `ANSWER_REFERENCE_NOT_FOUND: ${violations.slice(0, 8).join('; ')}`,
+        observations: [obs],
+      };
+    }
+    if (scanIncomplete) {
+      return {
+        result: 'UNKNOWN',
+        execution_status: 'NOT_RUN',
+        reason:
+          'EVIDENCE_SCAN_INCOMPLETE: workspace scan was truncated before all route/interface claims could be checked',
+        observations: [obs],
+      };
+    }
+    if (result.citations.length === 0 && result.route_claims.length === 0) {
+      return {
+        result: 'PASS',
+        execution_status: 'COMPLETED',
+        reason:
+          'NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check; semantic satisfaction depends on the judge',
+        observations: [obs],
+      };
+    }
+    return {
+      result: 'PASS',
+      execution_status: 'COMPLETED',
+      reason: `ANSWER_REFERENCES_GROUNDED: ${result.citations.length} file citation(s) and ${result.route_claims.length} route claim(s) found in the workspace`,
+      observations: [obs],
+    };
+  }
+}

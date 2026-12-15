@@ -133,7 +133,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "criterion_id": { "$ref": "#/$defs/id" },
-        "provider": { "enum": ["file", "git", "test", "http", "browser", "database", "enterprise-api", "kubernetes"] },
+        "provider": { "enum": ["file", "git", "test", "http", "browser", "database", "enterprise-api", "kubernetes", "answer", "llm_judge"] },
         "params": { "type": "object" },
         "expected_result": { "enum": ["PASS", "FAIL", "UNKNOWN"] },
         "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 900 },

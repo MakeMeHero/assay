@@ -22,15 +22,19 @@ JSON shape::
       "hermes_version": "2.x"
     }
 
-L1: if no config is present, or Hermes did not edit code this turn, the plugin
-does nothing. It never claims a completion was verified when no gate ran.
+L1: if no config is present, the plugin does nothing. It never claims a
+completion was verified when no gate ran. Read-only turns rely on the L1
+skill/MCP answer verification path because Hermes only invokes ``pre_verify``
+after file edits.
 
 L2: Hermes ``pre_verify`` fires once per turn after code edits, just before the
-agent finishes. A ``deny_continue`` decision from Assay is mapped to Hermes'
-Claude-Code-compatible stop shape, which keeps the agent going in the same
-session with the missing conditions. Hermes bounds this with
-``agent.max_verify_nudges`` (default 3); Assay's own remediation budget still
-applies.
+agent finishes. The plugin always runs answer verification when the last user
+question and final response are available, and additionally runs the project
+Pack gate when ``changed_paths`` is non-empty. A ``deny_continue`` decision from
+the project gate is mapped to Hermes' Claude-Code-compatible stop shape, which
+keeps the agent going in the same session with the missing conditions. Hermes
+bounds this with ``agent.max_verify_nudges`` (default 3); Assay's own
+remediation budget still applies.
 """
 
 from __future__ import annotations
@@ -47,10 +51,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("assay.hermes")
 
-ADAPTER_VERSION = "0.1.0"
+ADAPTER_VERSION = '0.1.0'
 HOST = "hermes"
 
 _CONFIG_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_LAST_USER_MESSAGE: Dict[str, str] = {}
 
 
 def _now() -> str:
@@ -318,6 +323,58 @@ def _on_tool_call(
         _record_event(config, "tool.completed", payload, session_id or "unknown")
 
 
+def _answer_gate(
+    config: Dict[str, Any],
+    question: str,
+    answer: str,
+    session_id: str,
+    attempt: int,
+) -> Optional[Dict[str, Any]]:
+    if not question.strip() or not answer.strip():
+        return None
+    payload = {"question": question, "answer": answer}
+    try:
+        code, stdout, stderr = _run_assay(
+            config,
+            ["answer", "verify", "--workspace", config["workspace"], "--json"],
+            input_text=json.dumps(payload),
+        )
+    except Exception as exc:  # noqa: BLE001 - fail open, never claim verification
+        logger.warning("Assay: answer verification invocation failed, 未验证: %s", exc)
+        return None
+    lines = [line for line in stdout.splitlines() if line.strip()]
+    if not lines:
+        logger.warning(
+            "Assay: answer verification produced no JSON (session=%s attempt=%s exit=%s): %s",
+            session_id,
+            attempt,
+            code,
+            (stderr or stdout).strip()[:500],
+        )
+        return None
+    try:
+        data = json.loads(lines[-1])
+    except json.JSONDecodeError as exc:
+        logger.warning("Assay: cannot parse answer verification JSON, 未验证: %s", exc)
+        return None
+    if not isinstance(data, dict):
+        return None
+    if data.get("verdict") == "PASS":
+        logger.info("Assay: answer verified (run %s)", data.get("run_id"))
+    else:
+        logger.warning(
+            "Assay: answer verification %s (run %s); this reply is not verified",
+            data.get("verdict"),
+            data.get("run_id"),
+        )
+    return data
+
+
+def _on_pre_llm_call(session_id: str = "", user_message: str = "", **kwargs: Any) -> None:
+    if session_id and isinstance(user_message, str) and user_message.strip():
+        _LAST_USER_MESSAGE[session_id] = user_message
+
+
 def _on_session_end(session_id: str = "", reason: str = "", **kwargs: Any) -> None:
     config = _load_config()
     if config is None:
@@ -333,16 +390,24 @@ def _on_pre_verify(
     attempt: int = 0,
     final_response: str = "",
     changed_paths: Optional[List[str]] = None,
+    question: str = "",
+    user_message: str = "",
     **kwargs: Any,
 ) -> Optional[Dict[str, str]]:
     config = _load_config()
     if config is None:
         return None
-    if not coding or not changed_paths:
-        logger.debug("Assay: pre_verify skipped (coding=%s, changed_paths=%d)", coding, len(changed_paths or []))
+    paths = sorted(str(path) for path in (changed_paths or []))
+    last_question = question or user_message or _LAST_USER_MESSAGE.get(session_id, "")
+    if final_response and last_question:
+        _answer_gate(config, last_question, final_response, session_id, attempt)
+    if not paths:
+        logger.debug(
+            "Assay: pre_verify project Pack skipped (coding=%s, changed_paths=0); answer verification handled separately",
+            coding,
+        )
         return None
 
-    paths = sorted(str(path) for path in changed_paths)
     completion_request_id = "hermes_" + _short_hash(
         {
             "session_id": session_id,
@@ -385,6 +450,7 @@ def _on_pre_verify(
 def register(ctx: Any) -> None:
     """Register Assay hooks with Hermes. Called by the Hermes plugin loader."""
     ctx.register_hook("on_session_start", _on_session_start)
+    ctx.register_hook("pre_llm_call", _on_pre_llm_call)
     ctx.register_hook("post_tool_call", _on_tool_call)
     ctx.register_hook("pre_verify", _on_pre_verify)
     ctx.register_hook("on_session_end", _on_session_end)

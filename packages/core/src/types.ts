@@ -37,7 +37,29 @@ export type ProviderName =
   | 'browser'
   | 'database'
   | 'enterprise-api'
-  | 'kubernetes';
+  | 'kubernetes'
+  | 'answer'
+  | 'llm_judge';
+
+export interface JudgeConfig {
+  provider: 'openai-compatible';
+  base_url: string;
+  model: string;
+  api_key_env?: string;
+  api_key_file?: string;
+  temperature?: number;
+  timeout_ms?: number;
+  max_tokens?: number;
+  max_evidence_chars?: number;
+  prompt_version?: string;
+  independence?: 'same_model_isolated' | 'independent_model';
+}
+
+export interface AnswerVerificationPayload {
+  question: string;
+  answer: string;
+  context?: string;
+}
 
 export interface BrowserProviderConfig {
   /** Page origins the browser may navigate to. */
@@ -307,6 +329,8 @@ export interface ProviderContext {
   pack: VerificationPack;
   signal: AbortSignal;
   now: () => string;
+  answer?: AnswerVerificationPayload;
+  judge?: JudgeConfig;
 }
 
 export interface ProviderHealth {

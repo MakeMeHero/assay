@@ -392,3 +392,89 @@ test('a conflicting replay with the same event key is rejected as a protocol con
     rt.store.close();
   }
 });
+
+test('Stop also runs answer verification from the transcript turn when available', async (t) => {
+  const transcript = path.join(tempDir(t), 'transcript.jsonl');
+  writeFileSync(
+    transcript,
+    [
+      JSON.stringify({
+        type: 'user',
+        message: { role: 'user', content: [{ type: 'text', text: '用户列表是什么接口，参数是什么' }] },
+      }),
+      JSON.stringify({
+        type: 'assistant',
+        message: { role: 'assistant', content: [{ type: 'text', text: '接口是 GET /api/users，参数 page、size' }] },
+      }),
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const answerCalls: Array<{ question: string; answer: string; workspace: string }> = [];
+  let projectGateCalls = 0;
+  const passDecision = decision({
+    action: 'allow',
+    mode: 'audit',
+    enforced: false,
+    verdict: 'PASS',
+    feedback: {
+      summary: '全部必需条件已通过。',
+      missing_conditions: [],
+      next_action: '无需修复。',
+      display_label: '已验证（PASS）',
+    },
+    remediation_round: 0,
+    failure_signature: null,
+    completion_status: 'verified',
+    reasons: [{ code: 'VERDICT_PASS', message: 'ok' }],
+  });
+  const rt = runtime(t, {
+    gateRunner: async () => {
+      projectGateCalls += 1;
+      return {
+        run_id: 'run_project',
+        decision: passDecision,
+        verdict: { verdict: 'PASS' } as GateRunResult['verdict'],
+        reused: false,
+        completion_request: {} as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+    answerGateRunner: async (input) => {
+      answerCalls.push({ question: input.question, answer: input.answer, workspace: input.workspace });
+      return {
+        run_id: 'run_answer',
+        completion_request_id: 'crq_answer',
+        independence: 'same_model_isolated',
+        decision: passDecision,
+        verdict: { verdict: 'PASS' } as GateRunResult['verdict'],
+        reused: false,
+        completion_request: {} as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+  });
+  try {
+    const result = await handleClaudeHook(
+      {
+        hook_event_name: 'Stop',
+        session_id: 'session-answer',
+        transcript_path: transcript,
+        stop_hook_active: false,
+      },
+      rt,
+    );
+    assert.equal(result.action, 'allow');
+    assert.equal(projectGateCalls, 0);
+    assert.equal(answerCalls.length, 1);
+    assert.equal(answerCalls[0]?.question, '用户列表是什么接口，参数是什么');
+    assert.equal(answerCalls[0]?.answer, '接口是 GET /api/users，参数 page、size');
+    assert.equal(answerCalls[0]?.workspace, rt.projectRoot);
+    assert.equal(result.answer_run_id, 'run_answer');
+    assert.equal(result.answer_decision?.verdict, 'PASS');
+    assert.match(String(result.output.systemMessage), /Assay 回复验证/);
+    assert.match(String(result.output.systemMessage), /run_answer/);
+  } finally {
+    rt.store.close();
+  }
+});

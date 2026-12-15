@@ -84,7 +84,12 @@ test('host setup --write targets Trae CN mcp.json under APPDATA', async (t) => {
   assert.equal(result.status, 0, result.stderr);
   const mcpFile = path.join(home, 'AppData/Roaming/Trae CN/User/mcp.json');
   assert.ok(existsSync(mcpFile));
-  assert.ok(existsSync(path.join(project, '.trae/skills/assay/SKILL.md')));
+  const skillFile = path.join(project, '.trae/skills/assay/SKILL.md');
+  assert.ok(existsSync(skillFile));
+  const skill = await readFile(skillFile, 'utf8');
+  assert.match(skill, /assay_answer_verify/);
+  assert.match(skill, /未改动任何文件/);
+  assert.match(skill, /任何用户请求的最终答复前/);
 });
 
 test('host setup --cli-path points MCP at the local build', async (t) => {
@@ -146,9 +151,9 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN and T
   assert.equal(hermesConfig.mode, 'audit');
   assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/plugin.yaml')));
   assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/__init__.py')));
-  assert.match(result.stdout, /verify:\s+claude-code mcp ok \(7 tools\)/);
-  assert.match(result.stdout, /verify:\s+qoder-cn mcp ok \(7 tools\)/);
-  assert.match(result.stdout, /verify:\s+trae-cn mcp ok \(7 tools\)/);
+  assert.match(result.stdout, /verify:\s+claude-code mcp ok \(8 tools\)/);
+  assert.match(result.stdout, /verify:\s+qoder-cn mcp ok \(8 tools\)/);
+  assert.match(result.stdout, /verify:\s+trae-cn mcp ok \(8 tools\)/);
 });
 
 test('host setup --host auto installs only detected hosts', async (t) => {
@@ -178,7 +183,7 @@ test('start --host qoder-cn auto-freezes a Pack, configures MCP and installs the
   const result = run(project, ['start', '--host', 'qoder-cn', '--yes', '--approved-by', 'Test'], home);
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
   assert.match(result.stdout, /onboard: freeze\s+status=frozen/);
-  assert.match(result.stdout, /verify qoder-cn: mcp ok \(7 tools\)/);
+  assert.match(result.stdout, /verify qoder-cn: mcp ok \(8 tools\)/);
   assert.ok(existsSync(path.join(project, 'pack.yaml')));
   assert.ok(existsSync(path.join(project, '.assay/claude-code.json')));
   assert.ok(existsSync(path.join(project, '.qoder/skills/assay/SKILL.md')));

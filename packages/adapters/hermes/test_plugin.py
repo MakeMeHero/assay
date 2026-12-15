@@ -77,6 +77,42 @@ if args[:2] == ["gate", "run"]:
     print(json.dumps({"run_id": "run_fake", "completion_request_id": "crq_fake", "reused": False, "verdict": decision["verdict"], "decision": decision}))
     raise SystemExit(0)
 
+if args[:2] == ["answer", "verify"]:
+    payload = json.loads(sys.stdin.read() or "{}")
+    log = Path(os.environ["ASSAY_FAKE_LOG"])
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"command": "answer", "args": args, "payload": payload}) + "\n")
+    scenario = os.environ.get("ASSAY_FAKE_ANSWER_SCENARIO", "pass")
+    decision = {
+        "action": "allow",
+        "mode": "audit",
+        "enforced": False,
+        "verdict": "PASS",
+        "completion_status": "verified",
+        "feedback": {"display_label": "已验证（PASS）", "summary": "全部必需条件已通过。", "missing_conditions": [], "next_action": "无"},
+    }
+    if scenario == "failed":
+        decision["verdict"] = "FAILED"
+        decision["completion_status"] = "failed_unverified"
+        decision["feedback"] = {
+            "display_label": "未通过强制验证（audit 模式，未阻断）",
+            "summary": "验证未通过",
+            "missing_conditions": [
+                {
+                    "check_id": "check-answer-references",
+                    "criterion_id": "c-answer-references",
+                    "expected": "PASS",
+                    "actual": "FAIL",
+                    "execution_status": "COMPLETED",
+                    "reason": "ANSWER_REFERENCE_NOT_FOUND",
+                    "evidence_refs": [],
+                }
+            ],
+            "next_action": "修复",
+        }
+    print(json.dumps({"run_id": "run_answer_fake", "completion_request_id": "crq_answer_fake", "reused": False, "verdict": decision["verdict"], "decision": decision}))
+    raise SystemExit(0)
+
 print(json.dumps({"error": "unexpected fake command"}))
 raise SystemExit(3)
 '''
@@ -122,7 +158,10 @@ class AssayHermesPluginTest(unittest.TestCase):
             ),
             encoding="utf-8",
         )
-        self.env_backup = {key: os.environ.get(key) for key in ("ASSAY_HERMES_CONFIG", "ASSAY_FAKE_LOG", "ASSAY_FAKE_SCENARIO")}
+        self.env_backup = {
+            key: os.environ.get(key)
+            for key in ("ASSAY_HERMES_CONFIG", "ASSAY_FAKE_LOG", "ASSAY_FAKE_SCENARIO", "ASSAY_FAKE_ANSWER_SCENARIO")
+        }
         os.environ["ASSAY_HERMES_CONFIG"] = str(self.config)
         os.environ["ASSAY_FAKE_LOG"] = str(self.log)
         self.plugin = load_plugin()
@@ -142,12 +181,12 @@ class AssayHermesPluginTest(unittest.TestCase):
             return []
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines() if line.strip()]
 
-    def test_register_exposes_the_four_hooks(self):
+    def test_register_exposes_the_five_hooks(self):
         ctx = FakeContext()
         self.plugin.register(ctx)
         self.assertEqual(
             sorted(ctx.hooks),
-            ["on_session_end", "on_session_start", "post_tool_call", "pre_verify"],
+            ["on_session_end", "on_session_start", "post_tool_call", "pre_llm_call", "pre_verify"],
         )
 
     def test_pre_verify_maps_failure_to_a_hermes_continue_directive(self):
@@ -179,16 +218,58 @@ class AssayHermesPluginTest(unittest.TestCase):
             )
         )
 
-    def test_pre_verify_is_inert_without_coding_edits_or_config(self):
+    def test_pre_verify_skips_project_pack_without_changed_paths_or_config(self):
         os.environ["ASSAY_FAKE_SCENARIO"] = "failed"
-        self.assertIsNone(self.plugin._on_pre_verify(session_id="s4", coding=False, changed_paths=["x"]))
+        self.assertIsNone(self.plugin._on_pre_verify(session_id="s4", coding=False, changed_paths=[]))
         self.assertIsNone(self.plugin._on_pre_verify(session_id="s5", coding=True, changed_paths=[]))
+        self.assertEqual([call for call in self.calls() if call["command"] == "gate"], [])
         os.environ["ASSAY_HERMES_CONFIG"] = str(self.root / "missing.json")
         self.assertIsNone(
             self.plugin._on_pre_verify(
                 session_id="s6", coding=True, attempt=0, final_response="done", changed_paths=["x"]
             )
         )
+
+    def test_pre_verify_runs_answer_verification_for_read_only_turns_with_cached_question(self):
+        self.plugin._on_pre_llm_call(session_id="s10", user_message="用户列表是什么接口，参数是什么")
+        os.environ["ASSAY_FAKE_ANSWER_SCENARIO"] = "pass"
+        result = self.plugin._on_pre_verify(
+            session_id="s10",
+            coding=False,
+            attempt=0,
+            final_response="GET /api/users，参数 page、size",
+            changed_paths=[],
+        )
+        self.assertIsNone(result)
+        calls = self.calls()
+        self.assertEqual([call["command"] for call in calls], ["answer"])
+        self.assertEqual(calls[0]["payload"]["question"], "用户列表是什么接口，参数是什么")
+        self.assertEqual(calls[0]["payload"]["answer"], "GET /api/users，参数 page、size")
+        self.assertIn("--json", calls[0]["args"])
+
+        os.environ["ASSAY_FAKE_ANSWER_SCENARIO"] = "failed"
+        failed = self.plugin._on_pre_verify(
+            session_id="s10",
+            coding=False,
+            attempt=0,
+            final_response="GET /api/nope",
+            changed_paths=[],
+        )
+        self.assertIsNone(failed)
+        self.assertEqual([call["command"] for call in self.calls()], ["answer", "answer"])
+
+    def test_pre_verify_accepts_question_from_hook_kwargs_without_cache(self):
+        self.plugin._on_pre_verify(
+            session_id="s11",
+            coding=False,
+            attempt=0,
+            final_response="接口是 GET /api/users",
+            changed_paths=[],
+            question="用户列表是什么接口",
+        )
+        calls = self.calls()
+        self.assertEqual([call["command"] for call in calls], ["answer"])
+        self.assertEqual(calls[0]["payload"]["question"], "用户列表是什么接口")
 
     def test_tool_and_session_hooks_record_unified_events(self):
         self.plugin._on_session_start(session_id="s7", platform="cli", model="test-model")

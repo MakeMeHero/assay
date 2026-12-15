@@ -108,6 +108,7 @@ export async function commandGateRun(cwd: string, parsed: ParsedArgs): Promise<n
       database: config.database,
       evidenceDir: config.evidenceDir,
       workspaceRoots: config.workspaceRoots,
+      ...(config.judge ? { judge: config.judge } : {}),
     },
     packPath: path.resolve(cwd, packArgument),
     workspace,
@@ -323,6 +324,7 @@ export async function commandHookClaude(cwd: string): Promise<number> {
           database: config.database,
           evidenceDir: config.evidenceDir,
           workspaceRoots: config.workspaceRoots,
+          ...(config.judge ? { judge: config.judge } : {}),
         },
         store,
       });
@@ -463,7 +465,12 @@ export async function commandMcpServe(cwd: string, workspace?: string): Promise<
       context: {
         cwd: root,
         config: config
-          ? { database: config.database, evidenceDir: config.evidenceDir, workspaceRoots: config.workspaceRoots }
+          ? {
+              database: config.database,
+              evidenceDir: config.evidenceDir,
+              workspaceRoots: config.workspaceRoots,
+              ...(config.judge ? { judge: config.judge } : {}),
+            }
           : null,
         store,
       },

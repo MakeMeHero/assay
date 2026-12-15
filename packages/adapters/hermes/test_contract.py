@@ -265,16 +265,18 @@ class HermesContractTest(unittest.TestCase):
         self.assertIsNone(self.pre_verify())
         self.assertEqual([call for call in self.calls() if call["command"] == "gate"], [])
 
-    def test_pre_verify_is_inert_outside_coding_edits(self):
+    def test_pre_verify_skips_project_pack_without_changed_paths(self):
         os.environ["ASSAY_FAKE_SCENARIO"] = "failed"
-        self.assertIsNone(self.pre_verify(coding=False))
         self.assertIsNone(self.pre_verify(changed_paths=[]))
         self.assertEqual(self.calls(), [])
 
-    def test_register_exposes_four_hooks(self):
+    def test_register_exposes_five_hooks(self):
         ctx = FakeContext()
         self.plugin.register(ctx)
-        self.assertEqual(sorted(ctx.hooks), ["on_session_end", "on_session_start", "post_tool_call", "pre_verify"])
+        self.assertEqual(
+            sorted(ctx.hooks),
+            ["on_session_end", "on_session_start", "post_tool_call", "pre_llm_call", "pre_verify"],
+        )
 
 
 def main() -> int:

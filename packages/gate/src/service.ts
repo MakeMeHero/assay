@@ -1,5 +1,14 @@
 import path from 'node:path';
-import { newId, sha256, type EvidenceProvider, type RunMode, type Verdict } from '@assay/core';
+import {
+  newId,
+  sha256,
+  type AnswerVerificationPayload,
+  type EvidenceProvider,
+  type JudgeConfig,
+  type RunMode,
+  type VerificationPack,
+  type Verdict,
+} from '@assay/core';
 import { createDefaultProviders } from '@assay/providers';
 import {
   EvidenceStore,
@@ -30,6 +39,7 @@ export interface GateServiceConfig {
   database: string;
   evidenceDir: string;
   workspaceRoots: string[];
+  judge?: JudgeConfig;
 }
 
 export interface GateRunInput {
@@ -47,7 +57,10 @@ export interface GateRunInput {
   providers?: Map<string, EvidenceProvider>;
   store?: Store;
   actor?: string;
+  answer?: AnswerVerificationPayload;
 }
+
+export type GateRunCoreInput = Omit<GateRunInput, 'packPath'>;
 
 export interface GateRunResult {
   run_id: string;
@@ -133,7 +146,7 @@ function checkResultsFromReport(report: RunReport): GateCheckResult[] {
   });
 }
 
-function usageFor(store: Store, taskId: string, input: GateRunInput): GateUsage {
+function usageFor(store: Store, taskId: string, input: GateRunCoreInput): GateUsage {
   const prior = store.getRemediationState(taskId);
   return {
     remediation_rounds: prior?.rounds_used ?? 0,
@@ -198,10 +211,18 @@ function decisionFromRecord(record: CompletionRequestRecord): GateDecision | nul
  * returns the recorded decision instead of running verification again.
  */
 export async function runGate(input: GateRunInput): Promise<GateRunResult> {
-  const now = input.now ?? (() => new Date().toISOString());
   const pack = loadPackFile(input.packPath, { requireFrozen: true });
+  return runGateWithPack(pack, path.dirname(path.resolve(input.packPath)), input);
+}
+
+export async function runGateWithPack(
+  pack: VerificationPack,
+  packDir: string,
+  input: GateRunCoreInput,
+): Promise<GateRunResult> {
+  const now = input.now ?? (() => new Date().toISOString());
   if (pack.task_id.length === 0 || pack.digest === null) {
-    throw new GateInputError('PACK_INVALID', `Pack ${input.packPath} has no task or digest`);
+    throw new GateInputError('PACK_INVALID', `Pack ${pack.pack_id}@${pack.revision} has no task or digest`);
   }
   if (input.expectedTaskId && pack.task_id !== input.expectedTaskId) {
     throw new GateInputError(
@@ -259,11 +280,13 @@ export async function runGate(input: GateRunInput): Promise<GateRunResult> {
       pack,
       workspace: input.workspace,
       allowedRoots: input.config.workspaceRoots,
-      packDir: path.dirname(path.resolve(input.packPath)),
+      packDir,
       runId,
       evidenceStore,
       providers: input.providers ?? createDefaultProviders(),
       now,
+      ...(input.answer ? { answer: input.answer } : {}),
+      ...(input.config.judge ? { judge: input.config.judge } : {}),
     });
 
     let completionRecord = existing;

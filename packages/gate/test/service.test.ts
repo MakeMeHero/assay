@@ -1,13 +1,14 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { appendFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { computePackDigest, type VerificationPack } from '@assay/core';
+import { createDefaultProviders, LlmJudgeProvider } from '@assay/providers';
 import { loadPackFile } from '@assay/schemas';
 import { Store } from '@assay/storage';
-import { runGate, type GateServiceConfig } from '../src/index.js';
+import { runAnswerGate, runGate, type GateServiceConfig } from '../src/index.js';
 
 const repo = process.cwd();
 const fixtures = path.join(repo, 'fixtures/p1');
@@ -280,4 +281,233 @@ test('a non-qualified pack cannot be enforced through the gate service', async (
   assert.equal(result.decision.mode, 'audit');
   assert.equal(result.decision.enforced, false);
   assert.ok(result.decision.reasons.some((reason) => reason.code === 'PACK_NOT_ENFORCE_ELIGIBLE'));
+});
+interface AnswerProject {
+  root: string;
+  workspace: string;
+  config: GateServiceConfig;
+  store: Store;
+}
+
+async function answerSetup(t: TestContext, withJudge: boolean): Promise<AnswerProject> {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-'));
+  const workspace = path.join(root, 'workspace');
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await writeFile(
+    path.join(workspace, 'src/users.ts'),
+    "export const listUsersRoute = '/api/users';\nexport const queryParams = ['page', 'size'];\n",
+    'utf8',
+  );
+  const config: GateServiceConfig = {
+    database: path.join(root, 'assay.db'),
+    evidenceDir: path.join(root, 'evidence'),
+    workspaceRoots: [workspace],
+    ...(withJudge
+      ? {
+          judge: {
+            provider: 'openai-compatible' as const,
+            base_url: 'https://judge.example/v1',
+            model: 'same-model',
+            api_key_env: 'ASSAY_TEST_JUDGE_KEY',
+            api_key_file: path.join(root, 'missing-judge-secret.json'),
+            independence: 'same_model_isolated' as const,
+            timeout_ms: 5000,
+          },
+        }
+      : {}),
+  };
+  const store = new Store(config.database);
+  t.after(async () => {
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  return { root, workspace, config, store };
+}
+
+function judgeResponse(content: string): Response {
+  return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+test('answer gate verifies a read-only answer with grounded evidence and a same-model isolated judge', async (t) => {
+  const project = await answerSetup(t, true);
+  const previous = process.env.ASSAY_TEST_JUDGE_KEY;
+  process.env.ASSAY_TEST_JUDGE_KEY = 'test-judge-key';
+  t.after(() => {
+    if (previous === undefined) delete process.env.ASSAY_TEST_JUDGE_KEY;
+    else process.env.ASSAY_TEST_JUDGE_KEY = previous;
+  });
+  const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+  const authHeaders: string[] = [];
+  const providers = createDefaultProviders();
+  providers.set(
+    'llm_judge',
+    new LlmJudgeProvider(async (_url, init) => {
+      requests.push(JSON.parse(String(init?.body)) as { messages: Array<{ role: string; content: string }> });
+      authHeaders.push(new Headers(init?.headers).get('authorization') ?? '');
+      return judgeResponse('{"result":"PASS","reason":"接口与参数与代码一致","evidence_refs":["E1"]}');
+    }),
+  );
+  const workspaceFilesBefore = await workspaceFiles(project.workspace);
+  const input = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口，参数是什么',
+    answer: '用户列表接口是 GET /api/users，参数是 page 和 size，见 `src/users.ts:1`。',
+    providers,
+    store: project.store,
+    now: () => '2026-12-15T00:00:00.000Z',
+  };
+  const result = await runAnswerGate(input);
+  assert.equal(result.verdict.verdict, 'PASS');
+  assert.equal(result.decision.action, 'allow');
+  assert.equal(result.decision.mode, 'audit');
+  assert.equal(result.independence, 'same_model_isolated');
+  assert.ok(result.completion_request_id.startsWith('crq_'));
+  assert.deepEqual(await workspaceFiles(project.workspace), workspaceFilesBefore);
+  assert.equal(requests.length, 1);
+  assert.ok(authHeaders[0]?.startsWith('Bearer test-judge-key'));
+  const userMessage = requests[0]?.messages.find((message) => message.role === 'user')?.content ?? '';
+  assert.match(userMessage, /用户列表是什么接口，参数是什么/);
+  assert.match(userMessage, /GET \/api\/users/);
+  assert.match(userMessage, /\[E1\] src\/users\.ts:1-3/);
+  const report = project.store.getReport(result.run_id);
+  assert.equal(report?.checks.length, 2);
+  assert.equal(report?.checks.every((check) => check.result === 'PASS'), true);
+
+  const second = await runAnswerGate(input);
+  assert.equal(second.reused, true);
+  assert.equal(second.run_id, result.run_id);
+  assert.equal(requests.length, 1);
+});
+
+test('answer gate fails when cited lines or routes are absent from the workspace', async (t) => {
+  const project = await answerSetup(t, true);
+  const previous = process.env.ASSAY_TEST_JUDGE_KEY;
+  process.env.ASSAY_TEST_JUDGE_KEY = 'test-judge-key';
+  t.after(() => {
+    if (previous === undefined) delete process.env.ASSAY_TEST_JUDGE_KEY;
+    else process.env.ASSAY_TEST_JUDGE_KEY = previous;
+  });
+  const providers = createDefaultProviders();
+  providers.set('llm_judge', new LlmJudgeProvider(async () => judgeResponse('{"result":"FAIL","reason":"接口不存在","evidence_refs":[]}')));
+  const result = await runAnswerGate({
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/nope，见 `src/users.ts:99`。',
+    providers,
+    store: project.store,
+  });
+  assert.equal(result.verdict.verdict, 'FAILED');
+  assert.equal(result.decision.action, 'allow');
+  const missing = result.decision.feedback.missing_conditions.find(
+    (condition) => condition.check_id === 'check-answer-references',
+  );
+  assert.ok(missing);
+  assert.match(missing.reason, /ANSWER_REFERENCE_NOT_FOUND/);
+  assert.match(missing.reason, /src\/users\.ts:99/);
+  assert.match(missing.reason, /\/api\/nope/);
+});
+
+test('answer gate stays UNKNOWN without a configured judge and rejects judge PASS without evidence refs', async (t) => {
+  const noJudge = await answerSetup(t, false);
+  const unconfigured = await runAnswerGate({
+    config: noJudge.config,
+    workspace: noJudge.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    store: noJudge.store,
+  });
+  assert.equal(unconfigured.verdict.verdict, 'UNKNOWN');
+  const judgeMissing = unconfigured.decision.feedback.missing_conditions.find(
+    (condition) => condition.check_id === 'check-answer-satisfaction',
+  );
+  assert.ok(judgeMissing);
+  assert.match(judgeMissing.reason, /JUDGE_NOT_CONFIGURED/);
+  assert.equal(unconfigured.independence, null);
+
+  const project = await answerSetup(t, true);
+  const previous = process.env.ASSAY_TEST_JUDGE_KEY;
+  process.env.ASSAY_TEST_JUDGE_KEY = 'test-judge-key';
+  t.after(() => {
+    if (previous === undefined) delete process.env.ASSAY_TEST_JUDGE_KEY;
+    else process.env.ASSAY_TEST_JUDGE_KEY = previous;
+  });
+  const providers = createDefaultProviders();
+  providers.set(
+    'llm_judge',
+    new LlmJudgeProvider(async () => judgeResponse('{"result":"PASS","reason":"looks fine","evidence_refs":[]}')),
+  );
+  const result = await runAnswerGate({
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    providers,
+    store: project.store,
+  });
+  assert.equal(result.verdict.verdict, 'UNKNOWN');
+  const unusable = result.decision.feedback.missing_conditions.find(
+    (condition) => condition.check_id === 'check-answer-satisfaction',
+  );
+  assert.ok(unusable);
+  assert.match(unusable.reason, /JUDGE_PASS_WITHOUT_EVIDENCE/);
+});
+
+test('answer gate fails closed when the judge call errors or returns non-JSON', async (t) => {
+  const project = await answerSetup(t, true);
+  const previous = process.env.ASSAY_TEST_JUDGE_KEY;
+  process.env.ASSAY_TEST_JUDGE_KEY = 'test-judge-key';
+  t.after(() => {
+    if (previous === undefined) delete process.env.ASSAY_TEST_JUDGE_KEY;
+    else process.env.ASSAY_TEST_JUDGE_KEY = previous;
+  });
+
+  const networkFailure = createDefaultProviders();
+  networkFailure.set(
+    'llm_judge',
+    new LlmJudgeProvider(async () => {
+      throw new Error('connect ECONNREFUSED');
+    }),
+  );
+  const failedCall = await runAnswerGate({
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    providers: networkFailure,
+    store: project.store,
+  });
+  assert.equal(failedCall.verdict.verdict, 'UNKNOWN');
+  assert.ok(
+    failedCall.decision.feedback.missing_conditions.some(
+      (condition) =>
+        condition.check_id === 'check-answer-satisfaction' && /JUDGE_NETWORK_ERROR/.test(condition.reason),
+    ),
+  );
+
+  const malformed = createDefaultProviders();
+  malformed.set(
+    'llm_judge',
+    new LlmJudgeProvider(async () => judgeResponse('not json at all')),
+  );
+  const unusable = await runAnswerGate({
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    providers: malformed,
+    store: project.store,
+    completionRequestId: 'crq-answer-malformed',
+  });
+  assert.equal(unusable.verdict.verdict, 'UNKNOWN');
+  assert.ok(
+    unusable.decision.feedback.missing_conditions.some(
+      (condition) =>
+        condition.check_id === 'check-answer-satisfaction' && /JUDGE_OUTPUT_UNUSABLE/.test(condition.reason),
+    ),
+  );
 });

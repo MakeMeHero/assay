@@ -84,7 +84,7 @@ flowchart LR
 
 | Scenario | Usage |
 |---|---|
-| 💻 **Local development** | Verify automatically when a Claude Code / Hermes task ends; records only by default |
+| 💻 **Local development** | One-command setup for four hosts: Claude Code / Hermes verify automatically in-session (default audit records only); Qoder CN / Trae CN get advisory guidance plus the git/CI boundary |
 | ⚙️ **CI** | Run the same Pack in the pipeline, exit codes `0/1/2/3`, JUnit output |
 | 📤 **Downstream systems** | Turn a machine `PASS` into a signed credential with coverage, consumed by evaluation, memory and skill systems |
 | 🏢 **Enterprise verification** | Verify real business state with read-only credentials, not just a page saying "submitted" |
@@ -273,20 +273,20 @@ npx -y @makemehero008/assay start --host all --yes
 # explicit hosts: --host claude-code,hermes,qoder-cn,trae-cn
 ```
 
-The command runs `init → compile Pack → lint → freeze → smoke-run` and installs every selected host:
+The command runs `init → compile Pack → lint → freeze → smoke-run` and writes the host-specific artifacts below; restart each host once after installation. To install a single host, run `assay start --host <id> --yes` (`start` always writes the Claude Code default hooks):
 
-- **Claude Code**: `.claude/skills/assay/SKILL.md`, `.claude/settings.json` hooks, project `.mcp.json`;
-- **Hermes**: `$HERMES_HOME/plugins/assay` plugin and `.assay/hermes.json`;
-- **Qoder CN / Trae CN**: `.agents/skills` plus host skill directories and MCP configs (`~/.qoder-cn/mcp.json`, `%APPDATA%/Trae CN/User/mcp.json`, keeping other servers);
-- **git boundary**: `.git/hooks/pre-push` is installed by default when `--host` is given (`--no-git-hook` disables it).
+| Agent | Level · status | Installed artifacts | In-session usage | Landing boundary | Readiness check |
+|---|---|---|---|---|---|
+| **Claude Code** | L2 · released | `.claude/skills/assay/SKILL.md`, `.claude/settings.json` (five hook events), `.mcp.json`, `.assay/claude-code.json` | Active after restart; the Stop hook verifies automatically: `PASS` releases; under `enforce`, `FAILED` feeds missing conditions back and continues in the same session (default `audit` records without blocking); the skill requires `assay_answer_verify` before every reply | In-session Stop hook + git pre-push | `assay doctor --host claude-code` |
+| **Hermes** | L2 · released | `.agents/skills/assay/SKILL.md`, `$HERMES_HOME/plugins/assay` plugin, `.assay/hermes.json` | Active after restart; `pre_verify` runs reply verification at the end of each turn and adds the project Pack when files changed: `PASS` releases; under `enforce`, `FAILED` maps to block and continues in the same session (default `audit` records without blocking); read-only Q&A relies on the skill's `assay answer verify` fallback | Plugin `pre_verify` + git pre-push | `assay doctor --host hermes` |
+| **Qoder CN** | L1 · `unverified` | `.agents/skills/assay/SKILL.md`, `.qoder/skills/assay/SKILL.md`, merges `~/.qoder-cn/mcp.json` (other servers kept) | Active after restart; the agent follows the skill and calls MCP `assay_answer_verify` / `assay_verify` (8 tools; falls back to CLI when MCP is unavailable), and reports `verdict` + `run_id`; completion messages are not intercepted | In-session advisory only; `git push` runs `assay pack run --mode audit` and blocks non-`PASS` | `assay doctor --host qoder-cn` |
+| **Trae CN** | L1 · `unverified` | `.agents/skills/assay/SKILL.md`, `.trae/skills/assay/SKILL.md`, merges `%APPDATA%/Trae CN/User/mcp.json` (other servers kept) | Same as Qoder CN (skill + MCP active verification; no completion interception) | Same as Qoder CN (git / CI) | `assay doctor --host trae-cn` |
 
-Generated MCP and hook configs reference the installed CLI automatically; npx runs are pinned to the current version (`@makemehero008/assay@<version>`), so no manual local-path setup is needed (`--cli-path` is for pre-release local debugging only). Before reporting success the installer spawns the configured MCP command and verifies the initialize + tools/list handshake (7 tools). Restart the host once after installation; `assay doctor --host <id>` shows readiness checks.
+- `.git/hooks/pre-push` is installed by default when `--host` is given (`--no-git-hook` disables it); `git push --no-verify` bypasses the hook, while `assay ci` still applies on the CI side.
+- Generated MCP and hook configs reference the installed CLI automatically; npx runs are pinned to the current version (`@makemehero008/assay@<version>`), so no manual local-path setup is needed (`--cli-path` is for pre-release local debugging only). Before reporting success the installer spawns the configured MCP command and verifies the initialize + tools/list handshake (8 tools).
+- You can also run the steps separately: `assay host setup --host all --write` (skills, MCP config and Hermes plugin only; `--global` writes user-level skill directories) and `assay hook install --git` (pre-push hook only; `--pre-commit` switches to pre-commit).
 
-You can also run the steps separately: `assay host setup --host qoder-cn,trae-cn --write` (skills and MCP config only; `--global` writes user-level skill directories) and `assay hook install --git` (pre-push hook only; `--pre-commit` switches to pre-commit).
-
-- In-session: Qoder CN / Trae CN receive advisory guidance (skill + MCP) and do not intercept completion messages.
-- At landing: `git push` runs `assay pack run` first; FAILED / UNKNOWN / tool errors block the push.
-- `git push --no-verify` bypasses the hook; `assay ci` still applies on the CI side.
+**Every reply is verified (including read-only Q&A)**: the skill requires the agent to call the MCP tool `assay_answer_verify` (or CLI `assay answer verify`) before any final reply, submitting the user question, the draft answer and workspace evidence. Read-only Q&A does not run the project test Pack; when files changed, the project Pack is added on top. Semantic judging uses an isolated same-model chat call without conversation history or reasoning; add a `judge` block to `assay.config.json` and provide the API key via `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`. Missing judge or failed calls stay `UNKNOWN` and never become PASS; run `assay doctor --judge` to self-check. Existing host installs should rerun `assay host setup --host all --write` (or `assay start --host auto`) to refresh the skill.
 
 Qoder CN / Trae CN remain `unverified` until accepted in a real session (`doctor` also shows local readiness checks); check with `assay doctor --host qoder-cn`.
 
@@ -296,11 +296,12 @@ Qoder CN / Trae CN remain `unverified` until accepted in a real session (`doctor
 |---|---|
 | `assay start` | 🚀 One-command onboarding |
 | `assay status` | 📊 Show status and next actions |
-| `assay host setup` | 🤝 Configure skills and MCP for Qoder CN / Trae CN |
+| `assay host setup` | 🤝 Configure skills, MCP and the Hermes plugin for the four hosts (dry-run by default) |
+| `assay answer verify` | 💬 Verify whether a reply satisfies the user question (read-only Q&A included) |
 | `assay pack run` | 🧪 Run verification; exit codes `0=PASS / 1=FAILED / 2=UNKNOWN / 3=tool error` |
 | `assay gate run` | 🛡️ Completion gate decision |
 | `assay report show` | 📄 Four-part report |
-| `assay mcp serve` | 🔌 Start the MCP server (7 agent tools) |
+| `assay mcp serve` | 🔌 Start the MCP server (8 agent tools) |
 
 **Modes:** default `audit` records without blocking; `enforce` is only available for `qualified` Packs and requires explicit sign-off.
 

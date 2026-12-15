@@ -1,11 +1,13 @@
 import {
   newId,
+  type AnswerVerificationPayload,
   type Check,
   type CheckOutput,
   type CheckResultRecord,
   type Evidence,
   type ExecutionStatus,
   type FingerprintRecord,
+  type JudgeConfig,
   type ProviderContext,
   type ProviderObservation,
   type Result,
@@ -62,6 +64,8 @@ export interface VerifierOptions {
   providers: Map<string, CollectingProvider>;
   now?: () => string;
   signal?: AbortSignal;
+  answer?: AnswerVerificationPayload;
+  judge?: JudgeConfig;
 }
 
 export interface VerificationOutcome {
@@ -206,6 +210,8 @@ export class Verifier {
       pack: this.options.pack,
       signal,
       now: this.options.now,
+      ...(this.options.answer ? { answer: this.options.answer } : {}),
+      ...(this.options.judge ? { judge: this.options.judge } : {}),
     };
   }
 

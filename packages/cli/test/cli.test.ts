@@ -713,3 +713,100 @@ test('CLI start from a nested directory reuses the configured Pack and workspace
   assert.equal(adapter.pack, 'ui-pack.yaml');
   assert.equal(adapter.workspace, 'ui');
 });
+
+test('assay answer verify records read-only Q&A verdicts and fails closed without a judge', async (t) => {
+  if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-cli-'));
+  const project = path.join(root, 'project');
+  const home = path.join(root, 'home');
+  await mkdir(path.join(project, 'src'), { recursive: true });
+  await mkdir(home, { recursive: true });
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  await writeFile(path.join(project, 'src/users.ts'), "export const listUsersRoute = '/api/users';\n", 'utf8');
+  await writeFile(
+    path.join(project, 'assay.config.json'),
+    `${JSON.stringify(
+      {
+        spec_version: '0.1.0',
+        database: '.assay/assay.db',
+        evidence_dir: '../evidence',
+        workspace_roots: ['.'],
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  const invoke = (args: string[], input?: string): CliResult => {
+    const env = { ...process.env, HOME: home, USERPROFILE: home, ASSAY_CONFIG: '' };
+    delete env.ASSAY_JUDGE_API_KEY;
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: project,
+      encoding: 'utf8',
+      timeout: 120000,
+      input,
+      env,
+    });
+    return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+  };
+  const parseJsonOutput = (stdout: string): { run_id: string; verdict: string; decision: { feedback: { missing_conditions: Array<{ check_id: string; reason: string }> } } } => {
+    const lines = stdout.split(/\r?\n/).filter((line) => line.trim().startsWith('{'));
+    assert.ok(lines.length > 0, `no JSON output:\n${stdout}`);
+    return JSON.parse(lines.at(-1) as string) as ReturnType<typeof parseJsonOutput>;
+  };
+
+  const failed = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({ question: '用户列表是什么接口', answer: '接口是 GET /api/nope，见 `src/users.ts:99`。' }),
+  );
+  assert.equal(failed.status, 1, `${failed.stdout}${failed.stderr}`);
+  const failedJson = parseJsonOutput(failed.stdout);
+  assert.equal(failedJson.verdict, 'FAILED');
+  assert.match(failedJson.run_id, /^run_[0-9a-f]{32}$/);
+  assert.ok(
+    failedJson.decision.feedback.missing_conditions.some(
+      (condition) => condition.check_id === 'check-answer-references' && /ANSWER_REFERENCE_NOT_FOUND/.test(condition.reason),
+    ),
+  );
+
+  const unknown = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({ question: '用户列表是什么接口', answer: '接口是 GET /api/users，见 `src/users.ts:1`。' }),
+  );
+  assert.equal(unknown.status, 2, `${unknown.stdout}${unknown.stderr}`);
+  const unknownJson = parseJsonOutput(unknown.stdout);
+  assert.equal(unknownJson.verdict, 'UNKNOWN');
+  assert.match(unknownJson.run_id, /^run_[0-9a-f]{32}$/);
+  assert.ok(
+    unknownJson.decision.feedback.missing_conditions.some(
+      (condition) => condition.check_id === 'check-answer-satisfaction' && /JUDGE_NOT_CONFIGURED/.test(condition.reason),
+    ),
+  );
+
+  await writeFile(
+    path.join(project, 'assay.config.json'),
+    `${JSON.stringify(
+      {
+        spec_version: '0.1.0',
+        database: '.assay/assay.db',
+        evidence_dir: '../evidence',
+        workspace_roots: ['.'],
+        judge: {
+          provider: 'openai-compatible',
+          base_url: 'https://judge.example/v1',
+          model: 'same-model',
+          api_key_file: path.join(root, 'missing-secret.json'),
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  const doctor = invoke(['doctor', '--judge']);
+  assert.equal(doctor.status, 3);
+  assert.match(doctor.stdout, /model:\s+same-model/);
+  assert.match(doctor.stdout, /key:\s+missing/);
+});

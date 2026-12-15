@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import type { JudgeConfig } from '@assay/core';
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -14,6 +15,7 @@ export interface ResolvedConfig {
   database: string;
   evidenceDir: string;
   workspaceRoots: string[];
+  judge?: JudgeConfig;
 }
 
 interface ConfigDocument {
@@ -21,6 +23,71 @@ interface ConfigDocument {
   database: string;
   evidence_dir: string;
   workspace_roots: string[];
+  judge?: unknown;
+}
+
+function parseJudgeConfig(raw: unknown): JudgeConfig | undefined {
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ConfigError('config.judge must be an object');
+  }
+  const input = raw as Record<string, unknown>;
+  if (input.provider !== 'openai-compatible') {
+    throw new ConfigError(`config.judge.provider must be "openai-compatible", got: ${String(input.provider)}`);
+  }
+  if (typeof input.base_url !== 'string' || input.base_url.trim().length === 0) {
+    throw new ConfigError('config.judge.base_url must be a non-empty string');
+  }
+  try {
+    const url = new URL(input.base_url);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('unsupported protocol');
+    if (url.username || url.password) throw new Error('url must not contain credentials');
+  } catch (error) {
+    throw new ConfigError(`config.judge.base_url must be a valid http(s) URL: ${(error as Error).message}`);
+  }
+  if (typeof input.model !== 'string' || input.model.trim().length === 0) {
+    throw new ConfigError('config.judge.model must be a non-empty string');
+  }
+  const judge: JudgeConfig = {
+    provider: 'openai-compatible',
+    base_url: input.base_url.trim().replace(/\/+$/, ''),
+    model: input.model.trim(),
+  };
+  const optionalString = (key: 'api_key_env' | 'api_key_file' | 'prompt_version'): void => {
+    const value = input[key];
+    if (value === undefined) return;
+    if (typeof value !== 'string' || value.trim().length === 0) {
+      throw new ConfigError(`config.judge.${key} must be a non-empty string when provided`);
+    }
+    judge[key] = value.trim();
+  };
+  optionalString('api_key_env');
+  optionalString('api_key_file');
+  optionalString('prompt_version');
+  if (input.temperature !== undefined) {
+    if (typeof input.temperature !== 'number' || !Number.isFinite(input.temperature) || input.temperature < 0 || input.temperature > 2) {
+      throw new ConfigError('config.judge.temperature must be a number between 0 and 2');
+    }
+    judge.temperature = input.temperature;
+  }
+  const positiveInteger = (key: 'timeout_ms' | 'max_tokens' | 'max_evidence_chars', max: number): void => {
+    const value = input[key];
+    if (value === undefined) return;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > max) {
+      throw new ConfigError(`config.judge.${key} must be a positive integer <= ${max}`);
+    }
+    judge[key] = value;
+  };
+  positiveInteger('timeout_ms', 300000);
+  positiveInteger('max_tokens', 32000);
+  positiveInteger('max_evidence_chars', 200000);
+  if (input.independence !== undefined) {
+    if (input.independence !== 'same_model_isolated' && input.independence !== 'independent_model') {
+      throw new ConfigError('config.judge.independence must be "same_model_isolated" or "independent_model"');
+    }
+    judge.independence = input.independence;
+  }
+  return judge;
 }
 
 export function findConfigPath(start: string): string | null {
@@ -62,12 +129,14 @@ export function loadConfig(start: string): ResolvedConfig {
     throw new ConfigError('config.workspace_roots must be a non-empty array');
   }
   const directory = path.dirname(configPath);
+  const judge = parseJudgeConfig(document.judge);
   return {
     path: configPath,
     directory,
     database: path.resolve(directory, document.database),
     evidenceDir: path.resolve(directory, document.evidence_dir),
     workspaceRoots: document.workspace_roots.map((root) => path.resolve(directory, root)),
+    ...(judge ? { judge } : {}),
   };
 }
 

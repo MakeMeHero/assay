@@ -5,7 +5,7 @@ import { parse as parseYaml, stringify } from 'yaml';
 import { computePackDigest, isHostVersionSupported, type RunMode, type TaskState, type VerdictState } from '@assay/core';
 import { findHostCatalogEntry, HOST_CATALOG, probeHost } from '@assay/adapter-contract';
 import { compilePackTemplate, compilePackWithDraft, type CompileResult } from '@assay/compiler';
-import { CORE_PROVIDER_NAMES, createDefaultProviders } from '@assay/providers';
+import { CORE_PROVIDER_NAMES, createDefaultProviders, probeJudge, resolveJudgeApiKey } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
 import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
 import { StorageError, Store } from '@assay/storage';
@@ -30,6 +30,7 @@ export async function commandInit(cwd: string): Promise<number> {
 export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<number> {
   const hostName = parsed.flags.get('host');
   if (hostName) return await commandHostDoctor(cwd, hostName);
+  if (parsed.booleans.has('judge')) return await commandJudgeDoctor(cwd);
   let config: ResolvedConfig | null = null;
   let configError: string | null = null;
   try {
@@ -79,6 +80,36 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
 
   const allAvailable = rows.filter((row) => core.has(row.name)).every((row) => row.available);
   return config && databaseOk && allAvailable ? 0 : 3;
+}
+
+export async function commandJudgeDoctor(cwd: string): Promise<number> {
+  let config: ResolvedConfig;
+  try {
+    config = loadConfig(cwd);
+  } catch (error) {
+    process.stdout.write(`Assay doctor --judge\n  judge: not configured (${(error as Error).message})\n`);
+    return 3;
+  }
+  const judge = config.judge;
+  if (!judge) {
+    process.stdout.write(
+      'Assay doctor --judge\n  judge: not configured (semantic answer verification returns UNKNOWN; add a "judge" block to assay.config.json)\n',
+    );
+    return 3;
+  }
+  const key = resolveJudgeApiKey(judge);
+  const probe = await probeJudge(judge);
+  process.stdout.write('Assay doctor --judge\n');
+  process.stdout.write(`  provider:     ${judge.provider}\n`);
+  process.stdout.write(`  base_url:     ${judge.base_url}\n`);
+  process.stdout.write(`  model:        ${judge.model}\n`);
+  process.stdout.write(`  independence: ${judge.independence ?? 'same_model_isolated'}\n`);
+  process.stdout.write(`  prompt:       ${judge.prompt_version ?? 'answer-judge-v1'}\n`);
+  process.stdout.write(
+    `  key:          ${key.key ? `ok (source=${key.source}; env=${key.env_name}; file=${key.file})` : `missing (set ${key.env_name} or create ${key.file})`}\n`,
+  );
+  process.stdout.write(`  probe:        ${probe.ok ? 'ok' : 'FAIL'} (${probe.detail})\n`);
+  return probe.ok ? 0 : 3;
 }
 
 const HOST_MATRIX_HEADER =

@@ -84,7 +84,7 @@ flowchart LR
 
 | 场景 | 用法 |
 |---|---|
-| 💻 **本地开发** | Claude Code / Hermes 任务结束时自动验收，默认只记录不阻断 |
+| 💻 **本地开发** | 四宿主一键接入：Claude Code / Hermes 会话内自动验收（默认 audit 只记录）；Qoder CN / Trae CN 会话内引导 + git/CI 边界 |
 | ⚙️ **CI** | 同一套 Pack 在流水线执行，退出码 `0/1/2/3`，输出 JUnit |
 | 📤 **下游系统** | 把机器 `PASS` 变成带覆盖范围的签名凭证，供评测、记忆、Skill 消费 |
 | 🏢 **企业验证** | 在只读凭据下验证真实业务状态，而不是只看页面“提交成功” |
@@ -273,20 +273,33 @@ npx -y @makemehero008/assay start --host all --yes
 # 指定宿主： --host claude-code,hermes,qoder-cn,trae-cn
 ```
 
-一条命令完成 `init → 编译 Pack → lint → 冻结 → 试跑`，并自动安装各宿主接入：
+一条命令完成 `init → 编译 Pack → lint → 冻结 → 试跑`，并按宿主写入接入物；安装完成后重启宿主一次即可使用。四个 Agent 的安装内容与使用方式如下（单独接入可执行 `assay start --host <id> --yes`；`start` 始终写入 Claude Code 默认 Hook）：
 
-- **Claude Code**：`.claude/skills/assay/SKILL.md`、`.claude/settings.json` hooks、项目 `.mcp.json`；
-- **Hermes**：`$HERMES_HOME/plugins/assay` 插件与 `.assay/hermes.json`；
-- **Qoder CN / Trae CN**：`.agents/skills` 与宿主 skills 目录、MCP 配置（`~/.qoder-cn/mcp.json`、`%APPDATA%/Trae CN/User/mcp.json`，保留其他 server）；
-- **git 硬边界**：指定 `--host` 时默认安装 `.git/hooks/pre-push`（`--no-git-hook` 可关闭）。
+| Agent | 级别 · 状态 | 安装内容 | 会话内怎么用 | 落地边界 | 就绪检查 |
+|---|---|---|---|---|---|
+| **Claude Code** | L2 · 已发布 | `.claude/skills/assay/SKILL.md`、`.claude/settings.json`（五类 Hook）、`.mcp.json`、`.assay/claude-code.json` | 重启后生效；Stop Hook 自动验收：`PASS` 放行，`enforce` 下 `FAILED` 反馈缺失条件并在同会话继续修复（默认 `audit` 只记录不阻断）；skill 要求每轮回复前调用 `assay_answer_verify` | 会话内 Stop Hook + git pre-push | `assay doctor --host claude-code` |
+| **Hermes** | L2 · 已发布 | `.agents/skills/assay/SKILL.md`、`$HERMES_HOME/plugins/assay` 插件、`.assay/hermes.json` | 重启后生效；`pre_verify` 在每轮结束时执行回复验证，有文件改动时叠加项目 Pack：`PASS` 放行，`enforce` 下 `FAILED` 返回 block 同会话继续（默认 `audit` 只记录不阻断）；纯只读问答由 skill 引导调用 `assay answer verify` 补位 | 插件 `pre_verify` + git pre-push | `assay doctor --host hermes` |
+| **Qoder CN** | L1 · `unverified` | `.agents/skills/assay/SKILL.md`、`.qoder/skills/assay/SKILL.md`、合并 `~/.qoder-cn/mcp.json`（保留其他 server） | 重启后生效；AI 按 skill 主动调用 MCP `assay_answer_verify` / `assay_verify`（8 个工具，不可用时退回 CLI），最终答复带 `verdict` 与 `run_id`；不拦截完成消息 | 会话内仅建议；`git push` 前执行 `assay pack run --mode audit`，非 `PASS` 阻止推送 | `assay doctor --host qoder-cn` |
+| **Trae CN** | L1 · `unverified` | `.agents/skills/assay/SKILL.md`、`.trae/skills/assay/SKILL.md`、合并 `%APPDATA%/Trae CN/User/mcp.json`（保留其他 server） | 同 Qoder CN（skill + MCP 主动验证，不拦截完成消息） | 同 Qoder CN（git / CI） | `assay doctor --host trae-cn` |
 
-生成的 MCP / hook 配置自动指向已安装的 CLI；通过 npx 运行时固定到当前版本（`@makemehero008/assay@<version>`），无需手工指向本地路径（`--cli-path` 仅用于发布前本地调试）。安装器结束前会实际拉起 MCP 服务完成握手校验（7 个工具）。安装完成后重启宿主一次即可使用；可用 `assay doctor --host <id>` 查看就绪检查。
+- 指定 `--host` 时默认安装 `.git/hooks/pre-push`（`--no-git-hook` 可关闭）；`git push --no-verify` 可绕过钩子，CI 侧 `assay ci` 仍然生效。
+- 生成的 MCP / hook 配置自动指向已安装的 CLI；通过 npx 运行时固定到当前版本（`@makemehero008/assay@<version>`），无需手工指向本地路径（`--cli-path` 仅用于发布前本地调试）。安装器结束前会实际拉起 MCP 服务完成握手校验（8 个工具）。
+- 也可分开执行：`assay host setup --host all --write`（只装 skill、MCP 与 Hermes 插件；`--global` 写入用户级 skills 目录）和 `assay hook install --git`（只装 pre-push 钩子，`--pre-commit` 可改为 pre-commit）。
 
-也可以分开执行：`assay host setup --host qoder-cn,trae-cn --write`（只装 skill 与 MCP；`--global` 写入用户级 skills 目录）和 `assay hook install --git`（只装 pre-push 钩子，`--pre-commit` 可改为 pre-commit）。
+**每轮回复都验证（含只读问答）**：skill 要求 AI 在发送任何最终回复前调用 MCP 工具 `assay_answer_verify`（或 CLI `assay answer verify`），提交用户本轮问题、待发送回复和工作区证据；只读问答不跑项目测试 Pack，有文件改动时再叠加项目 Pack。语义判定使用同模型独立调用（不带对话历史与推理过程）；在 `assay.config.json` 增加 `judge` 块并把 API Key 放进环境变量 `ASSAY_JUDGE_API_KEY`（或 `~/.assay/judge.secret.json`），未配置或调用失败时结论为 `UNKNOWN`，不会冒充 PASS；`assay doctor --judge` 可自检。
 
-- 会话内：Qoder CN / Trae CN 为建议性引导（skill + MCP），不会拦截完成消息；
-- 落地：`git push` 前执行 `assay pack run`，FAILED / UNKNOWN / 工具错误都会阻止推送；
-- `git push --no-verify` 可绕过钩子，CI 侧 `assay ci` 仍然生效。
+```json
+"judge": {
+  "provider": "openai-compatible",
+  "base_url": "https://<同一模型的兼容 API>/v1",
+  "model": "<同一模型名>",
+  "api_key_env": "ASSAY_JUDGE_API_KEY",
+  "temperature": 0,
+  "prompt_version": "answer-judge-v1"
+}
+```
+
+已接入过的宿主需要重新执行 `assay host setup --host all --write`（或 `assay start --host auto`）刷新 skill。
 
 Qoder CN / Trae CN 在真实会话验收前能力状态仍为 `unverified`（`doctor` 同时显示本地就绪检查），用 `assay doctor --host qoder-cn` 查看。
 
@@ -296,11 +309,12 @@ Qoder CN / Trae CN 在真实会话验收前能力状态仍为 `unverified`（`do
 |---|---|
 | `assay start` | 🚀 一条命令接入 |
 | `assay status` | 📊 查看状态与下一步 |
-| `assay host setup` | 🤝 配置 Qoder CN / Trae CN 的 skill 与 MCP |
+| `assay host setup` | 🤝 配置四宿主的 skill、MCP 与 Hermes 插件（默认 dry-run） |
+| `assay answer verify` | 💬 验证本轮 AI 回复是否满足用户问题（只读问答也适用） |
 | `assay pack run` | 🧪 执行验证，退出码 `0=PASS / 1=FAILED / 2=UNKNOWN / 3=工具错误` |
 | `assay gate run` | 🛡️ 完成门禁判定 |
 | `assay report show` | 📄 四段式报告 |
-| `assay mcp serve` | 🔌 启动 MCP 服务（7 个 Agent 工具） |
+| `assay mcp serve` | 🔌 启动 MCP 服务（8 个 Agent 工具） |
 
 **模式**：默认 `audit`，只记录不阻断；`enforce` 只对 `qualified` Pack 开放，且需要显式签核。
 
