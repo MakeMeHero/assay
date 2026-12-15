@@ -15,6 +15,8 @@ function run(cwd: string, args: string[], home: string) {
     HOME: home,
     USERPROFILE: home,
     APPDATA: path.join(home, 'AppData', 'Roaming'),
+    HERMES_HOME: path.join(home, '.hermes'),
+    ASSAY_SKIP_HOST_CLI: '1',
     ASSAY_CONFIG: '',
   };
   return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', env, timeout: 60000 });
@@ -116,4 +118,100 @@ test('mcp serve accepts --workspace', async (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /"serverInfo"/);
   assert.match(result.stdout, /"name":"assay"/);
+});
+
+test('host setup --host all --write installs Claude Code, Hermes, Qoder CN and Trae CN', async (t) => {
+  const { home, project } = await sandbox(t);
+  const result = run(project, ['host', 'setup', '--host', 'all', '--write'], home);
+  assert.equal(result.status, 0, result.stderr);
+  for (const relative of [
+    '.claude/skills/assay/SKILL.md',
+    '.qoder/skills/assay/SKILL.md',
+    '.trae/skills/assay/SKILL.md',
+    '.agents/skills/assay/SKILL.md',
+    '.mcp.json',
+    '.assay/hermes.json',
+  ]) {
+    assert.ok(existsSync(path.join(project, relative)), `missing ${relative}`);
+  }
+  const claudeMcp = JSON.parse(await readFile(path.join(project, '.mcp.json'), 'utf8'));
+  assert.equal(claudeMcp.mcpServers.assay.command, 'node');
+  assert.equal(claudeMcp.mcpServers.assay.args[0], path.resolve(cli));
+  const qoderMcp = JSON.parse(await readFile(path.join(home, '.qoder-cn/mcp.json'), 'utf8'));
+  assert.equal(qoderMcp.mcpServers.assay.command, 'node');
+  assert.equal(qoderMcp.mcpServers.assay.args[0], path.resolve(cli));
+  const hermesConfig = JSON.parse(await readFile(path.join(project, '.assay/hermes.json'), 'utf8'));
+  assert.equal(hermesConfig.project_root, path.resolve(project));
+  assert.equal(hermesConfig.assay_cli, path.resolve(cli));
+  assert.equal(hermesConfig.mode, 'audit');
+  assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/plugin.yaml')));
+  assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/__init__.py')));
+  assert.match(result.stdout, /verify:\s+claude-code mcp ok \(7 tools\)/);
+  assert.match(result.stdout, /verify:\s+qoder-cn mcp ok \(7 tools\)/);
+  assert.match(result.stdout, /verify:\s+trae-cn mcp ok \(7 tools\)/);
+});
+
+test('host setup --host auto installs only detected hosts', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(home, '.qoder-cn'), { recursive: true });
+  const result = run(project, ['host', 'setup', '--host', 'auto', '--write'], home);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(path.join(project, '.qoder/skills/assay/SKILL.md')));
+  assert.ok(!existsSync(path.join(project, '.claude/skills/assay/SKILL.md')));
+  assert.ok(!existsSync(path.join(project, '.assay/hermes.json')));
+});
+
+test('start --host qoder-cn auto-freezes a Pack, configures MCP and installs the git hook', async (t) => {
+  const { home, project } = await sandbox(t);
+  await writeFile(
+    path.join(project, 'package.json'),
+    `${JSON.stringify({ name: 'start-host-demo', type: 'module', scripts: { test: 'node --test' } }, null, 2)}\n`,
+  );
+  await mkdir(path.join(project, 'test'), { recursive: true });
+  await writeFile(
+    path.join(project, 'test/a.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+  );
+  spawnSync('git', ['init'], { cwd: project, encoding: 'utf8' });
+  spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: project });
+  spawnSync('git', ['config', 'user.name', 'Test'], { cwd: project });
+  const result = run(project, ['start', '--host', 'qoder-cn', '--yes', '--approved-by', 'Test'], home);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /onboard: freeze\s+status=frozen/);
+  assert.match(result.stdout, /verify qoder-cn: mcp ok \(7 tools\)/);
+  assert.ok(existsSync(path.join(project, 'pack.yaml')));
+  assert.ok(existsSync(path.join(project, '.assay/claude-code.json')));
+  assert.ok(existsSync(path.join(project, '.qoder/skills/assay/SKILL.md')));
+  assert.ok(existsSync(path.join(project, '.claude/settings.json')));
+  const hook = await readFile(path.join(project, '.git/hooks/pre-push'), 'utf8');
+  assert.match(hook, /# assay-managed/);
+  const mcp = JSON.parse(await readFile(path.join(home, '.qoder-cn/mcp.json'), 'utf8'));
+  assert.equal(mcp.mcpServers.assay.command, 'node');
+  assert.equal(mcp.mcpServers.assay.args[0], path.resolve(cli));
+  const config = JSON.parse(await readFile(path.join(project, 'assay.config.json'), 'utf8'));
+  assert.ok(!path.resolve(project, config.evidence_dir).startsWith(`${path.resolve(project)}${path.sep}`));
+
+  await mkdir(path.join(project, 'src'), { recursive: true });
+  await writeFile(path.join(project, 'src/index.js'), 'export const value = 1;\n');
+  const regenerated = run(
+    project,
+    ['start', '--host', 'qoder-cn', '--yes', '--force', '--approved-by', 'Test'],
+    home,
+  );
+  assert.equal(regenerated.status, 0, `${regenerated.stdout}${regenerated.stderr}`);
+  assert.match(regenerated.stdout, /onboard: pack\s+revision 1 -> 2/);
+  const secondPack = await readFile(path.join(project, 'pack.yaml'), 'utf8');
+  assert.match(secondPack, /revision: 2/);
+  assert.match(secondPack, /status: frozen/);
+
+  const changedGoal = run(
+    project,
+    ['start', '--host', 'qoder-cn', '--yes', '--force', '--goal', '新的完成目标', '--approved-by', 'Test'],
+    home,
+  );
+  assert.equal(changedGoal.status, 0, `${changedGoal.stdout}${changedGoal.stderr}`);
+  assert.match(changedGoal.stdout, /onboard: pack\s+revision 2 -> 3/);
+  const thirdPack = await readFile(path.join(project, 'pack.yaml'), 'utf8');
+  assert.match(thirdPack, /revision: 3/);
+  assert.match(thirdPack, /goal_revision: 2/);
 });

@@ -9,7 +9,7 @@ import { Store, type RunRow } from '@assay/storage';
 import { commandOnboard } from './commands-onboard.js';
 import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
-import { findProjectPack } from './hosts.js';
+import { findProjectPack, parseHostSelection } from './hosts.js';
 
 const DEFAULT_GOAL = '完成本次任务，现有测试全部通过，且没有回归';
 
@@ -333,6 +333,12 @@ function forwardedOnboardArgs(parsed: ParsedArgs, goal: string | null): ParsedAr
 }
 
 export async function commandStart(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const rawHosts = parsed.flags.get('host');
+  if (rawHosts !== undefined) {
+    const selected = parseHostSelection(rawHosts);
+    if (!selected || selected.length === 0) throw new UsageError('--host requires at least one host id');
+    parsed.flags.set('host', selected.join(','));
+  }
   const explicitProject = parsed.flags.get('project');
   const inspected = inspectProject(cwd);
   const projectRoot = explicitProject
@@ -426,8 +432,8 @@ export async function commandStart(cwd: string, parsed: ParsedArgs): Promise<num
 function manualCandidates(): string[] {
   const here = path.dirname(fileURLToPath(import.meta.url));
   return [
-    path.resolve(here, '..', '..', '..', 'assay-manual.html'),
-    path.resolve(here, '..', 'manual', 'assay-manual.html'),
+    path.resolve(here, '..', '..', '..', '符验使用手册.html'),
+    path.resolve(here, '..', 'manual', '符验使用手册.html'),
   ];
 }
 
@@ -448,7 +454,7 @@ function openFile(file: string): void {
 export function commandManual(parsed: ParsedArgs): number {
   const file = manualCandidates().find((candidate) => existsSync(candidate));
   if (!file) {
-    process.stderr.write('assay: assay-manual.html not found next to this CLI build\n');
+    process.stderr.write('assay: 符验使用手册.html not found next to this CLI build\n');
     return 3;
   }
   process.stdout.write(`manual: ${file}\n`);

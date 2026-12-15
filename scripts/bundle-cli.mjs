@@ -44,7 +44,7 @@ await build({
 // Runtime assets are resolved relative to the bundled file, so mirror them into
 // the CLI package layout expected by import.meta.url lookups in a shipped install.
 await mkdir(path.join(cliDir, 'manual'), { recursive: true });
-await copyFile(path.join(root, 'assay-manual.html'), path.join(cliDir, 'manual', 'assay-manual.html'));
+await copyFile(path.join(root, '符验使用手册.html'), path.join(cliDir, 'manual', '符验使用手册.html'));
 
 const schemaSource = path.join(root, 'packages', 'schemas', 'schemas');
 const schemaTarget = path.join(cliDir, 'schemas');
@@ -65,3 +65,9 @@ const skillSource = path.join(root, 'skills', 'assay', 'SKILL.md');
 const skillTarget = path.join(cliDir, 'skills', 'assay');
 await mkdir(skillTarget, { recursive: true });
 await copyFile(skillSource, path.join(skillTarget, 'SKILL.md'));
+
+const hermesTarget = path.join(cliDir, 'hermes');
+await mkdir(hermesTarget, { recursive: true });
+for (const name of ['plugin.yaml', '__init__.py']) {
+  await copyFile(path.join(root, 'packages', 'adapters', 'hermes', name), path.join(hermesTarget, name));
+}

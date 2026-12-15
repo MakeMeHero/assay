@@ -887,7 +887,7 @@
         <div><b>0</b><span>失败</span></div>
         <div><b>130/130</b><span>基准期望匹配</span></div>
       </div>
-      <p class="rail-note">状态截至 2026-12-14<br>支持范围：Windows + Linux<br>P7 规范：1.0.0-rc.1</p>
+      <p class="rail-note">状态截至 2026-12-15<br>支持范围：Windows + Linux<br>P7 规范：1.0.0-rc.1</p>
     </div>
   </aside>
 
@@ -895,7 +895,7 @@
     <section class="hero" id="top">
       <div class="hero-top">
         <h1>Agent 说完成了。<br><span class="q">谁来验？</span></h1>
-        <div class="hero-date">P0–P7 · 8/8 阶段关闭<br>2026-12-14</div>
+        <div class="hero-date">P0–P7 · 8/8 阶段关闭<br>2026-12-15</div>
       </div>
 
       <div class="hero-grid">
@@ -1052,6 +1052,7 @@
           </div>
           <div class="layer-status">
             <span class="chip done">Claude Code + Hermes 已验证</span>
+            <span class="chip">Qoder CN / Trae CN：L1 skill + MCP + git 边界（unverified）</span>
             <span class="chip">其他宿主仅 MCP / CLI 兼容路径</span>
           </div>
         </div>
@@ -1341,7 +1342,7 @@
     <section id="adopt">
       <div class="section-head">
         <h2>从 6 步到 1 条命令</h2>
-        <p class="deck">接入一个项目不再需要手改 Pack；一条命令完成初始化、编译、冻结、试跑与 Hook 安装。</p>
+        <p class="deck">接入一个项目不再需要手改 Pack；一条命令完成初始化、编译、lint、冻结、试跑与 Hook 安装。</p>
       </div>
 
       <div class="collapse" aria-label="接入步骤从六步合并为一条命令">
@@ -1355,23 +1356,23 @@
         </div>
         <div class="collapse-mid"><span>6 → 1</span></div>
         <div class="after">
-          <code>assay onboard --goal "…"</code>
-          <span>init + compile + freeze + lint + smoke + hook</span>
+          <code>assay start --goal "…"</code>
+          <span>init + compile + lint + freeze + smoke + hook</span>
         </div>
       </div>
 
       <div class="terminal">
         <div class="terminal-bar">
-          <span>terminal · 在 Assay 仓库执行</span>
-          <button class="copy" type="button" data-copy="npm run onboard -- --project <目标项目> --goal &quot;验收目标&quot;">复制命令</button>
+          <span>terminal · 在目标项目根目录执行</span>
+          <button class="copy" type="button" data-copy="npx -y @makemehero008/assay start --goal &quot;验收目标&quot;">复制命令</button>
         </div>
-        <pre><span class="prompt">$</span> npm run onboard -- --project &lt;目标项目&gt; --goal "验收目标"
+        <pre><span class="prompt">$</span> npx -y @makemehero008/assay start --goal "验收目标"
 
-<span class="dim">onboard: config    reuse assay.config.json</span>
-<span class="dim">onboard: pack      compiled draft pack.yaml</span>
 <span class="dim">onboard: freeze    status=frozen approved_by=&lt;name&gt;</span>
+<span class="dim">onboard: freeze    digest=sha256:…</span>
+<span class="dim">run_id:  run_…</span>
+<span class="dim">verdict: PASS</span>
 <span class="dim">onboard: smoke     engine ok (exit 0)</span>
-<span class="dim">adapter config:   .assay/claude-code.json</span>
 <span class="dim">hook settings:    .claude/settings.json</span>
 <span class="ok">onboard: done</span></pre>
       </div>
@@ -1379,14 +1380,14 @@
       <div class="underhood">
         <div><b>init</b><span>生成 config 与 .assay</span></div>
         <div><b>compile</b><span>模板生成 draft Pack</span></div>
-        <div><b>freeze</b><span>计算 digest，写入签字</span></div>
-        <div><b>lint + smoke</b><span>校验 Provider，试跑一次</span></div>
+        <div><b>lint + freeze</b><span>校验 Provider，计算 digest 并签字</span></div>
+        <div><b>smoke</b><span>试跑一次</span></div>
         <div><b>hook</b><span>合并写入 Claude Code 设置</span></div>
       </div>
 
       <div class="entries-wrap">
         <table class="entries">
-          <caption class="faint" style="text-align:left; font-size:12px; padding-bottom:8px;">四种入口，同一套判定语义。</caption>
+          <caption class="faint" style="text-align:left; font-size:12px; padding-bottom:8px;">多种入口，同一套判定语义。</caption>
           <thead>
             <tr><th scope="col">入口</th><th scope="col">用途</th><th scope="col">状态</th></tr>
           </thead>
@@ -1395,11 +1396,12 @@
             <tr><th scope="row">MCP</th><td>Agent 工具调用；7 个工具，拒绝 pack_approve 等 4 个禁用工具</td><td>已实现</td></tr>
             <tr><th scope="row">Claude Code Hook</th><td>Stop 门禁与五类生命周期事件</td><td>2.1.346 实测</td></tr>
             <tr><th scope="row">CI</th><td>退出码 0/1/2/3、JUnit、一次性工作区</td><td>已实现</td></tr>
+            <tr><th scope="row">Qoder CN / Trae CN</th><td>skill + MCP + git pre-push 边界（L1）</td><td>已接入，unverified</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p class="note-line"><b>默认 audit：</b>不阻断结束；enforce 仅对 qualified Pack 开放，且需要显式签核。<code class="mono" style="font-size:12px; color:var(--accent);">assay onboard</code> 默认安装 audit Hook。</p>
+      <p class="note-line"><b>默认 audit：</b>不阻断结束；enforce 仅对 qualified Pack 开放，且需要显式签核。<code class="mono" style="font-size:12px; color:var(--accent);">assay start</code> 默认安装 audit Hook。</p>
     </section>
 
     <section id="boundaries">
@@ -1488,10 +1490,10 @@
     </div>
 
     <footer class="footer">
-      <span>Assay 符验 · 跨 Agent 独立任务验证平台 · 状态截至 2026-12-14</span>
+      <span>Assay 符验 · 跨 Agent 独立任务验证平台 · 状态截至 2026-12-15</span>
       <span class="footer-links">
         <a href="README.md">README</a>
-        <a href="assay-p0-p7-status-report.html">P0–P7 状态报告</a>
+        <a href="符验P0-P7状态报告.html">P0–P7 状态报告</a>
         <a href="doc/P7_验收记录.md">P7 验收记录</a>
         <a href="doc/P6_安全评审记录.md">P6 安全评审</a>
       </span>

@@ -92,8 +92,15 @@ def _load_config() -> Optional[Dict[str, Any]]:
         if not isinstance(data, dict):
             raise ValueError("config must be a JSON object")
         project_root = str(data.get("project_root") or Path.cwd())
+        raw_command = data.get("assay_command")
+        assay_command = None
+        if raw_command is not None:
+            if not isinstance(raw_command, list) or not raw_command or not all(isinstance(part, str) and part for part in raw_command):
+                raise ValueError("assay_command must be a non-empty list of strings")
+            assay_command = list(raw_command)
         config = {
             "assay_cli": str(data.get("assay_cli") or ""),
+            "assay_command": assay_command,
             "node": str(data.get("node") or "node"),
             "project_root": project_root,
             "task_id": str(data.get("task_id") or "hermes-task"),
@@ -114,8 +121,8 @@ def _load_config() -> Optional[Dict[str, Any]]:
             if not isinstance(minimum, str) or not isinstance(maximum, str):
                 raise ValueError("hermes_version_range requires string min and max_exclusive")
             config["hermes_version_range"] = {"min": minimum, "max_exclusive": maximum}
-        if not config["assay_cli"]:
-            raise ValueError("assay_cli is required")
+        if not config["assay_cli"] and not config["assay_command"]:
+            raise ValueError("assay_cli or assay_command is required")
         if config["mode"] not in ("audit", "enforce"):
             raise ValueError("mode must be audit or enforce")
         _CONFIG_CACHE[str(path)] = (mtime, config)
@@ -144,7 +151,8 @@ def _version_supported(version: str, version_range: Dict[str, str]) -> bool:
 
 
 def _run_assay(config: Dict[str, Any], args: List[str], input_text: Optional[str] = None) -> Tuple[int, str, str]:
-    command = [config["node"], config["assay_cli"], *args]
+    prefix = config.get("assay_command") or [config["node"], config["assay_cli"]]
+    command = [*prefix, *args]
     result = subprocess.run(
         command,
         cwd=config["project_root"],

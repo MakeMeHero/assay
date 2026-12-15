@@ -6,10 +6,10 @@ import { Store } from '@assay/storage';
 import { runGate, summarizeGateShadow, type GateHost, type GateRunInput } from '@assay/gate';
 import {
   handleClaudeHook,
-  hookSettingsSnippet,
+  hookSettingsSnippetForCommand,
   readAdapterConfig,
   writeAdapterConfig,
-  writeHookSettings,
+  writeHookSettingsCommand,
   type ClaudeAdapterConfig,
   type ClaudeHookEvent,
 } from '@assay/adapter-claude-code';
@@ -19,7 +19,7 @@ import { ConfigError, findConfigPath, loadConfig, type ResolvedConfig } from './
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
-import { findProjectPack, installGitHook } from './hosts.js';
+import { cliQuotedCommand, findProjectPack, installGitHook, resolveCliInvocation } from './hosts.js';
 
 function numberFlag(parsed: ParsedArgs, name: string): number | undefined {
   const raw = parsed.flags.get(name);
@@ -426,21 +426,23 @@ export async function commandHookInstall(cwd: string, parsed: ParsedArgs): Promi
     process.stdout.write(`host version:   ${installedHostVersion}\n`);
   }
   const configFile = writeAdapterConfig(projectRoot, adapterConfig);
-  const cliPath = parsed.flags.get('cli-path') ?? process.argv[1];
-  if (!cliPath || !existsSync(cliPath)) {
+  const explicitCliPath = parsed.flags.get('cli-path')?.trim();
+  if (explicitCliPath && !existsSync(explicitCliPath)) {
     throw new UsageError('cannot resolve the Assay CLI path; pass --cli-path <packages/cli/dist/index.js>');
   }
+  const invocation = resolveCliInvocation({ cliPath: explicitCliPath });
+  const hookCli = `${cliQuotedCommand(invocation)} hook claude`;
   process.stdout.write(`adapter config: ${configFile}\n`);
   process.stdout.write(`mode:           ${mode} (default audit; enforce requires P2-A sign-off)\n`);
   if (pack.status !== 'frozen' && pack.status !== 'qualified') {
     process.stderr.write('warning: the Pack is not frozen/qualified; Stop verification will fail until it is approved\n');
   }
   if (parsed.booleans.has('write')) {
-    const settingsFile = writeHookSettings(projectRoot, path.resolve(cliPath));
+    const settingsFile = writeHookSettingsCommand(projectRoot, hookCli);
     process.stdout.write(`hook settings: ${settingsFile}\n`);
   } else {
     process.stdout.write('Claude Code hook settings snippet (merge into .claude/settings.json, or rerun with --write):\n');
-    process.stdout.write(`${JSON.stringify(hookSettingsSnippet(path.resolve(cliPath)), null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify(hookSettingsSnippetForCommand(hookCli), null, 2)}\n`);
   }
   const sample = readFileSync(configFile, 'utf8').trim();
   process.stdout.write(`config document:\n${sample}\n`);
@@ -485,13 +487,16 @@ export async function commandGitHookInstall(cwd: string, parsed: ParsedArgs): Pr
   const projectRoot = path.dirname(config.path);
   const packPath = findProjectPack(projectRoot);
   if (!packPath) throw new UsageError('no frozen Pack found; run "assay start" first');
-  const cliPath = parsed.flags.get('cli-path') ?? process.argv[1];
-  if (!cliPath) throw new UsageError('cannot resolve the Assay CLI path; pass --cli-path <path>');
+  const explicitCliPath = parsed.flags.get('cli-path')?.trim();
+  if (explicitCliPath && !existsSync(explicitCliPath)) {
+    throw new UsageError('cannot resolve the Assay CLI path; pass --cli-path <path>');
+  }
+  const invocation = resolveCliInvocation({ cliPath: explicitCliPath });
   const hook = parsed.booleans.has('pre-commit') ? 'pre-commit' : 'pre-push';
   const packRelative = path.relative(projectRoot, packPath).split(path.sep).join('/');
   const result = await installGitHook({
     projectRoot,
-    cliPath: path.resolve(cliPath),
+    invocation,
     hook,
     packRelative,
     force: parsed.booleans.has('force'),

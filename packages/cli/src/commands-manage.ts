@@ -9,9 +9,10 @@ import { CORE_PROVIDER_NAMES, createDefaultProviders } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
 import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
 import { StorageError, Store } from '@assay/storage';
-import { loadConfig, writeDefaultConfig, ConfigError, type ResolvedConfig } from './config.js';
+import { loadConfig, findConfigPath, writeDefaultConfig, ConfigError, type ResolvedConfig } from './config.js';
 import { requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { describeConfig, printIssues, resolveWorkspace } from './support.js';
+import { expandPathTemplate, findHostSetupSpec, findProjectPack, hermesHomePath } from './hosts.js';
 
 export function verdictExit(verdict: VerdictState): number {
   if (verdict === 'PASS') return 0;
@@ -83,6 +84,129 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
 const HOST_MATRIX_HEADER =
   '平台 | 推荐等级 | 改源码 | 自动事件采集 | 强制阻止结束 | 失败后继续 | 降级方式 | 维护成本';
 
+interface ReadinessCheck {
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
+  const spec = findHostSetupSpec(hostId);
+  if (!spec) return [];
+  const checks: ReadinessCheck[] = [];
+  const configPath = findConfigPath(cwd);
+  if (!configPath) {
+    checks.push({ label: 'project', ok: false, detail: 'assay.config.json not found; run "assay start"' });
+    return checks;
+  }
+  const projectRoot = path.dirname(configPath);
+  const packPath = findProjectPack(projectRoot);
+  if (!packPath) {
+    checks.push({ label: 'pack', ok: false, detail: 'missing; run "assay start"' });
+  } else {
+    try {
+      const pack = loadPackFile(packPath);
+      const frozen = pack.status === 'frozen' || pack.status === 'qualified';
+      checks.push({
+        label: 'pack',
+        ok: frozen,
+        detail: `${path.relative(projectRoot, packPath).split(path.sep).join('/')} ${pack.status}`,
+      });
+    } catch (error) {
+      checks.push({ label: 'pack', ok: false, detail: `unreadable: ${(error as Error).message}` });
+    }
+  }
+  const adapterOk = existsSync(path.join(projectRoot, '.assay', 'claude-code.json'));
+  checks.push({
+    label: 'adapter',
+    ok: adapterOk,
+    detail: adapterOk ? '.assay/claude-code.json' : 'missing .assay/claude-code.json',
+  });
+  const skillFile = path.join(projectRoot, spec.projectSkillsDir, 'assay', 'SKILL.md');
+  checks.push({
+    label: 'skill',
+    ok: existsSync(skillFile),
+    detail: path.relative(projectRoot, skillFile).split(path.sep).join('/'),
+  });
+  const hookFile = path.join(projectRoot, '.git', 'hooks', 'pre-push');
+  let hookOk = false;
+  try {
+    hookOk = readFileSync(hookFile, 'utf8').includes('# assay-managed');
+  } catch {
+    // missing hook
+  }
+  checks.push({
+    label: 'git_hook',
+    ok: hookOk,
+    detail: hookOk ? '.git/hooks/pre-push' : 'missing pre-push hook',
+  });
+  if (spec.mcp) {
+    const file =
+      spec.mcp.scope === 'project'
+        ? path.join(projectRoot, spec.mcp.configPath)
+        : expandPathTemplate(spec.mcp.configPath);
+    let ok = false;
+    try {
+      const document = JSON.parse(readFileSync(file, 'utf8')) as {
+        mcpServers?: Record<string, { args?: unknown }>;
+      };
+      const args = document.mcpServers?.assay?.args;
+      ok =
+        Array.isArray(args) &&
+        args.includes('mcp') &&
+        args.includes('serve') &&
+        args.includes('--workspace') &&
+        args.map(String).includes(projectRoot);
+    } catch {
+      // missing or invalid config
+    }
+    checks.push({
+      label: 'mcp_config',
+      ok,
+      detail: ok ? file : `missing or invalid assay entry in ${file}`,
+    });
+  }
+  if (hostId === 'claude-code') {
+    let claudeHooks = false;
+    try {
+      claudeHooks = readFileSync(path.join(projectRoot, '.claude', 'settings.json'), 'utf8').includes('hook claude');
+    } catch {
+      // missing settings
+    }
+    checks.push({
+      label: 'claude_hooks',
+      ok: claudeHooks,
+      detail: claudeHooks ? '.claude/settings.json' : 'missing hook claude entries',
+    });
+  }
+  if (hostId === 'hermes') {
+    const configFile = path.join(projectRoot, '.assay', 'hermes.json');
+    let hermesConfig = false;
+    try {
+      const document = JSON.parse(readFileSync(configFile, 'utf8')) as Record<string, unknown>;
+      hermesConfig =
+        typeof document.project_root === 'string' &&
+        (typeof document.assay_cli === 'string' || Array.isArray(document.assay_command));
+    } catch {
+      // missing or invalid config
+    }
+    checks.push({
+      label: 'hermes_config',
+      ok: hermesConfig,
+      detail: hermesConfig ? configFile : 'missing or invalid .assay/hermes.json',
+    });
+    const pluginDir = path.join(hermesHomePath(), 'plugins', 'assay');
+    const pluginOk =
+      existsSync(path.join(pluginDir, 'plugin.yaml')) && existsSync(path.join(pluginDir, '__init__.py'));
+    checks.push({
+      label: 'hermes_plugin',
+      ok: pluginOk,
+      detail: pluginOk ? pluginDir : `missing plugin files in ${pluginDir}`,
+    });
+  }
+  return checks;
+}
+
 async function claudeProjectHookConfigured(projectRoot: string): Promise<boolean> {
   if (!existsSync(path.join(projectRoot, '.assay', 'claude-code.json'))) return false;
   const settings = path.join(projectRoot, '.claude', 'settings.json');
@@ -136,6 +260,13 @@ async function commandHostDoctor(cwd: string, hostName: string): Promise<number>
   }
   if (withinRange !== null) process.stdout.write(`  version_ok:   ${withinRange ? 'yes' : 'no'}\n`);
   if (projectHook !== null) process.stdout.write(`  project_hook: ${projectHook ? 'configured' : 'missing'}\n`);
+  const readiness = hostReadinessChecks(cwd, entry.host);
+  if (readiness.length > 0) {
+    process.stdout.write('\n  readiness:\n');
+    for (const item of readiness) {
+      process.stdout.write(`    ${item.ok ? 'ok  ' : 'FAIL'} ${item.label}: ${item.detail}\n`);
+    }
+  }
   process.stdout.write(`\n${HOST_MATRIX_HEADER}\n`);
   process.stdout.write(
     `${entry.display_name} | ${entry.recommended_level} | ${entry.source_changes} | ${entry.auto_event_collection} | ` +

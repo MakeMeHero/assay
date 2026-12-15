@@ -26,7 +26,14 @@ try {
   const packed = run(npm, [...npmPrefix, 'pack', '--json', '--pack-destination', workspace], { cwd: cliDir });
   const report = JSON.parse(packed.stdout)[0];
   const files = new Set(report.files.map((file) => file.path));
-  for (const required of ['dist/assay.js', 'manual/assay-manual.html', 'src/win-job-helper.cs']) {
+  for (const required of [
+    'dist/assay.js',
+    'manual/符验使用手册.html',
+    'src/win-job-helper.cs',
+    'skills/assay/SKILL.md',
+    'hermes/plugin.yaml',
+    'hermes/__init__.py',
+  ]) {
     if (!files.has(required)) throw new Error(`packed package is missing ${required}`);
   }
   if (![...files].some((file) => file.startsWith('schemas/') && file.endsWith('.schema.json'))) {
@@ -47,6 +54,8 @@ try {
 
   const project = path.join(workspace, 'project');
   mkdirSync(project);
+  const home = path.join(workspace, 'home');
+  mkdirSync(home, { recursive: true });
   const help = run(process.execPath, [bundle, 'help'], { cwd: project });
   if (!help.stdout.includes('Assay')) throw new Error('bundled CLI help did not run');
 
@@ -65,6 +74,71 @@ try {
     process.stderr.write(viaBin.stdout ?? '');
     process.stderr.write(viaBin.stderr ?? '');
     throw new Error('installed bin shim did not run the CLI');
+  }
+
+  const mcp = spawnSync(process.execPath, [bundle, 'mcp', 'serve', '--workspace', project], {
+    cwd: home,
+    input: [
+      '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"package-check","version":"0"}}}',
+      '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
+      '',
+    ].join('\n'),
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  if (mcp.status !== 0 || !(mcp.stdout ?? '').includes('"assay_verify"')) {
+    process.stderr.write(mcp.stdout ?? '');
+    process.stderr.write(mcp.stderr ?? '');
+    throw new Error('installed MCP server did not complete initialize + tools/list handshake');
+  }
+
+  const installProject = path.join(workspace, 'host-install-project');
+  mkdirSync(installProject);
+  const hostResult = spawnSync(
+    process.execPath,
+    [
+      bundle,
+      'host',
+      'setup',
+      '--host',
+      'claude-code,hermes,qoder-cn,trae-cn',
+      '--write',
+      '--cli-path',
+      bundle,
+    ],
+    {
+      cwd: installProject,
+      encoding: 'utf8',
+      timeout: 60000,
+      env: {
+        ...process.env,
+        HOME: home,
+        USERPROFILE: home,
+        APPDATA: path.join(home, 'AppData', 'Roaming'),
+        HERMES_HOME: path.join(home, '.hermes'),
+        ASSAY_SKIP_HOST_CLI: '1',
+      },
+    },
+  );
+  if (hostResult.status !== 0) {
+    process.stderr.write(hostResult.stdout ?? '');
+    process.stderr.write(hostResult.stderr ?? '');
+    throw new Error('packed CLI host setup failed');
+  }
+  for (const relative of [
+    '.claude/skills/assay/SKILL.md',
+    '.qoder/skills/assay/SKILL.md',
+    '.trae/skills/assay/SKILL.md',
+    '.agents/skills/assay/SKILL.md',
+    '.assay/hermes.json',
+    '.mcp.json',
+  ]) {
+    if (!existsSync(path.join(installProject, relative))) {
+      throw new Error(`host setup did not create ${relative}`);
+    }
+  }
+  if (!existsSync(path.join(home, '.hermes', 'plugins', 'assay', '__init__.py'))) {
+    throw new Error('host setup did not install the Hermes plugin');
   }
 
   process.stdout.write(`package ok: ${report.filename} (${String(files.size)} files, bin and assets verified)\n`);

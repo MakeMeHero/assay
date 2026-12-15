@@ -224,6 +224,21 @@ class AssayHermesPluginTest(unittest.TestCase):
         self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["event_id"], events[1]["event_id"])
 
+    def test_assay_command_runner_is_supported(self):
+        os.environ["ASSAY_FAKE_SCENARIO"] = "pass"
+        config = json.loads(self.config.read_text(encoding="utf-8"))
+        config.pop("assay_cli", None)
+        config.pop("node", None)
+        config["assay_command"] = [sys.executable, str(self.fake_cli)]
+        self.config.write_text(json.dumps(config), encoding="utf-8")
+        self.plugin._CONFIG_CACHE.clear()
+        self.assertIsNone(
+            self.plugin._on_pre_verify(
+                session_id="s9", coding=True, attempt=0, final_response="done", changed_paths=["src/a.js"]
+            )
+        )
+        self.assertEqual([call["command"] for call in self.calls()], ["event", "gate"])
+
 
 if __name__ == "__main__":
     unittest.main()

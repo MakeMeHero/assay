@@ -13,6 +13,7 @@ import {
 } from './commands-manage.js';
 import { commandOnboard } from './commands-onboard.js';
 import { commandHostSetup } from './commands-host.js';
+import { cliPackageVersion } from './hosts.js';
 import { commandManual, commandStart, commandStatus, renderHome } from './commands-start.js';
 import {
   commandEvidenceShow,
@@ -85,10 +86,10 @@ Getting started:
 
 Usage:
   assay init
-  assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host <id[,id]>] [--git-hook] [--skip-run] [--force] [--yes]
+  assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host auto|all|<id[,id]>] [--git-hook|--no-git-hook] [--cli-path <path>] [--skip-run] [--force] [--yes]
   assay status
   assay manual [--path]
-  assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force]
+  assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] [--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host auto|all|<id[,id]>] [--git-hook|--no-git-hook] [--cli-path <path>] [--skip-run] [--force]
   assay doctor [--verbose] [--host <name>]
   assay provider conformance --module <file> [--manifest <file>] [--samples <file>] [--json]
   assay provider certify --module <file> --samples <file> [--out <file>] [--now <iso>] [--json]
@@ -103,7 +104,7 @@ Usage:
   assay gate report [--out <report.json>]
   assay task show <task_id>
   assay event record [--file <event.json>]
-  assay host setup --host <id[,id]> [--write] [--global] [--force]
+  assay host setup --host auto|all|<id[,id]> [--write] [--global] [--force] [--cli-path <path>]
   assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
   assay hook install --git [--pre-commit] [--force] [--cli-path <path>]
   assay hook claude
@@ -226,7 +227,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     return 0;
   }
   if (argv[0] === '--version' || argv[0] === 'version') {
-    process.stdout.write('assay 0.2.0\n');
+    process.stdout.write(`assay ${cliPackageVersion()}\n`);
     return 0;
   }
 
@@ -253,14 +254,14 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   }
   if (command === 'start') {
     const parsed = parseOptions(argv.slice(1), {
-      boolean: ['help', 'skip-run', 'force', 'yes', 'git-hook'],
-      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by', 'host'],
+      boolean: ['help', 'skip-run', 'force', 'yes', 'git-hook', 'no-git-hook'],
+      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by', 'host', 'cli-path'],
     });
     if (parsed.booleans.has('help')) {
       process.stdout.write(
         'Usage: assay start [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] ' +
-          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host <id[,id]>] [--git-hook] ' +
-          '[--skip-run] [--force] [--yes]\n',
+          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host auto|all|<id[,id]>] ' +
+          '[--git-hook|--no-git-hook] [--cli-path <path>] [--skip-run] [--force] [--yes]\n',
       );
       return 0;
     }
@@ -300,13 +301,14 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
 
   if (command === 'onboard') {
     const parsed = parseOptions(argv.slice(1), {
-      boolean: ['help', 'skip-run', 'force'],
-      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by'],
+      boolean: ['help', 'skip-run', 'force', 'git-hook', 'no-git-hook'],
+      allowed: ['goal', 'task-id', 'project', 'workspace', 'pack', 'out', 'approved-by', 'host', 'cli-path'],
     });
     if (parsed.booleans.has('help')) {
       process.stdout.write(
         'Usage: assay onboard [--goal <text>] [--task-id <id>] [--project <dir>] [--workspace <dir>] ' +
-          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--skip-run] [--force]\n',
+          '[--pack <pack.yaml>] [--out <file>] [--approved-by <name>] [--host auto|all|<id[,id]>] ' +
+          '[--git-hook|--no-git-hook] [--cli-path <path>] [--skip-run] [--force]\n',
       );
       return 0;
     }

@@ -77,7 +77,7 @@ flowchart LR
 | 📄 | **Reviewable report** | Four parts: verified / self-reported only / unverified / failures and remediation |
 | 🔁 | **Regression assets** | Evidence replay, environment re-run, failure-to-sample, Pack diff, CI + JUnit |
 | 🔏 | **Result credential** | Ed25519 signature, coverage scope, revocation snapshots; downstream validates usage and context |
-| 🔌 | **Cross-host** | Claude Code and Hermes tested; CLI / MCP are universal entry points |
+| 🔌 | **Cross-host** | Claude Code and Hermes tested; Qoder CN / Trae CN L1 setup (skill + MCP + git hook, status `unverified`); CLI / MCP are universal entry points |
 | 🏢 | **Enterprise scenarios** | Read-only Browser, Database, Enterprise API and Kubernetes providers plus tenant isolation |
 
 **Typical uses:**
@@ -106,7 +106,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["Host / Agent"]
-        H["Claude Code · Hermes · CLI · MCP · CI"]
+        H["Claude Code · Hermes · Qoder CN · Trae CN · CLI · MCP · CI"]
     end
     subgraph ACCESS["Access layer"]
         A["Hook · Adapter · MCP Server · CLI"]
@@ -234,13 +234,15 @@ cd <your-project>
 npx -y @makemehero008/assay start --goal "what counts as done, e.g. bad credentials return 401 and create no session"
 ```
 
-One command runs: `init → compile Pack → freeze → lint → smoke run → install the Claude Code hook`.
+One command runs: `init → compile Pack → lint → freeze → smoke run → install the Claude Code hook`.
 
 ```text
-onboard: config    assay.config.json
-onboard: pack      compiled draft pack.yaml
-onboard: freeze    status=frozen approved_by=<name>
-onboard: smoke     engine ok (exit 0)
+# excerpt from the first run
+onboard: freeze    status=frozen approved_by=<git user.name>
+onboard: freeze    digest=sha256:…
+run_id:  run_…
+verdict: PASS
+onboard: smoke     engine ok (exit 0); verdict reflects the current task state, not onboarding health
 onboard: done
 ```
 
@@ -261,12 +263,40 @@ npx -y @makemehero008/assay report show <run_id>
 
 > ⚠️ The evidence directory must live outside the workspace; `assay start` configures this automatically. Do not move it back inside the project.
 
+### 🤝 Using with other agents (Claude Code / Hermes / Qoder CN / Trae CN)
+
+Run one command from the root of a Git repository (the Pack is compiled and frozen automatically):
+
+```bash
+npx -y @makemehero008/assay start --host all --yes
+# only hosts detected on this machine: --host auto
+# explicit hosts: --host claude-code,hermes,qoder-cn,trae-cn
+```
+
+The command runs `init → compile Pack → lint → freeze → smoke-run` and installs every selected host:
+
+- **Claude Code**: `.claude/skills/assay/SKILL.md`, `.claude/settings.json` hooks, project `.mcp.json`;
+- **Hermes**: `$HERMES_HOME/plugins/assay` plugin and `.assay/hermes.json`;
+- **Qoder CN / Trae CN**: `.agents/skills` plus host skill directories and MCP configs (`~/.qoder-cn/mcp.json`, `%APPDATA%/Trae CN/User/mcp.json`, keeping other servers);
+- **git boundary**: `.git/hooks/pre-push` is installed by default when `--host` is given (`--no-git-hook` disables it).
+
+Generated MCP and hook configs reference the installed CLI automatically; npx runs are pinned to the current version (`@makemehero008/assay@<version>`), so no manual local-path setup is needed (`--cli-path` is for pre-release local debugging only). Before reporting success the installer spawns the configured MCP command and verifies the initialize + tools/list handshake (7 tools). Restart the host once after installation; `assay doctor --host <id>` shows readiness checks.
+
+You can also run the steps separately: `assay host setup --host qoder-cn,trae-cn --write` (skills and MCP config only; `--global` writes user-level skill directories) and `assay hook install --git` (pre-push hook only; `--pre-commit` switches to pre-commit).
+
+- In-session: Qoder CN / Trae CN receive advisory guidance (skill + MCP) and do not intercept completion messages.
+- At landing: `git push` runs `assay pack run` first; FAILED / UNKNOWN / tool errors block the push.
+- `git push --no-verify` bypasses the hook; `assay ci` still applies on the CI side.
+
+Qoder CN / Trae CN remain `unverified` until accepted in a real session (`doctor` also shows local readiness checks); check with `assay doctor --host qoder-cn`.
+
 **Common commands:**
 
 | Command | Purpose |
 |---|---|
 | `assay start` | 🚀 One-command onboarding |
 | `assay status` | 📊 Show status and next actions |
+| `assay host setup` | 🤝 Configure skills and MCP for Qoder CN / Trae CN |
 | `assay pack run` | 🧪 Run verification; exit codes `0=PASS / 1=FAILED / 2=UNKNOWN / 3=tool error` |
 | `assay gate run` | 🛡️ Completion gate decision |
 | `assay report show` | 📄 Four-part report |
@@ -289,10 +319,11 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 
 | To learn about | Read |
 |---|---|
-| 📖 Illustrated onboarding and FAQ | [HTML manual](assay-manual.html) |
-| 🧭 Product overview and stage status | [Product vision](assay-product-vision-c4f8.html) |
+| 📖 Illustrated onboarding and FAQ | [HTML manual](符验使用手册.html) |
+| 🧭 Product overview and stage status | [Product vision](符验产品形态.html) |
 | 🗺️ Roadmap, terminology and stage-exit rules | [Staged implementation baseline](doc/README.md) |
 | 📐 Pack specification 1.0.0-rc.1 | [P7 Pack specification](doc/P7_Pack规范_v1.0.md) |
+| 🤝 Multi-host setup (Qoder CN / Trae CN) | [Design](doc/跨宿主强制接入设计_V0.1.md) · [Plan](doc/跨宿主强制接入实施计划_V0.1.md) · [Acceptance record](doc/跨宿主接入验收记录.md) |
 | 🗂️ Acceptance evidence per stage | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
 License not yet selected (TBD).

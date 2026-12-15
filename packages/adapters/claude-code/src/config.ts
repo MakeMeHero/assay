@@ -52,10 +52,9 @@ export function hookCommand(cliPath: string): string {
   return `node "${cliPath.replaceAll('"', '\\"')}" hook claude`;
 }
 
-export function hookSettingsSnippet(cliPath: string): Record<string, unknown> {
-  const command = hookCommand(cliPath);
-  const entry = [{ hooks: [{ type: 'command', command, timeout: 120 }] }];
-  const fastEntry = [{ hooks: [{ type: 'command', command, timeout: 15 }] }];
+export function hookSettingsSnippetForCommand(cliCommand: string): Record<string, unknown> {
+  const entry = [{ hooks: [{ type: 'command', command: cliCommand, timeout: 120 }] }];
+  const fastEntry = [{ hooks: [{ type: 'command', command: cliCommand, timeout: 15 }] }];
   return {
     hooks: {
       UserPromptSubmit: fastEntry,
@@ -65,6 +64,10 @@ export function hookSettingsSnippet(cliPath: string): Record<string, unknown> {
       SessionEnd: fastEntry,
     },
   };
+}
+
+export function hookSettingsSnippet(cliPath: string): Record<string, unknown> {
+  return hookSettingsSnippetForCommand(hookCommand(cliPath));
 }
 
 interface HookSettings {
@@ -89,7 +92,7 @@ function containsHook(entries: unknown, command: string): boolean {
  * Merge Assay hook entries into the project-level .claude/settings.json without
  * removing or rewriting existing hooks. User-level settings are never touched.
  */
-export function writeHookSettings(projectRoot: string, cliPath: string): string {
+export function writeHookSettingsCommand(projectRoot: string, cliCommand: string): string {
   const file = path.join(projectRoot, ADAPTER_SETTINGS_RELATIVE_PATH);
   let document: HookSettings = {};
   if (existsSync(file)) {
@@ -100,7 +103,9 @@ export function writeHookSettings(projectRoot: string, cliPath: string): string 
       throw new AdapterConfigError(`cannot parse ${file}: ${(error as Error).message}`);
     }
   }
-  const snippet = hookSettingsSnippet(cliPath) as { hooks: Record<string, Array<{ hooks: Array<{ type: string; command: string; timeout: number }> }>> };
+  const snippet = hookSettingsSnippetForCommand(cliCommand) as {
+    hooks: Record<string, Array<{ hooks: Array<{ type: string; command: string; timeout: number }> }>>;
+  };
   if (document.hooks !== undefined && (typeof document.hooks !== 'object' || Array.isArray(document.hooks))) {
     throw new AdapterConfigError(`${file}: hooks must be an object`);
   }
@@ -115,4 +120,8 @@ export function writeHookSettings(projectRoot: string, cliPath: string): string 
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
   return file;
+}
+
+export function writeHookSettings(projectRoot: string, cliPath: string): string {
+  return writeHookSettingsCommand(projectRoot, hookCommand(cliPath));
 }

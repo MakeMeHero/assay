@@ -127,15 +127,7 @@ assay/
 │  ├─ schemas/           pack / evidence / verdict / event 的 JSON Schema
 │  ├─ storage/           SQLite（P0）→ PostgreSQL（P6）
 │  ├─ runtime/           状态机、调度、超时、取消、结果聚合
-│  ├─ providers/
-│  │  ├─ file/           P0
-│  │  ├─ git/            P0
-│  │  ├─ test/           P0，P1 升级
-│  │  ├─ http/           P0
-│  │  ├─ browser/        P6
-│  │  ├─ database/       P6
-│  │  ├─ enterprise/     P6
-│  │  └─ kubernetes/     P6
+│  ├─ providers/         file / git / test / http / browser / database / enterprise-api / kubernetes Provider（单包）
 │  ├─ compiler/          Contract Compiler（模板 + 模型辅助）P1
 │  ├─ qualification/     Pack Qualification  P1
 │  ├─ gate/              Completion Gate    P2
@@ -148,14 +140,20 @@ assay/
 │     ├─ mock-host/      P3（CI 契约测试基座）
 │     ├─ claude-code/    P2
 │     ├─ hermes/         P3（已发布，L2 Python 薄适配器）
-│     ├─ deepseek-harness/ 兼容（MCP/CLI，不验证）
-│     └─ workbuddy/      兼容（MCP/CLI，不验证）
+│     └─ contract/       宿主能力目录与契约测试公共层
 ├─ fixtures/             已知正确 / 已知错误 / 对抗样本
 ├─ demo/
 │  ├─ coding-negative-discount/   P1 完整演示
-│  └─ mock-devops/                P1 第二个演示
-└─ docs/                 本阶段文档
+│  └─ p1-devops/                  P1 第二个演示
+├─ skills/assay/         Agent Skill 单一事实源
+├─ doc/                  本阶段文档
+├─ 符验使用手册.html     图文使用手册
+├─ 符验README展示页.html 项目展示页
+├─ 符验产品形态.html     产品全貌与阶段状态
+└─ 符验P0-P7状态报告.html P0–P7 完成度仪表盘
 ```
+
+DeepSeek Harness、WorkBuddy 等其他 Agent 只保留 MCP / CLI 兼容路径，没有单独的适配器目录。
 
 ---
 
@@ -183,6 +181,9 @@ assay/
 | [P7_Pack规范_v1.0.md](./P7_Pack规范_v1.0.md) | RC.1 规范文本：`spec_version`、向后兼容/废弃、Pack 不变量、Provider SDK、一致性、能力与边界、v1.0 升级条件 |
 | [P7_验收记录.md](./P7_验收记录.md) | P7 本地交付、公开基准、SDK/认证、互操作、8 条红线、下游复核、范围例外与阶段出口关闭 |
 | [P7_阶段出口决定.md](./P7_阶段出口决定.md) | 范围例外批准、残余风险、复审条件与禁止表述 |
+| [跨宿主强制接入设计_V0.1.md](./跨宿主强制接入设计_V0.1.md) | `assay start --host` / `host setup` / `hook install --git` / Skill 与 MCP 接入设计（0.2.0） |
+| [跨宿主强制接入实施计划_V0.1.md](./跨宿主强制接入实施计划_V0.1.md) | 跨宿主接入实施步骤、测试与发布记录 |
+| [跨宿主接入验收记录.md](./跨宿主接入验收记录.md) | Qoder CN / Trae CN 接入与 git pre-push 硬边界验收记录（宿主保持 unverified） |
 
 ---
 

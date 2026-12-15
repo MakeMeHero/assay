@@ -610,7 +610,7 @@ if (!only || only === 'docs') {
   const acceptance = exists(acceptanceFile) ? readFileSync(path.join(repo, acceptanceFile), 'utf8') : '';
   const decisionFile = 'doc/P7_阶段出口决定.md';
   const decision = exists(decisionFile) ? readFileSync(path.join(repo, decisionFile), 'utf8') : '';
-  const html = readFileSync(path.join(repo, 'assay-product-vision-c4f8.html'), 'utf8');
+  const html = readFileSync(path.join(repo, '符验产品形态.html'), 'utf8');
   const issues = [];
   for (const [label, text] of [
     ['README', readme],

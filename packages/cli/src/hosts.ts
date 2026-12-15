@@ -1,13 +1,18 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findHostCatalogEntry, probeHost } from '@assay/adapter-contract';
+import { loadPackFile } from '@assay/schemas';
+import { UsageError } from './args.js';
 
 export interface HostMcpSpec {
   configPath: string;
   format: 'json';
   verified: boolean;
+  scope?: 'user' | 'project';
 }
 
 export interface HostSetupSpec {
@@ -24,13 +29,28 @@ export interface HostSetupSpec {
   note: string;
 }
 
+export const ALL_HOST_IDS = ['claude-code', 'hermes', 'qoder-cn', 'trae-cn'] as const;
+
 export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
+  {
+    id: 'claude-code',
+    displayName: 'Claude Code',
+    projectSkillsDir: '.claude/skills',
+    globalSkillsDir: '~/.claude/skills',
+    mcp: { configPath: '.mcp.json', format: 'json', verified: true, scope: 'project' },
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP/CLI',
+    status: 'released',
+    note: 'Stop 阻断与同会话继续已在 2.1.346 headless 实测；start 同时写入项目级 hooks',
+  },
   {
     id: 'qoder-cn',
     displayName: 'Qoder CN',
     projectSkillsDir: '.qoder/skills',
     globalSkillsDir: '~/.qoder-cn/skills',
-    mcp: { configPath: '~/.qoder-cn/mcp.json', format: 'json', verified: true },
+    mcp: { configPath: '~/.qoder-cn/mcp.json', format: 'json', verified: true, scope: 'user' },
     level: 'L1',
     canBlockStop: false,
     autoEvents: false,
@@ -43,13 +63,26 @@ export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
     displayName: 'Trae CN',
     projectSkillsDir: '.trae/skills',
     globalSkillsDir: '~/.trae-cn/skills',
-    mcp: { configPath: '%APPDATA%/Trae CN/User/mcp.json', format: 'json', verified: true },
+    mcp: { configPath: '%APPDATA%/Trae CN/User/mcp.json', format: 'json', verified: true, scope: 'user' },
     level: 'L1',
     canBlockStop: false,
     autoEvents: false,
     degradation: '仅主动验证 + git/CI 边界',
     status: 'unverified',
     note: 'skills 目录与 User/mcp.json 已在真机确认；会话内阻断与自动事件未核实',
+  },
+  {
+    id: 'hermes',
+    displayName: 'Hermes',
+    projectSkillsDir: '.agents/skills',
+    globalSkillsDir: '~/.hermes/skills',
+    mcp: null,
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP/CLI',
+    status: 'released',
+    note: 'pre_verify 插件已实测：PASS 放行；FAILED 返回 block 同会话继续',
   },
 ];
 
@@ -67,6 +100,100 @@ export function expandPathTemplate(template: string, home = os.homedir(), env = 
     return value;
   });
   return result;
+}
+
+export function detectInstalledHosts(home = os.homedir(), env = process.env): string[] {
+  const detected = new Set<string>();
+  const claudeDir = env.CLAUDE_CONFIG_DIR?.trim() ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, '.claude');
+  if (existsSync(claudeDir)) detected.add('claude-code');
+  const hermesDir = env.HERMES_HOME?.trim() ? path.resolve(env.HERMES_HOME) : path.join(home, '.hermes');
+  if (existsSync(hermesDir)) detected.add('hermes');
+  if (existsSync(path.join(home, '.qoder-cn'))) detected.add('qoder-cn');
+  const appData = env.APPDATA?.trim() || path.join(home, 'AppData', 'Roaming');
+  if (existsSync(path.join(appData, 'Trae CN')) || existsSync(path.join(home, '.trae-cn'))) detected.add('trae-cn');
+  return ALL_HOST_IDS.filter((id) => detected.has(id));
+}
+
+export function parseHostSelection(raw: string | undefined): string[] | null {
+  const text = raw?.trim();
+  if (!text) return null;
+  const selected = new Set<string>();
+  for (const token of text.split(',').map((item) => item.trim()).filter((item) => item.length > 0)) {
+    if (token === 'all') {
+      for (const id of ALL_HOST_IDS) selected.add(id);
+      continue;
+    }
+    if (token === 'auto') {
+      const detected = detectInstalledHosts();
+      if (detected.length === 0) {
+        throw new UsageError(
+          'no supported host detected (Claude Code, Hermes, Qoder CN, Trae CN); pass --host explicitly',
+        );
+      }
+      for (const id of detected) selected.add(id);
+      continue;
+    }
+    if (!findHostSetupSpec(token)) throw new UsageError(`unknown host: ${token}`);
+    selected.add(token);
+  }
+  if (selected.size === 0) return null;
+  return ALL_HOST_IDS.filter((id) => selected.has(id));
+}
+
+export function hermesHomePath(env = process.env, home = os.homedir()): string {
+  const explicit = env.HERMES_HOME?.trim();
+  return explicit ? path.resolve(explicit) : path.join(home, '.hermes');
+}
+
+export function cliPackageVersion(): string {
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'),
+    ) as { version?: unknown };
+    if (typeof manifest.version === 'string' && manifest.version.length > 0) return manifest.version;
+  } catch {
+    // fall back below
+  }
+  return '0.0.0';
+}
+
+export interface CliInvocation {
+  command: string;
+  args: string[];
+}
+
+/**
+ * Host configs must not point at an ephemeral local build by hand. A persistent
+ * install (global bin or checked-out dist) is referenced directly; an npx cache
+ * run resolves to the pinned published version so the config stays valid after
+ * the cache entry is evicted.
+ */
+export function resolveCliInvocation(options: { cliPath?: string | null } = {}): CliInvocation {
+  const explicit = options.cliPath?.trim();
+  if (explicit) return { command: 'node', args: [path.resolve(explicit)] };
+  const current = process.argv[1];
+  if (current && existsSync(current) && !/_npx[\\/]/i.test(current)) {
+    return { command: 'node', args: [path.resolve(current)] };
+  }
+  return { command: 'npx', args: ['-y', `@makemehero008/assay@${cliPackageVersion()}`] };
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/** Command prefix for POSIX-style shell scripts (git hooks). */
+export function cliShellCommand(invocation: CliInvocation = resolveCliInvocation()): string {
+  if (invocation.command === 'node') return `node ${shellQuote(invocation.args[0] as string)}`;
+  return [invocation.command, ...invocation.args].map(shellQuote).join(' ');
+}
+
+/** Command prefix for host hook JSON (double quotes on Windows and POSIX shells). */
+export function cliQuotedCommand(invocation: CliInvocation = resolveCliInvocation()): string {
+  if (invocation.command === 'node') {
+    return `node "${(invocation.args[0] as string).replaceAll('"', '\\"')}"`;
+  }
+  return [invocation.command, ...invocation.args].join(' ');
 }
 
 function modulePackageRoot(): string {
@@ -87,6 +214,27 @@ export async function readSkillTemplate(): Promise<string> {
     }
   }
   throw new Error(`SKILL.md not found; looked in: ${candidates.join(', ')}`);
+}
+
+export async function readHermesPluginTemplate(): Promise<{ pluginYaml: string; initPy: string }> {
+  const packageRoot = modulePackageRoot();
+  const candidates = [
+    path.join(packageRoot, 'hermes'),
+    path.resolve(packageRoot, '..', 'adapters', 'hermes'),
+    path.resolve(packageRoot, '..', '..', 'packages', 'adapters', 'hermes'),
+  ];
+  for (const dir of candidates) {
+    try {
+      const [pluginYaml, initPy] = await Promise.all([
+        readFile(path.join(dir, 'plugin.yaml'), 'utf8'),
+        readFile(path.join(dir, '__init__.py'), 'utf8'),
+      ]);
+      return { pluginYaml, initPy };
+    } catch {
+      // try next candidate
+    }
+  }
+  throw new Error(`Hermes plugin assets not found; looked in: ${candidates.join(', ')}`);
 }
 
 async function writeFileIfChanged(file: string, content: string): Promise<boolean> {
@@ -130,13 +278,10 @@ export async function writeSkillForHosts(options: {
 }
 
 export function assayMcpEntry(projectRoot: string, cliPath?: string): Record<string, unknown> {
-  const workspaceArgs = ['mcp', 'serve', '--workspace', path.resolve(projectRoot)];
-  if (cliPath) {
-    return { command: 'node', args: [path.resolve(cliPath), ...workspaceArgs] };
-  }
+  const invocation = resolveCliInvocation({ cliPath });
   return {
-    command: 'npx',
-    args: ['-y', '@makemehero008/assay', ...workspaceArgs],
+    command: invocation.command,
+    args: [...invocation.args, 'mcp', 'serve', '--workspace', path.resolve(projectRoot)],
   };
 }
 
@@ -155,7 +300,10 @@ export async function installMcpConfig(
   options: { force?: boolean; cliPath?: string } = {},
 ): Promise<McpInstallResult> {
   if (!spec.mcp) return { file: '', action: 'skipped' };
-  const file = expandPathTemplate(spec.mcp.configPath);
+  const file =
+    spec.mcp.scope === 'project'
+      ? path.join(projectRoot, spec.mcp.configPath)
+      : expandPathTemplate(spec.mcp.configPath);
   if (!spec.mcp.verified && !options.force) return { file, action: 'skipped' };
 
   let document: Record<string, unknown> = {};
@@ -195,6 +343,163 @@ export async function installMcpConfig(
   return { file, action: existing === undefined ? 'created' : 'updated' };
 }
 
+function quoteWindowsArg(value: string): string {
+  return /[\s"]/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
+}
+
+export interface McpVerifyResult {
+  ok: boolean;
+  detail: string;
+  tools: string[];
+}
+
+/**
+ * Spawn the exact MCP command that was written to the host config and verify
+ * initialize + tools/list. This catches stale CLI versions and missing flags
+ * before the installer reports success.
+ */
+export function verifyMcpServerEntry(entry: unknown, timeoutMs = 45000): McpVerifyResult {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    return { ok: false, detail: 'missing assay MCP entry', tools: [] };
+  }
+  const record = entry as { command?: unknown; args?: unknown };
+  const command = typeof record.command === 'string' ? record.command : '';
+  const args = Array.isArray(record.args) ? record.args.map(String) : [];
+  if (!command) return { ok: false, detail: 'MCP entry has no command', tools: [] };
+  const input = [
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'assay-install-check', version: '0' } },
+    }),
+    JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+    '',
+  ].join('\n');
+  let result;
+  if (command === 'node') {
+    result = spawnSync(process.execPath, args, { input, encoding: 'utf8', timeout: timeoutMs, windowsHide: true });
+  } else if (process.platform === 'win32') {
+    const line = [command, ...args].map(quoteWindowsArg).join(' ');
+    result = spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', line], {
+      input,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      windowsHide: true,
+    });
+  } else {
+    result = spawnSync(command, args, { input, encoding: 'utf8', timeout: timeoutMs, windowsHide: true });
+  }
+  if (result.error) return { ok: false, detail: result.error.message, tools: [] };
+  const stdout = result.stdout ?? '';
+  const stderr = result.stderr ?? '';
+  const tools: string[] = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{')) continue;
+    try {
+      const message = JSON.parse(trimmed) as { id?: unknown; result?: { tools?: Array<{ name?: unknown }> } };
+      if (message.id === 2 && message.result && Array.isArray(message.result.tools)) {
+        for (const tool of message.result.tools) {
+          if (typeof tool.name === 'string') tools.push(tool.name);
+        }
+      }
+    } catch {
+      // ignore non-JSON output
+    }
+  }
+  if (!tools.includes('assay_verify')) {
+    const detail = (stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' ').slice(0, 300);
+    return {
+      ok: false,
+      detail: `handshake failed (exit ${String(result.status)}): ${detail || 'assay_verify not listed'}`,
+      tools,
+    };
+  }
+  return { ok: true, detail: `${tools.length} tools: ${tools.join(', ')}`, tools };
+}
+
+export interface HermesInstallResult {
+  pluginDir: string;
+  configFile: string;
+  changed: boolean;
+}
+
+export async function installHermesPlugin(options: {
+  projectRoot: string;
+  packPath?: string | null;
+  taskId?: string;
+  workspace?: string;
+  mode?: 'audit' | 'enforce';
+  repoId?: string;
+  cliPath?: string;
+  runHermesCli?: boolean;
+}): Promise<HermesInstallResult> {
+  const projectRoot = path.resolve(options.projectRoot);
+  const { pluginYaml, initPy } = await readHermesPluginTemplate();
+  const pluginDir = path.join(hermesHomePath(), 'plugins', 'assay');
+  const changedYaml = await writeFileIfChanged(path.join(pluginDir, 'plugin.yaml'), pluginYaml);
+  const changedPy = await writeFileIfChanged(path.join(pluginDir, '__init__.py'), initPy);
+
+  let packRelative = 'pack.yaml';
+  let taskId = options.taskId ?? 'hermes-task';
+  if (options.packPath && existsSync(options.packPath)) {
+    try {
+      const pack = loadPackFile(options.packPath);
+      packRelative = path.relative(projectRoot, options.packPath).split(path.sep).join('/') || 'pack.yaml';
+      taskId = options.taskId ?? pack.task_id;
+    } catch {
+      // keep defaults when the Pack cannot be read
+    }
+  }
+
+  const invocation = resolveCliInvocation({ cliPath: options.cliPath });
+  const config: Record<string, unknown> = {
+    project_root: projectRoot,
+    task_id: taskId,
+    pack: packRelative,
+    workspace: options.workspace ?? '.',
+    mode: options.mode ?? 'audit',
+    repo_id: options.repoId ?? 'default',
+    timeout_seconds: 120,
+  };
+  if (invocation.command === 'node') {
+    config.node = 'node';
+    config.assay_cli = invocation.args[0];
+  } else {
+    config.assay_command = [...invocation.args];
+  }
+
+  if (process.env.ASSAY_SKIP_HOST_CLI !== '1') {
+    const entry = findHostCatalogEntry('hermes');
+    if (entry) {
+      const probe = probeHost(entry);
+      if (probe.installed && probe.version && probe.version !== 'builtin') {
+        config.hermes_version = probe.version;
+        if (entry.host_version_range) config.hermes_version_range = { ...entry.host_version_range };
+      }
+    }
+  }
+
+  const configFile = path.join(projectRoot, '.assay', 'hermes.json');
+  const changedConfig = await writeFileIfChanged(configFile, `${JSON.stringify(config, null, 2)}\n`);
+
+  if (options.runHermesCli !== false && process.env.ASSAY_SKIP_HOST_CLI !== '1') {
+    try {
+      const entry = findHostCatalogEntry('hermes');
+      if (entry && probeHost(entry).installed) {
+        const cliArgs = process.platform === 'win32' ? ['/d', '/s', '/c', 'hermes plugins enable assay'] : ['plugins', 'enable', 'assay'];
+        const cliBin = process.platform === 'win32' ? (process.env.ComSpec ?? 'cmd.exe') : 'hermes';
+        spawnSync(cliBin, cliArgs, { encoding: 'utf8', timeout: 15000, windowsHide: true });
+      }
+    } catch {
+      // enabling is best-effort; plugin files and config are already written
+    }
+  }
+
+  return { pluginDir, configFile, changed: changedYaml || changedPy || changedConfig };
+}
+
 export function findProjectPack(projectRoot: string, preferred?: string | null): string | null {
   const candidates: string[] = [];
   if (preferred) candidates.push(preferred);
@@ -214,15 +519,6 @@ export function findProjectPack(projectRoot: string, preferred?: string | null):
   return null;
 }
 
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`;
-}
-
-function cliCommandForHook(cliPath: string): string {
-  if (cliPath.includes('_npx')) return 'npx -y @makemehero008/assay';
-  return `node ${shellQuote(cliPath)}`;
-}
-
 export interface GitHookInstallResult {
   file: string;
   action: 'created' | 'updated' | 'unchanged';
@@ -230,7 +526,7 @@ export interface GitHookInstallResult {
 
 export async function installGitHook(options: {
   projectRoot: string;
-  cliPath: string;
+  invocation: CliInvocation;
   hook: 'pre-push' | 'pre-commit';
   packRelative: string;
   force?: boolean;
@@ -241,7 +537,7 @@ export async function installGitHook(options: {
   }
   const file = path.join(hooksDir, options.hook);
   const marker = '# assay-managed';
-  const command = cliCommandForHook(options.cliPath);
+  const command = cliShellCommand(options.invocation);
   const script = [
     '#!/bin/sh',
     marker,

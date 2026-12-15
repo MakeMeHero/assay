@@ -6,11 +6,23 @@ import path from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
 import { computePackDigest, type VerificationPack } from '@assay/core';
 import { loadPackFile, validatePackDocument } from '@assay/schemas';
+import { Store } from '@assay/storage';
 import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { commandInit, commandPackCompile, commandPackLint, commandPackRun } from './commands-manage.js';
 import { commandHookInstall } from './commands-gate.js';
 import { UsageError, type ParsedArgs } from './args.js';
-import { findHostSetupSpec, findProjectPack, installGitHook, installMcpConfig, writeSkillForHosts } from './hosts.js';
+import {
+  assayMcpEntry,
+  findHostSetupSpec,
+  findProjectPack,
+  installGitHook,
+  installHermesPlugin,
+  installMcpConfig,
+  parseHostSelection,
+  resolveCliInvocation,
+  verifyMcpServerEntry,
+  writeSkillForHosts,
+} from './hosts.js';
 import { resolveWorkspace } from './support.js';
 
 function commandArgs(
@@ -71,7 +83,7 @@ function ensureEvidenceOutsideWorkspace(config: ResolvedConfig, workspace: strin
   const external = path.resolve(root, '..', '.assay-evidence', path.basename(root) || 'project');
   mkdirSync(external, { recursive: true });
   const document = JSON.parse(readFileSync(config.path, 'utf8')) as Record<string, unknown>;
-  document.evidence_dir = path.relative(root, external) || '.';
+  document.evidence_dir = path.relative(root, external).split(path.sep).join('/') || '.';
   writeFileSync(config.path, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
   process.stdout.write(`onboard: config    evidence_dir moved outside the workspace -> ${external}\n`);
   return loadConfig(root);
@@ -100,6 +112,8 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   const packOption = parsed.flags.get('pack');
   const out = parsed.flags.get('out') ?? 'pack.yaml';
   const force = parsed.booleans.has('force');
+  const hostIds = parseHostSelection(parsed.flags.get('host')) ?? [];
+  const cliPath = parsed.flags.get('cli-path')?.trim() || undefined;
 
   if (packOption && (parsed.flags.has('goal') || parsed.flags.has('task-id') || parsed.flags.has('out') || force)) {
     throw new UsageError('--pack cannot be combined with --goal, --task-id, --out or --force');
@@ -120,7 +134,15 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
 
   const packPath = path.resolve(projectRoot, packOption ?? out);
   let pack: VerificationPack;
+  let previousPack: VerificationPack | null = null;
   let compiled = false;
+  if (existsSync(packPath)) {
+    try {
+      previousPack = loadPackFile(packPath);
+    } catch {
+      // An unreadable previous Pack cannot be reused.
+    }
+  }
 
   if (packOption) {
     if (!existsSync(packPath)) throw new UsageError(`pack does not exist: ${packPath}`);
@@ -167,6 +189,32 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
     if (exit !== 0) return exit;
     pack = loadPackFile(packPath);
     compiled = true;
+    if (previousPack) {
+      const revision = previousPack.revision + 1;
+      const goalChanged = previousPack.task_goal !== pack.task_goal;
+      const revised: VerificationPack = {
+        ...pack,
+        revision,
+        goal_revision: goalChanged ? previousPack.goal_revision + 1 : previousPack.goal_revision,
+        contract_id: `${pack.task_id}-contract-r${revision}`,
+      };
+      await writeFile(packPath, stringify(revised, { lineWidth: 0 }), 'utf8');
+      pack = loadPackFile(packPath);
+      process.stdout.write(`onboard: pack      revision ${previousPack.revision} -> ${revision}\n`);
+      if (goalChanged) {
+        const store = new Store(config.database);
+        try {
+          const existingTask = store.getTask(pack.task_id);
+          if (existingTask && existingTask.goal_revision === previousPack.goal_revision) {
+            store.updateTaskGoal(pack.task_id, pack.task_goal, pack.goal_revision, 'assay-cli');
+          }
+        } catch {
+          // the smoke run reports any remaining task state conflict
+        } finally {
+          store.close();
+        }
+      }
+    }
   }
 
   const lintExit = await commandPackLint(projectRoot, commandArgs([packPath], { workspace: workspaceArgument }));
@@ -199,10 +247,13 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   if (pack.status !== 'frozen' && pack.status !== 'qualified') {
     throw new UsageError('Pack is not frozen after onboarding');
   }
-  const hookExit = await commandHookInstall(
-    projectRoot,
-    commandArgs([], { 'task-id': pack.task_id, pack: packPath, workspace: workspaceArgument }, ['write']),
-  );
+  const hookFlags: Record<string, string | undefined> = {
+    'task-id': pack.task_id,
+    pack: packPath,
+    workspace: workspaceArgument,
+  };
+  if (cliPath) hookFlags['cli-path'] = cliPath;
+  const hookExit = await commandHookInstall(projectRoot, commandArgs([], hookFlags, ['write']));
   if (hookExit !== 0) return hookExit;
 
   const relativeConfig = path.relative(projectRoot, config.path) || 'assay.config.json';
@@ -219,40 +270,56 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   process.stdout.write('  4. Open the manual:  assay manual\n');
   process.stdout.write('  5. Keep the task goal in step with the Pack; use --force to rebuild after changing goals.\n');
 
-  const hostFlag = parsed.flags.get('host')?.trim();
-  const hostIds = hostFlag
-    ? hostFlag
-        .split(',')
-        .map((item) => item.trim())
-        .filter((item) => item.length > 0)
-    : [];
   if (hostIds.length > 0) {
-    for (const id of hostIds) {
-      if (!findHostSetupSpec(id)) throw new UsageError(`unknown host: ${id}`);
-    }
     const skill = await writeSkillForHosts({ projectRoot, hostIds, global: false });
     process.stdout.write(`\nhosts:  ${hostIds.join(', ')}\n`);
     process.stdout.write(`  skill files: ${skill.files.length} (${skill.changed.length} changed)\n`);
     for (const id of hostIds) {
       const spec = findHostSetupSpec(id)!;
-      if (!spec.mcp) continue;
-      const result = await installMcpConfig(spec, projectRoot, { force: true });
-      process.stdout.write(`  mcp ${id}: ${result.file} (${result.action})\n`);
+      if (spec.mcp) {
+        const result = await installMcpConfig(spec, projectRoot, { force: true, cliPath });
+        process.stdout.write(`  mcp ${id}: ${result.file} (${result.action})\n`);
+        const verify = verifyMcpServerEntry(assayMcpEntry(projectRoot, cliPath));
+        if (!verify.ok) {
+          process.stderr.write(`assay: ${id} MCP verification failed: ${verify.detail}\n`);
+          return 3;
+        }
+        process.stdout.write(`  verify ${id}: mcp ok (${verify.tools.length} tools)\n`);
+      }
+      if (id === 'hermes') {
+        const result = await installHermesPlugin({
+          projectRoot,
+          packPath,
+          taskId: pack.task_id,
+          workspace: workspaceArgument,
+          mode: 'audit',
+          cliPath,
+        });
+        process.stdout.write(`  hermes: plugin ${result.pluginDir}\n`);
+        process.stdout.write(`  hermes: config ${path.relative(projectRoot, result.configFile) || path.join('.assay', 'hermes.json')}\n`);
+      }
     }
-    process.stdout.write('  capability:  L1 only; git/CI enforces the landing boundary\n');
+    process.stdout.write('  capability:  L1 hosts rely on git/CI for the landing boundary; L2 hosts add session hooks/plugin\n');
   }
-  if (parsed.booleans.has('git-hook')) {
-    const gitPack = findProjectPack(projectRoot, packPath);
-    if (!gitPack) throw new UsageError('cannot install git hook: no Pack found');
-    const cliPath = process.argv[1];
-    if (!cliPath) throw new UsageError('cannot resolve the Assay CLI path; pass --cli-path');
-    const result = await installGitHook({
-      projectRoot,
-      cliPath: path.resolve(cliPath),
-      hook: 'pre-push',
-      packRelative: path.relative(projectRoot, gitPack).split(path.sep).join('/'),
-    });
-    process.stdout.write(`  git hook:   ${result.file} (${result.action})\n`);
+  const noGitHook = parsed.booleans.has('no-git-hook');
+  const explicitGitHook = parsed.booleans.has('git-hook');
+  const wantsGitHook = !noGitHook && (explicitGitHook || hostIds.length > 0);
+  if (wantsGitHook) {
+    if (!existsSync(path.join(projectRoot, '.git'))) {
+      if (explicitGitHook) throw new UsageError('cannot install git hook: not a git repository');
+      process.stdout.write('  git hook:   skipped (not a git repository)\n');
+    } else {
+      const gitPack = findProjectPack(projectRoot, packPath);
+      if (!gitPack) throw new UsageError('cannot install git hook: no Pack found');
+      const invocation = resolveCliInvocation({ cliPath });
+      const result = await installGitHook({
+        projectRoot,
+        invocation,
+        hook: 'pre-push',
+        packRelative: path.relative(projectRoot, gitPack).split(path.sep).join('/'),
+      });
+      process.stdout.write(`  git hook:   ${result.file} (${result.action})\n`);
+    }
   }
   return 0;
 }

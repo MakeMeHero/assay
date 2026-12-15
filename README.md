@@ -77,7 +77,7 @@ flowchart LR
 | 📄 | **可复核报告** | 四段式：已验证 / 仅自述 / 未验证 / 失败与修复建议 |
 | 🔁 | **回归资产** | 证据回放、环境复跑、失败转样本、Pack diff、CI + JUnit |
 | 🔏 | **结果凭证** | Ed25519 签名、覆盖范围、撤销快照；下游按用途与上下文校验 |
-| 🔌 | **跨宿主** | Claude Code、Hermes 已实测；CLI / MCP 通用入口 |
+| 🔌 | **跨宿主** | Claude Code、Hermes 已实测；Qoder CN / Trae CN 提供 L1 接入（skill + MCP + git 钩子，状态 `unverified`）；CLI / MCP 通用入口 |
 | 🏢 | **企业场景** | 浏览器、数据库、企业 API、Kubernetes 只读 Provider 与租户隔离 |
 
 **典型用法：**
@@ -106,7 +106,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["宿主 / Agent"]
-        H["Claude Code · Hermes · CLI · MCP · CI"]
+        H["Claude Code · Hermes · Qoder CN · Trae CN · CLI · MCP · CI"]
     end
     subgraph ACCESS["接入层"]
         A["Hook · Adapter · MCP Server · CLI"]
@@ -234,13 +234,15 @@ cd <你的项目>
 npx -y @makemehero008/assay start --goal "什么算完成，例如：错误密码返回 401 且不创建会话"
 ```
 
-一条命令完成：`init → 编译 Pack → 冻结 → lint → 试跑 → 安装 Claude Code Hook`。
+一条命令完成：`init → 编译 Pack → lint → 冻结 → 试跑 → 安装 Claude Code Hook`。
 
 ```text
-onboard: config    assay.config.json
-onboard: pack      compiled draft pack.yaml
-onboard: freeze    status=frozen approved_by=<name>
-onboard: smoke     engine ok (exit 0)
+# 首次接入输出节选
+onboard: freeze    status=frozen approved_by=<git user.name>
+onboard: freeze    digest=sha256:…
+run_id:  run_…
+verdict: PASS
+onboard: smoke     engine ok (exit 0); verdict reflects the current task state, not onboarding health
 onboard: done
 ```
 
@@ -261,19 +263,32 @@ npx -y @makemehero008/assay report show <run_id>
 
 > ⚠️ 证据目录必须位于工作区之外；`assay start` 会自动配置，手动运行时不要把它改回项目内。
 
-### 🤝 在其他 Agent 中使用（Qoder CN / Trae CN 等）
+### 🤝 在其他 Agent 中使用（Claude Code / Hermes / Qoder CN / Trae CN）
+
+在 Git 仓库根目录执行一条命令完成接入（Pack 自动编译并冻结，无需手工配置）：
 
 ```bash
-npx -y @makemehero008/assay start --host qoder-cn,trae-cn --git-hook
+npx -y @makemehero008/assay start --host all --yes
+# 只接入本机已检测到的宿主： --host auto
+# 指定宿主： --host claude-code,hermes,qoder-cn,trae-cn
 ```
 
-Assay 会写入 `.agents/skills/assay/SKILL.md` 与对应宿主的 skills 目录、合并 MCP 配置，并安装 pre-push 钩子。
+一条命令完成 `init → 编译 Pack → lint → 冻结 → 试跑`，并自动安装各宿主接入：
+
+- **Claude Code**：`.claude/skills/assay/SKILL.md`、`.claude/settings.json` hooks、项目 `.mcp.json`；
+- **Hermes**：`$HERMES_HOME/plugins/assay` 插件与 `.assay/hermes.json`；
+- **Qoder CN / Trae CN**：`.agents/skills` 与宿主 skills 目录、MCP 配置（`~/.qoder-cn/mcp.json`、`%APPDATA%/Trae CN/User/mcp.json`，保留其他 server）；
+- **git 硬边界**：指定 `--host` 时默认安装 `.git/hooks/pre-push`（`--no-git-hook` 可关闭）。
+
+生成的 MCP / hook 配置自动指向已安装的 CLI；通过 npx 运行时固定到当前版本（`@makemehero008/assay@<version>`），无需手工指向本地路径（`--cli-path` 仅用于发布前本地调试）。安装器结束前会实际拉起 MCP 服务完成握手校验（7 个工具）。安装完成后重启宿主一次即可使用；可用 `assay doctor --host <id>` 查看就绪检查。
+
+也可以分开执行：`assay host setup --host qoder-cn,trae-cn --write`（只装 skill 与 MCP；`--global` 写入用户级 skills 目录）和 `assay hook install --git`（只装 pre-push 钩子，`--pre-commit` 可改为 pre-commit）。
 
 - 会话内：Qoder CN / Trae CN 为建议性引导（skill + MCP），不会拦截完成消息；
 - 落地：`git push` 前执行 `assay pack run`，FAILED / UNKNOWN / 工具错误都会阻止推送；
 - `git push --no-verify` 可绕过钩子，CI 侧 `assay ci` 仍然生效。
 
-这些宿主在真实环境验收前状态为 `unverified`，用 `assay doctor --host qoder-cn` 查看。
+Qoder CN / Trae CN 在真实会话验收前能力状态仍为 `unverified`（`doctor` 同时显示本地就绪检查），用 `assay doctor --host qoder-cn` 查看。
 
 **常用命令：**
 
@@ -281,6 +296,7 @@ Assay 会写入 `.agents/skills/assay/SKILL.md` 与对应宿主的 skills 目录
 |---|---|
 | `assay start` | 🚀 一条命令接入 |
 | `assay status` | 📊 查看状态与下一步 |
+| `assay host setup` | 🤝 配置 Qoder CN / Trae CN 的 skill 与 MCP |
 | `assay pack run` | 🧪 执行验证，退出码 `0=PASS / 1=FAILED / 2=UNKNOWN / 3=工具错误` |
 | `assay gate run` | 🛡️ 完成门禁判定 |
 | `assay report show` | 📄 四段式报告 |
@@ -303,10 +319,11 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 
 | 想了解 | 看这里 |
 |---|---|
-| 📖 图文上手与常见问题 | [HTML 使用手册](assay-manual.html) |
-| 🧭 产品全貌与阶段状态 | [产品形态](assay-product-vision-c4f8.html) |
+| 📖 图文上手与常见问题 | [HTML 使用手册](符验使用手册.html) |
+| 🧭 产品全貌与阶段状态 | [产品形态](符验产品形态.html) |
 | 🗺️ 路线图、术语与阶段出口规则 | [分阶段实施基线](doc/README.md) |
 | 📐 Pack 规范 1.0.0-rc.1 | [P7 Pack 规范](doc/P7_Pack规范_v1.0.md) |
+| 🤝 跨宿主接入（Qoder CN / Trae CN） | [设计](doc/跨宿主强制接入设计_V0.1.md) · [实施计划](doc/跨宿主强制接入实施计划_V0.1.md) · [验收记录](doc/跨宿主接入验收记录.md) |
 | 🗂️ 各阶段验收证据 | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
 许可证尚未选定（TBD）。

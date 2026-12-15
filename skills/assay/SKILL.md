@@ -15,7 +15,7 @@ Assay 用冻结的 Verification Pack 独立验证任务是否真的完成。你�
 
 ## 协议
 
-1. 定位冻结的 Pack：优先读 `.assay/claude-code.json` 的 `pack`，否则用项目根 `pack.yaml` 或 `pack.yml`。
+1. 定位冻结的 Pack：优先读 `.assay/claude-code.json` 的 `pack`，否则用项目根 `pack.yaml` 或 `pack.yml`。如果都不存在，说明本项目尚未完成接入，提示用户先运行 `npx -y @makemehero008/assay start --host auto --yes`。
 2. 优先调用 MCP 工具 `assay_verify`，参数 `{ "pack": "<pack 路径>", "workspace": "<项目根绝对路径>" }`。
 3. 如果 MCP 不可用，在项目根运行：
 

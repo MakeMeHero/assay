@@ -8,8 +8,10 @@ gate0/.cache/
 *.log
 *.tsbuildinfo
 .assay-test-report.tap
+.assay-compiled.tap
 fixtures/p0/workspaces/*/.assay-test-report.tap
 packages/cli/manual/
 packages/cli/schemas/
 packages/cli/skills/
+packages/cli/hermes/
 packages/cli/src/win-job-helper.cs

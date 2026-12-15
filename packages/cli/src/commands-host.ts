@@ -1,18 +1,22 @@
 import path from 'node:path';
 import { UsageError, type ParsedArgs } from './args.js';
-import { findHostSetupSpec, installMcpConfig, mcpSnippet, writeSkillForHosts } from './hosts.js';
+import {
+  assayMcpEntry,
+  findHostSetupSpec,
+  findProjectPack,
+  installHermesPlugin,
+  installMcpConfig,
+  mcpSnippet,
+  parseHostSelection,
+  verifyMcpServerEntry,
+  writeSkillForHosts,
+} from './hosts.js';
 
 export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise<number> {
   const requested = parsed.flags.get('host')?.trim();
   if (!requested) throw new UsageError('host setup requires --host <id[,id]>');
-  const hostIds = requested
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
-  if (hostIds.length === 0) throw new UsageError('host setup requires --host <id[,id]>');
-  for (const id of hostIds) {
-    if (!findHostSetupSpec(id)) throw new UsageError(`unknown host: ${id}`);
-  }
+  const hostIds = parseHostSelection(requested);
+  if (!hostIds || hostIds.length === 0) throw new UsageError('host setup requires --host <id[,id]>');
 
   const global = parsed.booleans.has('global');
   const write = parsed.booleans.has('write');
@@ -32,7 +36,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
     if (spec.mcp) {
       process.stdout.write(`mcp config:     ${spec.mcp.configPath}${spec.mcp.verified ? '' : ' (未实测)'}\n`);
     } else {
-      process.stdout.write('mcp config:     <not supported>\n');
+      process.stdout.write('mcp config:     <not used; host uses its own plugin>\n');
     }
     process.stdout.write(`snippet:\n${mcpSnippet(cwd, cliPath)}\n\n`);
   }
@@ -48,13 +52,34 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
   }
   for (const id of hostIds) {
     const spec = findHostSetupSpec(id)!;
-    if (!spec.mcp) continue;
-    try {
-      const result = await installMcpConfig(spec, cwd, { force, cliPath });
-      process.stdout.write(`mcp:            ${result.file} (${result.action})\n`);
-    } catch (error) {
-      process.stderr.write(`mcp:            ${error instanceof Error ? error.message : String(error)}\n`);
-      return 3;
+    if (spec.mcp) {
+      try {
+        const result = await installMcpConfig(spec, cwd, { force, cliPath });
+        process.stdout.write(`mcp:            ${result.file} (${result.action})\n`);
+        const verify = verifyMcpServerEntry(assayMcpEntry(cwd, cliPath));
+        if (!verify.ok) {
+          process.stderr.write(`verify:         ${id} MCP failed: ${verify.detail}\n`);
+          return 3;
+        }
+        process.stdout.write(`verify:         ${id} mcp ok (${verify.tools.length} tools)\n`);
+      } catch (error) {
+        process.stderr.write(`mcp:            ${error instanceof Error ? error.message : String(error)}\n`);
+        return 3;
+      }
+    }
+    if (id === 'hermes') {
+      try {
+        const result = await installHermesPlugin({
+          projectRoot: cwd,
+          packPath: findProjectPack(cwd),
+          cliPath,
+        });
+        process.stdout.write(`hermes:         plugin ${result.pluginDir} (${result.changed ? 'updated' : 'unchanged'})\n`);
+        process.stdout.write(`hermes:         config ${result.configFile}\n`);
+      } catch (error) {
+        process.stderr.write(`hermes:         ${error instanceof Error ? error.message : String(error)}\n`);
+        return 3;
+      }
     }
   }
   return 0;

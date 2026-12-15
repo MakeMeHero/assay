@@ -154,6 +154,31 @@ test('no test files still produces a conservative draft with a discovery gap', a
   assert.deepEqual(profile.args.slice(3), []);
 });
 
+test('typescript workspace tests are discovered and run through tsx', async (t) => {
+  const root = await workspace(t);
+  await mkdir(path.join(root, 'packages', 'demo', 'test'), { recursive: true });
+  await writeFile(
+    path.join(root, 'package.json'),
+    `${JSON.stringify({ name: 'mono', type: 'module', workspaces: ['packages/*'] })}\n`,
+    'utf8',
+  );
+  await writeFile(path.join(root, 'packages', 'demo', 'test', 'demo.test.ts'), 'test\n', 'utf8');
+  const result = compilePackTemplate({
+    task_id: 'mono-ts',
+    goal: 'TypeScript monorepo 测试通过',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  assert.deepEqual(result.coverage.test_files, ['packages/demo/test/demo.test.ts']);
+  const profile = result.pack.providers.test?.profiles['project-tests'];
+  assert.ok(profile);
+  assert.deepEqual(profile.args.slice(0, 2), ['--import', 'tsx']);
+  assert.ok(profile.args.includes('packages/demo/test/demo.test.ts'));
+  assert.ok(result.pack.fingerprint?.include.includes('packages/demo/**'));
+  assert.ok(!result.pack.unverifiable?.some((item) => item.id === 'u-test-discovery'));
+});
+
 test('a workspace without package.json fails compilation with a path-specific issue', async (t) => {
   const root = await workspace(t);
   const result = compilePackTemplate({

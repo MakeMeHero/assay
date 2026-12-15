@@ -558,7 +558,7 @@ assay start</code></pre>
           <li>把 Claude Code 的五类 Hook 写入项目级 <code>.claude/settings.json</code>，默认 <code>audit</code> 模式。</li>
         </ol>
 
-        <p><strong>在其他 Agent 中使用</strong>：Qoder CN / Trae CN 等宿主可运行 <code>assay start --host qoder-cn,trae-cn --git-hook</code>。Assay 会写入对应 skills 目录、合并 MCP 配置，并安装 pre-push 钩子。会话内为建议性引导；落地由 git/CI 强制，验证失败会阻止 <code>git push</code>。这些宿主在真实验收前为 <code>unverified</code>，用 <code>assay doctor --host qoder-cn</code> 查看。</p>
+        <p><strong>在其他 Agent 中使用（Qoder CN / Trae CN）</strong>：在 Git 仓库根目录运行 <code>assay start --host qoder-cn,trae-cn --git-hook</code>。Assay 会写入 <code>.agents/skills/assay/SKILL.md</code> 与宿主 skills 目录（<code>.qoder/skills/assay/SKILL.md</code>、<code>.trae/skills/assay/SKILL.md</code>），合并 <code>~/.qoder-cn/mcp.json</code> 与 <code>%APPDATA%/Trae CN/User/mcp.json</code>（保留其他 server），并安装 <code>.git/hooks/pre-push</code> 钩子。会话内为建议性引导；落地由 git/CI 强制，验证失败会阻止 <code>git push</code>。只想配置 skill 与 MCP 时可单独运行 <code>assay host setup --host qoder-cn,trae-cn --write</code>；只装钩子用 <code>assay hook install --git</code>。这些宿主在真实验收前为 <code>unverified</code>，用 <code>assay doctor --host qoder-cn</code> 查看。</p>
 
         <div class="code">
           <div class="code-head"><span class="code-label">接入成功后的输出（节选）</span></div>
@@ -770,7 +770,7 @@ assay evidence show &lt;evidence_id&gt;</code></pre>
 
           <article class="cap">
             <div class="cap-top"><h3>跨 Agent 协议</h3><span class="badge">P3 · 进阶</span></div>
-            <p>统一事件规范、Mock Host、适配器契约测试。Claude Code 与 Hermes 是已发布宿主；其他 Agent 走 MCP / CLI 兼容路径，不承诺 L2。</p>
+            <p>统一事件规范、Mock Host、适配器契约测试。Claude Code 与 Hermes 是已发布宿主；Qoder CN / Trae CN 提供 L1 接入（skill + MCP + git 钩子，状态 <code>unverified</code>）；其他 Agent 走 MCP / CLI 兼容路径，不承诺 L2。</p>
             <div class="cmd">assay doctor --host · assay event record · assay mcp serve</div>
             <a class="doc" href="doc/P3_跨Agent协议.md">文档：P3 跨 Agent 协议</a>
           </article>
@@ -847,6 +847,8 @@ assay evidence show &lt;evidence_id&gt;</code></pre>
   }
 }</code></pre>
         </div>
+
+        <p>若 MCP 客户端启动目录不确定，给服务加 <code>--workspace &lt;项目绝对路径&gt;</code>；<code>assay host setup</code> 生成的配置就是这种形式。</p>
 
         <h3>4. 把一次运行变成回归场景</h3>
         <div class="code">
@@ -927,6 +929,19 @@ assay shadow review &lt;entry_id&gt; --result correct --reviewer &lt;你&gt;
 assay shadow report --out .assay/shadow-report.json</code></pre>
         </div>
         <p>适合在正式开启门禁前评估误拒/UNKNOWN 基线；影子记录不会阻断 Agent。</p>
+
+        <h3>10. 接入 Qoder CN / Trae CN</h3>
+        <div class="code">
+          <div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="comment"># 一条命令：skill + MCP + pre-push 钩子（在 Git 仓库根目录执行）</span>
+assay start --host qoder-cn,trae-cn --git-hook
+
+<span class="comment"># 或分开执行</span>
+assay host setup --host qoder-cn,trae-cn --write
+assay hook install --git
+assay doctor --host qoder-cn</code></pre>
+        </div>
+        <p>会写入 <code>.agents/skills/assay/SKILL.md</code>、<code>.qoder/skills/assay/SKILL.md</code>、<code>.trae/skills/assay/SKILL.md</code>，合并 <code>~/.qoder-cn/mcp.json</code> 与 <code>%APPDATA%/Trae CN/User/mcp.json</code>（保留其他 server），并安装执行 <code>assay pack run --mode audit</code> 的 pre-push 钩子。会话内为建议性引导，落地由 git/CI 边界强制；宿主状态在真实验收前保持 <code>unverified</code>。</p>
       </section>
 
       <!-- ================= 06 COMMANDS ================= -->
@@ -947,13 +962,14 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
             <tbody>
               <tr><td><code>assay</code></td><td>友好首页：当前项目状态 + 开始命令</td></tr>
               <tr><td><code>assay help</code></td><td>完整命令清单</td></tr>
-              <tr><td><code>assay start [--goal "…"]</code></td><td>一键接入：init → compile → freeze → 试跑 → 安装 Hook；无参数时可交互询问目标</td></tr>
+              <tr><td><code>assay start [--goal "…"] [--host &lt;id[,id]&gt;] [--git-hook]</code></td><td>一键接入：init → 编译 Pack → lint → 冻结 → 试跑 → 安装 Hook；无参数时可交互询问目标</td></tr>
               <tr><td><code>assay status</code></td><td>当前 config / database / Pack / Hook / 最近判定 / 下一步</td></tr>
               <tr><td><code>assay manual [--path]</code></td><td>打开本手册；<code>--path</code> 只打印路径</td></tr>
               <tr><td><code>assay init</code></td><td>只创建配置与数据库（通常不需要；<code>start</code> 会自动做）</td></tr>
               <tr><td><code>assay doctor [--verbose]</code></td><td>环境、Provider、数据库健康检查</td></tr>
-              <tr><td><code>assay doctor --host claude-code</code></td><td>宿主能力矩阵、版本范围、项目 Hook 是否配置</td></tr>
-              <tr><td><code>assay onboard --goal "…"</code></td><td>与 <code>start</code> 相同的接入流程，适合脚本；<code>--project</code> 可指向其他目录</td></tr>
+              <tr><td><code>assay doctor --host &lt;name&gt;</code></td><td>宿主能力矩阵、版本范围与探测；支持 claude-code / hermes / qoder-cn / trae-cn 等</td></tr>
+              <tr><td><code>assay onboard --goal "…"</code></td><td>与 <code>start</code> 相同的接入流程，适合脚本；<code>--project</code> 可指向其他目录（<code>--host</code> / <code>--git-hook</code> 请用 <code>start</code>）</td></tr>
+              <tr><td><code>assay host setup --host &lt;id[,id]&gt; [--write] [--global] [--force] [--cli-path &lt;path&gt;]</code></td><td>打印或写入宿主的 skill 与 MCP 配置（Qoder CN / Trae CN）；默认 dry-run</td></tr>
             </tbody>
           </table>
         </div>
@@ -986,9 +1002,11 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
               <tr><td><code>assay gate review &lt;completion_request_id&gt; --result correct|incorrect|unknown --reviewer &lt;name&gt;</code></td><td>人工复核门禁决定</td></tr>
               <tr><td><code>assay gate report [--out &lt;file&gt;]</code></td><td>影子汇总：误拒 / UNKNOWN / 复核基线</td></tr>
               <tr><td><code>assay task show &lt;task_id&gt;</code></td><td>任务状态机、目标修订、修复预算</td></tr>
-              <tr><td><code>assay hook install --pack &lt;pack.yaml&gt; [--workspace &lt;dir&gt;] [--mode audit|enforce] [--write]</code></td><td>写适配器配置与项目级 Hook；enforce 需 qualified Pack 与 <code>--acknowledge-enforce</code></td></tr>
+              <tr><td><code>assay hook install --pack &lt;pack.yaml&gt; [--task-id &lt;id&gt;] [--workspace &lt;dir&gt;] [--mode audit|enforce] [--repo &lt;id&gt;] [--write]</code></td><td>写适配器配置与项目级 Claude Code Hook；enforce 需 qualified Pack 与 <code>--acknowledge-enforce</code></td></tr>
+              <tr><td><code>assay hook install --git [--pre-commit] [--force] [--cli-path &lt;path&gt;]</code></td><td>在 <code>.git/hooks</code> 安装 pre-push（或 pre-commit）钩子：运行 <code>pack run --mode audit</code>，非 PASS 阻止推送/提交</td></tr>
+              <tr><td><code>assay hook claude</code></td><td>Claude Code Hook 入口：从 stdin 读取事件并记录/门禁</td></tr>
               <tr><td><code>assay event record [--file &lt;event.json&gt;]</code></td><td>摄入统一事件；省略 <code>--file</code> 时读 stdin</td></tr>
-              <tr><td><code>assay mcp serve</code></td><td>stdio MCP 服务，暴露 7 个 Agent 工具</td></tr>
+              <tr><td><code>assay mcp serve [--workspace &lt;dir&gt;]</code></td><td>stdio MCP 服务，暴露 7 个 Agent 工具；<code>--workspace</code> 用于指定项目根</td></tr>
             </tbody>
           </table>
         </div>
@@ -1055,7 +1073,7 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
         <details>
           <summary>找不到命令 <code>assay</code></summary>
           <div class="detail-body">
-            <p><code>npm run setup</code> 的 <code>npm link</code> 没有成功，或 npm 全局 bin 不在 <code>PATH</code>。执行 <code>npm prefix -g</code> 找到全局前缀，把其中的 bin 目录加入 <code>PATH</code>；或者暂时用完整路径：</p>
+            <p>先确认已安装全局 CLI：<code>npm i -g @makemehero008/assay</code>；也可以用 <code>npx -y @makemehero008/assay &lt;命令&gt;</code> 免安装运行。在仓库内使用 <code>npm run setup</code> 时，若 <code>npm link</code> 没有成功，或 npm 全局 bin 不在 <code>PATH</code>，先执行 <code>npm prefix -g</code> 找到全局前缀，把其中的 bin 目录加入 <code>PATH</code>；或者暂时用完整路径：</p>
             <div class="code"><div class="code-head"><span class="code-label">bash</span><button class="copy" type="button">复制</button></div><pre><code>node &lt;assay目录&gt;/packages/cli/dist/index.js status</code></pre></div>
           </div>
         </details>
@@ -1134,7 +1152,7 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
         <details>
           <summary>手册打不开</summary>
           <div class="detail-body">
-            <p><code>assay manual --path</code> 会打印文件绝对路径，手动用浏览器打开即可。若提示找不到 <code>assay-manual.html</code>，说明 CLI 构建被复制到了别处；从 Assay 仓库重新运行 <code>npm run build</code>。</p>
+            <p><code>assay manual --path</code> 会打印文件绝对路径，手动用浏览器打开即可。若提示找不到 <code>符验使用手册.html</code>，说明 CLI 构建被复制到了别处；从 Assay 仓库重新运行 <code>npm run build</code>。</p>
           </div>
         </details>
       </section>
@@ -1154,6 +1172,7 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
             <tbody>
               <tr><td>Windows + Linux</td><td>P0–P7 各阶段 DoD 已验收/关闭（P4、P7 含范围例外）；P7 <code>verify:platform</code> 20/20</td><td>macOS 已支持或已验收</td></tr>
               <tr><td>Claude Code / Hermes</td><td>两家必需宿主已发布；Hermes L2 真实模型证据在 Windows</td><td>Linux 已实机验证 Hermes L2；其他宿主已被强制</td></tr>
+              <tr><td>Qoder CN / Trae CN</td><td>已提供 L1 接入（skill + MCP + git pre-push 边界），宿主状态 <code>unverified</code>；git 边界已实测，IDE 会话确认未完成</td><td>会话内阻断 / 已强制 / 已支持 L2</td></tr>
               <tr><td>enforce</td><td>仅在试点仓库与单个 <code>qualified</code> Pack 上开启，默认 audit</td><td>enforce 已在生产项目启用</td></tr>
               <tr><td>P4 外部证据</td><td>远端 PR 展示与供应商评测平台实机接收未取得，按范围例外关闭</td><td>已对接供应商评测平台 / 已在远端 PR 展示</td></tr>
               <tr><td>P7 外部证据</td><td>外部团队互操作、非 Assay 团队 Provider 认证、5 名真实用户 4 周留存未取得，按范围例外关闭</td><td>规范 v1.0 已冻结 / 外部互操作已完成 / 生产可用</td></tr>
@@ -1181,7 +1200,7 @@ assay shadow report --out .assay/shadow-report.json</code></pre>
         <div class="footer-inner">
           <div>
             <strong>符验 Assay · 使用手册</strong><br>
-            对应 Assay 0.1.0 · 2026-12-14 · 单文件、无外部依赖
+            对应 Assay 0.2.0 · 2026-12-15 · 单文件、无外部依赖
           </div>
           <div>
             快速回到：<a href="#quickstart">上手</a> · <a href="#commands">命令</a> · <a href="#troubleshoot">排错</a><br>

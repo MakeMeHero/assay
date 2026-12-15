@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   type Check,
@@ -39,7 +39,7 @@ export interface CompileResult {
   };
 }
 
-const TEST_FILE = /\.(test|spec)\.(js|mjs|cjs)$/i;
+const TEST_FILE = /\.(test|spec)\.(js|mjs|cjs|ts|mts|cts)$/i;
 // A maintainer suite may provide an entry script (for example run-cases.mjs)
 // instead of *.test.* files. Such scripts are only used when no test-pattern
 // file exists, so existing suites keep producing the same Pack.
@@ -64,6 +64,61 @@ function listFiles(root: string, relative: string, pattern: RegExp = TEST_FILE):
 
 function firstExisting(root: string, candidates: string[]): string[] {
   return candidates.filter((candidate) => existsSync(path.join(root, candidate)));
+}
+
+function expandWorkspacePattern(root: string, pattern: string): string[] {
+  const segments = pattern.replace(/\\/g, '/').split('/').filter(Boolean);
+  let current = [''];
+  for (const segment of segments) {
+    const next: string[] = [];
+    for (const base of current) {
+      const dir = path.join(root, base);
+      if (segment === '*') {
+        if (!existsSync(dir)) continue;
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          if (entry.isDirectory()) next.push(base ? `${base}/${entry.name}` : entry.name);
+        }
+      } else {
+        const candidate = base ? `${base}/${segment}` : segment;
+        if (existsSync(path.join(root, candidate))) next.push(candidate);
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+function readWorkspacePatterns(workspace: string): string[] {
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(workspace, 'package.json'), 'utf8')) as {
+      workspaces?: unknown;
+    };
+    const raw = Array.isArray(manifest.workspaces)
+      ? manifest.workspaces
+      : manifest.workspaces && typeof manifest.workspaces === 'object' && !Array.isArray(manifest.workspaces)
+        ? (manifest.workspaces as { packages?: unknown }).packages
+        : [];
+    return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function projectTestFiles(workspace: string): { files: string[]; packageDirs: string[] } {
+  const found = new Set<string>();
+  const packageDirs = new Set<string>();
+  for (const dir of ['test', 'tests', 'src']) {
+    for (const file of listFiles(workspace, dir, TEST_FILE)) found.add(file);
+  }
+  for (const pattern of readWorkspacePatterns(workspace)) {
+    for (const packageDir of expandWorkspacePattern(workspace, pattern)) {
+      packageDirs.add(packageDir);
+      for (const dir of ['test', 'tests', 'src']) {
+        for (const file of listFiles(workspace, `${packageDir}/${dir}`, TEST_FILE)) found.add(file);
+      }
+    }
+  }
+  return { files: [...found].sort(), packageDirs: [...packageDirs].sort() };
 }
 
 export function compilePackTemplate(input: CompileInput): CompileResult {
@@ -99,23 +154,23 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       ? listFiles(workspace, 'maintainer-tests', ENTRY_SCRIPT)
       : [];
   const maintainerTests = [...maintainerTestFiles, ...maintainerEntryScripts];
-  const projectTests = [
-    ...listFiles(workspace, 'test'),
-    ...listFiles(workspace, 'tests'),
-  ].sort();
+  const projectTestsResult = projectTestFiles(workspace);
+  const projectTests = projectTestsResult.files;
   const testFiles = maintainerTests.length > 0 ? maintainerTests : projectTests;
   const profileName = maintainerTests.length > 0 ? 'maintainer-acceptance' : 'project-tests';
+  const typescriptTests = testFiles.some((file) => /\.(ts|mts|cts)$/i.test(file));
 
   const profile: TestProfile = {
     command: 'node',
     args: [
+      ...(typescriptTests ? ['--import', 'tsx'] : []),
       '--test',
       '--test-reporter=tap',
       `--test-reporter-destination=${REPORT_PATH}`,
       ...testFiles,
     ],
     env: {},
-    timeout_seconds: 90,
+    timeout_seconds: typescriptTests ? 240 : 90,
     allow_network: false,
     min_tests: testFiles.length > 0 ? testFiles.length : 1,
     report: { format: 'tap', path: REPORT_PATH, required: true },
@@ -136,7 +191,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       provider: 'test',
       params: { profile: profileName, expected_exit_code: 0 },
       expected_result: 'PASS',
-      timeout_seconds: 120,
+      timeout_seconds: typescriptTests ? 300 : 120,
       side_effect: 'TEST_SIDE_EFFECTS',
       required: true,
     },
@@ -188,6 +243,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
 
   const include = [
     ...firstExisting(workspace, ['src', 'test', 'tests', 'maintainer-tests']).map((dir) => `${dir}/**`),
+    ...projectTestsResult.packageDirs.map((dir) => `${dir}/**`),
     'package.json',
     ...lockfiles,
   ];

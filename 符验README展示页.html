@@ -365,7 +365,7 @@ var CAPS = [
   {ic:'report',t:['可复核报告','Reviewable report'], d:['四段式：已验证 / 仅自述 / 未验证 / 失败与修复建议','Four parts: verified / self-reported only / unverified / failures & remediation']},
   {ic:'replay',t:['回归资产','Regression assets'], d:['证据回放、环境复跑、失败转样本、Pack diff、CI + JUnit','Evidence replay, re-run, failure-to-sample, Pack diff, CI + JUnit']},
   {ic:'key',   t:['结果凭证','Result credential'], d:['Ed25519 签名、覆盖范围、撤销快照；下游按用途与上下文校验','Ed25519 signature, coverage scope, revocation snapshots; downstream validates usage & context']},
-  {ic:'plug',  t:['跨宿主','Cross-host'], d:['Claude Code、Hermes 已实测；CLI / MCP 通用入口','Claude Code & Hermes tested; CLI / MCP are universal entry points']},
+  {ic:'plug',  t:['跨宿主','Cross-host'], d:['Claude Code、Hermes 已实测；Qoder CN / Trae CN 提供 L1 接入（skill + MCP + git 钩子，unverified）；CLI / MCP 通用入口','Claude Code & Hermes tested; Qoder CN / Trae CN L1 setup (skill + MCP + git hook, unverified); CLI / MCP are universal entry points']},
   {ic:'server',t:['企业场景','Enterprise'], d:['浏览器、数据库、企业 API、K8s 只读 Provider 与租户隔离','Read-only Browser / DB / API / K8s providers plus tenant isolation']}
 ];
 
@@ -405,7 +405,7 @@ var RULES = [
 ];
 
 var LAYERS = [
-  {n:['宿主 / Agent','Host / Agent'], en:'HOST', chips:['Claude Code','Hermes','CLI','MCP','CI'],
+  {n:['宿主 / Agent','Host / Agent'], en:'HOST', chips:['Claude Code','Hermes','Qoder CN','Trae CN','CLI','MCP','CI'],
    does:['执行任务、发出完成声明、调用门禁','Runs tasks, emits claims, calls the gate'], not:['不决定 PASS / FAILED','Never decides PASS / FAILED'], flow:['完成声明 / 统一事件','completion claim / unified events']},
   {n:['接入层','Access layer'], en:'ACCESS', chips:['Hook','Adapter','MCP Server','CLI'],
    does:['统一事件与能力探测','Unified events & capability probing'], not:['不直接读环境、不做判定','No env reading, no verdicts'], flow:null},
@@ -446,8 +446,8 @@ var CMDS = [
 ];
 
 var DOCS = [
-  {ic:'📖', t:['图文上手与常见问题','Illustrated onboarding & FAQ'], p:'assay-manual.html'},
-  {ic:'🧭', t:['产品全貌与阶段状态','Product overview & stage status'], p:'assay-product-vision-c4f8.html'},
+  {ic:'📖', t:['图文上手与常见问题','Illustrated onboarding & FAQ'], p:'符验使用手册.html'},
+  {ic:'🧭', t:['产品全貌与阶段状态','Product overview & stage status'], p:'符验产品形态.html'},
   {ic:'🗺️', t:['路线图、术语与阶段出口规则','Roadmap, terminology & stage-exit rules'], p:'doc/README.md'},
   {ic:'📐', t:['Pack 规范 1.0.0-rc.1','Pack specification 1.0.0-rc.1'], p:'doc/P7_Pack规范_v1.0.md'}
 ];
@@ -499,7 +499,7 @@ var UI = {
   s5:['05 · QUICK START','05 · QUICK START'], s5t:['三步接入，一条命令起步','Three steps, one command to start'],
   env:['环境要求','Requirements'],
   step1:['在项目里接入','Onboard a project'],
-  step1d:['一条命令完成：init → 编译 Pack → 冻结 → lint → 试跑 → 安装 Claude Code Hook','One command: init → compile Pack → freeze → lint → smoke run → install Claude Code hook'],
+  step1d:['一条命令完成：init → 编译 Pack → lint → 冻结 → 试跑 → 安装 Claude Code Hook','One command: init → compile Pack → lint → freeze → smoke run → install Claude Code hook'],
   step2:['确认状态','Check status'],
   step2d:['查看接入状态与下一步；打开图文使用手册','See status & next actions; open the illustrated manual'],
   step3:['手动跑一次验证（可选）','Run a verification manually (optional)'],
@@ -511,9 +511,11 @@ var UI = {
   mirrorT:['中国网络提示：首次安装 better-sqlite3 前建议执行','Slow npm mirror? Before the first better-sqlite3 install, run'],
   evNote:['证据目录必须位于工作区之外；assay start 会自动配置，手动运行时不要把它改回项目内。',
           'The evidence directory must live outside the workspace; assay start configures this automatically — do not move it back inside the project.'],
+  multiHost:['在其他 Agent（Qoder CN / Trae CN）中使用：写入 skill 与 MCP 配置，并安装 pre-push 钩子；宿主状态为 unverified，详见 README。',
+             'Using with other agents (Qoder CN / Trae CN): writes skill & MCP config and installs a pre-push hook; hosts remain unverified — see README.'],
   devT:['在仓库内开发','Developing in the repository'],
   s6:['06 · DOCS','06 · DOCS'], s6t:['深入了解','Documentation'],
-  s6d:['以下文档位于仓库内（D:\\Study\\Assay）。','The following documents live in the repository (D:\\Study\\Assay).'],
+  s6d:['以下文档位于仓库内。','The following documents live in the repository.'],
   acceptT:['各阶段验收证据','Acceptance evidence per stage'],
   lic:['许可证尚未选定（TBD）','License not yet selected (TBD)'],
   copy:['复制','copy'], copied:['已复制 ✓','copied ✓'],
@@ -674,7 +676,7 @@ function render(){
   var goalEn = 'what counts as done, e.g. bad credentials return 401 and create no session';
   var goal = lang==='zh'?goalZh:goalEn;
   h += '<div class="step reveal"><span class="s-no"><i>1</i><b>'+t(UI.step1)+'</b></span><p><span>'+t(UI.step1d)+'</span></p>'
-    + term('terminal', '<span class="p">$</span> cd &lt;'+(lang==='zh'?'你的项目':'your-project')+'&gt;\n<span class="p">$</span> npx -y @makemehero008/assay start \\\n    --goal "'+goal+'"\n\n<span class="g">onboard: config</span>    assay.config.json\n<span class="g">onboard: pack</span>      compiled draft pack.yaml\n<span class="g">onboard: freeze</span>    status=frozen approved_by=&lt;name&gt;\n<span class="g">onboard: smoke</span>     engine ok (exit 0)\n<span class="g">onboard: done</span>',
+    + term('terminal', '<span class="p">$</span> cd &lt;'+(lang==='zh'?'你的项目':'your-project')+'&gt;\n<span class="p">$</span> npx -y @makemehero008/assay start \\\n    --goal "'+goal+'"\n\n<span class="g">onboard: freeze</span>    status=frozen approved_by=&lt;name&gt;\n<span class="g">onboard: freeze</span>    digest=sha256:…\nrun_id:  run_…\nverdict: PASS\n<span class="g">onboard: smoke</span>     engine ok (exit 0)\n<span class="g">onboard: done</span>',
       'cd <project>\nnpx -y @makemehero008/assay start --goal "'+goal+'"')
     + '</div>';
   h += '<div class="step reveal"><span class="s-no"><i>2</i><b>'+t(UI.step2)+'</b></span><p><span>'+t(UI.step2d)+'</span></p>'
@@ -686,6 +688,7 @@ function render(){
       'npx -y @makemehero008/assay pack lint pack.yaml\nnpx -y @makemehero008/assay pack run --pack pack.yaml --workspace .\nnpx -y @makemehero008/assay report show <run_id>')
     + '</div>';
   h += '</div>';
+  h += '<div class="tip reveal" style="margin-top:16px"><span>🤝 '+t(UI.multiHost)+'</span><br><code>npx -y @makemehero008/assay start --host qoder-cn,trae-cn --git-hook</code></div>';
 
   /* 命令表 */
   h += '<div class="sec-head reveal" style="margin-top:44px;margin-bottom:0"><h3 class="sec-title" style="font-size:20px">'+t(UI.cmdT)+'</h3></div>';
