@@ -61,6 +61,16 @@ export interface AnswerVerificationPayload {
   context?: string;
 }
 
+export interface AnswerJudgment {
+  result: 'PASS' | 'FAIL';
+  reason: string;
+  evidence_refs: string[];
+  evidence_digest?: string;
+  model?: string;
+}
+
+export type AnswerIndependence = 'same_model_isolated' | 'independent_model' | 'same_model_host_isolated';
+
 export interface BrowserProviderConfig {
   /** Page origins the browser may navigate to. */
   allowed_origins: string[];
@@ -331,6 +341,7 @@ export interface ProviderContext {
   now: () => string;
   answer?: AnswerVerificationPayload;
   judge?: JudgeConfig;
+  hostJudgment?: AnswerJudgment;
 }
 
 export interface ProviderHealth {

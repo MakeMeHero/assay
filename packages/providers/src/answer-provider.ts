@@ -1,16 +1,88 @@
 import { sha256 } from '@assay/core';
 import type {
+  AnswerVerificationPayload,
   Check,
   CheckOutput,
   EvidenceProvider,
+  ExecutionStatus,
   ProviderCapabilities,
   ProviderContext,
   ProviderHealth,
   ProviderObservation,
+  Result,
 } from '@assay/core';
 import { collectAnswerEvidence } from './answer-evidence.js';
 
 const PROVIDER_VERSION = '0.1.0';
+
+export interface AnswerReferencesEvaluation {
+  result: Result;
+  execution_status: ExecutionStatus;
+  reason: string;
+  payload: Record<string, unknown>;
+}
+
+export async function evaluateAnswerReferences(
+  workspace: string,
+  answerPayload: AnswerVerificationPayload,
+): Promise<AnswerReferencesEvaluation> {
+  const result = await collectAnswerEvidence(workspace, answerPayload.answer, {
+    include_snippets: false,
+    max_evidence_chars: 0,
+  });
+  const violations = [
+    ...result.missing_files.map((item) => `missing file: ${item}`),
+    ...result.out_of_range_lines.map((item) => `line out of range: ${item}`),
+    ...(result.scan_truncated && result.missing_routes.length > 0
+      ? []
+      : result.missing_routes.map((item) => `route/interface not found in workspace: ${item}`)),
+  ];
+  const scanIncomplete = result.scan_truncated && result.missing_routes.length > 0;
+  const basePayload = {
+    kind: 'answer_references',
+    question_digest: sha256(answerPayload.question),
+    answer_digest: sha256(answerPayload.answer),
+    citations: result.citations,
+    route_claims: result.route_claims,
+    symbols: result.symbols,
+    missing_files: result.missing_files,
+    out_of_range_lines: result.out_of_range_lines,
+    missing_routes: result.missing_routes,
+    files_scanned: result.files_scanned,
+    scan_truncated: result.scan_truncated,
+  };
+  if (violations.length > 0) {
+    return {
+      result: 'FAIL',
+      execution_status: 'COMPLETED',
+      reason: `ANSWER_REFERENCE_NOT_FOUND: ${violations.slice(0, 8).join('; ')}`,
+      payload: basePayload,
+    };
+  }
+  if (scanIncomplete) {
+    return {
+      result: 'UNKNOWN',
+      execution_status: 'NOT_RUN',
+      reason:
+        'EVIDENCE_SCAN_INCOMPLETE: workspace scan was truncated before all route/interface claims could be checked',
+      payload: basePayload,
+    };
+  }
+  if (result.citations.length === 0 && result.route_claims.length === 0) {
+    return {
+      result: 'PASS',
+      execution_status: 'COMPLETED',
+      reason: 'NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check; semantic satisfaction depends on the judge',
+      payload: basePayload,
+    };
+  }
+  return {
+    result: 'PASS',
+    execution_status: 'COMPLETED',
+    reason: `ANSWER_REFERENCES_GROUNDED: ${result.citations.length} file citation(s) and ${result.route_claims.length} route claim(s) found in the workspace`,
+    payload: basePayload,
+  };
+}
 
 function observation(
   ctx: ProviderContext,
@@ -79,63 +151,12 @@ export class AnswerProvider implements EvidenceProvider {
         observations: [obs],
       };
     }
-    const result = await collectAnswerEvidence(ctx.workspace, payload.answer, {
-      include_snippets: false,
-      max_evidence_chars: 0,
-    });
-    const violations = [
-      ...result.missing_files.map((item) => `missing file: ${item}`),
-      ...result.out_of_range_lines.map((item) => `line out of range: ${item}`),
-      ...(result.scan_truncated && result.missing_routes.length > 0
-        ? []
-        : result.missing_routes.map((item) => `route/interface not found in workspace: ${item}`)),
-    ];
-    const scanIncomplete = result.scan_truncated && result.missing_routes.length > 0;
-    const basePayload = {
-      kind: 'answer_references',
-      question_digest: sha256(payload.question),
-      answer_digest: sha256(payload.answer),
-      citations: result.citations,
-      route_claims: result.route_claims,
-      symbols: result.symbols,
-      missing_files: result.missing_files,
-      out_of_range_lines: result.out_of_range_lines,
-      missing_routes: result.missing_routes,
-      files_scanned: result.files_scanned,
-      scan_truncated: result.scan_truncated,
-    };
-    const obs = observation(ctx, 'answer:references', basePayload);
-
-    if (violations.length > 0) {
-      return {
-        result: 'FAIL',
-        execution_status: 'COMPLETED',
-        reason: `ANSWER_REFERENCE_NOT_FOUND: ${violations.slice(0, 8).join('; ')}`,
-        observations: [obs],
-      };
-    }
-    if (scanIncomplete) {
-      return {
-        result: 'UNKNOWN',
-        execution_status: 'NOT_RUN',
-        reason:
-          'EVIDENCE_SCAN_INCOMPLETE: workspace scan was truncated before all route/interface claims could be checked',
-        observations: [obs],
-      };
-    }
-    if (result.citations.length === 0 && result.route_claims.length === 0) {
-      return {
-        result: 'PASS',
-        execution_status: 'COMPLETED',
-        reason:
-          'NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check; semantic satisfaction depends on the judge',
-        observations: [obs],
-      };
-    }
+    const evaluation = await evaluateAnswerReferences(ctx.workspace, payload);
+    const obs = observation(ctx, 'answer:references', evaluation.payload);
     return {
-      result: 'PASS',
-      execution_status: 'COMPLETED',
-      reason: `ANSWER_REFERENCES_GROUNDED: ${result.citations.length} file citation(s) and ${result.route_claims.length} route claim(s) found in the workspace`,
+      result: evaluation.result,
+      execution_status: evaluation.execution_status,
+      reason: evaluation.reason,
       observations: [obs],
     };
   }

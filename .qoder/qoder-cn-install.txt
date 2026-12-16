@@ -1,0 +1,28 @@
+$ node packages/cli/dist/index.js host setup --host qoder-cn --write --global --force --cli-path E:/Code/assay/packages/cli/dist/index.js
+host:           qoder-cn (Qoder CN)
+level:          L1
+can_block_stop: 否
+degradation:    仅主动验证 + git/CI 边界
+status:         unverified
+skills dir:     ~/.qoder-cn/skills
+mcp config:     ~/.qoder-cn/mcp.json
+snippet:
+{
+  "mcpServers": {
+    "assay": {
+      "command": "node",
+      "args": [
+        "E:\\Code\\assay\\packages\\cli\\dist\\index.js",
+        "mcp",
+        "serve",
+        "--workspace",
+        "E:\\Code\\assay"
+      ]
+    }
+  }
+}
+
+skill:          E:\Code\assay\.agents\skills\assay\SKILL.md (unchanged)
+skill:          C:\Users\xingchen.li\.qoder-cn\skills\assay\SKILL.md (unchanged)
+mcp:            C:\Users\xingchen.li\.qoder-cn\mcp.json (unchanged)
+verify:         qoder-cn mcp ok (8 tools)

@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { sha256 } from '@assay/core';
 import type {
+  AnswerJudgment,
+  AnswerVerificationPayload,
   Check,
   CheckOutput,
   EvidenceProvider,
@@ -13,13 +15,13 @@ import type {
   ProviderHealth,
   ProviderObservation,
 } from '@assay/core';
-import { collectAnswerEvidence, type AnswerEvidenceSnippet } from './answer-evidence.js';
+import { answerEvidenceDigest, collectAnswerEvidence, type AnswerEvidenceSnippet } from './answer-evidence.js';
 
 const PROVIDER_VERSION = '0.1.0';
-const DEFAULT_PROMPT_VERSION = 'answer-judge-v1';
+export const DEFAULT_PROMPT_VERSION = 'answer-judge-v1';
 const DEFAULT_TIMEOUT_MS = 30000;
 const DEFAULT_MAX_TOKENS = 800;
-const DEFAULT_MAX_EVIDENCE_CHARS = 12000;
+export const DEFAULT_MAX_EVIDENCE_CHARS = 12000;
 const DEFAULT_API_KEY_ENV = 'ASSAY_JUDGE_API_KEY';
 const DEFAULT_API_KEY_FILE = '~/.assay/judge.secret.json';
 
@@ -248,7 +250,34 @@ export function parseJudgeOutput(
   return { verdict: { result: rawResult, reason, evidence_refs: refs } };
 }
 
-function buildJudgeMessages(
+export function validateHostJudgment(
+  judgment: AnswerJudgment,
+  allowedLabels: Set<string>,
+  expectedEvidenceDigest: string,
+): { verdict?: JudgeVerdict; error?: string } {
+  const rawResult = typeof judgment.result === 'string' ? judgment.result.trim().toUpperCase() : '';
+  if (rawResult !== 'PASS' && rawResult !== 'FAIL') {
+    return { error: `JUDGE_INVALID_RESULT: ${String(judgment.result)}` };
+  }
+  const reason = typeof judgment.reason === 'string' ? judgment.reason.trim() : '';
+  if (reason.length === 0) return { error: 'JUDGE_MISSING_REASON' };
+  if (judgment.evidence_digest !== expectedEvidenceDigest) return { error: 'JUDGE_EVIDENCE_CHANGED' };
+  const refs = Array.isArray(judgment.evidence_refs)
+    ? judgment.evidence_refs
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    : [];
+  if (rawResult === 'PASS') {
+    if (refs.length === 0) return { error: 'JUDGE_PASS_WITHOUT_EVIDENCE' };
+    if (allowedLabels.size === 0) return { error: 'JUDGE_PASS_WITHOUT_EVIDENCE: no workspace evidence snippets were provided' };
+    const invalid = refs.filter((ref) => !allowedLabels.has(ref));
+    if (invalid.length > 0) return { error: `JUDGE_INVALID_EVIDENCE_REFS: ${invalid.join(', ')}` };
+  }
+  return { verdict: { result: rawResult, reason, evidence_refs: refs } };
+}
+
+export function buildJudgeMessages(
   payload: { question: string; answer: string; context?: string },
   snippets: AnswerEvidenceSnippet[],
   promptVersion: string,
@@ -338,15 +367,23 @@ export class LlmJudgeProvider implements EvidenceProvider {
   capabilities(): ProviderCapabilities {
     return {
       observable_state: ['answer semantic satisfaction judged against workspace evidence'],
-      operations: ['send question, candidate answer and evidence snippets to an OpenAI-compatible judge model'],
-      required_permissions: ['judge API credential via environment variable or user secret file'],
+      operations: [
+        'send question, candidate answer and evidence snippets to an OpenAI-compatible judge model',
+        'validate a same-model judgment submitted by the host session from a fresh isolated conversation',
+      ],
+      required_permissions: [
+        'optional judge API credential via environment variable or user secret file; otherwise a host-submitted same-model fresh-conversation judgment',
+      ],
       read_only: true,
       network_access: true,
       side_effects: ['NONE'],
       timeout_and_retry: 'bounded per-request timeout; no automatic retry; failures degrade to UNKNOWN',
       evidence_provenance: ['EXTERNAL_OBSERVED'],
       supported_platforms: ['win32', 'darwin', 'linux'],
-      limits: ['same-model isolated judging shares blind spots with the answering model'],
+      limits: [
+        'same-model isolated judging shares blind spots with the answering model',
+        'host-submitted judgments are declared by the host session and cannot be verified as isolated by Assay',
+      ],
     };
   }
 
@@ -357,7 +394,8 @@ export class LlmJudgeProvider implements EvidenceProvider {
   async health(): Promise<ProviderHealth> {
     return {
       available: true,
-      details: 'semantic answer judge (requires assay.config.json judge + API key or user secret file)',
+      details:
+        'semantic answer judge (optional assay.config.json judge + API key; otherwise host-submitted same-model fresh-conversation judgment)',
     };
   }
 
@@ -378,6 +416,9 @@ export class LlmJudgeProvider implements EvidenceProvider {
       };
     }
     const config = ctx.judge;
+    if (!config && ctx.hostJudgment) {
+      return this.judgeWithHostJudgment(answerPayload, ctx, ctx.hostJudgment);
+    }
     if (!config) {
       return {
         result: 'UNKNOWN',
@@ -480,6 +521,68 @@ export class LlmJudgeProvider implements EvidenceProvider {
       execution_status: 'COMPLETED',
       reason: `JUDGE_PASS: ${parsed.verdict.reason}`,
       observations: [observation(ctx, auditPayload)],
+    };
+  }
+
+  private async judgeWithHostJudgment(
+    answerPayload: AnswerVerificationPayload,
+    ctx: ProviderContext,
+    judgment: AnswerJudgment,
+  ): Promise<CheckOutput> {
+    const evidence = await collectAnswerEvidence(ctx.workspace, answerPayload.answer, {
+      include_snippets: true,
+      max_evidence_chars: DEFAULT_MAX_EVIDENCE_CHARS,
+    });
+    const labels = new Set(evidence.snippets.map((snippet) => snippet.label));
+    const evidenceDigest = answerEvidenceDigest(answerPayload, evidence, DEFAULT_PROMPT_VERSION);
+    const baseObservation = {
+      kind: 'answer_semantics',
+      judge_model: typeof judgment.model === 'string' && judgment.model.trim().length > 0 ? judgment.model.trim() : 'host-session-model',
+      judge_source: 'host_fresh_conversation',
+      prompt_version: DEFAULT_PROMPT_VERSION,
+      independence: 'same_model_host_isolated',
+      same_model: true,
+      question_digest: sha256(answerPayload.question),
+      answer_digest: sha256(answerPayload.answer),
+      context_digest: answerPayload.context ? sha256(answerPayload.context) : null,
+      evidence_digest: evidenceDigest,
+      evidence_labels: evidence.snippets.map((snippet) => snippet.label),
+      snippets_truncated: evidence.snippets_truncated,
+    };
+    const parsed = validateHostJudgment(judgment, labels, evidenceDigest);
+    const auditPayload = {
+      ...baseObservation,
+      judge_result: parsed.verdict?.result ?? null,
+      judge_reason: parsed.verdict?.reason ?? null,
+      judge_evidence_refs: parsed.verdict?.evidence_refs ?? [],
+      parse_error: parsed.error ?? null,
+    };
+    const hostObservation = (payload: unknown): ProviderObservation =>
+      observation(ctx, payload, {
+        provenance: 'HOST_OBSERVED',
+        collection_method: 'host_model_fresh_conversation',
+      });
+    if (!parsed.verdict) {
+      return {
+        result: 'UNKNOWN',
+        execution_status: 'COMPLETED',
+        reason: `JUDGE_OUTPUT_UNUSABLE: ${parsed.error ?? 'unknown error'}`,
+        observations: [hostObservation(auditPayload)],
+      };
+    }
+    if (parsed.verdict.result === 'FAIL') {
+      return {
+        result: 'FAIL',
+        execution_status: 'COMPLETED',
+        reason: `JUDGE_FAIL: ${parsed.verdict.reason}`,
+        observations: [hostObservation(auditPayload)],
+      };
+    }
+    return {
+      result: 'PASS',
+      execution_status: 'COMPLETED',
+      reason: `JUDGE_PASS: ${parsed.verdict.reason}`,
+      observations: [hostObservation(auditPayload)],
     };
   }
 }

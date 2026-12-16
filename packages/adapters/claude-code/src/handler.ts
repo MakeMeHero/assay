@@ -14,6 +14,7 @@ import {
 import type {
   AnswerGateInput,
   AnswerGateResult,
+  AnswerVerifyResult,
   GateDecision,
   GateRunInput,
   GateRunResult,
@@ -45,7 +46,11 @@ export interface AdapterRuntime {
    */
   hostCapabilities?: HostCapabilities;
   adapterDescriptor?: AdapterDescriptor;
-  answerGateRunner?: (input: AnswerGateInput) => Promise<AnswerGateResult>;
+  answerGateRunner?: (input: AnswerGateInput) => Promise<AnswerVerifyResult>;
+}
+
+function isJudgeRequired(result: AnswerVerifyResult): result is Exclude<AnswerVerifyResult, AnswerGateResult> {
+  return 'status' in result && result.status === 'JUDGE_REQUIRED';
 }
 
 export interface ClaudeHookResult {
@@ -451,7 +456,7 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
   const host = gateHostFor(runtime);
   const transcriptTurn = extractTranscriptTurn(event.transcript_path);
   const workspace = path.resolve(runtime.projectRoot, runtime.config.workspace);
-  const runAnswerLane = async (): Promise<{ result: AnswerGateResult | null; error: string | null }> => {
+  const runAnswerLane = async (): Promise<{ result: AnswerVerifyResult | null; error: string | null }> => {
     if (!transcriptTurn) return { result: null, error: null };
     try {
       const answerRunner = runtime.answerGateRunner ?? runAnswerGate;
@@ -479,12 +484,15 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       return { result: null, error: message };
     }
   };
-  const answerNoteFor = (answerResult: AnswerGateResult | null, answerError: string | null): string =>
-    answerResult
-      ? `Assay 回复验证：${answerResult.decision.feedback.display_label}（verdict ${answerResult.verdict.verdict}，run ${answerResult.run_id}）。${answerResult.decision.feedback.summary}`
-      : answerError
-        ? `Assay 回复验证故障，未验证：${truncate(answerError, 500)}`
-        : '';
+  const answerNoteFor = (answerResult: AnswerVerifyResult | null, answerError: string | null): string => {
+    if (answerResult) {
+      if (isJudgeRequired(answerResult)) {
+        return 'Assay 回复验证：需要同模型新对话评审（JUDGE_REQUIRED，未自动判定）；请在会话内调用 assay_answer_verify 获取 judge_request 并在新对话评审后提交 judgment。';
+      }
+      return `Assay 回复验证：${answerResult.decision.feedback.display_label}（verdict ${answerResult.verdict.verdict}，run ${answerResult.run_id}）。${answerResult.decision.feedback.summary}`;
+    }
+    return answerError ? `Assay 回复验证故障，未验证：${truncate(answerError, 500)}` : '';
+  };
 
   if (transcriptTurn?.readOnly) {
     const { result: answerResult, error: answerError } = await runAnswerLane();
@@ -495,7 +503,7 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       error: answerError,
       duplicate: ingested.status === 'duplicate',
       event_id: record.event_id,
-      ...(answerResult ? { answer_decision: answerResult.decision, answer_run_id: answerResult.run_id } : {}),
+      ...(answerResult && !isJudgeRequired(answerResult) ? { answer_decision: answerResult.decision, answer_run_id: answerResult.run_id } : {}),
       ...(answerError ? { degraded: true } : {}),
     };
     return { ...base, output: note.length > 0 ? { systemMessage: note } : {} };
@@ -528,7 +536,7 @@ export async function handleClaudeHook(event: ClaudeHookEvent, runtime: AdapterR
       event_id: record.event_id,
       ...(result.reused ? { reused: true } : {}),
       ...(host.hook_enabled && host.can_block_stop && host.can_resume_same_context ? {} : { degraded: true }),
-      ...(answerResult ? { answer_decision: answerResult.decision, answer_run_id: answerResult.run_id } : {}),
+      ...(answerResult && !isJudgeRequired(answerResult) ? { answer_decision: answerResult.decision, answer_run_id: answerResult.run_id } : {}),
     };
     const answerNote = answerNoteFor(answerResult, answerError);
     const appendNote = (text: string): string => (answerNote ? `${text}\n${answerNote}` : text);

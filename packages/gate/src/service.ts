@@ -2,6 +2,7 @@ import path from 'node:path';
 import {
   newId,
   sha256,
+  type AnswerJudgment,
   type AnswerVerificationPayload,
   type EvidenceProvider,
   type JudgeConfig,
@@ -58,6 +59,7 @@ export interface GateRunInput {
   store?: Store;
   actor?: string;
   answer?: AnswerVerificationPayload;
+  hostJudgment?: AnswerJudgment;
 }
 
 export type GateRunCoreInput = Omit<GateRunInput, 'packPath'>;
@@ -287,6 +289,7 @@ export async function runGateWithPack(
       now,
       ...(input.answer ? { answer: input.answer } : {}),
       ...(input.config.judge ? { judge: input.config.judge } : {}),
+      ...(input.hostJudgment ? { hostJudgment: input.hostJudgment } : {}),
     });
 
     let completionRecord = existing;

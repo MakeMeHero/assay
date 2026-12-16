@@ -93,7 +93,7 @@ export async function commandJudgeDoctor(cwd: string): Promise<number> {
   const judge = config.judge;
   if (!judge) {
     process.stdout.write(
-      'Assay doctor --judge\n  judge: not configured (semantic answer verification returns UNKNOWN; add a "judge" block to assay.config.json)\n',
+      'Assay doctor --judge\n  judge: not configured (answer verification uses the same-model fresh-conversation host judge; add a "judge" block to assay.config.json for server-side isolated judging)\n',
     );
     return 3;
   }

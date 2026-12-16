@@ -1,5 +1,6 @@
 import {
   newId,
+  type AnswerJudgment,
   type AnswerVerificationPayload,
   type Check,
   type CheckOutput,
@@ -66,6 +67,7 @@ export interface VerifierOptions {
   signal?: AbortSignal;
   answer?: AnswerVerificationPayload;
   judge?: JudgeConfig;
+  hostJudgment?: AnswerJudgment;
 }
 
 export interface VerificationOutcome {
@@ -113,6 +115,30 @@ export class Verifier {
 
   async run(): Promise<VerificationOutcome> {
     const { pack, providers } = this.options;
+    const fingerprintScope = packFingerprintScope(pack);
+    const fingerprintEvaluated = fingerprintScope !== null;
+    let initialFingerprint: WorkspaceFingerprint | null = null;
+    let fingerprintError: string | null = null;
+
+    if (fingerprintScope) {
+      try {
+        initialFingerprint = await computeWorkspaceFingerprint({
+          workspace: this.options.workspace,
+          allowedRoots: this.options.allowedRoots,
+          include: fingerprintScope.include,
+          exclude: fingerprintScope.exclude,
+          environmentDigest: computePackEnvironmentDigest(pack),
+          signal: this.options.signal,
+        });
+        if (initialFingerprint.file_count === 0) {
+          initialFingerprint = null;
+          fingerprintError = 'EMPTY_FINGERPRINT_SCOPE: fingerprint.include matched no files';
+        }
+      } catch (error) {
+        fingerprintError = errorMessage(error);
+      }
+    }
+
     const results = new Array<CheckOutcome | null>(pack.checks.length).fill(null);
     let cursor = 0;
     const concurrency = Math.max(1, Math.min(pack.policy.max_concurrency, pack.checks.length));
@@ -129,33 +155,30 @@ export class Verifier {
     });
     await Promise.all(workers);
     const outcomes = results.filter((outcome): outcome is CheckOutcome => outcome !== null);
-    const fingerprintScope = packFingerprintScope(pack);
-    const fingerprintEvaluated = fingerprintScope !== null;
     let fingerprint: WorkspaceFingerprint | null = null;
-    let fingerprintError: string | null = null;
     let stale = false;
 
     if (fingerprintScope) {
-      try {
-        fingerprint = await computeWorkspaceFingerprint({
-          workspace: this.options.workspace,
-          allowedRoots: this.options.allowedRoots,
-          include: fingerprintScope.include,
-          exclude: fingerprintScope.exclude,
-          environmentDigest: computePackEnvironmentDigest(pack),
-          signal: this.options.signal,
-        });
-        if (fingerprint.file_count === 0) {
-          fingerprint = null;
-          fingerprintError = 'EMPTY_FINGERPRINT_SCOPE: fingerprint.include matched no files';
+      if (!fingerprintError) {
+        try {
+          fingerprint = await computeWorkspaceFingerprint({
+            workspace: this.options.workspace,
+            allowedRoots: this.options.allowedRoots,
+            include: fingerprintScope.include,
+            exclude: fingerprintScope.exclude,
+            environmentDigest: computePackEnvironmentDigest(pack),
+            signal: this.options.signal,
+          });
+          if (fingerprint.file_count === 0) {
+            fingerprint = null;
+            fingerprintError = 'EMPTY_FINGERPRINT_SCOPE: fingerprint.include matched no files';
+          }
+        } catch (error) {
+          fingerprintError = errorMessage(error);
         }
-      } catch (error) {
-        fingerprintError = errorMessage(error);
       }
 
       if (fingerprintError) {
-        // A Pack that declares a fingerprint scope cannot produce PASS/FAILED
-        // when the final workspace state could not be fingerprinted.
         for (const outcome of outcomes) {
           if (outcome.record.result !== 'UNKNOWN' || outcome.record.execution_status === 'COMPLETED') {
             outcome.record.result = 'UNKNOWN';
@@ -164,6 +187,18 @@ export class Verifier {
           }
         }
       } else if (fingerprint) {
+        if (initialFingerprint && initialFingerprint.fingerprint !== fingerprint.fingerprint) {
+          stale = true;
+          for (const outcome of outcomes) {
+            if (outcome.record.result !== 'UNKNOWN' || outcome.record.execution_status === 'COMPLETED') {
+              outcome.record.result = 'UNKNOWN';
+              outcome.record.execution_status = 'NOT_RUN';
+              outcome.record.reason =
+                `WORKSPACE_CHANGED_DURING_VERIFICATION: fingerprint changed from ${initialFingerprint.fingerprint} to ${fingerprint.fingerprint}`;
+            }
+          }
+        }
+
         for (const outcome of outcomes) {
           const observed = outcome.evidence
             .map((evidence) => evidence.workspace_fingerprint)
@@ -212,6 +247,7 @@ export class Verifier {
       now: this.options.now,
       ...(this.options.answer ? { answer: this.options.answer } : {}),
       ...(this.options.judge ? { judge: this.options.judge } : {}),
+      ...(this.options.hostJudgment ? { hostJudgment: this.options.hostJudgment } : {}),
     };
   }
 

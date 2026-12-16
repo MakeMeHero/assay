@@ -1,13 +1,13 @@
 import { mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { computePackDigest } from '@assay/core';
+import { computePackDigest, type AnswerJudgment } from '@assay/core';
 import { compilePackTemplate, compilePackWithDraft, type ModelDraft } from '@assay/compiler';
 import { isInside } from '@assay/providers';
 import { buildReportV1, renderReportV1 } from '@assay/runtime';
 import type { Store } from '@assay/storage';
 import type {
   AnswerGateInput,
-  AnswerGateResult,
+  AnswerVerifyResult,
   GateRunInput,
   GateRunResult,
   GateServiceConfig,
@@ -23,7 +23,7 @@ export interface McpContext {
   store: Store | null;
   now?: () => string;
   gateRunner?: GateRunner;
-  answerGateRunner?: (input: AnswerGateInput) => Promise<AnswerGateResult>;
+  answerGateRunner?: (input: AnswerGateInput) => Promise<AnswerVerifyResult>;
 }
 
 export class McpToolError extends Error {
@@ -141,7 +141,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   {
     name: 'assay_answer_verify',
     description:
-      'Verify whether a draft answer satisfies the user question before sending it. Use for EVERY final reply, including read-only Q&A, code lookup and explanations; no file changes are required. Checks cited files/routes against the workspace and runs an isolated same-model judge call. Audit-only; report the returned verdict and run_id.',
+      'Verify whether a draft answer satisfies the user question before sending it. Use for EVERY final reply, including read-only Q&A, code lookup and explanations; no file changes are required. Two-step protocol without any API key: (1) call without judgment; if the result has status JUDGE_REQUIRED, open a FRESH isolated conversation with the same model, pass only judge_request.system_prompt and judge_request.user_prompt, and ask for the JSON judgment — never judge in the current context; (2) call again with the same question/answer plus judgment {result, reason, evidence_refs, evidence_digest}; copy evidence_digest unchanged from judge_request. If a judge is configured server-side, the first call returns the final verdict directly. Always report the returned footer_markdown table verbatim; audit-only.',
     inputSchema: objectSchema(
       {
         question: { type: 'string', description: 'The user question verbatim for this turn.' },
@@ -153,6 +153,20 @@ export const MCP_TOOLS: McpToolDefinition[] = [
             'Optional minimal prior context (for example the previous user question) only when this question cannot be understood alone. Never pass the full conversation history or internal reasoning.',
         },
         completion_request_id: { type: 'string' },
+        judgment: {
+          type: 'object',
+          description:
+            'Only after a prior call returned status JUDGE_REQUIRED: the validated JSON judgment produced by a FRESH isolated conversation with the same model.',
+          properties: {
+            result: { type: 'string', enum: ['PASS', 'FAIL'] },
+            reason: { type: 'string' },
+            evidence_refs: { type: 'array', items: { type: 'string' } },
+            evidence_digest: { type: 'string', description: 'Copy the evidence_digest from the matching JUDGE_REQUIRED response.' },
+            model: { type: 'string' },
+          },
+          required: ['result', 'reason'],
+          additionalProperties: false,
+        },
       },
       ['question', 'answer'],
     ),
@@ -472,6 +486,40 @@ async function toolVerify(args: Record<string, unknown>, context: McpContext): P
   });
 }
 
+function optionalJudgment(args: Record<string, unknown>): AnswerJudgment | undefined {
+  const raw = args.judgment;
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new McpToolError('INVALID_PARAMS', 'judgment must be an object');
+  }
+  const record = raw as Record<string, unknown>;
+  if (record.result !== 'PASS' && record.result !== 'FAIL') {
+    throw new McpToolError('INVALID_PARAMS', 'judgment.result must be "PASS" or "FAIL"');
+  }
+  if (typeof record.reason !== 'string') {
+    throw new McpToolError('INVALID_PARAMS', 'judgment.reason must be a string');
+  }
+  const refsRaw = record.evidence_refs;
+  if (refsRaw !== undefined && (!Array.isArray(refsRaw) || refsRaw.some((item) => typeof item !== 'string'))) {
+    throw new McpToolError('INVALID_PARAMS', 'judgment.evidence_refs must be an array of strings');
+  }
+  const modelRaw = record.model;
+  if (modelRaw !== undefined && typeof modelRaw !== 'string') {
+    throw new McpToolError('INVALID_PARAMS', 'judgment.model must be a string');
+  }
+  const evidenceDigestRaw = record.evidence_digest;
+  if (evidenceDigestRaw !== undefined && typeof evidenceDigestRaw !== 'string') {
+    throw new McpToolError('INVALID_PARAMS', 'judgment.evidence_digest must be a string');
+  }
+  return {
+    result: record.result,
+    reason: record.reason,
+    evidence_refs: refsRaw === undefined ? [] : (refsRaw as string[]),
+    ...(typeof evidenceDigestRaw === 'string' ? { evidence_digest: evidenceDigestRaw } : {}),
+    ...(typeof modelRaw === 'string' && modelRaw.trim().length > 0 ? { model: modelRaw } : {}),
+  };
+}
+
 async function toolAnswerVerify(args: Record<string, unknown>, context: McpContext): Promise<McpToolResult> {
   const config = requireConfig(context);
   const question = requiredString(args, 'question');
@@ -483,6 +531,7 @@ async function toolAnswerVerify(args: Record<string, unknown>, context: McpConte
   );
   const priorContext = optionalString(args, 'context');
   const completionRequestId = optionalString(args, 'completion_request_id');
+  const judgment = optionalJudgment(args);
   const runner = context.answerGateRunner ?? runAnswerGate;
   const result = await runner({
     config,
@@ -491,9 +540,20 @@ async function toolAnswerVerify(args: Record<string, unknown>, context: McpConte
     answer,
     ...(priorContext ? { context: priorContext } : {}),
     ...(completionRequestId ? { completionRequestId } : {}),
+    ...(judgment ? { judgment } : {}),
     ...(context.store ? { store: context.store } : {}),
   });
+  if (result.status === 'JUDGE_REQUIRED') {
+    return textResult({
+      status: result.status,
+      completion_request_id: result.completion_request_id,
+      judge_request: result.judge_request,
+      next: result.next,
+      note: 'JUDGE_REQUIRED: do not judge in the current context. Run a FRESH isolated conversation with the same model using only judge_request.system_prompt and judge_request.user_prompt, parse the JSON judgment, then call assay_answer_verify again with the same question/answer plus judgment.',
+    });
+  }
   return textResult({
+    status: 'FINAL',
     run_id: result.run_id,
     completion_request_id: result.completion_request_id,
     verdict: result.verdict.verdict,
@@ -501,7 +561,8 @@ async function toolAnswerVerify(args: Record<string, unknown>, context: McpConte
     decision: result.decision,
     reused: result.reused,
     independence: result.independence,
-    note: 'Answer verification is audit-only and does not block the host; report verdict and run_id in the final reply.',
+    footer_markdown: result.footer_markdown,
+    note: 'Answer verification is audit-only and does not block the host; paste footer_markdown verbatim as the final reply footer.',
   });
 }
 

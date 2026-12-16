@@ -28,6 +28,7 @@ try {
   const files = new Set(report.files.map((file) => file.path));
   for (const required of [
     'dist/assay.js',
+    'LICENSE',
     'manual/符验使用手册.html',
     'src/win-job-helper.cs',
     'skills/assay/SKILL.md',

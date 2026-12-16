@@ -359,6 +359,12 @@ def _answer_gate(
         return None
     if not isinstance(data, dict):
         return None
+    if data.get("status") == "JUDGE_REQUIRED":
+        logger.info(
+            "Assay: answer verification needs a fresh-conversation host judge (completion %s); not auto-judged",
+            data.get("completion_request_id"),
+        )
+        return data
     if data.get("verdict") == "PASS":
         logger.info("Assay: answer verified (run %s)", data.get("run_id"))
     else:

@@ -419,6 +419,26 @@ test('an evidence fingerprint that differs from the final workspace state become
   assert.match(outcome.outcomes[0]?.record.reason ?? '', /STALE_EVIDENCE/);
 });
 
+test('a workspace change during a file check downgrades the result to UNKNOWN', async (t) => {
+  const pack = makePack({
+    spec_version: '0.2.0',
+    fingerprint: { include: ['src/**'], exclude: [] },
+  });
+  const { verifier, workspace } = await harness(t, pack, async (_check, context) => {
+    await writeFile(path.join(context.workspace, 'src', 'value.ts'), 'export const timeout = 60;\n');
+    return output();
+  });
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await writeFile(path.join(workspace, 'src', 'value.ts'), 'export const timeout = 30;\n');
+
+  const outcome = await verifier.run();
+  assert.equal(outcome.verdict.verdict, 'UNKNOWN');
+  assert.equal(outcome.verdict.evidence_scope.freshness, 'STALE');
+  assert.equal(outcome.outcomes[0]?.record.result, 'UNKNOWN');
+  assert.equal(outcome.outcomes[0]?.record.execution_status, 'NOT_RUN');
+  assert.match(outcome.outcomes[0]?.record.reason ?? '', /WORKSPACE_CHANGED_DURING_VERIFICATION/);
+});
+
 test('failing to compute the final fingerprint downgrades PASS to UNKNOWN', async (t) => {
   const pack = makePack({
     spec_version: '0.2.0',

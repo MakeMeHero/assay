@@ -203,7 +203,30 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
     context?: string;
     workspace: string;
     completionRequestId?: string;
+    judgment?: { result: string; reason: string; evidence_refs: string[]; evidence_digest?: string };
   }> = [];
+  const runner: NonNullable<McpContext['answerGateRunner']> = async (input) => {
+    calls.push({
+      question: input.question,
+      answer: input.answer,
+      ...(input.context ? { context: input.context } : {}),
+      workspace: input.workspace,
+      ...(input.completionRequestId ? { completionRequestId: input.completionRequestId } : {}),
+      ...(input.judgment ? { judgment: input.judgment } : {}),
+    });
+    return {
+      status: 'FINAL',
+      run_id: 'run_answer',
+      completion_request_id: 'crq-answer',
+      independence: 'same_model_host_isolated',
+      decision: decision(),
+      verdict: { verdict: 'PASS' } as GateRunResult['verdict'],
+      reused: false,
+      completion_request: {} as GateRunResult['completion_request'],
+      report: null,
+      footer_markdown: '| Assay 回复验证 | 结果 |\n| --- | --- |\n| 验证结果 | PASS |\n| 条件验证 | 引用检查 PASS；语义检查 PASS |\n| 判定依据 | 1. 问题：用户列表是什么接口，参数是什么<br>2. 回复：用户列表接口是 GET /api/users，参数是 page、size。<br>3. 引用：引用的文件与接口均在工作区真实存在<br>4. 语义：通过，与代码一致<br>5. 结论：回复满足用户问题 |',
+    };
+  };
   const result = await callMcpTool(
     'assay_answer_verify',
     {
@@ -212,28 +235,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
       context: '上一轮在问用户模块',
       completion_request_id: 'crq-answer',
     },
-    {
-      ...ctx,
-      answerGateRunner: async (input) => {
-        calls.push({
-          question: input.question,
-          answer: input.answer,
-          ...(input.context ? { context: input.context } : {}),
-          workspace: input.workspace,
-          ...(input.completionRequestId ? { completionRequestId: input.completionRequestId } : {}),
-        });
-        return {
-          run_id: 'run_answer',
-          completion_request_id: 'crq-answer',
-          independence: 'same_model_isolated',
-          decision: decision(),
-          verdict: { verdict: 'PASS' } as GateRunResult['verdict'],
-          reused: false,
-          completion_request: {} as GateRunResult['completion_request'],
-          report: null,
-        };
-      },
-    },
+    { ...ctx, answerGateRunner: runner },
   );
   assert.equal(result.isError, undefined);
   assert.equal(calls.length, 1);
@@ -242,19 +244,88 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
   assert.equal(calls[0]?.context, '上一轮在问用户模块');
   assert.equal(calls[0]?.workspace, ctx.cwd);
   assert.equal(calls[0]?.completionRequestId, 'crq-answer');
+  assert.equal(calls[0]?.judgment, undefined);
   const payload = result.structuredContent as {
+    status: string;
     verdict: string;
     run_id: string;
     completion_request_id: string;
     independence: string;
+    footer_markdown: string;
   };
+  assert.equal(payload.status, 'FINAL');
   assert.equal(payload.verdict, 'PASS');
   assert.equal(payload.run_id, 'run_answer');
   assert.equal(payload.completion_request_id, 'crq-answer');
-  assert.equal(payload.independence, 'same_model_isolated');
+  assert.equal(payload.independence, 'same_model_host_isolated');
+  assert.match(payload.footer_markdown, /\| 验证结果 \| PASS \|/);
+
+  const judged = await callMcpTool(
+    'assay_answer_verify',
+    {
+      question: '用户列表是什么接口，参数是什么',
+      answer: '用户列表接口是 GET /api/users，参数是 page、size。',
+      judgment: { result: 'PASS', reason: '与代码一致', evidence_refs: ['E1'], evidence_digest: 'sha256:test' },
+    },
+    { ...ctx, answerGateRunner: runner },
+  );
+  assert.equal(judged.isError, undefined);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1]?.judgment, {
+    result: 'PASS',
+    reason: '与代码一致',
+    evidence_refs: ['E1'],
+    evidence_digest: 'sha256:test',
+  });
 
   const invalid = await callMcpTool('assay_answer_verify', { question: 'q', answer: '' }, ctx);
   assert.equal(invalid.isError, true);
   const invalidPayload = JSON.parse(invalid.content[0]?.text ?? '{}') as { error?: string };
   assert.equal(invalidPayload.error, 'INVALID_PARAMS');
+
+  const badJudgment = await callMcpTool(
+    'assay_answer_verify',
+    { question: 'q', answer: 'a', judgment: { result: 'MAYBE', reason: 'x', evidence_refs: [] } },
+    { ...ctx, answerGateRunner: runner },
+  );
+  assert.equal(badJudgment.isError, true);
+  const badJudgmentPayload = JSON.parse(badJudgment.content[0]?.text ?? '{}') as { error?: string };
+  assert.equal(badJudgmentPayload.error, 'INVALID_PARAMS');
+  assert.equal(calls.length, 2);
+});
+
+test('assay_answer_verify returns JUDGE_REQUIRED with the fresh-conversation packet when no judge is configured', async (t) => {
+  const ctx = context(t);
+  const result = await callMcpTool(
+    'assay_answer_verify',
+    { question: '用户列表是什么接口', answer: '接口是 GET /api/users。' },
+    {
+      ...ctx,
+      answerGateRunner: async () => ({
+        status: 'JUDGE_REQUIRED',
+        completion_request_id: 'crq-pending',
+        judge_request: {
+          prompt_version: 'answer-judge-v1',
+          system_prompt: 'You are Assay\'s independent reply reviewer.',
+          user_prompt: '[User question]\n用户列表是什么接口',
+          allowed_refs: ['E1'],
+          output_format: '{"result":"PASS"|"FAIL","reason":"<concise justification>","evidence_refs":["E1"]}',
+          references: { result: 'PASS', reason: 'ANSWER_REFERENCES_GROUNDED' },
+        },
+        next: 'Open a FRESH isolated conversation with the same model.',
+      }),
+    },
+  );
+  assert.equal(result.isError, undefined);
+  const payload = result.structuredContent as {
+    status: string;
+    judge_request: { system_prompt: string; user_prompt: string; allowed_refs: string[] };
+    next: string;
+    note: string;
+  };
+  assert.equal(payload.status, 'JUDGE_REQUIRED');
+  assert.match(payload.judge_request.system_prompt, /independent reply reviewer/);
+  assert.deepEqual(payload.judge_request.allowed_refs, ['E1']);
+  assert.match(payload.note, /FRESH isolated conversation/);
+  assert.equal('verdict' in payload, false);
 });

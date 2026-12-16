@@ -1,3 +1,4 @@
+import type { AnswerJudgment } from '@assay/core';
 import { loadConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
@@ -16,6 +17,40 @@ interface AnswerInputDocument {
   context?: string;
   workspace?: string;
   completion_request_id?: string;
+  judgment?: AnswerJudgment;
+}
+
+function parseJudgment(raw: unknown): AnswerJudgment | undefined {
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new UsageError('answer verify field "judgment" must be an object');
+  }
+  const record = raw as Record<string, unknown>;
+  if (record.result !== 'PASS' && record.result !== 'FAIL') {
+    throw new UsageError('judgment.result must be "PASS" or "FAIL"');
+  }
+  if (typeof record.reason !== 'string') {
+    throw new UsageError('judgment.reason must be a string');
+  }
+  const refsRaw = record.evidence_refs;
+  if (refsRaw !== undefined && (!Array.isArray(refsRaw) || refsRaw.some((item) => typeof item !== 'string'))) {
+    throw new UsageError('judgment.evidence_refs must be an array of strings');
+  }
+  const modelRaw = record.model;
+  if (modelRaw !== undefined && typeof modelRaw !== 'string') {
+    throw new UsageError('judgment.model must be a string');
+  }
+  const evidenceDigestRaw = record.evidence_digest;
+  if (evidenceDigestRaw !== undefined && typeof evidenceDigestRaw !== 'string') {
+    throw new UsageError('judgment.evidence_digest must be a string');
+  }
+  return {
+    result: record.result,
+    reason: record.reason,
+    evidence_refs: refsRaw === undefined ? [] : (refsRaw as string[]),
+    ...(typeof evidenceDigestRaw === 'string' ? { evidence_digest: evidenceDigestRaw } : {}),
+    ...(typeof modelRaw === 'string' && modelRaw.trim().length > 0 ? { model: modelRaw } : {}),
+  };
 }
 
 function parseAnswerInput(raw: string): AnswerInputDocument {
@@ -44,12 +79,14 @@ function parseAnswerInput(raw: string): AnswerInputDocument {
   const context = optional('context');
   const workspace = optional('workspace');
   const completionRequestId = optional('completion_request_id');
+  const judgment = parseJudgment(record.judgment);
   return {
     question,
     answer,
     ...(context ? { context } : {}),
     ...(workspace ? { workspace } : {}),
     ...(completionRequestId ? { completion_request_id: completionRequestId } : {}),
+    ...(judgment ? { judgment } : {}),
   };
 }
 
@@ -70,12 +107,34 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
     answer: input.answer,
     ...(input.context ? { context: input.context } : {}),
     ...(input.completion_request_id ? { completionRequestId: input.completion_request_id } : {}),
+    ...(input.judgment ? { judgment: input.judgment } : {}),
     actor: 'assay-cli',
   });
-  const decision = result.decision;
+  if (result.status === 'JUDGE_REQUIRED') {
+    if (parsed.booleans.has('json')) {
+      process.stdout.write(
+        `${JSON.stringify({
+          status: result.status,
+          completion_request_id: result.completion_request_id,
+          judge_request: result.judge_request,
+          next: result.next,
+        })}\n`,
+      );
+      return 2;
+    }
+    process.stdout.write(`status:             JUDGE_REQUIRED\n`);
+    process.stdout.write(`completion_request: ${result.completion_request_id}\n`);
+    process.stdout.write(`next:               ${result.next}\n`);
+    process.stdout.write(`allowed_refs:       ${result.judge_request.allowed_refs.join(', ') || '(none)'}\n`);
+    process.stdout.write(`\n--- judge_request.system_prompt ---\n${result.judge_request.system_prompt}\n`);
+    process.stdout.write(`\n--- judge_request.user_prompt ---\n${result.judge_request.user_prompt}\n`);
+    return 2;
+  }
+  const { decision } = result;
   if (parsed.booleans.has('json')) {
     process.stdout.write(
       `${JSON.stringify({
+        status: 'FINAL',
         run_id: result.run_id,
         completion_request_id: result.completion_request_id,
         reused: result.reused,
@@ -83,22 +142,11 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
         workspace_fingerprint: result.verdict.evidence_scope.workspace_fingerprint,
         independence: result.independence,
         decision,
+        footer_markdown: result.footer_markdown,
       })}\n`,
     );
     return verdictExit(decision.verdict);
   }
-  process.stdout.write(`run_id:             ${result.run_id}\n`);
-  process.stdout.write(`completion_request: ${result.completion_request_id}\n`);
-  process.stdout.write(`verdict:            ${decision.verdict}\n`);
-  process.stdout.write(`action:             ${decision.action}\n`);
-  process.stdout.write(`independence:       ${result.independence ?? 'judge not configured'}\n`);
-  process.stdout.write(`completion_status:  ${decision.completion_status}\n`);
-  process.stdout.write(`summary:            ${decision.feedback.summary}\n`);
-  for (const condition of decision.feedback.missing_conditions) {
-    process.stdout.write(
-      `  - ${condition.check_id}: expected ${condition.expected}, actual ${condition.actual}/${condition.execution_status}; ${condition.reason}\n`,
-    );
-  }
-  process.stdout.write(`next:               ${decision.feedback.next_action}\n`);
+  process.stdout.write(`${result.footer_markdown}\n`);
   return verdictExit(decision.verdict);
 }

@@ -100,7 +100,7 @@ Usage:
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
   assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
-  assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer} from stdin)
+  assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?,judgment?} from stdin)
   assay gate show <completion_request_id>
   assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
   assay gate report [--out <report.json>]
@@ -205,7 +205,7 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay gate report [--out <report.json>]\n');
   } else if (topic === 'answer') {
-    process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?} from stdin)\n');
+    process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?,judgment?} from stdin)\n');
   } else if (topic === 'event') {
     process.stdout.write('Usage: assay event record [--file <event.json>]   (reads stdin when --file is omitted)\n');
   } else if (topic === 'hook') {
@@ -333,13 +333,13 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   if (command === 'answer') {
     const subcommand = argv[1];
     if (!subcommand || subcommand === '--help' || subcommand === '-h') {
-      process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?} from stdin)\n');
+      process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?,judgment?} from stdin)\n');
       return subcommand ? 0 : 3;
     }
     if (subcommand !== 'verify') throw new UsageError(`unknown answer subcommand: ${subcommand}`);
     const parsed = parseOptions(argv.slice(2), { boolean: ['help', 'json'], allowed: ['workspace'] });
     if (parsed.booleans.has('help')) {
-      process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?} from stdin)\n');
+      process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?,judgment?} from stdin)\n');
       return 0;
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay answer verify takes options only');

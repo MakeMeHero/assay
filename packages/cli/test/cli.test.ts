@@ -714,7 +714,7 @@ test('CLI start from a nested directory reuses the configured Pack and workspace
   assert.equal(adapter.workspace, 'ui');
 });
 
-test('assay answer verify records read-only Q&A verdicts and fails closed without a judge', async (t) => {
+test('assay answer verify records read-only Q&A verdicts and requires a fresh-conversation host judge without a judge block', async (t) => {
   if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-cli-'));
   const project = path.join(root, 'project');
@@ -751,7 +751,7 @@ test('assay answer verify records read-only Q&A verdicts and fails closed withou
     });
     return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
   };
-  const parseJsonOutput = (stdout: string): { run_id: string; verdict: string; decision: { feedback: { missing_conditions: Array<{ check_id: string; reason: string }> } } } => {
+  const parseJsonOutput = (stdout: string): { run_id: string; verdict: string; footer_markdown: string; decision: { feedback: { missing_conditions: Array<{ check_id: string; reason: string }> } } } => {
     const lines = stdout.split(/\r?\n/).filter((line) => line.trim().startsWith('{'));
     assert.ok(lines.length > 0, `no JSON output:\n${stdout}`);
     return JSON.parse(lines.at(-1) as string) as ReturnType<typeof parseJsonOutput>;
@@ -770,20 +770,81 @@ test('assay answer verify records read-only Q&A verdicts and fails closed withou
       (condition) => condition.check_id === 'check-answer-references' && /ANSWER_REFERENCE_NOT_FOUND/.test(condition.reason),
     ),
   );
+  assert.match(failedJson.footer_markdown, /\| 条件验证 \| 引用检查 FAIL；语义检查 UNKNOWN \|/);
+  assert.match(failedJson.footer_markdown, /3\. 引用：未通过，引用的行号超出文件范围等2项/);
+  assert.match(failedJson.footer_markdown, /5\. 结论：回复未满足用户问题/);
+  assert.doesNotMatch(failedJson.footer_markdown, /ANSWER_REFERENCE_NOT_FOUND|缺失条件/);
 
-  const unknown = invoke(
+  const pending = invoke(
     ['answer', 'verify', '--json'],
     JSON.stringify({ question: '用户列表是什么接口', answer: '接口是 GET /api/users，见 `src/users.ts:1`。' }),
   );
-  assert.equal(unknown.status, 2, `${unknown.stdout}${unknown.stderr}`);
-  const unknownJson = parseJsonOutput(unknown.stdout);
-  assert.equal(unknownJson.verdict, 'UNKNOWN');
-  assert.match(unknownJson.run_id, /^run_[0-9a-f]{32}$/);
-  assert.ok(
-    unknownJson.decision.feedback.missing_conditions.some(
-      (condition) => condition.check_id === 'check-answer-satisfaction' && /JUDGE_NOT_CONFIGURED/.test(condition.reason),
-    ),
+  assert.equal(pending.status, 2, `${pending.stdout}${pending.stderr}`);
+  const pendingJson = JSON.parse(pending.stdout.trim().split(/\r?\n/).at(-1) as string) as {
+    status: string;
+    completion_request_id: string;
+    judge_request: {
+      allowed_refs: string[];
+      evidence_digest: string;
+      prompt_version: string;
+      system_prompt: string;
+      user_prompt: string;
+    };
+    next: string;
+  };
+  assert.equal(pendingJson.status, 'JUDGE_REQUIRED');
+  assert.match(pendingJson.completion_request_id, /^crq_/);
+  assert.deepEqual(pendingJson.judge_request.allowed_refs, ['E1']);
+  assert.match(pendingJson.judge_request.evidence_digest, /^sha256:[a-f0-9]{64}$/);
+  assert.match(pendingJson.judge_request.system_prompt, /independent reply reviewer/);
+  assert.match(pendingJson.judge_request.user_prompt, /\[E1\] src\/users\.ts:1/);
+
+  const judgment = {
+    result: 'PASS',
+    reason: '接口与代码一致',
+    evidence_refs: ['E1'],
+    evidence_digest: pendingJson.judge_request.evidence_digest,
+  };
+  const passed = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({
+      question: '用户列表是什么接口',
+      answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+      judgment,
+    }),
   );
+  assert.equal(passed.status, 0, `${passed.stdout}${passed.stderr}`);
+  const passedJson = parseJsonOutput(passed.stdout) as ReturnType<typeof parseJsonOutput> & {
+    status: string;
+    independence: string;
+    footer_markdown: string;
+  };
+  assert.equal(passedJson.status, 'FINAL');
+  assert.equal(passedJson.verdict, 'PASS');
+  assert.match(passedJson.run_id, /^run_[0-9a-f]{32}$/);
+  assert.equal(passedJson.independence, 'same_model_host_isolated');
+  assert.match(passedJson.footer_markdown, /\| 验证结果 \| PASS \|/);
+  assert.doesNotMatch(passedJson.footer_markdown, /run_id/);
+  assert.match(passedJson.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 PASS \|/);
+  assert.match(
+    passedJson.footer_markdown,
+    /\| 判定依据 \| 1\. 问题：用户列表是什么接口<br>2\. 回复：接口是 GET \/api\/users，见 src\/users\.ts:1。<br>3\. 引用：引用的文件与接口均在工作区真实存在<br>4\. 语义：通过，接口与代码一致<br>5\. 结论：回复满足用户问题 \|/,
+  );
+  assert.doesNotMatch(passedJson.footer_markdown, /缺失条件|…|\.\.\./);
+
+  const human = invoke(
+    ['answer', 'verify'],
+    JSON.stringify({
+      question: '用户列表是什么接口',
+      answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+      judgment,
+    }),
+  );
+  assert.equal(human.status, 0, `${human.stdout}${human.stderr}`);
+  assert.match(human.stdout, /\| Assay 回复验证 \| 结果 \|/);
+  assert.match(human.stdout, /\| 验证结果 \| PASS \|/);
+  assert.match(human.stdout, /\| 条件验证 \| 引用检查 PASS；语义检查 PASS \|/);
+  assert.match(human.stdout, /<br>5\. 结论：回复满足用户问题 \|/);
 
   await writeFile(
     path.join(project, 'assay.config.json'),

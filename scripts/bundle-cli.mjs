@@ -45,6 +45,7 @@ await build({
 // the CLI package layout expected by import.meta.url lookups in a shipped install.
 await mkdir(path.join(cliDir, 'manual'), { recursive: true });
 await copyFile(path.join(root, '符验使用手册.html'), path.join(cliDir, 'manual', '符验使用手册.html'));
+await copyFile(path.join(root, 'LICENSE'), path.join(cliDir, 'LICENSE'));
 
 const schemaSource = path.join(root, 'packages', 'schemas', 'schemas');
 const schemaTarget = path.join(cliDir, 'schemas');

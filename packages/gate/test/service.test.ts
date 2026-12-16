@@ -8,7 +8,7 @@ import { computePackDigest, type VerificationPack } from '@assay/core';
 import { createDefaultProviders, LlmJudgeProvider } from '@assay/providers';
 import { loadPackFile } from '@assay/schemas';
 import { Store } from '@assay/storage';
-import { runAnswerGate, runGate, type GateServiceConfig } from '../src/index.js';
+import { buildAnswerFooter, runAnswerGate, runGate, type GateServiceConfig } from '../src/index.js';
 
 const repo = process.cwd();
 const fixtures = path.join(repo, 'fixtures/p1');
@@ -383,6 +383,37 @@ test('answer gate verifies a read-only answer with grounded evidence and a same-
   assert.equal(requests.length, 1);
 });
 
+test('answer footer summarizes long points to 10-40 chars without ellipsis', () => {
+  const footer = buildAnswerFooter({
+    verdict: 'PASS',
+    question: '这是一个非常非常长的问题，用来验证页脚判定依据的摘要逻辑是否能够在不使用省略号的情况下把内容压缩到四十字以内并保持可读。',
+    answer: '这是非常长的回复内容，第一句说明结论与实现细节，第二句继续补充更多背景和设计取舍，第三句重复强调结论正确并给出额外说明。',
+    checks: [
+      {
+        check_id: 'check-answer-references',
+        actual: 'PASS',
+        reason: 'ANSWER_REFERENCES_GROUNDED: 1 file citation(s) and 0 route claim(s) found in the workspace',
+      },
+      {
+        check_id: 'check-answer-satisfaction',
+        actual: 'PASS',
+        reason: 'JUDGE_PASS: 这是一段很长的评审理由，用来确认超过四十字时会被摘要处理而不是直接带省略号截断。',
+      },
+    ],
+  });
+  const detailCell = footer.split('\n').find((line) => line.startsWith('| 判定依据 |'));
+  assert.ok(detailCell);
+  const points = detailCell.replace(/^\| 判定依据 \| /, '').replace(/ \|$/, '').split('<br>');
+  assert.ok(points.length >= 1 && points.length <= 5);
+  for (const rawPoint of points) {
+    assert.match(rawPoint, /^\d+\. /);
+    const point = rawPoint.replace(/^\d+\. /, '');
+    assert.ok(point.length >= 10, `point too short (${point.length}): ${point}`);
+    assert.ok(point.length <= 40, `point too long (${point.length}): ${point}`);
+  }
+  assert.doesNotMatch(detailCell, /…|\.\.\./);
+});
+
 test('answer gate fails when cited lines or routes are absent from the workspace', async (t) => {
   const project = await answerSetup(t, true);
   const previous = process.env.ASSAY_TEST_JUDGE_KEY;
@@ -412,23 +443,269 @@ test('answer gate fails when cited lines or routes are absent from the workspace
   assert.match(missing.reason, /\/api\/nope/);
 });
 
-test('answer gate stays UNKNOWN without a configured judge and rejects judge PASS without evidence refs', async (t) => {
-  const noJudge = await answerSetup(t, false);
-  const unconfigured = await runAnswerGate({
-    config: noJudge.config,
-    workspace: noJudge.workspace,
+test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fresh-conversation host judgment', async (t) => {
+  const project = await answerSetup(t, false);
+  const baseInput = {
+    config: project.config,
+    workspace: project.workspace,
     question: '用户列表是什么接口',
     answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
-    store: noJudge.store,
-  });
-  assert.equal(unconfigured.verdict.verdict, 'UNKNOWN');
-  const judgeMissing = unconfigured.decision.feedback.missing_conditions.find(
-    (condition) => condition.check_id === 'check-answer-satisfaction',
-  );
-  assert.ok(judgeMissing);
-  assert.match(judgeMissing.reason, /JUDGE_NOT_CONFIGURED/);
-  assert.equal(unconfigured.independence, null);
+    store: project.store,
+    now: () => '2026-12-15T00:00:00.000Z',
+  };
+  const pending = await runAnswerGate(baseInput);
+  if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+  assert.ok(pending.completion_request_id.startsWith('crq_'));
+  assert.equal(pending.judge_request.prompt_version, 'answer-judge-v1');
+  assert.deepEqual(pending.judge_request.allowed_refs, ['E1']);
+  assert.match(pending.judge_request.system_prompt, /independent reply reviewer/);
+  assert.match(pending.judge_request.user_prompt, /用户列表是什么接口/);
+  assert.match(pending.judge_request.user_prompt, /GET \/api\/users/);
+  assert.match(pending.judge_request.user_prompt, /\[E1\] src\/users\.ts:1-3/);
+  assert.equal(pending.judge_request.references.result, 'PASS');
+  assert.match(pending.judge_request.evidence_digest, /^sha256:[a-f0-9]{64}$/);
+  assert.match(pending.judge_request.system_prompt, /evidence_refs.*evidence_digest/);
+  assert.match(pending.next, /FRESH isolated conversation/);
 
+  const passed = await runAnswerGate({
+    ...baseInput,
+    judgment: {
+      result: 'PASS',
+      reason: '接口和参数与代码一致',
+      evidence_refs: ['E1'],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+  if (passed.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(passed.verdict.verdict, 'PASS');
+  assert.equal(passed.independence, 'same_model_host_isolated');
+  assert.ok(passed.run_id.startsWith('run_'));
+  assert.equal(
+    passed.footer_markdown,
+    [
+      '| Assay 回复验证 | 结果 |',
+      '| --- | --- |',
+      '| 验证结果 | PASS |',
+      '| 条件验证 | 引用检查 PASS；语义检查 PASS |',
+      '| 判定依据 | 1. 问题：用户列表是什么接口<br>2. 回复：接口是 GET /api/users，见 src/users.ts:1。<br>3. 引用：引用的文件与接口均在工作区真实存在<br>4. 语义：通过，接口和参数与代码一致<br>5. 结论：回复满足用户问题 |',
+    ].join('\n'),
+  );
+  const detailCell = passed.footer_markdown.split('\n').find((line) => line.startsWith('| 判定依据 |'));
+  assert.ok(detailCell);
+  const footerPoints = detailCell.replace(/^\| 判定依据 \| /, '').replace(/ \|$/, '').split('<br>');
+  assert.ok(footerPoints.length >= 1 && footerPoints.length <= 5);
+  for (const rawPoint of footerPoints) {
+    assert.match(rawPoint, /^\d+\. /);
+    const point = rawPoint.replace(/^\d+\. /, '');
+    assert.ok(point.length >= 10, `point too short (${point.length}): ${point}`);
+    assert.ok(point.length <= 40, `point too long (${point.length}): ${point}`);
+  }
+  assert.doesNotMatch(detailCell, /…|\.\.\./);
+  const semanticEvidence = project.store.listEvidenceForRun(passed.run_id).filter((item) => item.provider === 'llm_judge');
+  assert.equal(semanticEvidence.length, 1);
+  assert.equal(semanticEvidence[0]?.provenance, 'HOST_OBSERVED');
+  assert.equal(semanticEvidence[0]?.collection_method, 'host_model_fresh_conversation');
+  assert.equal(semanticEvidence[0]?.independently_observed, true);
+  assert.equal(semanticEvidence[0]?.self_reported, false);
+
+  const repeated = await runAnswerGate({
+    ...baseInput,
+    judgment: {
+      result: 'PASS',
+      reason: '接口和参数与代码一致',
+      evidence_refs: ['E1'],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+  if (repeated.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(repeated.reused, true);
+  assert.equal(repeated.run_id, passed.run_id);
+
+  const failed = await runAnswerGate({
+    ...baseInput,
+    judgment: {
+      result: 'FAIL',
+      reason: '回答没有说明分页默认值',
+      evidence_refs: [],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+  if (failed.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.notEqual(failed.completion_request_id, passed.completion_request_id);
+  assert.equal(failed.verdict.verdict, 'FAILED');
+  assert.equal(failed.independence, 'same_model_host_isolated');
+  assert.match(failed.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 FAIL \|/);
+  assert.match(failed.footer_markdown, /4\. 语义：未通过，回答没有说明分页默认值<br>5\. 结论：回复未满足用户问题/);
+  assert.doesNotMatch(failed.footer_markdown, /JUDGE_FAIL|缺失条件|…|\.\.\./);
+});
+
+test('answer gate refuses a host judgment after its cited workspace evidence changes', async (t) => {
+  const project = await answerSetup(t, false);
+  const base = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    store: project.store,
+  };
+  const pending = await runAnswerGate(base);
+  if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+
+  await writeFile(path.join(project.workspace, 'src/users.ts'), "export const listUsersRoute = '/api/users-v2';\n", 'utf8');
+  const result = await runAnswerGate({
+    ...base,
+    completionRequestId: pending.completion_request_id,
+    judgment: {
+      result: 'PASS',
+      reason: '接口与代码一致',
+      evidence_refs: ['E1'],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+
+  if (result.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(result.verdict.verdict, 'UNKNOWN');
+  assert.match(
+    String(result.decision.feedback.missing_conditions.find((condition) => condition.check_id === 'check-answer-satisfaction')?.reason),
+    /JUDGE_EVIDENCE_CHANGED/,
+  );
+  assert.match(result.footer_markdown, /工作区证据已变化/);
+});
+
+test('answer gate scopes an explicit request id to the answer and judgment contents', async (t) => {
+  const project = await answerSetup(t, false);
+  const base = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    store: project.store,
+    completionRequestId: 'caller-request-id',
+  };
+  const firstAnswer = { ...base, answer: '接口是 GET /api/users，见 `src/users.ts:1`。' };
+  const firstPending = await runAnswerGate(firstAnswer);
+  if (firstPending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+  assert.match(firstPending.completion_request_id, /^crq_/);
+  const first = await runAnswerGate({
+    ...firstAnswer,
+    judgment: {
+      result: 'PASS',
+      reason: '接口与代码一致',
+      evidence_refs: ['E1'],
+      evidence_digest: firstPending.judge_request.evidence_digest,
+    },
+  });
+  if (first.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(first.verdict.verdict, 'PASS');
+
+  const secondAnswer = { ...base, answer: '接口是 GET /api/users，参数包含 offset，见 `src/users.ts:1`。' };
+  const secondPending = await runAnswerGate(secondAnswer);
+  assert.equal(secondPending.status, 'JUDGE_REQUIRED');
+  if (secondPending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+  assert.notEqual(secondPending.completion_request_id, firstPending.completion_request_id);
+  const second = await runAnswerGate({
+    ...secondAnswer,
+    judgment: {
+      result: 'FAIL',
+      reason: '接口与证据不一致',
+      evidence_refs: ['E1'],
+      evidence_digest: secondPending.judge_request.evidence_digest,
+    },
+  });
+  if (second.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(second.verdict.verdict, 'FAILED');
+  assert.notEqual(second.completion_request_id, first.completion_request_id);
+  assert.notEqual(second.run_id, first.run_id);
+});
+
+test('answer gate keeps host judgment UNKNOWN when PASS cites no valid evidence', async (t) => {
+  const project = await answerSetup(t, false);
+  const base = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    store: project.store,
+  };
+  const pending = await runAnswerGate(base);
+  if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+  const noRefs = await runAnswerGate({
+    ...base,
+    judgment: {
+      result: 'PASS',
+      reason: 'looks fine',
+      evidence_refs: [],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+  if (noRefs.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(noRefs.verdict.verdict, 'UNKNOWN');
+  assert.match(
+    String(noRefs.decision.feedback.missing_conditions.find((condition) => condition.check_id === 'check-answer-satisfaction')?.reason),
+    /JUDGE_PASS_WITHOUT_EVIDENCE/,
+  );
+  assert.match(noRefs.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 UNKNOWN \|/);
+  assert.match(noRefs.footer_markdown, /4\. 语义：无法确认：评审称通过但缺证据引用<br>5\. 结论：无法判断是否满足用户问题/);
+  assert.doesNotMatch(noRefs.footer_markdown, /JUDGE_PASS_WITHOUT_EVIDENCE|缺失条件|…|\.\.\./);
+
+  const badRef = await runAnswerGate({
+    ...base,
+    judgment: {
+      result: 'PASS',
+      reason: 'looks fine',
+      evidence_refs: ['E9'],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+  if (badRef.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(badRef.verdict.verdict, 'UNKNOWN');
+  assert.match(
+    String(badRef.decision.feedback.missing_conditions.find((condition) => condition.check_id === 'check-answer-satisfaction')?.reason),
+    /JUDGE_INVALID_EVIDENCE_REFS: E9/,
+  );
+  assert.match(badRef.footer_markdown, /4\. 语义：无法确认：证据标签不存在（E9）/);
+  assert.doesNotMatch(badRef.footer_markdown, /JUDGE_INVALID_EVIDENCE_REFS|…|\.\.\./);
+});
+
+test('answer gate keeps a host judgment without an evidence digest UNKNOWN', async (t) => {
+  const project = await answerSetup(t, false);
+  const result = await runAnswerGate({
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    store: project.store,
+    judgment: { result: 'PASS', reason: '接口与代码一致', evidence_refs: ['E1'] },
+  });
+  if (result.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(result.verdict.verdict, 'UNKNOWN');
+  assert.match(
+    String(result.decision.feedback.missing_conditions.find((condition) => condition.check_id === 'check-answer-satisfaction')?.reason),
+    /JUDGE_EVIDENCE_CHANGED/,
+  );
+});
+
+test('answer gate finalizes FAILED without a judge when cited references are missing', async (t) => {
+  const project = await answerSetup(t, false);
+  const result = await runAnswerGate({
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/nope，见 `src/users.ts:99`。',
+    store: project.store,
+  });
+  if (result.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(result.verdict.verdict, 'FAILED');
+  assert.equal(result.independence, null);
+  assert.match(result.footer_markdown, /\| 条件验证 \| 引用检查 FAIL；语义检查 UNKNOWN \|/);
+  assert.match(result.footer_markdown, /2\. 回复：接口是 GET \/api\/nope，见 src\/users\.ts:99。/);
+  assert.match(
+    result.footer_markdown,
+    /3\. 引用：未通过，引用的行号超出文件范围等2项<br>4\. 语义：无法确认：未配置评审模型<br>5\. 结论：回复未满足用户问题/,
+  );
+  assert.doesNotMatch(result.footer_markdown, /ANSWER_REFERENCE_NOT_FOUND|JUDGE_NOT_CONFIGURED|缺失条件|…|\.\.\./);
+});
+
+test('answer gate rejects judge PASS without evidence refs in the API judge path', async (t) => {
   const project = await answerSetup(t, true);
   const previous = process.env.ASSAY_TEST_JUDGE_KEY;
   process.env.ASSAY_TEST_JUDGE_KEY = 'test-judge-key';
@@ -488,6 +765,8 @@ test('answer gate fails closed when the judge call errors or returns non-JSON', 
         condition.check_id === 'check-answer-satisfaction' && /JUDGE_NETWORK_ERROR/.test(condition.reason),
     ),
   );
+  assert.match(failedCall.footer_markdown, /评审模型网络请求失败/);
+  assert.doesNotMatch(failedCall.footer_markdown, /JUDGE_NETWORK_ERROR/);
 
   const malformed = createDefaultProviders();
   malformed.set(
@@ -510,4 +789,6 @@ test('answer gate fails closed when the judge call errors or returns non-JSON', 
         condition.check_id === 'check-answer-satisfaction' && /JUDGE_OUTPUT_UNUSABLE/.test(condition.reason),
     ),
   );
+  assert.match(unusable.footer_markdown, /评审输出无法使用/);
+  assert.doesNotMatch(unusable.footer_markdown, /JUDGE_OUTPUT_UNUSABLE/);
 });

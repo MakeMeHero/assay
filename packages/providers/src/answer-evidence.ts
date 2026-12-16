@@ -1,5 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { sha256, type AnswerVerificationPayload } from '@assay/core';
 import { isInside, realpathOrResolve } from './path-safety.js';
 
 export interface AnswerFileCitation {
@@ -33,6 +34,20 @@ export interface AnswerEvidenceResult {
   files_scanned: number;
   scan_truncated: boolean;
   snippets_truncated: boolean;
+}
+
+export function answerEvidenceDigest(
+  payload: AnswerVerificationPayload,
+  evidence: AnswerEvidenceResult,
+  promptVersion: string,
+): string {
+  return sha256({
+    prompt_version: promptVersion,
+    question: payload.question,
+    answer: payload.answer,
+    context: payload.context ?? null,
+    evidence,
+  });
 }
 
 export interface CollectAnswerEvidenceOptions {

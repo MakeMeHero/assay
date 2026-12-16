@@ -1,0 +1,155 @@
+spec_version: 0.2.0
+pack_id: assay-pack
+revision: 2
+task_id: assay
+task_goal: 完成本次任务后，仓库测试通过且无回归
+contract_id: assay-contract-r2
+goal_revision: 1
+scope:
+  include:
+    - packages/adapters/**
+    - packages/adapters/claude-code/**
+    - packages/adapters/contract/**
+    - packages/adapters/hermes/**
+    - packages/adapters/mock-host/**
+    - packages/cli/**
+    - packages/compiler/**
+    - packages/core/**
+    - packages/credential/**
+    - packages/enterprise/**
+    - packages/gate/**
+    - packages/mcp/**
+    - packages/providers/**
+    - packages/qualification/**
+    - packages/regression/**
+    - packages/runtime/**
+    - packages/schemas/**
+    - packages/sdk/**
+    - packages/storage/**
+    - package.json
+    - package-lock.json
+  exclude:
+    - node_modules/**
+fingerprint:
+  include:
+    - packages/adapters/**
+    - packages/adapters/claude-code/**
+    - packages/adapters/contract/**
+    - packages/adapters/hermes/**
+    - packages/adapters/mock-host/**
+    - packages/cli/**
+    - packages/compiler/**
+    - packages/core/**
+    - packages/credential/**
+    - packages/enterprise/**
+    - packages/gate/**
+    - packages/mcp/**
+    - packages/providers/**
+    - packages/qualification/**
+    - packages/regression/**
+    - packages/runtime/**
+    - packages/schemas/**
+    - packages/sdk/**
+    - packages/storage/**
+    - package.json
+    - package-lock.json
+  exclude:
+    - .assay-compiled.tap
+unverifiable:
+  - id: u-goal-semantics
+    description: 目标语义是否符合产品预期
+    reason: 模板只能验证可执行用例，语义需要人工评审
+  - id: u-maintainer-tests
+    description: 缺少维护者独立验收测试
+    reason: 模板未发现 maintainer-tests/，测试充分性需要人工确认
+criteria:
+  - id: c-acceptance
+    description: 完成本次任务后，仓库测试通过且无回归
+    required: true
+    check_ids:
+      - check-acceptance
+invariants: []
+checks:
+  - id: check-acceptance
+    criterion_id: c-acceptance
+    provider: test
+    params:
+      profile: project-tests
+      expected_exit_code: 0
+    expected_result: PASS
+    timeout_seconds: 300
+    side_effect: TEST_SIDE_EFFECTS
+    required: true
+providers:
+  test:
+    profiles:
+      project-tests:
+        command: node
+        args:
+          - --import
+          - tsx
+          - --test
+          - --test-reporter=tap
+          - --test-reporter-destination=.assay-compiled.tap
+          - packages/adapters/claude-code/test/adapter.test.ts
+          - packages/adapters/contract/test/contract.test.ts
+          - packages/adapters/mock-host/test/mock-host.test.ts
+          - packages/cli/test/cli.test.ts
+          - packages/cli/test/git-hook.test.ts
+          - packages/cli/test/hosts-invocation.test.ts
+          - packages/cli/test/hosts.test.ts
+          - packages/cli/test/report-v1.test.ts
+          - packages/cli/test/shadow.test.ts
+          - packages/compiler/test/compiler.test.ts
+          - packages/core/test/core.test.ts
+          - packages/core/test/events.test.ts
+          - packages/credential/test/credential.test.ts
+          - packages/enterprise/test/enterprise.test.ts
+          - packages/gate/test/events.test.ts
+          - packages/gate/test/gate.test.ts
+          - packages/gate/test/service.test.ts
+          - packages/gate/test/shadow.test.ts
+          - packages/mcp/test/mcp.test.ts
+          - packages/providers/test/browser-provider.test.ts
+          - packages/providers/test/database-provider.test.ts
+          - packages/providers/test/enterprise-api-provider.test.ts
+          - packages/providers/test/file-provider.test.ts
+          - packages/providers/test/git-provider.test.ts
+          - packages/providers/test/http-provider.test.ts
+          - packages/providers/test/kubernetes-provider.test.ts
+          - packages/providers/test/process-tree.test.ts
+          - packages/providers/test/test-provider.test.ts
+          - packages/qualification/test/qualification.test.ts
+          - packages/regression/test/ci.test.ts
+          - packages/regression/test/exporters.test.ts
+          - packages/regression/test/pack-diff.test.ts
+          - packages/regression/test/samples.test.ts
+          - packages/regression/test/scenario.test.ts
+          - packages/runtime/test/fingerprint.test.ts
+          - packages/runtime/test/runtime.test.ts
+          - packages/schemas/test/credential-schema.test.ts
+          - packages/schemas/test/event.test.ts
+          - packages/schemas/test/p6-provider-schema.test.ts
+          - packages/schemas/test/schemas.test.ts
+          - packages/sdk/test/sdk.test.ts
+          - packages/storage/test/storage.test.ts
+        env: {}
+        timeout_seconds: 240
+        allow_network: false
+        min_tests: 42
+        report:
+          format: tap
+          path: .assay-compiled.tap
+          required: true
+evidence_policy:
+  max_payload_bytes: 1048576
+  retention: digest_and_payload
+adversarial_cases: []
+policy:
+  max_concurrency: 1
+  mode: audit
+  allow_self_reported_pass: false
+digest: sha256:34ed14e2614ea6785a47cea8a6f2c1298a95d4a9c6f5552fe36aed7185e03669
+status: frozen
+approved_by: xingchen.li
+approved_at: 2026-12-15T01:58:45.648Z

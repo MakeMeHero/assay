@@ -15,3 +15,4 @@ packages/cli/schemas/
 packages/cli/skills/
 packages/cli/hermes/
 packages/cli/src/win-job-helper.cs
+packages/cli/LICENSE

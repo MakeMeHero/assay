@@ -1,0 +1,104 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\Users\\xingchen.li\\AppData\\Roaming\\npm\\node_modules\\@makemehero008\\assay\\dist\\assay.js\" hook claude",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @makemehero008/assay@0.2.1 hook claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\Users\\xingchen.li\\AppData\\Roaming\\npm\\node_modules\\@makemehero008\\assay\\dist\\assay.js\" hook claude",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @makemehero008/assay@0.2.1 hook claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\Users\\xingchen.li\\AppData\\Roaming\\npm\\node_modules\\@makemehero008\\assay\\dist\\assay.js\" hook claude",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @makemehero008/assay@0.2.1 hook claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\Users\\xingchen.li\\AppData\\Roaming\\npm\\node_modules\\@makemehero008\\assay\\dist\\assay.js\" hook claude",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @makemehero008/assay@0.2.1 hook claude",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\Users\\xingchen.li\\AppData\\Roaming\\npm\\node_modules\\@makemehero008\\assay\\dist\\assay.js\" hook claude",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @makemehero008/assay@0.2.1 hook claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

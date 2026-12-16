@@ -19,11 +19,7 @@
 
 **Assay (符验)** independently verifies an agent's "done" claim. It does not run tasks or write code; it answers one question: **given this time, this Pack and this evidence scope, does the completion actually hold?**
 
-> **📌 Status (2026-12-14):** all P0–P7 stage exits are closed (P2 with conditions; P4 / P7 closed via project-owner-approved **scope exceptions**). Windows + Linux are verified; macOS is not.
->
-> | P0 | P1 | P2 | P3 | P4 | P5 | P6 | P7 |
-> |:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-> | ✅ | ✅ | ⚠️ conditional | ✅ | ⚠️ scope exception | ✅ | ✅ | ⚠️ scope exception |
+The name 符验 (fú yàn) comes from ancient military tallies: a tiger tally was split in two and kept in separate hands, and a command took effect only when the two halves matched and verified — this way of verifying by tally was called 符验. "Assay" means an independent test; the name Assay (符验) carries the same idea — completion is never taken from an agent's claim, only from whether the evidence matches.
 
 ---
 
@@ -227,68 +223,44 @@ packages/
 
 **Requirements:** Node.js ≥ 22.16; Windows / Linux.
 
-### 🚀 Step 1: onboard a project
+### Using with Claude Code
+
+**1. Onboard the project**
 
 ```bash
 cd <your-project>
-npx -y @makemehero008/assay start --goal "what counts as done, e.g. bad credentials return 401 and create no session"
+npx -y @makemehero008/assay start --host claude-code --goal "what counts as done, e.g. bad credentials return 401 and create no session"
 ```
 
-One command runs: `init → compile Pack → lint → freeze → smoke run → install the Claude Code hook`.
+One command runs `init → compile Pack → lint → freeze → smoke run` and writes Claude Code's skill, MCP config and hooks (plus the pre-push hook in a Git repository).
 
-```text
-# excerpt from the first run
-onboard: freeze    status=frozen approved_by=<git user.name>
-onboard: freeze    digest=sha256:…
-run_id:  run_…
-verdict: PASS
-onboard: smoke     engine ok (exit 0); verdict reflects the current task state, not onboarding health
-onboard: done
-```
+**2. Restart Claude Code to activate**
 
-### ✅ Step 2: check status
+- The Stop hook verifies automatically when Claude claims completion: `PASS` releases; under `enforce`, `FAILED` returns only the missing conditions for the same session to fix; `UNKNOWN` goes to a human (default `audit` records without blocking).
+- The skill asks the agent to call `assay_answer_verify` before every reply to check that the reply satisfies the question (read-only Q&A included). **No API key is required by default**: a two-step flow asks the same model in a fresh isolated conversation to judge, then submits `judgment` to get the verdict, and the final reply ends with the fixed 2-column, 3-row verification table (the only verification table in the reply). Optionally configure a server-side `judge` in `assay.config.json` (API key in `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`) for isolated/independent model judging.
+
+**3. Check status and run a manual verification**
 
 ```bash
 npx -y @makemehero008/assay status
 npx -y @makemehero008/assay manual   # open the illustrated manual
-```
 
-### 🧪 Step 3: run a verification manually (optional)
-
-```bash
-npx -y @makemehero008/assay pack lint pack.yaml
+# optional: run a verification manually
 npx -y @makemehero008/assay pack run --pack pack.yaml --workspace .
 npx -y @makemehero008/assay report show <run_id>
 ```
 
 > ⚠️ The evidence directory must live outside the workspace; `assay start` configures this automatically. Do not move it back inside the project.
 
-### 🤝 Using with other agents (Claude Code / Hermes / Qoder CN / Trae CN)
+### Other agents
 
-Run one command from the root of a Git repository (the Pack is compiled and frozen automatically):
+Hermes, Qoder CN and Trae CN can also be onboarded in one command (Qoder CN / Trae CN are L1, status `unverified`):
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
-# only hosts detected on this machine: --host auto
-# explicit hosts: --host claude-code,hermes,qoder-cn,trae-cn
 ```
 
-The command runs `init → compile Pack → lint → freeze → smoke-run` and writes the host-specific artifacts below; restart each host once after installation. To install a single host, run `assay start --host <id> --yes` (`start` always writes the Claude Code default hooks):
-
-| Agent | Level · status | Installed artifacts | In-session usage | Landing boundary | Readiness check |
-|---|---|---|---|---|---|
-| **Claude Code** | L2 · released | `.claude/skills/assay/SKILL.md`, `.claude/settings.json` (five hook events), `.mcp.json`, `.assay/claude-code.json` | Active after restart; the Stop hook verifies automatically: `PASS` releases; under `enforce`, `FAILED` feeds missing conditions back and continues in the same session (default `audit` records without blocking); the skill requires `assay_answer_verify` before every reply | In-session Stop hook + git pre-push | `assay doctor --host claude-code` |
-| **Hermes** | L2 · released | `.agents/skills/assay/SKILL.md`, `$HERMES_HOME/plugins/assay` plugin, `.assay/hermes.json` | Active after restart; `pre_verify` runs reply verification at the end of each turn and adds the project Pack when files changed: `PASS` releases; under `enforce`, `FAILED` maps to block and continues in the same session (default `audit` records without blocking); read-only Q&A relies on the skill's `assay answer verify` fallback | Plugin `pre_verify` + git pre-push | `assay doctor --host hermes` |
-| **Qoder CN** | L1 · `unverified` | `.agents/skills/assay/SKILL.md`, `.qoder/skills/assay/SKILL.md`, merges `~/.qoder-cn/mcp.json` (other servers kept) | Active after restart; the agent follows the skill and calls MCP `assay_answer_verify` / `assay_verify` (8 tools; falls back to CLI when MCP is unavailable), and reports `verdict` + `run_id`; completion messages are not intercepted | In-session advisory only; `git push` runs `assay pack run --mode audit` and blocks non-`PASS` | `assay doctor --host qoder-cn` |
-| **Trae CN** | L1 · `unverified` | `.agents/skills/assay/SKILL.md`, `.trae/skills/assay/SKILL.md`, merges `%APPDATA%/Trae CN/User/mcp.json` (other servers kept) | Same as Qoder CN (skill + MCP active verification; no completion interception) | Same as Qoder CN (git / CI) | `assay doctor --host trae-cn` |
-
-- `.git/hooks/pre-push` is installed by default when `--host` is given (`--no-git-hook` disables it); `git push --no-verify` bypasses the hook, while `assay ci` still applies on the CI side.
-- Generated MCP and hook configs reference the installed CLI automatically; npx runs are pinned to the current version (`@makemehero008/assay@<version>`), so no manual local-path setup is needed (`--cli-path` is for pre-release local debugging only). Before reporting success the installer spawns the configured MCP command and verifies the initialize + tools/list handshake (8 tools).
-- You can also run the steps separately: `assay host setup --host all --write` (skills, MCP config and Hermes plugin only; `--global` writes user-level skill directories) and `assay hook install --git` (pre-push hook only; `--pre-commit` switches to pre-commit).
-
-**Every reply is verified (including read-only Q&A)**: the skill requires the agent to call the MCP tool `assay_answer_verify` (or CLI `assay answer verify`) before any final reply, submitting the user question, the draft answer and workspace evidence. Read-only Q&A does not run the project test Pack; when files changed, the project Pack is added on top. Semantic judging uses an isolated same-model chat call without conversation history or reasoning; add a `judge` block to `assay.config.json` and provide the API key via `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`. Missing judge or failed calls stay `UNKNOWN` and never become PASS; run `assay doctor --judge` to self-check. Existing host installs should rerun `assay host setup --host all --write` (or `assay start --host auto`) to refresh the skill.
-
-Qoder CN / Trae CN remain `unverified` until accepted in a real session (`doctor` also shows local readiness checks); check with `assay doctor --host qoder-cn`.
+See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.html)** for each host's installed artifacts, in-session usage and limitations.
 
 **Common commands:**
 
@@ -327,4 +299,4 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | 🤝 Multi-host setup (Qoder CN / Trae CN) | [Design](doc/跨宿主强制接入设计_V0.1.md) · [Plan](doc/跨宿主强制接入实施计划_V0.1.md) · [Acceptance record](doc/跨宿主接入验收记录.md) |
 | 🗂️ Acceptance evidence per stage | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
-License not yet selected (TBD).
+Licensed under the [Apache-2.0](LICENSE) license.
