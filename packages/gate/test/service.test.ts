@@ -383,7 +383,7 @@ test('answer gate verifies a read-only answer with grounded evidence and a same-
   assert.equal(requests.length, 1);
 });
 
-test('answer footer summarizes long points to 10-40 chars without ellipsis', () => {
+test('answer footer summarizes long points into complete sentences without ellipsis', () => {
   const footer = buildAnswerFooter({
     verdict: 'PASS',
     question: '这是一个非常非常长的问题，用来验证页脚判定依据的摘要逻辑是否能够在不使用省略号的情况下把内容压缩到四十字以内并保持可读。',
@@ -397,7 +397,8 @@ test('answer footer summarizes long points to 10-40 chars without ellipsis', () 
       {
         check_id: 'check-answer-satisfaction',
         actual: 'PASS',
-        reason: 'JUDGE_PASS: 这是一段很长的评审理由，用来确认超过四十字时会被摘要处理而不是直接带省略号截断。',
+        reason:
+          'JUDGE_PASS: 这是一段很长的评审理由，用来确认超过六十个字时会被完整摘要处理而不是直接带省略号截断，并且每一点都以完整句子结尾',
       },
     ],
   });
@@ -405,13 +406,18 @@ test('answer footer summarizes long points to 10-40 chars without ellipsis', () 
   assert.ok(detailCell);
   const points = detailCell.replace(/^\| 判定依据 \| /, '').replace(/ \|$/, '').split('<br>');
   assert.ok(points.length >= 1 && points.length <= 5);
-  for (const rawPoint of points) {
+  points.forEach((rawPoint, index) => {
     assert.match(rawPoint, /^\d+\. /);
     const point = rawPoint.replace(/^\d+\. /, '');
+    const max = index === 2 || index === 3 ? 60 : 40;
     assert.ok(point.length >= 10, `point too short (${point.length}): ${point}`);
-    assert.ok(point.length <= 40, `point too long (${point.length}): ${point}`);
-  }
+    assert.ok(point.length <= max, `point too long (${point.length}): ${point}`);
+    assert.match(point, /。$/, `point must be a complete sentence: ${point}`);
+  });
   assert.doesNotMatch(detailCell, /…|\.\.\./);
+  for (const point of points) {
+    assert.doesNotMatch(point, /(?:并且|而且|但是|因为|所以|将|把|压缩到|超过|确认)$/);
+  }
 });
 
 test('answer gate fails when cited lines or routes are absent from the workspace', async (t) => {
@@ -487,19 +493,21 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
       '| --- | --- |',
       '| 验证结果 | PASS |',
       '| 条件验证 | 引用检查 PASS；语义检查 PASS |',
-      '| 判定依据 | 1. 问题：用户列表是什么接口<br>2. 回复：接口是 GET /api/users，见 src/users.ts:1。<br>3. 引用：引用的文件与接口均在工作区真实存在<br>4. 语义：通过，接口和参数与代码一致<br>5. 结论：回复满足用户问题 |',
+      '| 判定依据 | 1. 问题：用户列表是什么接口。<br>2. 回复：接口是 GET /api/users，见 src/users.ts:1。<br>3. 引用：引用的文件与接口均在工作区真实存在。<br>4. 语义：通过，接口和参数与代码一致。<br>5. 结论：回复满足用户问题。 |',
     ].join('\n'),
   );
   const detailCell = passed.footer_markdown.split('\n').find((line) => line.startsWith('| 判定依据 |'));
   assert.ok(detailCell);
   const footerPoints = detailCell.replace(/^\| 判定依据 \| /, '').replace(/ \|$/, '').split('<br>');
   assert.ok(footerPoints.length >= 1 && footerPoints.length <= 5);
-  for (const rawPoint of footerPoints) {
+  footerPoints.forEach((rawPoint, index) => {
     assert.match(rawPoint, /^\d+\. /);
     const point = rawPoint.replace(/^\d+\. /, '');
+    const max = index === 2 || index === 3 ? 60 : 40;
     assert.ok(point.length >= 10, `point too short (${point.length}): ${point}`);
-    assert.ok(point.length <= 40, `point too long (${point.length}): ${point}`);
-  }
+    assert.ok(point.length <= max, `point too long (${point.length}): ${point}`);
+    assert.match(point, /。$/, `point must be complete: ${point}`);
+  });
   assert.doesNotMatch(detailCell, /…|\.\.\./);
   const semanticEvidence = project.store.listEvidenceForRun(passed.run_id).filter((item) => item.provider === 'llm_judge');
   assert.equal(semanticEvidence.length, 1);
@@ -535,7 +543,7 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
   assert.equal(failed.verdict.verdict, 'FAILED');
   assert.equal(failed.independence, 'same_model_host_isolated');
   assert.match(failed.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 FAIL \|/);
-  assert.match(failed.footer_markdown, /4\. 语义：未通过，回答没有说明分页默认值<br>5\. 结论：回复未满足用户问题/);
+  assert.match(failed.footer_markdown, /4\. 语义：未通过，回答没有说明分页默认值。<br>5\. 结论：回复未满足用户问题。/);
   assert.doesNotMatch(failed.footer_markdown, /JUDGE_FAIL|缺失条件|…|\.\.\./);
 });
 
@@ -644,7 +652,7 @@ test('answer gate keeps host judgment UNKNOWN when PASS cites no valid evidence'
     /JUDGE_PASS_WITHOUT_EVIDENCE/,
   );
   assert.match(noRefs.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 UNKNOWN \|/);
-  assert.match(noRefs.footer_markdown, /4\. 语义：无法确认：评审称通过但缺证据引用<br>5\. 结论：无法判断是否满足用户问题/);
+  assert.match(noRefs.footer_markdown, /4\. 语义：无法确认：评审称通过但缺证据引用。<br>5\. 结论：无法判断是否满足用户问题。/);
   assert.doesNotMatch(noRefs.footer_markdown, /JUDGE_PASS_WITHOUT_EVIDENCE|缺失条件|…|\.\.\./);
 
   const badRef = await runAnswerGate({
@@ -662,7 +670,7 @@ test('answer gate keeps host judgment UNKNOWN when PASS cites no valid evidence'
     String(badRef.decision.feedback.missing_conditions.find((condition) => condition.check_id === 'check-answer-satisfaction')?.reason),
     /JUDGE_INVALID_EVIDENCE_REFS: E9/,
   );
-  assert.match(badRef.footer_markdown, /4\. 语义：无法确认：证据标签不存在（E9）/);
+  assert.match(badRef.footer_markdown, /4\. 语义：无法确认：证据标签不存在（E9）。/);
   assert.doesNotMatch(badRef.footer_markdown, /JUDGE_INVALID_EVIDENCE_REFS|…|\.\.\./);
 });
 
@@ -700,7 +708,7 @@ test('answer gate finalizes FAILED without a judge when cited references are mis
   assert.match(result.footer_markdown, /2\. 回复：接口是 GET \/api\/nope，见 src\/users\.ts:99。/);
   assert.match(
     result.footer_markdown,
-    /3\. 引用：未通过，引用的行号超出文件范围等2项<br>4\. 语义：无法确认：未配置评审模型<br>5\. 结论：回复未满足用户问题/,
+    /3\. 引用：未通过，引用的行号超出文件范围等2项。<br>4\. 语义：无法确认：未配置评审模型。<br>5\. 结论：回复未满足用户问题。/,
   );
   assert.doesNotMatch(result.footer_markdown, /ANSWER_REFERENCE_NOT_FOUND|JUDGE_NOT_CONFIGURED|缺失条件|…|\.\.\./);
 });

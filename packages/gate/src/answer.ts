@@ -158,7 +158,16 @@ function escapeCell(value: string): string {
 }
 
 const POINT_MIN_CHARS = 10;
-const POINT_MAX_CHARS = 40;
+const POINT_DEFAULT_MAX_CHARS = 40;
+const POINT_CHECK_MAX_CHARS = 60;
+const POINT_PUNCTUATION = '。！？；，、：';
+
+const DANGLING_END_PATTERN =
+  /(?:因为|所以|但是|不过|然而|而且|并且|如果|那么|以及|或者|还是|而是|同时|比如|例如|包括|其中|对于|关于|并非|并将|并把|以便|从而|因此|由于)$/u;
+
+function stripPointEdges(value: string): string {
+  return value.replace(/^[\s。！？；，、：]+/u, '').replace(/[\s。！？；，、：]+$/u, '');
+}
 
 function normalizeSummaryText(value: string): string {
   return value
@@ -172,44 +181,69 @@ function normalizeSummaryText(value: string): string {
     .trim();
 }
 
-function summarizePoint(value: string, maxChars = POINT_MAX_CHARS): string {
-  const compact = normalizeSummaryText(value);
-  if (compact.length <= maxChars && compact.length >= POINT_MIN_CHARS) return compact;
-  if (compact.length < POINT_MIN_CHARS) {
-    return `${compact}（信息简略）`;
-  }
-  const sentences = compact.split(/(?<=[。！？!?；;])/u).map((item) => item.trim()).filter(Boolean);
-  if (sentences.length > 1) {
-    let summary = '';
-    for (const sentence of sentences) {
-      const candidate = `${summary}${sentence}`;
-      if (candidate.length > maxChars) break;
-      summary = candidate;
+function splitCompleteSegments(value: string, separators: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const char of value) {
+    current += char;
+    if ('（(「『【['.includes(char)) {
+      depth += 1;
+      continue;
     }
-    if (summary.length >= POINT_MIN_CHARS) {
-      return summary.replace(/[；;]\s*$/u, '').trim() || summary;
+    if ('）)」』】]'.includes(char)) {
+      depth = Math.max(0, depth - 1);
+      continue;
     }
-  }
-  const clauses = compact.split(/(?<=[，,：:、])/u).map((item) => item.trim()).filter(Boolean);
-  if (clauses.length > 1) {
-    let summary = '';
-    for (const clause of clauses) {
-      const candidate = `${summary}${clause}`;
-      if (candidate.length > maxChars) break;
-      summary = candidate;
-    }
-    if (summary.length >= POINT_MIN_CHARS) {
-      return summary.replace(/[，,：:、]\s*$/u, '').trim() || summary;
+    if (depth === 0 && separators.includes(char)) {
+      parts.push(current);
+      current = '';
     }
   }
-  const head = compact.slice(0, maxChars);
-  for (let index = head.length - 1; index >= POINT_MIN_CHARS; index -= 1) {
-    if ('，,：:；;、。！？!? '.includes(head[index] ?? '')) {
-      const candidate = head.slice(0, index).trim();
-      if (candidate.length >= POINT_MIN_CHARS) return candidate;
+  if (current.trim().length > 0) parts.push(current);
+  return parts;
+}
+
+function pickCompletePrefix(parts: string[], budget: number): string {
+  const selected: string[] = [];
+  for (const part of parts) {
+    if (!part.trim()) continue;
+    const candidate = [...selected, part].join('').trim();
+    if (stripPointEdges(candidate).length > budget) break;
+    selected.push(part);
+  }
+  while (selected.length > 0) {
+    const last = stripPointEdges(selected[selected.length - 1] ?? '');
+    if (!last || DANGLING_END_PATTERN.test(last)) {
+      selected.pop();
+      continue;
+    }
+    break;
+  }
+  return stripPointEdges(selected.join(''));
+}
+
+function completePoint(prefix: string, body: string, maxChars: number, fallbackBody: string): string {
+  const label = `${prefix}：`;
+  const budget = maxChars - label.length - 1;
+  const fallback = `${label}${stripPointEdges(fallbackBody)}。`;
+  if (budget <= 0) return fallback.slice(0, maxChars);
+  const cleaned = stripPointEdges(normalizeSummaryText(body));
+  if (cleaned) {
+    if (cleaned.length <= budget) {
+      const full = `${label}${cleaned}。`;
+      if (full.length >= POINT_MIN_CHARS) return full;
+    }
+    for (const separators of ['。！？；', '，、：']) {
+      const parts = splitCompleteSegments(cleaned, separators);
+      if (parts.length <= 1) continue;
+      const picked = pickCompletePrefix(parts, budget);
+      if (!picked) continue;
+      const candidate = `${label}${picked}。`;
+      if (candidate.length >= POINT_MIN_CHARS && candidate.length <= maxChars) return candidate;
     }
   }
-  return head.replace(/[，,：:；;、\s]+$/u, '').trim() || head;
+  return fallback;
 }
 
 function escapePoint(value: string): string {
@@ -318,13 +352,29 @@ export function buildAnswerFooter(input: {
       : input.verdict === 'FAILED'
         ? '回复未满足用户问题'
         : '无法判断是否满足用户问题';
+  const semanticFallback =
+    satisfaction.actual === 'PASS'
+      ? '通过，回复正确回答了用户问题'
+      : satisfaction.actual === 'FAIL'
+        ? '未通过，回复未能满足用户问题'
+        : '无法确认，缺少可靠评审结论';
   const points = [
-    `问题：${input.question}`,
-    `回复：${input.answer}`,
-    `引用：${describeReferencesPoint(references.actual, references.reason)}`,
-    `语义：${describeSemanticPoint(satisfaction.actual, satisfaction.reason)}`,
-    `结论：${conclusion}`,
-  ].map((point) => summarizePoint(point));
+    completePoint('问题', input.question, POINT_DEFAULT_MAX_CHARS, '已概括用户本轮问题'),
+    completePoint('回复', input.answer, POINT_DEFAULT_MAX_CHARS, '已概括本轮回复内容'),
+    completePoint(
+      '引用',
+      describeReferencesPoint(references.actual, references.reason),
+      POINT_CHECK_MAX_CHARS,
+      '引用检查已经完成',
+    ),
+    completePoint(
+      '语义',
+      describeSemanticPoint(satisfaction.actual, satisfaction.reason),
+      POINT_CHECK_MAX_CHARS,
+      semanticFallback,
+    ),
+    completePoint('结论', conclusion, POINT_DEFAULT_MAX_CHARS, '已给出最终判定结论'),
+  ];
   const detail = points
     .map((point, index) => escapePoint(`${index + 1}. ${point}`))
     .join('<br>');

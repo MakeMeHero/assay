@@ -224,7 +224,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
       reused: false,
       completion_request: {} as GateRunResult['completion_request'],
       report: null,
-      footer_markdown: '| Assay 回复验证 | 结果 |\n| --- | --- |\n| 验证结果 | PASS |\n| 条件验证 | 引用检查 PASS；语义检查 PASS |\n| 判定依据 | 1. 问题：用户列表是什么接口，参数是什么<br>2. 回复：用户列表接口是 GET /api/users，参数是 page、size。<br>3. 引用：引用的文件与接口均在工作区真实存在<br>4. 语义：通过，与代码一致<br>5. 结论：回复满足用户问题 |',
+      footer_markdown: '| Assay 回复验证 | 结果 |\n| --- | --- |\n| 验证结果 | PASS |\n| 条件验证 | 引用检查 PASS；语义检查 PASS |\n| 判定依据 | 1. 问题：用户列表是什么接口，参数是什么。<br>2. 回复：用户列表接口是 GET /api/users，参数是 page、size。<br>3. 引用：引用的文件与接口均在工作区真实存在。<br>4. 语义：通过，与代码一致。<br>5. 结论：回复满足用户问题。 |',
     };
   };
   const result = await callMcpTool(
