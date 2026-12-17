@@ -16,7 +16,9 @@ import {
   answerEvidenceDigest,
   buildJudgeMessages,
   collectAnswerEvidence,
+  detectAnswerClaimDomains,
   evaluateAnswerReferences,
+  summarizeClaimDomains,
 } from '@assay/providers';
 import { validatePackDocument } from '@assay/schemas';
 import type { Store } from '@assay/storage';
@@ -311,6 +313,10 @@ function describeSemanticPoint(actual: Result, reason: string): string {
     const detail = trimmed.startsWith('JUDGE_FAIL:') ? trimmed.slice('JUDGE_FAIL:'.length).trim() : '';
     return detail ? `未通过，${detail}` : '未通过，回复不满足用户问题';
   }
+  if (trimmed.startsWith('JUDGE_UNKNOWN:')) {
+    const detail = trimmed.slice('JUDGE_UNKNOWN:'.length).trim();
+    return detail ? `无法确认，${detail}` : '无法确认，证据无法覆盖回复的核心主张';
+  }
   if (trimmed.startsWith('JUDGE_OUTPUT_UNUSABLE:')) {
     const detail = trimmed.slice('JUDGE_OUTPUT_UNUSABLE:'.length).trim();
     const separator = detail.indexOf(':');
@@ -450,7 +456,8 @@ async function prepareJudgeRequired(input: {
     include_snippets: true,
     max_evidence_chars: DEFAULT_MAX_EVIDENCE_CHARS,
   });
-  const messages = buildJudgeMessages(input.payload, evidence.snippets, DEFAULT_PROMPT_VERSION);
+  const claimSummary = summarizeClaimDomains(detectAnswerClaimDomains(input.payload.answer));
+  const messages = buildJudgeMessages(input.payload, evidence.snippets, DEFAULT_PROMPT_VERSION, claimSummary);
   const evidenceDigest = answerEvidenceDigest(input.payload, evidence, DEFAULT_PROMPT_VERSION);
   const systemPrompt = [
     (messages.find((message) => message.role === 'system')?.content ?? '').replace(
@@ -477,10 +484,10 @@ async function prepareJudgeRequired(input: {
       system_prompt: systemPrompt,
       user_prompt: userPrompt,
       allowed_refs: evidence.snippets.map((snippet) => snippet.label),
-      output_format: `{"result":"PASS"|"FAIL","reason":"<concise justification>","evidence_refs":["E1"],"evidence_digest":"${evidenceDigest}"}`,
+      output_format: `{"result":"PASS"|"FAIL"|"UNKNOWN","reason":"<concise justification>","evidence_refs":["E1"],"evidence_digest":"${evidenceDigest}"}`,
       references: input.references,
     },
-    next: 'Open a FRESH isolated conversation with the same model and pass only system_prompt and user_prompt; parse its JSON judgment including the exact evidence_digest, then call assay_answer_verify again with the same question/answer plus judgment.',
+    next: 'Open a FRESH isolated conversation with the same model and pass only system_prompt and user_prompt; parse its JSON judgment including the exact evidence_digest, then call assay_answer_verify again with the same question/answer plus judgment. The judge may return UNKNOWN when the supplied evidence cannot cover the answer claims; submit it unchanged instead of forcing PASS/FAIL.',
   };
 }
 

@@ -1,0 +1,189 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { collectAnswerEvidence, detectAnswerClaimDomains, summarizeClaimDomains } from '../src/index.js';
+
+async function makeWorkspace(files: Record<string, string> = {}): Promise<string> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-evidence-'));
+  for (const [relative, content] of Object.entries(files)) {
+    const absolute = path.join(dir, relative);
+    await mkdir(path.dirname(absolute), { recursive: true });
+    await writeFile(absolute, content, 'utf8');
+  }
+  return dir;
+}
+
+function git(cwd: string, args: string[]): string {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
+  assert.equal(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function gitAvailable(): boolean {
+  return spawnSync('git', ['--version'], { encoding: 'utf8', windowsHide: true }).status === 0;
+}
+
+test('longer extension prefixes win over js/ts when extracting citations', async () => {
+  const dir = await makeWorkspace({
+    'package.json': '{"name":"demo"}\n',
+    'src/app.jsx': 'export default 1;\nsecond;\nthird;\n',
+    'src/main.tsx': 'export const main = 1;\n',
+    'src/index.ts': 'export {};\n',
+  });
+  try {
+    const result = await collectAnswerEvidence(
+      dir,
+      '入口在 `src/app.jsx` 与 `src/main.tsx`，配置见 package.json:1。',
+    );
+    const paths = result.citations.map((citation) => citation.path);
+    assert.deepEqual(paths, ['src/app.jsx', 'src/main.tsx', 'package.json']);
+    assert.equal(result.citations[2]?.line, 1);
+    assert.deepEqual(result.missing_files, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('root-level files and dotfiles with explicit lines are citable', async () => {
+  const dir = await makeWorkspace({
+    'README.md': '# Demo\n\nbody\n',
+    '.gitignore': '.assay-evidence/\n',
+  });
+  try {
+    const result = await collectAnswerEvidence(dir, '说明见 README.md:1，忽略规则见 .gitignore:1。');
+    const byPath = new Map(result.citations.map((citation) => [citation.path, citation]));
+    assert.equal(byPath.get('README.md')?.line, 1);
+    assert.equal(byPath.get('.gitignore')?.line, 1);
+    assert.deepEqual(result.missing_files, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('chinese directory and file names are citable', async () => {
+  const dir = await makeWorkspace({ '文档/设计.md': '# 标题\n\n正文\n' });
+  try {
+    const result = await collectAnswerEvidence(dir, '见 文档/设计.md:2。');
+    assert.equal(result.citations.length, 1);
+    assert.equal(result.citations[0]?.path, '文档/设计.md');
+    assert.equal(result.citations[0]?.line, 2);
+    assert.deepEqual(result.missing_files, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('bare prose filenames that do not resolve are ignored silently', async () => {
+  const dir = await makeWorkspace();
+  try {
+    const result = await collectAnswerEvidence(dir, '技术栈为 Node.js 与 Vue.js，无需额外运行时文件。');
+    assert.deepEqual(result.citations, []);
+    assert.deepEqual(result.missing_files, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('root-level missing file with an explicit line still fails', async () => {
+  const dir = await makeWorkspace();
+  try {
+    const result = await collectAnswerEvidence(dir, '见 Missing.md:3。');
+    assert.deepEqual(result.missing_files, ['Missing.md']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('windows drive-letter citations resolve inside the workspace', { skip: process.platform !== 'win32' }, async () => {
+  const dir = await makeWorkspace({ 'README.md': '# Demo\n' });
+  try {
+    const absolute = path.resolve(dir, 'README.md');
+    const result = await collectAnswerEvidence(dir, `见 ${absolute}:1。`);
+    assert.equal(result.citations.length, 1);
+    assert.equal(result.citations[0]?.path, absolute.replaceAll('\\', '/'));
+    assert.deepEqual(result.missing_files, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('detectAnswerClaimDomains finds git claims, ignore paths and run ids', () => {
+  const answer =
+    '已提交 abc1234，`.assay-evidence/` 已加入忽略，验证记录为 run_0123456789abcdef0123456789abcdef。';
+  const domains = detectAnswerClaimDomains(answer);
+  assert.equal(domains.git_operation, true);
+  assert.deepEqual(domains.commit_hashes, ['abc1234']);
+  assert.deepEqual(domains.ignore_paths, ['.assay-evidence/']);
+  assert.deepEqual(domains.run_ids, ['run_0123456789abcdef0123456789abcdef']);
+  const summary = summarizeClaimDomains(domains).join('；');
+  assert.match(summary, /git 提交哈希 abc1234/);
+  assert.match(summary, /路径忽略或跟踪状态 \.assay-evidence/);
+  assert.match(summary, /Assay run 记录 run_0123456789abcdef0123456789abcdef/);
+});
+
+test('detectAnswerClaimDomains ignores unrelated hex tokens and plain answers', () => {
+  const domains = detectAnswerClaimDomains('函数返回 deadbeef 常量，见 src/index.ts。');
+  assert.equal(domains.git_operation, false);
+  assert.deepEqual(domains.commit_hashes, []);
+  assert.deepEqual(summarizeClaimDomains(domains), []);
+});
+
+test('detectAnswerClaimDomains excludes file citations from ignore-path claims', () => {
+  const domains = detectAnswerClaimDomains('接口是 GET /api/users，见 `src/users.ts:1`。');
+  assert.equal(domains.git_operation, false);
+  assert.deepEqual(domains.ignore_paths, []);
+});
+
+test('collectAnswerEvidence observes git state for commit and ignore claims', async (t) => {
+  if (!gitAvailable()) {
+    t.skip('git is not available');
+    return;
+  }
+  const dir = await makeWorkspace();
+  try {
+    git(dir, ['init']);
+    git(dir, ['config', 'user.name', 'assay-test']);
+    git(dir, ['config', 'user.email', 'assay@example.com']);
+    await writeFile(path.join(dir, '.gitignore'), '.assay-evidence/\n', 'utf8');
+    await writeFile(path.join(dir, 'README.md'), '# demo\n', 'utf8');
+    git(dir, ['add', '.gitignore', 'README.md']);
+    git(dir, ['commit', '-m', 'init']);
+    const hash = git(dir, ['rev-parse', '--short', 'HEAD']);
+    const result = await collectAnswerEvidence(dir, `已提交 ${hash}，\`.assay-evidence/\` 已被忽略。`);
+    const snippet = result.snippets.find((item) => item.file === 'git:observed');
+    assert.ok(snippet, 'git observation snippet should be present');
+    assert.match(snippet.text, /\$ git log -1 --format=%h %s/);
+    assert.match(snippet.text, new RegExp(`\\$ git cat-file -t ${hash}`));
+    assert.match(snippet.text, /\$ git status --porcelain/);
+    assert.match(snippet.text, /\(clean\)/);
+    assert.match(snippet.text, /\$ git status -sb/);
+    assert.match(snippet.text, /: ## /);
+    assert.match(snippet.text, /\$ git rev-list --count @\{u\}\.\.HEAD/);
+    assert.match(snippet.text, /\(no upstream configured\)/);
+    assert.match(snippet.text, /\$ git check-ignore -v -- \.assay-evidence/);
+    assert.match(snippet.text, /\.gitignore:1:\.assay-evidence\//);
+    assert.match(snippet.text, /\$ git ls-files -- \.assay-evidence/);
+    assert.match(snippet.text, /\(no tracked files\)/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('collectAnswerEvidence reports non-repository workspaces without failing', async (t) => {
+  if (!gitAvailable()) {
+    t.skip('git is not available');
+    return;
+  }
+  const dir = await makeWorkspace();
+  try {
+    const result = await collectAnswerEvidence(dir, '已提交 abc1234。');
+    const snippet = result.snippets.find((item) => item.file === 'git:observed');
+    assert.ok(snippet, 'git observation snippet should be present');
+    assert.match(snippet.text, /工作区不在 git 仓库内/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

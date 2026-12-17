@@ -104,7 +104,7 @@ export async function commandJudgeDoctor(cwd: string): Promise<number> {
   process.stdout.write(`  base_url:     ${judge.base_url}\n`);
   process.stdout.write(`  model:        ${judge.model}\n`);
   process.stdout.write(`  independence: ${judge.independence ?? 'same_model_isolated'}\n`);
-  process.stdout.write(`  prompt:       ${judge.prompt_version ?? 'answer-judge-v1'}\n`);
+  process.stdout.write(`  prompt:       ${judge.prompt_version ?? 'answer-judge-v2'}\n`);
   process.stdout.write(
     `  key:          ${key.key ? `ok (source=${key.source}; env=${key.env_name}; file=${key.file})` : `missing (set ${key.env_name} or create ${key.file})`}\n`,
   );

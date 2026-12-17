@@ -26,8 +26,8 @@ function parseJudgment(raw: unknown): AnswerJudgment | undefined {
     throw new UsageError('answer verify field "judgment" must be an object');
   }
   const record = raw as Record<string, unknown>;
-  if (record.result !== 'PASS' && record.result !== 'FAIL') {
-    throw new UsageError('judgment.result must be "PASS" or "FAIL"');
+  if (record.result !== 'PASS' && record.result !== 'FAIL' && record.result !== 'UNKNOWN') {
+    throw new UsageError('judgment.result must be "PASS", "FAIL" or "UNKNOWN"');
   }
   if (typeof record.reason !== 'string') {
     throw new UsageError('judgment.reason must be a string');

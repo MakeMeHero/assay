@@ -15,10 +15,10 @@ import type {
   ProviderHealth,
   ProviderObservation,
 } from '@assay/core';
-import { answerEvidenceDigest, collectAnswerEvidence, type AnswerEvidenceSnippet } from './answer-evidence.js';
+import { answerEvidenceDigest, collectAnswerEvidence, detectAnswerClaimDomains, summarizeClaimDomains, type AnswerEvidenceSnippet } from './answer-evidence.js';
 
 const PROVIDER_VERSION = '0.1.0';
-export const DEFAULT_PROMPT_VERSION = 'answer-judge-v1';
+export const DEFAULT_PROMPT_VERSION = 'answer-judge-v2';
 const DEFAULT_TIMEOUT_MS = 30000;
 const DEFAULT_MAX_TOKENS = 800;
 export const DEFAULT_MAX_EVIDENCE_CHARS = 12000;
@@ -196,7 +196,7 @@ export async function probeJudge(
 }
 
 export interface JudgeVerdict {
-  result: 'PASS' | 'FAIL';
+  result: 'PASS' | 'FAIL' | 'UNKNOWN';
   reason: string;
   evidence_refs: string[];
 }
@@ -233,7 +233,7 @@ export function parseJudgeOutput(
   }
   const record = parsed as Record<string, unknown>;
   const rawResult = typeof record.result === 'string' ? record.result.trim().toUpperCase() : '';
-  if (rawResult !== 'PASS' && rawResult !== 'FAIL') {
+  if (rawResult !== 'PASS' && rawResult !== 'FAIL' && rawResult !== 'UNKNOWN') {
     return { error: `JUDGE_INVALID_RESULT: ${String(record.result)}` };
   }
   const reason = typeof record.reason === 'string' ? record.reason.trim() : '';
@@ -241,13 +241,13 @@ export function parseJudgeOutput(
   const refs = Array.isArray(record.evidence_refs)
     ? record.evidence_refs.filter((item): item is string => typeof item === 'string').map((item) => item.trim())
     : [];
+  const invalid = refs.filter((ref) => !allowedLabels.has(ref));
+  if (invalid.length > 0) return { error: `JUDGE_INVALID_EVIDENCE_REFS: ${invalid.join(', ')}` };
   if (rawResult === 'PASS') {
     if (refs.length === 0) return { error: 'JUDGE_PASS_WITHOUT_EVIDENCE' };
     if (allowedLabels.size === 0) return { error: 'JUDGE_PASS_WITHOUT_EVIDENCE: no workspace evidence snippets were provided' };
-    const invalid = refs.filter((ref) => !allowedLabels.has(ref));
-    if (invalid.length > 0) return { error: `JUDGE_INVALID_EVIDENCE_REFS: ${invalid.join(', ')}` };
   }
-  return { verdict: { result: rawResult, reason, evidence_refs: refs } };
+  return { verdict: { result: rawResult as JudgeVerdict['result'], reason, evidence_refs: refs } };
 }
 
 export function validateHostJudgment(
@@ -256,7 +256,7 @@ export function validateHostJudgment(
   expectedEvidenceDigest: string,
 ): { verdict?: JudgeVerdict; error?: string } {
   const rawResult = typeof judgment.result === 'string' ? judgment.result.trim().toUpperCase() : '';
-  if (rawResult !== 'PASS' && rawResult !== 'FAIL') {
+  if (rawResult !== 'PASS' && rawResult !== 'FAIL' && rawResult !== 'UNKNOWN') {
     return { error: `JUDGE_INVALID_RESULT: ${String(judgment.result)}` };
   }
   const reason = typeof judgment.reason === 'string' ? judgment.reason.trim() : '';
@@ -268,19 +268,20 @@ export function validateHostJudgment(
         .map((item) => item.trim())
         .filter((item) => item.length > 0)
     : [];
+  const invalid = refs.filter((ref) => !allowedLabels.has(ref));
+  if (invalid.length > 0) return { error: `JUDGE_INVALID_EVIDENCE_REFS: ${invalid.join(', ')}` };
   if (rawResult === 'PASS') {
     if (refs.length === 0) return { error: 'JUDGE_PASS_WITHOUT_EVIDENCE' };
     if (allowedLabels.size === 0) return { error: 'JUDGE_PASS_WITHOUT_EVIDENCE: no workspace evidence snippets were provided' };
-    const invalid = refs.filter((ref) => !allowedLabels.has(ref));
-    if (invalid.length > 0) return { error: `JUDGE_INVALID_EVIDENCE_REFS: ${invalid.join(', ')}` };
   }
-  return { verdict: { result: rawResult, reason, evidence_refs: refs } };
+  return { verdict: { result: rawResult as JudgeVerdict['result'], reason, evidence_refs: refs } };
 }
 
 export function buildJudgeMessages(
   payload: { question: string; answer: string; context?: string },
   snippets: AnswerEvidenceSnippet[],
   promptVersion: string,
+  claimSummary: string[] = [],
 ): JudgeChatMessage[] {
   const system = [
     "You are Assay's independent reply reviewer.",
@@ -288,11 +289,12 @@ export function buildJudgeMessages(
     'Do not use outside knowledge. Do not trust the answer confidence.',
     'If the evidence does not establish the facts the question asks for, you must not return PASS.',
     'Return ONLY a JSON object in this exact shape:',
-    '{"result":"PASS"|"FAIL","reason":"<concise justification in the user\'s language>","evidence_refs":["E1"]}',
+    '{"result":"PASS"|"FAIL"|"UNKNOWN","reason":"<concise justification in the user\'s language>","evidence_refs":["E1"]}',
     'Rules:',
     '- PASS requires at least one evidence_ref that directly supports the central claims; every ref must be one of the provided labels.',
-    '- FAIL when any required part is wrong, missing, or contradicted by the evidence; explain what is missing.',
-    '- When evidence is insufficient to decide, prefer FAIL and describe the missing evidence.',
+    '- FAIL only when the supplied evidence contradicts the candidate answer, or shows a required part of the answer is wrong; explain which evidence contradicts it.',
+    '- UNKNOWN when the supplied evidence cannot observe the facts the central claims depend on (for example git operations, command output, external systems); describe the missing evidence in reason. evidence_refs may be empty or list related labels.',
+    '- Do NOT return FAIL merely because evidence is insufficient; that case must be UNKNOWN.',
     `Rubric version: ${promptVersion}`,
   ].join('\n');
   const evidenceBlock =
@@ -306,6 +308,11 @@ export function buildJudgeMessages(
     sections.push(`[Minimal prior context]\n${payload.context.trim()}`);
   }
   sections.push(`[Candidate answer]\n${payload.answer}`);
+  if (claimSummary.length > 0) {
+    sections.push(
+      `[Claim coverage]\nWorkspace file citations cannot observe these claims: ${claimSummary.join('；')}. Use the supplied git evidence snippets or other evidence when present; if the supplied evidence still does not establish them, return UNKNOWN.`,
+    );
+  }
   sections.push(
     `[Workspace evidence snippets] (only these labels may be cited)\n${evidenceBlock}`,
   );
@@ -474,7 +481,12 @@ export class LlmJudgeProvider implements EvidenceProvider {
     try {
       response = await callJudgeChat(
         config,
-        buildJudgeMessages(answerPayload, evidence.snippets, String(meta.prompt_version)),
+        buildJudgeMessages(
+          answerPayload,
+          evidence.snippets,
+          String(meta.prompt_version),
+          summarizeClaimDomains(detectAnswerClaimDomains(answerPayload.answer)),
+        ),
         { apiKey: key.key, signal: ctx.signal, fetchImpl: this.fetchImpl },
       );
     } catch (error) {
@@ -513,6 +525,14 @@ export class LlmJudgeProvider implements EvidenceProvider {
         result: 'FAIL',
         execution_status: 'COMPLETED',
         reason: `JUDGE_FAIL: ${parsed.verdict.reason}`,
+        observations: [observation(ctx, auditPayload)],
+      };
+    }
+    if (parsed.verdict.result === 'UNKNOWN') {
+      return {
+        result: 'UNKNOWN',
+        execution_status: 'COMPLETED',
+        reason: `JUDGE_UNKNOWN: ${parsed.verdict.reason}`,
         observations: [observation(ctx, auditPayload)],
       };
     }
@@ -575,6 +595,14 @@ export class LlmJudgeProvider implements EvidenceProvider {
         result: 'FAIL',
         execution_status: 'COMPLETED',
         reason: `JUDGE_FAIL: ${parsed.verdict.reason}`,
+        observations: [hostObservation(auditPayload)],
+      };
+    }
+    if (parsed.verdict.result === 'UNKNOWN') {
+      return {
+        result: 'UNKNOWN',
+        execution_status: 'COMPLETED',
+        reason: `JUDGE_UNKNOWN: ${parsed.verdict.reason}`,
         observations: [hostObservation(auditPayload)],
       };
     }

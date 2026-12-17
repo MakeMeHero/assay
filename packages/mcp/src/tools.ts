@@ -141,7 +141,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   {
     name: 'assay_answer_verify',
     description:
-      'Verify whether a draft answer satisfies the user question before sending it. Use for EVERY final reply, including read-only Q&A, code lookup and explanations; no file changes are required. Two-step protocol without any API key: (1) call without judgment; if the result has status JUDGE_REQUIRED, open a FRESH isolated conversation with the same model, pass only judge_request.system_prompt and judge_request.user_prompt, and ask for the JSON judgment — never judge in the current context; (2) call again with the same question/answer plus judgment {result, reason, evidence_refs, evidence_digest}; copy evidence_digest unchanged from judge_request. If a judge is configured server-side, the first call returns the final verdict directly. Always report the returned footer_markdown table verbatim; audit-only.',
+      'Verify whether a draft answer satisfies the user question before sending it. Use for EVERY final reply, including read-only Q&A, code lookup and explanations; no file changes are required. Two-step protocol without any API key: (1) call without judgment; if the result has status JUDGE_REQUIRED, open a FRESH isolated conversation with the same model, pass only judge_request.system_prompt and judge_request.user_prompt, and ask for the JSON judgment — never judge in the current context; (2) call again with the same question/answer plus judgment {result, reason, evidence_refs, evidence_digest}; copy evidence_digest unchanged from judge_request. The judge may return UNKNOWN when the supplied evidence cannot cover the answer claims (for example git operations); submit it unchanged instead of forcing PASS/FAIL. If a judge is configured server-side, the first call returns the final verdict directly. Always report the returned footer_markdown table verbatim; audit-only.',
     inputSchema: objectSchema(
       {
         question: { type: 'string', description: 'The user question verbatim for this turn.' },
@@ -158,7 +158,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
           description:
             'Only after a prior call returned status JUDGE_REQUIRED: the validated JSON judgment produced by a FRESH isolated conversation with the same model.',
           properties: {
-            result: { type: 'string', enum: ['PASS', 'FAIL'] },
+            result: { type: 'string', enum: ['PASS', 'FAIL', 'UNKNOWN'] },
             reason: { type: 'string' },
             evidence_refs: { type: 'array', items: { type: 'string' } },
             evidence_digest: { type: 'string', description: 'Copy the evidence_digest from the matching JUDGE_REQUIRED response.' },
@@ -493,8 +493,8 @@ function optionalJudgment(args: Record<string, unknown>): AnswerJudgment | undef
     throw new McpToolError('INVALID_PARAMS', 'judgment must be an object');
   }
   const record = raw as Record<string, unknown>;
-  if (record.result !== 'PASS' && record.result !== 'FAIL') {
-    throw new McpToolError('INVALID_PARAMS', 'judgment.result must be "PASS" or "FAIL"');
+  if (record.result !== 'PASS' && record.result !== 'FAIL' && record.result !== 'UNKNOWN') {
+    throw new McpToolError('INVALID_PARAMS', 'judgment.result must be "PASS", "FAIL" or "UNKNOWN"');
   }
   if (typeof record.reason !== 'string') {
     throw new McpToolError('INVALID_PARAMS', 'judgment.reason must be a string');

@@ -32,7 +32,7 @@ export async function handleMcpRequest(request: JsonRpcRequest, context: McpCont
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: 'assay', version: '0.2.0' },
       instructions:
-        'Assay verifies completion claims and reply quality. Use assay_answer_verify before every final reply, including read-only Q&A and code lookups. If it returns status JUDGE_REQUIRED, open a fresh isolated conversation with the same model using only judge_request.system_prompt and judge_request.user_prompt, then call assay_answer_verify again with the returned judgment; paste footer_markdown verbatim as the reply footer. assay_claim_submit records SELF_REPORTED claims only; assay_verify returns a machine verdict. Approval tools are not exposed.',
+        'Assay verifies completion claims and reply quality. Use assay_answer_verify before every final reply, including read-only Q&A and code lookups. If it returns status JUDGE_REQUIRED, open a fresh isolated conversation with the same model using only judge_request.system_prompt and judge_request.user_prompt, then call assay_answer_verify again with the returned judgment; the judge may answer UNKNOWN when evidence cannot cover the claims (for example git operations) and that verdict must be submitted unchanged. Paste footer_markdown verbatim as the reply footer. assay_claim_submit records SELF_REPORTED claims only; assay_verify returns a machine verdict. Approval tools are not exposed.',
     };
   }
   if (request.method === 'ping') return {};

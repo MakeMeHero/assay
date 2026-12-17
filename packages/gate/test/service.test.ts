@@ -462,7 +462,7 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
   const pending = await runAnswerGate(baseInput);
   if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
   assert.ok(pending.completion_request_id.startsWith('crq_'));
-  assert.equal(pending.judge_request.prompt_version, 'answer-judge-v1');
+  assert.equal(pending.judge_request.prompt_version, 'answer-judge-v2');
   assert.deepEqual(pending.judge_request.allowed_refs, ['E1']);
   assert.match(pending.judge_request.system_prompt, /independent reply reviewer/);
   assert.match(pending.judge_request.user_prompt, /用户列表是什么接口/);

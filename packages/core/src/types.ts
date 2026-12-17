@@ -62,7 +62,7 @@ export interface AnswerVerificationPayload {
 }
 
 export interface AnswerJudgment {
-  result: 'PASS' | 'FAIL';
+  result: 'PASS' | 'FAIL' | 'UNKNOWN';
   reason: string;
   evidence_refs: string[];
   evidence_digest?: string;

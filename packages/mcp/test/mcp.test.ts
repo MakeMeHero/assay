@@ -278,6 +278,23 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
     evidence_digest: 'sha256:test',
   });
 
+  const unknown = await callMcpTool(
+    'assay_answer_verify',
+    {
+      question: '提交这次变更',
+      answer: '已提交 abc1234。',
+      judgment: { result: 'UNKNOWN', reason: 'git 操作无法从工作区证据观察', evidence_refs: [] },
+    },
+    { ...ctx, answerGateRunner: runner },
+  );
+  assert.equal(unknown.isError, undefined);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls[2]?.judgment, {
+    result: 'UNKNOWN',
+    reason: 'git 操作无法从工作区证据观察',
+    evidence_refs: [],
+  });
+
   const invalid = await callMcpTool('assay_answer_verify', { question: 'q', answer: '' }, ctx);
   assert.equal(invalid.isError, true);
   const invalidPayload = JSON.parse(invalid.content[0]?.text ?? '{}') as { error?: string };
@@ -291,7 +308,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
   assert.equal(badJudgment.isError, true);
   const badJudgmentPayload = JSON.parse(badJudgment.content[0]?.text ?? '{}') as { error?: string };
   assert.equal(badJudgmentPayload.error, 'INVALID_PARAMS');
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
 
 test('assay_answer_verify returns JUDGE_REQUIRED with the fresh-conversation packet when no judge is configured', async (t) => {
@@ -305,11 +322,11 @@ test('assay_answer_verify returns JUDGE_REQUIRED with the fresh-conversation pac
         status: 'JUDGE_REQUIRED',
         completion_request_id: 'crq-pending',
         judge_request: {
-          prompt_version: 'answer-judge-v1',
+          prompt_version: 'answer-judge-v2',
           system_prompt: 'You are Assay\'s independent reply reviewer.',
           user_prompt: '[User question]\n用户列表是什么接口',
           allowed_refs: ['E1'],
-          output_format: '{"result":"PASS"|"FAIL","reason":"<concise justification>","evidence_refs":["E1"]}',
+          output_format: '{"result":"PASS"|"FAIL"|"UNKNOWN","reason":"<concise justification>","evidence_refs":["E1"]}',
           references: { result: 'PASS', reason: 'ANSWER_REFERENCES_GROUNDED' },
         },
         next: 'Open a FRESH isolated conversation with the same model.',

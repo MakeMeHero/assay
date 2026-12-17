@@ -11,7 +11,7 @@ import type {
   ProviderObservation,
   Result,
 } from '@assay/core';
-import { collectAnswerEvidence } from './answer-evidence.js';
+import { collectAnswerEvidence, detectAnswerClaimDomains, summarizeClaimDomains } from './answer-evidence.js';
 
 const PROVIDER_VERSION = '0.1.0';
 
@@ -38,6 +38,8 @@ export async function evaluateAnswerReferences(
       : result.missing_routes.map((item) => `route/interface not found in workspace: ${item}`)),
   ];
   const scanIncomplete = result.scan_truncated && result.missing_routes.length > 0;
+  const claimDomains = detectAnswerClaimDomains(answerPayload.answer);
+  const claimSummary = summarizeClaimDomains(claimDomains);
   const basePayload = {
     kind: 'answer_references',
     question_digest: sha256(answerPayload.question),
@@ -45,6 +47,7 @@ export async function evaluateAnswerReferences(
     citations: result.citations,
     route_claims: result.route_claims,
     symbols: result.symbols,
+    claim_domains: claimDomains,
     missing_files: result.missing_files,
     out_of_range_lines: result.out_of_range_lines,
     missing_routes: result.missing_routes,
@@ -69,10 +72,14 @@ export async function evaluateAnswerReferences(
     };
   }
   if (result.citations.length === 0 && result.route_claims.length === 0) {
+    const reason =
+      claimSummary.length > 0
+        ? `NO_EXPLICIT_REFERENCES: the answer makes operational claims (${claimSummary.join('; ')}) that file citations cannot cover; the judge must use observed git evidence when supplied and return UNKNOWN when it is missing`
+        : 'NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check; semantic satisfaction depends on the judge';
     return {
       result: 'PASS',
       execution_status: 'COMPLETED',
-      reason: 'NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check; semantic satisfaction depends on the judge',
+      reason,
       payload: basePayload,
     };
   }

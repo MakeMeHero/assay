@@ -1,4 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { sha256, type AnswerVerificationPayload } from '@assay/core';
 import { isInside, realpathOrResolve } from './path-safety.js';
@@ -55,11 +56,15 @@ export interface CollectAnswerEvidenceOptions {
   include_snippets?: boolean;
 }
 
+// Longer prefixes must come first: jsonl/json before js, tsx before ts, jsx before js.
+// Otherwise ".json" is matched as ".js" and the citation path is truncated.
 const FILE_EXTENSIONS =
-  'ts|tsx|js|jsx|mjs|cjs|json|yaml|yml|md|py|go|java|kt|rb|rs|cs|php|vue|svelte|html|css|scss|sql|toml|sh|ps1|txt';
+  'jsonl|json|tsx|ts|jsx|js|mjs|cjs|yaml|yml|md|py|go|java|kt|rb|rs|cs|php|vue|svelte|html|scss|css|sql|toml|sh|ps1|txt|log|tap|lock';
+const DOT_FILE_NAMES = 'gitignore|gitattributes|gitmodules|npmrc|editorconfig|env(?:\\.[A-Za-z0-9_]+)?';
+const PATH_SEGMENT = '[\\p{L}\\p{N}_@.-]+';
 const CITATION_PATTERN = new RegExp(
-  `(?<![A-Za-z0-9_./\\\\-])((?:\\.{1,2}[\\\\/])?(?:[A-Za-z0-9_@.-]+[\\\\/])+[A-Za-z0-9_.-]+\\.(?:${FILE_EXTENSIONS}))(?::(\\d+)(?:-(\\d+))?)?`,
-  'g',
+  `(?<![\\p{L}\\p{N}_@./\\\\-])((?:[A-Za-z]:[\\\\/])?(?:\\.{1,2}[\\\\/])?(?:${PATH_SEGMENT}[\\\\/])*(?:${PATH_SEGMENT}\\.(?:${FILE_EXTENSIONS})|\\.(?:${DOT_FILE_NAMES})))(?::(\\d+)(?:-(\\d+))?)?`,
+  'gu',
 );
 const ROUTE_PATTERN = /^\/[A-Za-z0-9_\-./{}:]+$/;
 const ROUTE_FILE_PATTERN = new RegExp(`\\.(?:${FILE_EXTENSIONS})$`, 'i');
@@ -188,6 +193,156 @@ function routeNeedle(token: string): string {
   return stripped.length >= 2 ? stripped : token;
 }
 
+export interface AnswerClaimDomains {
+  git_operation: boolean;
+  commit_hashes: string[];
+  ignore_paths: string[];
+  run_ids: string[];
+}
+
+const GIT_OPERATION_PATTERN =
+  /(?:已提交|提交成功|提交完成|已推送|git\s+(?:commit|push|rm|status|check-ignore|ls-files)\b|\bcommit(?:ted)?\b|\bHEAD\b)/i;
+const COMMIT_HASH_PATTERN = /\b[0-9a-f]{7,40}\b/gi;
+const RUN_ID_PATTERN = /\brun_[0-9a-f]{32}\b/g;
+const HASH_CONTEXT_PATTERN = /(?:提交|commit|head|hash|revision|sha|推送|push|分支)/i;
+
+function pathLikeSpans(spans: string[]): string[] {
+  const paths: string[] = [];
+  for (const span of spans) {
+    if (span.length < 2 || span.length > 160) continue;
+    if (!/^[\p{L}\p{N}_.@\\/:~-]+$/u.test(span)) continue;
+    if (!/(?:[\\/]|^\.)/.test(span)) continue;
+    // Keep a trailing slash: `git check-ignore` only applies directory-only
+    // rules like `.assay-evidence/` when the queried path ends with '/'.
+    const normalized = span.replaceAll('\\', '/').replace(/^\.\//, '');
+    if (!normalized || normalized.includes('//')) continue;
+    if (!paths.includes(normalized)) paths.push(normalized);
+    if (paths.length >= 5) break;
+  }
+  return paths;
+}
+
+/** Detect operational claims that workspace file citations cannot observe on their own. */
+export function detectAnswerClaimDomains(answer: string): AnswerClaimDomains {
+  const spans = extractCodeSpans(answer);
+  const citationSpans = new Set(extractCitations(normalizeAnswerText(answer)).map((citation) => citation.raw));
+  const pathSpans = spans.filter((span) => !citationSpans.has(span));
+  const runIds = [...new Set([...answer.matchAll(RUN_ID_PATTERN)].map((match) => match[0]))];
+  const hashes = new Set<string>();
+  for (const match of answer.matchAll(COMMIT_HASH_PATTERN)) {
+    const hex = match[0];
+    if (runIds.some((runId) => runId.includes(hex))) continue;
+    const start = match.index ?? 0;
+    const before = answer.slice(Math.max(0, start - 24), start);
+    const inSpan = spans.some((span) => span.includes(hex));
+    if (!inSpan && !HASH_CONTEXT_PATTERN.test(before)) continue;
+    hashes.add(hex);
+  }
+  const ignorePaths = pathLikeSpans(pathSpans);
+  return {
+    git_operation: GIT_OPERATION_PATTERN.test(answer) || hashes.size > 0 || ignorePaths.length > 0,
+    commit_hashes: [...hashes],
+    ignore_paths: ignorePaths,
+    run_ids: runIds,
+  };
+}
+
+export function summarizeClaimDomains(domains: AnswerClaimDomains): string[] {
+  const parts: string[] = [];
+  if (domains.commit_hashes.length > 0) parts.push(`git 提交哈希 ${domains.commit_hashes.join('、')}`);
+  else if (domains.git_operation) parts.push('git 提交或仓库状态');
+  if (domains.ignore_paths.length > 0) parts.push(`路径忽略或跟踪状态 ${domains.ignore_paths.join('、')}`);
+  if (domains.run_ids.length > 0) parts.push(`Assay run 记录 ${domains.run_ids.join('、')}`);
+  return parts;
+}
+
+interface GitCommandResult {
+  ok: boolean;
+  stdout: string;
+  stderr: string;
+}
+
+function runGitCommand(workspace: string, args: string[]): GitCommandResult {
+  const result = spawnSync('git', args, { cwd: workspace, encoding: 'utf8', timeout: 5000, windowsHide: true });
+  if (result.error) return { ok: false, stdout: '', stderr: result.error.message };
+  return {
+    ok: result.status === 0,
+    stdout: (result.stdout ?? '').trimEnd(),
+    stderr: (result.stderr ?? '').trimEnd(),
+  };
+}
+
+const GIT_SNIPPET_LIMIT = 1600;
+
+function collectGitSnippets(workspace: string, domains: AnswerClaimDomains): RawSnippet[] {
+  const relevant = domains.git_operation || domains.commit_hashes.length > 0 || domains.ignore_paths.length > 0;
+  if (!relevant) return [];
+  const makeSnippet = (lines: string[]): RawSnippet => {
+    const numbered = lines.map((line, index) => `${index + 1}: ${line}`);
+    return {
+      file: 'git:observed',
+      start_line: 1,
+      end_line: numbered.length,
+      text: numbered.join('\n'),
+    };
+  };
+  const inRepo = runGitCommand(workspace, ['rev-parse', '--is-inside-work-tree']);
+  if (!inRepo.ok || inRepo.stdout !== 'true') {
+    return [makeSnippet(['git: 工作区不在 git 仓库内，无法观察提交或忽略状态'])];
+  }
+  const lines: string[] = [];
+  const head = runGitCommand(workspace, ['log', '-1', '--format=%h %s']);
+  lines.push('$ git log -1 --format=%h %s');
+  lines.push(head.ok ? head.stdout || '(no commits)' : `(failed: ${head.stderr.slice(0, 120)})`);
+  for (const hash of domains.commit_hashes.slice(0, 3)) {
+    const type = runGitCommand(workspace, ['cat-file', '-t', hash]);
+    lines.push(`$ git cat-file -t ${hash}`);
+    if (type.ok && type.stdout === 'commit') {
+      const info = runGitCommand(workspace, ['log', '-1', '--format=%h %s', hash]);
+      lines.push(info.ok ? info.stdout : `(failed: ${info.stderr.slice(0, 120)})`);
+    } else {
+      lines.push(`(object not found: ${hash})`);
+    }
+  }
+  const status = runGitCommand(workspace, ['status', '--porcelain']);
+  lines.push('$ git status --porcelain');
+  if (!status.ok) {
+    lines.push(`(failed: ${status.stderr.slice(0, 120)})`);
+  } else {
+    const statusLines = status.stdout.split(/\r?\n/).filter((line) => line.length > 0);
+    lines.push(statusLines.length === 0 ? '(clean)' : statusLines.slice(0, 10).join('\n'));
+    if (statusLines.length > 10) lines.push(`...(共 ${statusLines.length} 项变更)`);
+  }
+  const branch = runGitCommand(workspace, ['status', '-sb']);
+  lines.push('$ git status -sb');
+  if (!branch.ok) {
+    lines.push(`(failed: ${branch.stderr.slice(0, 120)})`);
+  } else {
+    lines.push(branch.stdout.split(/\r?\n/)[0] ?? '(unknown)');
+  }
+  const ahead = runGitCommand(workspace, ['rev-list', '--count', '@{u}..HEAD']);
+  lines.push('$ git rev-list --count @{u}..HEAD');
+  lines.push(ahead.ok ? `ahead ${ahead.stdout}` : '(no upstream configured)');
+  for (const target of domains.ignore_paths.slice(0, 4)) {
+    const ignored = runGitCommand(workspace, ['check-ignore', '-v', '--', target]);
+    lines.push(`$ git check-ignore -v -- ${target}`);
+    lines.push(ignored.ok && ignored.stdout ? ignored.stdout : '(not ignored)');
+    const tracked = runGitCommand(workspace, ['ls-files', '--', target]);
+    lines.push(`$ git ls-files -- ${target}`);
+    if (!tracked.ok) {
+      lines.push(`(failed: ${tracked.stderr.slice(0, 120)})`);
+    } else {
+      const trackedLines = tracked.stdout.split(/\r?\n/).filter((line) => line.length > 0);
+      lines.push(trackedLines.length === 0 ? '(no tracked files)' : trackedLines.slice(0, 10).join('\n'));
+      if (trackedLines.length > 10) lines.push(`...(共 ${trackedLines.length} 个跟踪文件)`);
+    }
+  }
+  const text = lines.join('\n');
+  if (text.length <= GIT_SNIPPET_LIMIT) return [makeSnippet(lines)];
+  const clipped = text.slice(0, GIT_SNIPPET_LIMIT).split('\n');
+  return [makeSnippet(clipped)];
+}
+
 function snippetText(lines: string[], startLine: number, endLine: number): string {
   const output: string[] = [];
   for (let index = startLine; index <= endLine; index += 1) {
@@ -281,6 +436,7 @@ export async function collectAnswerEvidence(
   const missingFiles: string[] = [];
   const outOfRangeLines: string[] = [];
   const seenFileLines = new Set<string>();
+  const skippedCitations = new Set<AnswerFileCitation>();
 
   for (const citation of citations) {
     const resolved = path.isAbsolute(citation.path)
@@ -290,6 +446,10 @@ export async function collectAnswerEvidence(
       missingFiles.push(`${citation.path} (outside workspace)`);
       continue;
     }
+    // Bare filenames without a directory are frequently prose like "Node.js";
+    // only treat them as claims when they resolve or carry an explicit line.
+    const rootLevel = !citation.path.includes('/');
+    const lenientRoot = rootLevel && citation.line === undefined;
     let info;
     try {
       const realTarget = await realpathOrResolve(resolved);
@@ -299,15 +459,27 @@ export async function collectAnswerEvidence(
       }
       info = await stat(realTarget);
     } catch {
+      if (lenientRoot) {
+        skippedCitations.add(citation);
+        continue;
+      }
       missingFiles.push(citation.path);
       continue;
     }
     if (!info.isFile()) {
+      if (lenientRoot) {
+        skippedCitations.add(citation);
+        continue;
+      }
       missingFiles.push(citation.path);
       continue;
     }
     const lines = await readLines(resolved);
     if (!lines) {
+      if (lenientRoot) {
+        skippedCitations.add(citation);
+        continue;
+      }
       missingFiles.push(`${citation.path} (unreadable or binary)`);
       continue;
     }
@@ -341,6 +513,10 @@ export async function collectAnswerEvidence(
   }
 
   const routeNeedles = routeClaims.map((claim) => ({ claim, needle: routeNeedle(claim.token) }));
+  if (includeSnippets) {
+    const domains = detectAnswerClaimDomains(answer);
+    rawSnippets.push(...collectGitSnippets(workspacePath, domains));
+  }
   const routeFound = new Map<string, boolean>();
   const symbolMatchers = symbols.map((symbol) => ({
     symbol,
@@ -432,7 +608,7 @@ export async function collectAnswerEvidence(
     : { snippets: [], truncated: false };
 
   return {
-    citations,
+    citations: citations.filter((citation) => !skippedCitations.has(citation)),
     route_claims: routeClaims,
     symbols,
     snippets: finalized.snippets,

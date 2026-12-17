@@ -846,6 +846,45 @@ test('assay answer verify records read-only Q&A verdicts and requires a fresh-co
   assert.match(human.stdout, /\| 条件验证 \| 引用检查 PASS；语义检查 PASS \|/);
   assert.match(human.stdout, /<br>5\. 结论：回复满足用户问题。 \|/);
 
+  const unknownQuestion = '提交这次变更';
+  const unknownAnswer = '已提交 abc1234，忽略规则已更新。';
+  const unknownPending = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({ question: unknownQuestion, answer: unknownAnswer }),
+  );
+  assert.equal(unknownPending.status, 2, `${unknownPending.stdout}${unknownPending.stderr}`);
+  const unknownPendingJson = JSON.parse(unknownPending.stdout.trim().split(/\r?\n/).at(-1) as string) as {
+    status: string;
+    judge_request: { allowed_refs: string[]; evidence_digest: string; user_prompt: string };
+  };
+  assert.equal(unknownPendingJson.status, 'JUDGE_REQUIRED');
+  assert.deepEqual(unknownPendingJson.judge_request.allowed_refs, ['E1']);
+  assert.match(unknownPendingJson.judge_request.user_prompt, /\[Claim coverage\]/);
+  assert.match(unknownPendingJson.judge_request.user_prompt, /git 提交哈希 abc1234/);
+  assert.match(unknownPendingJson.judge_request.user_prompt, /\[E1\] git:observed/);
+
+  const unknownResult = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({
+      question: unknownQuestion,
+      answer: unknownAnswer,
+      judgment: {
+        result: 'UNKNOWN',
+        reason: 'git 提交无法从工作区文件证据观察',
+        evidence_refs: [],
+        evidence_digest: unknownPendingJson.judge_request.evidence_digest,
+      },
+    }),
+  );
+  assert.equal(unknownResult.status, 2, `${unknownResult.stdout}${unknownResult.stderr}`);
+  const unknownJson = parseJsonOutput(unknownResult.stdout);
+  assert.equal(unknownJson.verdict, 'UNKNOWN');
+  assert.match(unknownJson.footer_markdown, /\| 验证结果 \| UNKNOWN \|/);
+  assert.match(unknownJson.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 UNKNOWN \|/);
+  assert.match(unknownJson.footer_markdown, /4\. 语义：无法确认，git 提交无法从工作区文件证据观察。/);
+  assert.match(unknownJson.footer_markdown, /5\. 结论：无法判断是否满足用户问题。/);
+  assert.doesNotMatch(unknownJson.footer_markdown, /缺失条件|…|\.\.\./);
+
   await writeFile(
     path.join(project, 'assay.config.json'),
     `${JSON.stringify(

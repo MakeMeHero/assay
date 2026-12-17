@@ -26,8 +26,9 @@ Assay 验证 AI 的回复是否满足用户本轮问题，并给出有证据支�
      `npx -y @makemehero008/assay answer verify --json`
 3. **收到 `status: "JUDGE_REQUIRED"` 时（默认路径，无需任何 API Key）**：
    - 禁止在当前上下文里自己下判定。
-   - 用宿主提供的子代理 / 子任务 / 新会话能力，**新开一次同模型、无本轮对话历史的对话**，只传入 `judge_request.system_prompt` 与 `judge_request.user_prompt`，要求它只返回 JSON：`{"result":"PASS"|"FAIL","reason":"...","evidence_refs":["E1"]}`。
-   - 解析该 JSON 后，带同样的 question / answer 再调用一次 `assay_answer_verify`，追加 `"judgment": { "result": "...", "reason": "...", "evidence_refs": [...] }`（CLI 则在 stdin JSON 中加 `judgment`）。
+   - 用宿主提供的子代理 / 子任务 / 新会话能力，**新开一次同模型、无本轮对话历史的对话**，只传入 `judge_request.system_prompt` 与 `judge_request.user_prompt`，要求它只返回 JSON：`{"result":"PASS"|"FAIL"|"UNKNOWN","reason":"...","evidence_refs":["E1"],"evidence_digest":"<原样复制 judge_request.evidence_digest>"}`。
+   - 证据无法覆盖本轮关键事实（git 操作、命令输出、外部环境等）时，judge 应返回 `UNKNOWN`；`UNKNOWN` 是合法结果，可留空 `evidence_refs`，照实提交，不得强迫 judge 给 PASS/FAIL。
+   - 解析该 JSON 后，带同样的 question / answer 再调用一次 `assay_answer_verify`，追加 `"judgment": { "result": "...", "reason": "...", "evidence_refs": [...], "evidence_digest": "..." }`（CLI 则在 stdin JSON 中加 `judgment`）。证据摘要必须原样来自对应的 `JUDGE_REQUIRED` 请求。
    - 拿不到新对话或输出不是合法 JSON 时，不得伪造 judgment，如实报告 UNKNOWN 及原因。
    - 若返回直接包含 `verdict`（服务端已配置 judge），跳过本步。
 4. **代码改动验证（有文件改动时追加）**：若本轮修改了文件，还要运行项目冻结 Pack 的验证：
