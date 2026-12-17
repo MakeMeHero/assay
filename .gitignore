@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .assay/
+.assay-evidence/
 gate0/tools/
 gate0/workspaces/
 gate0/.cache/
