@@ -99,7 +99,7 @@ Usage:
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
   assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
-  assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
+  assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|deepseek-harness|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
   assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?,judgment?} from stdin)
   assay gate show <completion_request_id>
   assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
@@ -200,7 +200,7 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay shadow report [--out <report.json>]\n');
   } else if (topic === 'gate') {
-    process.stdout.write('Usage: assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]\n');
+    process.stdout.write('Usage: assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|deepseek-harness|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]\n');
     process.stdout.write('       assay gate show <completion_request_id>\n');
     process.stdout.write('       assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay gate report [--out <report.json>]\n');

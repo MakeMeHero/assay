@@ -15,5 +15,6 @@ packages/cli/manual/
 packages/cli/schemas/
 packages/cli/skills/
 packages/cli/hermes/
+packages/cli/deepseek-harness/
 packages/cli/src/win-job-helper.cs
 packages/cli/LICENSE

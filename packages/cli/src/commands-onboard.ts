@@ -15,6 +15,7 @@ import {
   assayMcpEntry,
   findHostSetupSpec,
   findProjectPack,
+  installDeepSeekHarnessPlugin,
   installGitHook,
   installHermesPlugin,
   installMcpConfig,
@@ -297,6 +298,23 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
         });
         process.stdout.write(`  hermes: plugin ${result.pluginDir}\n`);
         process.stdout.write(`  hermes: config ${path.relative(projectRoot, result.configFile) || path.join('.assay', 'hermes.json')}\n`);
+      }
+      if (id === 'deepseek-harness') {
+        const result = await installDeepSeekHarnessPlugin({
+          projectRoot,
+          packPath,
+          taskId: pack.task_id,
+          workspace: workspaceArgument,
+          mode: 'audit',
+          cliPath,
+        });
+        process.stdout.write(`  deepseek-harness: plugin ${result.pluginDir}\n`);
+        process.stdout.write(
+          `  deepseek-harness: config ${path.relative(projectRoot, result.configFile) || path.join('.assay', 'deepseek-harness.json')}\n`,
+        );
+        process.stdout.write(
+          `  deepseek-harness: patch ${path.relative(projectRoot, result.patchFile) || path.join('.assay', 'deepseek-harness.patch.yml')} (launch: dsh --patch .assay/deepseek-harness.patch.yml)\n`,
+        );
       }
     }
     process.stdout.write('  capability:  L1 hosts rely on git/CI for the landing boundary; L2 hosts add session hooks/plugin\n');

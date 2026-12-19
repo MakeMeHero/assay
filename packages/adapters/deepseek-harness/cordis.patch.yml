@@ -1,0 +1,6 @@
+# Assay (符验) completion gate plugin for DeepSeek Harness.
+# This bundle layer inserts the Assay gate plugin. Per-project settings live in
+# <project>/.assay/deepseek-harness.json and are discovered from the session cwd.
+- insert:
+    - id: assay-deepseek-harness
+      name: assay-dsh-plugin

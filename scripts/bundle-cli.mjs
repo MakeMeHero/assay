@@ -72,3 +72,20 @@ await mkdir(hermesTarget, { recursive: true });
 for (const name of ['plugin.yaml', '__init__.py']) {
   await copyFile(path.join(root, 'packages', 'adapters', 'hermes', name), path.join(hermesTarget, name));
 }
+
+// DeepSeek Harness Cordis plugin: bundle the adapter source into one standalone ESM
+// module and mirror its bundle manifest next to the shipped CLI.
+const dshAdapterDir = path.join(root, 'packages', 'adapters', 'deepseek-harness');
+const dshTarget = path.join(cliDir, 'deepseek-harness');
+await mkdir(dshTarget, { recursive: true });
+await build({
+  entryPoints: [path.join(dshAdapterDir, 'src', 'index.ts')],
+  outfile: path.join(dshTarget, 'index.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  logLevel: 'info',
+});
+await copyFile(path.join(dshAdapterDir, 'dsh-plugin-package.json'), path.join(dshTarget, 'package.json'));
+await copyFile(path.join(dshAdapterDir, 'cordis.patch.yml'), path.join(dshTarget, 'cordis.patch.yml'));

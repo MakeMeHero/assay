@@ -73,14 +73,14 @@ flowchart LR
 | 📄 | **Reviewable report** | Four parts: verified / self-reported only / unverified / failures and remediation |
 | 🔁 | **Regression assets** | Evidence replay, environment re-run, failure-to-sample, Pack diff, CI + JUnit |
 | 🔏 | **Result credential** | Ed25519 signature, coverage scope, revocation snapshots; downstream validates usage and context |
-| 🔌 | **Cross-host** | Claude Code and Hermes tested; Qoder CN / Trae CN L1 setup (skill + MCP + git hook, status `unverified`); CLI / MCP are universal entry points |
+| 🔌 | **Cross-host** | Claude Code and Hermes tested; Qoder CN / Trae CN L1 setup (skill + MCP + git hook, status `unverified`); DeepSeek Harness L2 plugin setup (Cordis plugin + MCP, status `unverified`); CLI / MCP are universal entry points |
 | 🏢 | **Enterprise scenarios** | Read-only Browser, Database, Enterprise API and Kubernetes providers plus tenant isolation |
 
 **Typical uses:**
 
 | Scenario | Usage |
 |---|---|
-| 💻 **Local development** | One-command setup for four hosts: Claude Code / Hermes verify automatically in-session (default audit records only); Qoder CN / Trae CN get advisory guidance plus the git/CI boundary |
+| 💻 **Local development** | One-command setup for five hosts: Claude Code / Hermes verify automatically in-session (default audit records only); DeepSeek Harness gets an in-session gate plugin + MCP (status `unverified`); Qoder CN / Trae CN get advisory guidance plus the git/CI boundary |
 | ⚙️ **CI** | Run the same Pack in the pipeline, exit codes `0/1/2/3`, JUnit output |
 | 📤 **Downstream systems** | Turn a machine `PASS` into a signed credential with coverage, consumed by evaluation, memory and skill systems |
 | 🏢 **Enterprise verification** | Verify real business state with read-only credentials, not just a page saying "submitted" |
@@ -102,7 +102,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["Host / Agent"]
-        H["Claude Code · Hermes · Qoder CN · Trae CN · CLI · MCP · CI"]
+        H["Claude Code · Hermes · Qoder CN · Trae CN · DeepSeek Harness · CLI · MCP · CI"]
     end
     subgraph ACCESS["Access layer"]
         A["Hook · Adapter · MCP Server · CLI"]
@@ -214,7 +214,7 @@ packages/
 ├─ providers/        File · Git · Test · HTTP · Browser · DB · API · K8s
 ├─ compiler / qualification / gate / regression / credential
 ├─ enterprise / sdk / mcp / cli
-└─ adapters/         claude-code · hermes · mock-host · contract
+└─ adapters/         claude-code · hermes · deepseek-harness · mock-host · contract
 ```
 
 </details>
@@ -254,11 +254,13 @@ npx -y @makemehero008/assay report show <run_id>
 
 ### Other agents
 
-Hermes, Qoder CN and Trae CN can also be onboarded in one command (Qoder CN / Trae CN are L1, status `unverified`):
+Hermes, Qoder CN, Trae CN and DeepSeek Harness can also be onboarded in one command (Qoder CN / Trae CN are L1, DeepSeek Harness is an L2 Cordis plugin; all are `unverified` in their real hosts):
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
 ```
+
+For DeepSeek Harness this installs the Cordis plugin (`$DSH_HOME/plugins/assay`), the project config `.assay/deepseek-harness.json` and the patch `.assay/deepseek-harness.patch.yml` (Assay gate plugin plus `@deepseek-ai/dsh-mcp-client`). Launch from the project root with `dsh --patch .assay/deepseek-harness.patch.yml` to get the in-session gate (`agent/turn-stopping` + `agent.steer`) and the 8 MCP tools.
 
 See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.html)** for each host's installed artifacts, in-session usage and limitations.
 
@@ -268,7 +270,7 @@ See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.h
 |---|---|
 | `assay start` | 🚀 One-command onboarding |
 | `assay status` | 📊 Show status and next actions |
-| `assay host setup` | 🤝 Configure skills, MCP and the Hermes plugin for the four hosts (dry-run by default) |
+| `assay host setup` | 🤝 Configure skills, MCP, and the Hermes / DeepSeek Harness plugins for all hosts (dry-run by default) |
 | `assay answer verify` | 💬 Verify whether a reply satisfies the user question (read-only Q&A included) |
 | `assay pack run` | 🧪 Run verification; exit codes `0=PASS / 1=FAILED / 2=UNKNOWN / 3=tool error` |
 | `assay gate run` | 🛡️ Completion gate decision |

@@ -73,14 +73,14 @@ flowchart LR
 | 📄 | **可复核报告** | 四段式：已验证 / 仅自述 / 未验证 / 失败与修复建议 |
 | 🔁 | **回归资产** | 证据回放、环境复跑、失败转样本、Pack diff、CI + JUnit |
 | 🔏 | **结果凭证** | Ed25519 签名、覆盖范围、撤销快照；下游按用途与上下文校验 |
-| 🔌 | **跨宿主** | Claude Code、Hermes 已实测；Qoder CN / Trae CN 提供 L1 接入（skill + MCP + git 钩子，状态 `unverified`）；CLI / MCP 通用入口 |
+| 🔌 | **跨宿主** | Claude Code、Hermes 已实测；Qoder CN / Trae CN 提供 L1 接入（skill + MCP + git 钩子，状态 `unverified`）；DeepSeek Harness 提供 L2 插件接入（Cordis 插件 + MCP，状态 `unverified`）；CLI / MCP 通用入口 |
 | 🏢 | **企业场景** | 浏览器、数据库、企业 API、Kubernetes 只读 Provider 与租户隔离 |
 
 **典型用法：**
 
 | 场景 | 用法 |
 |---|---|
-| 💻 **本地开发** | 四宿主一键接入：Claude Code / Hermes 会话内自动验收（默认 audit 只记录）；Qoder CN / Trae CN 会话内引导 + git/CI 边界 |
+| 💻 **本地开发** | 五宿主一键接入：Claude Code / Hermes 会话内自动验收（默认 audit 只记录）；DeepSeek Harness 会话内门禁插件 + MCP（状态 `unverified`）；Qoder CN / Trae CN 会话内引导 + git/CI 边界 |
 | ⚙️ **CI** | 同一套 Pack 在流水线执行，退出码 `0/1/2/3`，输出 JUnit |
 | 📤 **下游系统** | 把机器 `PASS` 变成带覆盖范围的签名凭证，供评测、记忆、Skill 消费 |
 | 🏢 **企业验证** | 在只读凭据下验证真实业务状态，而不是只看页面“提交成功” |
@@ -102,7 +102,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["宿主 / Agent"]
-        H["Claude Code · Hermes · Qoder CN · Trae CN · CLI · MCP · CI"]
+        H["Claude Code · Hermes · Qoder CN · Trae CN · DeepSeek Harness · CLI · MCP · CI"]
     end
     subgraph ACCESS["接入层"]
         A["Hook · Adapter · MCP Server · CLI"]
@@ -214,7 +214,7 @@ packages/
 ├─ providers/        File · Git · Test · HTTP · Browser · DB · API · K8s
 ├─ compiler / qualification / gate / regression / credential
 ├─ enterprise / sdk / mcp / cli
-└─ adapters/         claude-code · hermes · mock-host · contract
+└─ adapters/         claude-code · hermes · deepseek-harness · mock-host · contract
 ```
 
 </details>
@@ -254,11 +254,13 @@ npx -y @makemehero008/assay report show <run_id>
 
 ### 其他 Agent
 
-Hermes、Qoder CN、Trae CN 也可以一键接入（Qoder CN / Trae CN 为 L1 接入，状态 `unverified`）：
+Hermes、Qoder CN、Trae CN、DeepSeek Harness 也可以一键接入（Qoder CN / Trae CN 为 L1 接入，DeepSeek Harness 为 L2 Cordis 插件，均未在对应宿主实机验证，状态 `unverified`）：
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
 ```
+
+DeepSeek Harness 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`）、项目配置 `.assay/deepseek-harness.json` 与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）。从项目根目录用 `dsh --patch .assay/deepseek-harness.patch.yml` 启动即可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）与 8 个 MCP 工具。
 
 各宿主的安装内容、会话内用法与限制见[符验使用手册](符验使用手册.html)。
 
@@ -268,7 +270,7 @@ npx -y @makemehero008/assay start --host all --yes
 |---|---|
 | `assay start` | 🚀 一条命令接入 |
 | `assay status` | 📊 查看状态与下一步 |
-| `assay host setup` | 🤝 配置四宿主的 skill、MCP 与 Hermes 插件（默认 dry-run） |
+| `assay host setup` | 🤝 配置各宿主的 skill、MCP 与 Hermes / DeepSeek Harness 插件（默认 dry-run） |
 | `assay answer verify` | 💬 验证本轮 AI 回复是否满足用户问题（只读问答也适用） |
 | `assay pack run` | 🧪 执行验证，退出码 `0=PASS / 1=FAILED / 2=UNKNOWN / 3=工具错误` |
 | `assay gate run` | 🛡️ 完成门禁判定 |

@@ -1,0 +1,10 @@
+{
+  "name": "@assay/adapter-deepseek-harness",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Assay (符验) completion gate adapter for DeepSeek Harness (dsh)",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}

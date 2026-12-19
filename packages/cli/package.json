@@ -13,6 +13,7 @@
     "schemas/",
     "skills/",
     "hermes/",
+    "deepseek-harness/",
     "src/win-job-helper.cs"
   ],
   "scripts": {

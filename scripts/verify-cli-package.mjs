@@ -34,6 +34,9 @@ try {
     'skills/assay/SKILL.md',
     'hermes/plugin.yaml',
     'hermes/__init__.py',
+    'deepseek-harness/index.js',
+    'deepseek-harness/package.json',
+    'deepseek-harness/cordis.patch.yml',
   ]) {
     if (!files.has(required)) throw new Error(`packed package is missing ${required}`);
   }
@@ -102,7 +105,7 @@ try {
       'host',
       'setup',
       '--host',
-      'claude-code,hermes,qoder-cn,trae-cn',
+      'claude-code,hermes,qoder-cn,trae-cn,deepseek-harness',
       '--write',
       '--cli-path',
       bundle,
@@ -130,8 +133,11 @@ try {
     '.claude/skills/assay/SKILL.md',
     '.qoder/skills/assay/SKILL.md',
     '.trae/skills/assay/SKILL.md',
+    '.dsh/skills/assay/SKILL.md',
     '.agents/skills/assay/SKILL.md',
     '.assay/hermes.json',
+    '.assay/deepseek-harness.json',
+    '.assay/deepseek-harness.patch.yml',
     '.mcp.json',
   ]) {
     if (!existsSync(path.join(installProject, relative))) {
@@ -140,6 +146,11 @@ try {
   }
   if (!existsSync(path.join(home, '.hermes', 'plugins', 'assay', '__init__.py'))) {
     throw new Error('host setup did not install the Hermes plugin');
+  }
+  for (const relative of ['index.js', 'package.json', 'cordis.patch.yml']) {
+    if (!existsSync(path.join(home, '.dsh', 'plugins', 'assay', relative))) {
+      throw new Error(`host setup did not install the DeepSeek Harness plugin (${relative})`);
+    }
   }
 
   process.stdout.write(`package ok: ${report.filename} (${String(files.size)} files, bin and assets verified)\n`);

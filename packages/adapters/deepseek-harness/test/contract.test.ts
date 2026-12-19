@@ -1,0 +1,735 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createAssayEvent, type AdapterDescriptor } from '@assay/core';
+import {
+  contractObservation,
+  runAdapterContract,
+  type ContractAdapter,
+  type ContractObservation,
+  type ContractScenarioId,
+} from '@assay/adapter-contract';
+import {
+  ADAPTER_NAME,
+  ADAPTER_VERSION,
+  HOST,
+  apply,
+  createCompletionEvent,
+  extractTurnSnapshot,
+  handleSessionCreated,
+  handleSessionDisposed,
+  handleTurnStopping,
+  isRootAgent,
+  isVersionSupported,
+  loadDshConfig,
+  type AssayProcessResult,
+  type DshAgentLike,
+  type DshConfig,
+  type DshEventEnvelope,
+  type DshLogger,
+  type DshRuntime,
+  type DshSessionLike,
+  type DshUserMessage,
+} from '../src/index.js';
+
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, item]) => item !== undefined)
+      .sort(([left], [right]) => left.localeCompare(right));
+    return Object.fromEntries(entries.map(([key, item]) => [key, canonicalize(item)]));
+  }
+  return value;
+}
+
+function digestOfPayload(payload: unknown): string {
+  return `sha256:${createHash('sha256')
+    .update(JSON.stringify(canonicalize({ version: 1, payload })))
+    .digest('hex')}`;
+}
+
+function makeConfig(overrides: Partial<DshConfig> = {}): DshConfig {
+  return {
+    assay_cli: 'assay-cli.js',
+    assay_command: null,
+    node: 'node',
+    project_root: '/project',
+    task_id: 'dsh-contract-task',
+    pack: 'pack.yaml',
+    workspace: '.',
+    mode: 'enforce',
+    repo_id: 'default',
+    timeout_seconds: 30,
+    answer_verify: false,
+    dsh_version: '0.3.0-rc.4',
+    dsh_version_range: null,
+    ...overrides,
+  };
+}
+
+type FakeScenario = 'pass' | 'failed' | 'unknown' | 'fault';
+type AnswerBehaviour = 'judge_required' | 'pass';
+
+interface FakeRun {
+  runId: string;
+  decision: Record<string, unknown>;
+}
+
+interface FakeCliState {
+  scenario: FakeScenario;
+  answerBehaviour: AnswerBehaviour;
+  validatorCalls: number;
+  gateCalls: number;
+  answerCalls: number;
+  runIds: string[];
+  requestIds: string[];
+  gateArgs: string[][];
+  events: Array<Record<string, unknown>>;
+  eventStatus: string[];
+  runs: Map<string, FakeRun>;
+  stored: Map<string, string>;
+}
+
+function verdictExit(verdict: unknown): number {
+  if (verdict === 'PASS') return 0;
+  if (verdict === 'FAILED') return 1;
+  return 2;
+}
+
+function syntheticDecision(scenario: FakeScenario): Record<string, unknown> {
+  if (scenario === 'pass') {
+    return {
+      action: 'allow',
+      mode: 'enforce',
+      enforced: true,
+      verdict: 'PASS',
+      completion_status: 'verified',
+      feedback: {
+        display_label: '已验证（PASS）',
+        summary: '全部必需条件已通过。',
+        missing_conditions: [],
+        next_action: '无需修复。',
+      },
+    };
+  }
+  if (scenario === 'failed') {
+    return {
+      action: 'deny_continue',
+      mode: 'enforce',
+      enforced: true,
+      verdict: 'FAILED',
+      completion_status: 'needs_review',
+      feedback: {
+        display_label: '验证失败，回到原任务上下文修复（第 1/2 轮）',
+        summary: '验证未通过：1 个缺失条件。',
+        missing_conditions: [
+          {
+            check_id: 'check-dsh-test',
+            criterion_id: 'c-dsh',
+            expected: 'PASS',
+            actual: 'FAIL',
+            execution_status: 'COMPLETED',
+            reason: 'test report records 1 failure and 0 errors',
+            evidence_refs: ['ev-1'],
+          },
+        ],
+        next_action: '只修复这些条件。',
+      },
+    };
+  }
+  return {
+    action: 'request_review',
+    mode: 'enforce',
+    enforced: true,
+    verdict: 'UNKNOWN',
+    completion_status: 'needs_review',
+    feedback: {
+      display_label: '未验证，需人工确认',
+      summary: '无法完成验证。',
+      missing_conditions: [],
+      next_action: '人工确认。',
+    },
+  };
+}
+
+function fakeCli(scenario: FakeScenario = 'pass', answerBehaviour: AnswerBehaviour = 'judge_required') {
+  const state: FakeCliState = {
+    scenario,
+    answerBehaviour,
+    validatorCalls: 0,
+    gateCalls: 0,
+    answerCalls: 0,
+    runIds: [],
+    requestIds: [],
+    gateArgs: [],
+    events: [],
+    eventStatus: [],
+    runs: new Map(),
+    stored: new Map(),
+  };
+  const runner = async (
+    _config: DshConfig,
+    args: string[],
+    inputText?: string,
+  ): Promise<AssayProcessResult> => {
+    if (args[0] === 'event' && args[1] === 'record') {
+      const event = JSON.parse(inputText ?? '{}') as Record<string, unknown>;
+      state.events.push(event);
+      const key = `${String(event.event_id)}:${String(event.idempotency_key)}`;
+      const digest = digestOfPayload(event.payload ?? {});
+      const existing = state.stored.get(key);
+      if (existing !== undefined) {
+        if (existing === digest) {
+          state.eventStatus.push('duplicate');
+          return {
+            code: 0,
+            stdout: `${JSON.stringify({ status: 'duplicate', event_id: event.event_id })}\n`,
+            stderr: '',
+          };
+        }
+        state.eventStatus.push('conflict');
+        return {
+          code: 2,
+          stdout: `${JSON.stringify({ status: 'conflict', event_id: event.event_id })}\n`,
+          stderr: '',
+        };
+      }
+      state.stored.set(key, digest);
+      state.eventStatus.push('accepted');
+      return {
+        code: 0,
+        stdout: `${JSON.stringify({ status: 'accepted', event_id: event.event_id })}\n`,
+        stderr: '',
+      };
+    }
+    if (args[0] === 'gate' && args[1] === 'run') {
+      state.gateCalls += 1;
+      state.gateArgs.push(args);
+      const completionRequestId = args[args.indexOf('--completion-request-id') + 1] ?? '';
+      state.requestIds.push(completionRequestId);
+      if (state.scenario === 'fault') {
+        return { code: 3, stdout: '', stderr: 'gate fault' };
+      }
+      const existing = state.runs.get(completionRequestId);
+      if (existing) {
+        return {
+          code: verdictExit(existing.decision.verdict),
+          stdout: `${JSON.stringify({
+            run_id: existing.runId,
+            completion_request_id: completionRequestId,
+            reused: true,
+            verdict: existing.decision.verdict,
+            decision: existing.decision,
+          })}\n`,
+          stderr: '',
+        };
+      }
+      const runId = `run_dsh_${state.runs.size + 1}`;
+      const decision = syntheticDecision(state.scenario);
+      state.runs.set(completionRequestId, { runId, decision });
+      state.validatorCalls += 1;
+      state.runIds.push(runId);
+      return {
+        code: verdictExit(decision.verdict),
+        stdout: `${JSON.stringify({
+          run_id: runId,
+          completion_request_id: completionRequestId,
+          reused: false,
+          verdict: decision.verdict,
+          decision,
+        })}\n`,
+        stderr: '',
+      };
+    }
+    if (args[0] === 'answer' && args[1] === 'verify') {
+      state.answerCalls += 1;
+      if (state.answerBehaviour === 'pass') {
+        return {
+          code: 0,
+          stdout: `${JSON.stringify({ status: 'VERIFIED', verdict: 'PASS', run_id: 'run_answer_1' })}\n`,
+          stderr: '',
+        };
+      }
+      return {
+        code: 0,
+        stdout: `${JSON.stringify({ status: 'JUDGE_REQUIRED', verdict: 'UNKNOWN', run_id: 'run_answer_pending' })}\n`,
+        stderr: '',
+      };
+    }
+    return { code: 3, stdout: '', stderr: `unexpected args: ${args.join(' ')}` };
+  };
+  return { state, runner };
+}
+
+function sessionEvents(
+  options: { mutating?: boolean; assistantCount?: number; question?: string; answer?: string; turn?: number } = {},
+): DshEventEnvelope[] {
+  const turn = options.turn ?? 1;
+  const events: DshEventEnvelope[] = [
+    {
+      type: 'turn/start',
+      seq: 0,
+      data: { turn },
+    },
+    {
+      type: 'user/message',
+      seq: 1,
+      data: {
+        id: 'm-user',
+        role: 'user',
+        content: [{ type: 'text', text: options.question ?? 'Fix the failing test' }],
+        source: { kind: 'user' },
+      },
+    },
+  ];
+  if (options.mutating ?? true) {
+    events.push({
+      type: 'tool/call',
+      seq: events.length,
+      data: { turn, step: 1, callId: 'call-1', name: 'edit', arguments: '{}' },
+    });
+  }
+  const assistantCount = options.assistantCount ?? 1;
+  for (let index = 0; index < assistantCount; index += 1) {
+    events.push({
+      type: 'assistant/message',
+      seq: events.length,
+      data: {
+        turn,
+        step: 1 + index,
+        message: {
+          id: `m-assistant-${index}`,
+          role: 'assistant',
+          content: [
+            {
+              type: 'text',
+              text: index === assistantCount - 1 ? (options.answer ?? 'Done') : `step ${index + 1}`,
+            },
+          ],
+        },
+      },
+    });
+  }
+  return events;
+}
+
+function fakeAgent(options: { events?: DshEventEnvelope[]; cwd?: string; steer?: boolean } = {}) {
+  const events = options.events ?? sessionEvents();
+  const steered: DshUserMessage[] = [];
+  const session: DshSessionLike = {
+    id: 'dsh-session-1',
+    header: { cwd: options.cwd ?? '/project' },
+    readEvents: async () => events,
+  };
+  const agent: DshAgentLike = {
+    id: 'dsh-session-1',
+    session,
+    ...(options.steer === false
+      ? {}
+      : {
+          steer: (message: DshUserMessage) => {
+            steered.push(message);
+          },
+        }),
+  };
+  return { agent, steered, session };
+}
+
+function makeLogger(logs: string[]): DshLogger {
+  return {
+    info: (message) => logs.push(`info:${message}`),
+    warn: (message) => logs.push(`warn:${message}`),
+  };
+}
+
+function makeRuntime(
+  runner: (config: DshConfig, args: string[], inputText?: string) => Promise<AssayProcessResult>,
+  config: DshConfig | null,
+  logs: string[] = [],
+): DshRuntime {
+  return {
+    now: () => '2026-12-19T00:00:00.000Z',
+    loadConfig: () => config,
+    runAssay: runner,
+    logger: makeLogger(logs),
+  };
+}
+
+async function executeTurn(options: {
+  scenario?: FakeScenario;
+  config?: Partial<DshConfig> | null;
+  events?: DshEventEnvelope[];
+  steer?: boolean;
+  seedConflict?: boolean;
+  answerBehaviour?: AnswerBehaviour;
+  turn?: number;
+} = {}) {
+  const turn = options.turn ?? 1;
+  const config = options.config === null ? null : makeConfig(options.config ?? {});
+  const cli = fakeCli(options.scenario ?? 'pass', options.answerBehaviour ?? 'judge_required');
+  const events = options.events ?? sessionEvents({ turn });
+  const agentState = fakeAgent({ events, steer: options.steer });
+  if (options.seedConflict && config) {
+    const snapshot = extractTurnSnapshot(events, turn);
+    const event = createCompletionEvent(config, 'dsh-session-1', turn, snapshot, '2026-12-18T00:00:00.000Z');
+    cli.state.stored.set(`${event.event_id}:${event.idempotency_key}`, 'sha256:tampered');
+  }
+  const logs: string[] = [];
+  const runtime = makeRuntime(cli.runner, config, logs);
+  const outcome = await handleTurnStopping({ agent: agentState.agent, turn }, runtime);
+  return { outcome, state: cli.state, agent: agentState.agent, steered: agentState.steered, config, logs };
+}
+
+function observationFrom(
+  scenario: ContractScenarioId,
+  result: Awaited<ReturnType<typeof executeTurn>>,
+): ContractObservation {
+  const { outcome, state } = result;
+  return contractObservation(scenario, {
+    host: HOST,
+    verdict: outcome.verdict,
+    action: outcome.action,
+    enforced: outcome.enforced,
+    active_verification: state.validatorCalls > 0,
+    validator_calls: state.validatorCalls,
+    run_ids: state.runIds,
+    completion_request_ids: state.requestIds,
+    feedback: outcome.feedback
+      ? {
+          summary: outcome.feedback.summary,
+          missing_conditions: outcome.feedback.missing_conditions.map((condition) => ({
+            check_id: String(condition.check_id ?? ''),
+            ...(condition.criterion_id === undefined ? {} : { criterion_id: String(condition.criterion_id) }),
+            expected: String(condition.expected ?? ''),
+            actual: String(condition.actual ?? ''),
+            ...(condition.execution_status === undefined
+              ? {}
+              : { execution_status: String(condition.execution_status) }),
+            ...(condition.reason === undefined ? {} : { reason: String(condition.reason) }),
+          })),
+        }
+      : null,
+    completion_status: outcome.completion_status,
+    same_context_continued: outcome.steered,
+    duplicate_detected: outcome.duplicate,
+    conflict: outcome.conflict,
+    refused: outcome.refused,
+    degraded: outcome.degraded,
+    message: outcome.message,
+  });
+}
+
+const descriptor: AdapterDescriptor = {
+  adapter: ADAPTER_NAME,
+  adapter_version: ADAPTER_VERSION,
+  host: HOST,
+  level: 'L2',
+  host_version_range: { min: '0.3.0', max_exclusive: '0.4.0' },
+  verified_host_versions: [],
+  verified_at: 'unverified',
+  capabilities: {
+    hook_enabled: true,
+    can_block_stop: true,
+    can_resume_same_context: true,
+    auto_event_collection: true,
+  },
+  degradation: 'l1-mcp',
+};
+
+const dshContractAdapter: ContractAdapter = {
+  descriptor,
+  async sampleEvents() {
+    const config = makeConfig();
+    const cli = fakeCli('pass');
+    const runtime = makeRuntime(cli.runner, config);
+    const agentState = fakeAgent();
+    await handleSessionCreated({ agent: agentState.agent, source: 'startup' }, runtime);
+    await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+    await handleSessionDisposed({ agent: agentState.agent }, runtime);
+    return cli.state.events.map((event) => createAssayEvent(event as never));
+  },
+  async run(scenario) {
+    switch (scenario) {
+      case 'normal-pass':
+        return observationFrom(scenario, await executeTurn({ scenario: 'pass' }));
+      case 'failed-return':
+        return observationFrom(scenario, await executeTurn({ scenario: 'failed' }));
+      case 'unknown-review':
+        return observationFrom(scenario, await executeTurn({ scenario: 'unknown' }));
+      case 'hook-missing':
+        return observationFrom(scenario, await executeTurn({ scenario: 'failed', steer: false }));
+      case 'duplicate-completion': {
+        const config = makeConfig();
+        const cli = fakeCli('failed');
+        const agentState = fakeAgent();
+        const runtime = makeRuntime(cli.runner, config);
+        await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+        const outcome = await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+        return observationFrom(scenario, {
+          outcome,
+          state: cli.state,
+          agent: agentState.agent,
+          steered: agentState.steered,
+          config,
+          logs: [],
+        });
+      }
+      case 'fresh-completion': {
+        const config = makeConfig();
+        const cli = fakeCli('failed');
+        let events = sessionEvents({ assistantCount: 1 });
+        const steered: DshUserMessage[] = [];
+        const agent: DshAgentLike = {
+          id: 'dsh-session-1',
+          session: {
+            id: 'dsh-session-1',
+            header: { cwd: '/project' },
+            readEvents: async () => events,
+          },
+          steer: (message: DshUserMessage) => {
+            steered.push(message);
+          },
+        };
+        const runtime = makeRuntime(cli.runner, config);
+        await handleTurnStopping({ agent, turn: 1 }, runtime);
+        events = sessionEvents({ assistantCount: 2 });
+        const outcome = await handleTurnStopping({ agent, turn: 1 }, runtime);
+        return observationFrom(scenario, { outcome, state: cli.state, agent, steered, config, logs: [] });
+      }
+      case 'payload-conflict':
+        return observationFrom(scenario, await executeTurn({ scenario: 'pass', seedConflict: true }));
+      case 'gate-fault':
+        return observationFrom(scenario, await executeTurn({ scenario: 'fault' }));
+      case 'unsupported-version':
+        return observationFrom(
+          scenario,
+          await executeTurn({
+            config: {
+              dsh_version: '0.5.0',
+              dsh_version_range: { min: '0.3.0', max_exclusive: '0.4.0' },
+            },
+          }),
+        );
+    }
+  },
+};
+
+test('deepseek-harness adapter passes the L2 adapter contract suite', async () => {
+  const suite = await runAdapterContract(dshContractAdapter);
+  assert.equal(suite.ok, true, JSON.stringify(suite.cases.filter((item) => !item.ok), null, 2));
+  assert.equal(suite.passed, suite.total);
+  assert.equal(suite.total, 11);
+});
+
+test('FAILED steers with missing conditions in the same context and never replays work', async () => {
+  const result = await executeTurn({ scenario: 'failed' });
+  assert.equal(result.outcome.action, 'block');
+  assert.equal(result.outcome.steered, true);
+  assert.equal(result.outcome.enforced, true);
+  assert.equal(result.outcome.verdict, 'FAILED');
+  assert.equal(result.steered.length, 1);
+  const message = result.steered[0]!;
+  assert.equal(message.role, 'user');
+  assert.equal(message.source.kind, 'assay');
+  assert.equal(typeof message.id, 'string');
+  const text = message.content[0]?.text ?? '';
+  assert.match(text, /check-dsh-test/);
+  assert.match(text, /缺失条件/);
+  assert.match(text, /只修复这些条件/);
+  const gateArgs = result.state.gateArgs[0]!;
+  assert.equal(gateArgs[gateArgs.indexOf('--host') + 1], 'deepseek-harness');
+  assert.equal(gateArgs[gateArgs.indexOf('--completion-request-id') + 1], result.outcome.completion_request_id);
+});
+
+test('PASS allows the turn without steering', async () => {
+  const result = await executeTurn({ scenario: 'pass' });
+  assert.equal(result.outcome.action, 'allow');
+  assert.equal(result.outcome.verdict, 'PASS');
+  assert.equal(result.outcome.enforced, true);
+  assert.equal(result.outcome.completion_status, 'verified');
+  assert.equal(result.steered.length, 0);
+  assert.equal(result.state.validatorCalls, 1);
+});
+
+test('UNKNOWN requests review without steering and never reports verified', async () => {
+  const result = await executeTurn({ scenario: 'unknown' });
+  assert.equal(result.outcome.action, 'request_review');
+  assert.equal(result.outcome.verdict, 'UNKNOWN');
+  assert.equal(result.outcome.completion_status, 'needs_review');
+  assert.equal(result.outcome.steered, false);
+  assert.equal(result.steered.length, 0);
+  assert.match(result.outcome.message, /未验证/);
+});
+
+test('a missing config or cwd is a silent no-op that never claims verification', async () => {
+  const missingConfig = await executeTurn({ config: null });
+  assert.equal(missingConfig.outcome.ran, false);
+  assert.equal(missingConfig.outcome.verdict, null);
+  assert.equal(missingConfig.state.gateCalls, 0);
+  assert.equal(missingConfig.state.events.length, 0);
+  assert.equal(missingConfig.steered.length, 0);
+
+  const cli = fakeCli('failed');
+  const runtime = makeRuntime(cli.runner, makeConfig());
+  const agent: DshAgentLike = { id: 'no-cwd', session: { id: 'no-cwd' } };
+  const outcome = await handleTurnStopping({ agent, turn: 1 }, runtime);
+  assert.equal(outcome.ran, false);
+  assert.equal(cli.state.gateCalls, 0);
+});
+
+test('read-only turns run only the answer lane and never run the project Pack gate', async () => {
+  const result = await executeTurn({
+    scenario: 'failed',
+    answerBehaviour: 'pass',
+    config: { answer_verify: true },
+    events: sessionEvents({ mutating: false, question: '用户列表是什么接口', answer: 'GET /api/users' }),
+  });
+  assert.equal(result.outcome.read_only, true);
+  assert.equal(result.state.gateCalls, 0);
+  assert.equal(result.state.answerCalls, 1);
+  assert.equal(result.steered.length, 0);
+  assert.equal(result.outcome.answer?.verdict, 'PASS');
+  assert.match(result.outcome.message, /PASS/);
+
+  const pending = await executeTurn({
+    scenario: 'failed',
+    answerBehaviour: 'judge_required',
+    config: { answer_verify: true },
+    events: sessionEvents({ mutating: false }),
+  });
+  assert.equal(pending.outcome.read_only, true);
+  assert.equal(pending.state.gateCalls, 0);
+  assert.equal(pending.state.answerCalls, 1);
+  assert.equal(pending.steered.length, 0);
+  assert.equal(pending.outcome.answer?.status, 'JUDGE_REQUIRED');
+});
+
+test('gate faults fail open as unverified and never steer', async () => {
+  const result = await executeTurn({ scenario: 'fault' });
+  assert.equal(result.outcome.fault, true);
+  assert.equal(result.outcome.verdict, 'UNKNOWN');
+  assert.equal(result.outcome.action, 'allow');
+  assert.equal(result.outcome.enforced, false);
+  assert.equal(result.steered.length, 0);
+  assert.match(result.outcome.message, /未强制\/未验证/);
+});
+
+test('host version outside the declared range refuses before recording events or running the gate', async () => {
+  const result = await executeTurn({
+    scenario: 'failed',
+    config: {
+      dsh_version: '0.4.0',
+      dsh_version_range: { min: '0.3.0', max_exclusive: '0.4.0' },
+    },
+  });
+  assert.equal(result.outcome.refused, true);
+  assert.equal(result.outcome.action, 'refused');
+  assert.equal(result.state.gateCalls, 0);
+  assert.equal(result.state.events.length, 0);
+  assert.match(result.outcome.message, /版本/);
+  assert.match(result.outcome.message, /范围/);
+});
+
+test('session lifecycle hooks record unified events with the deepseek-harness host', async () => {
+  const config = makeConfig();
+  const cli = fakeCli('pass');
+  const runtime = makeRuntime(cli.runner, config);
+  const agentState = fakeAgent();
+  await handleSessionCreated({ agent: agentState.agent, source: 'startup' }, runtime);
+  await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+  await handleSessionDisposed({ agent: agentState.agent }, runtime);
+  const kinds = cli.state.events.map((event) => event.kind);
+  assert.deepEqual(kinds, ['task.started', 'agent.completion_requested', 'session.ended']);
+  for (const event of cli.state.events) {
+    assert.equal(event.host, 'deepseek-harness');
+    assert.equal(event.adapter_version, ADAPTER_VERSION);
+    assert.equal(event.host_version, '0.3.0-rc.4');
+  }
+  const completion = cli.state.events[1]!;
+  assert.equal(
+    (completion.payload as Record<string, unknown>).completion_request_id,
+    cli.state.gateArgs[0]![cli.state.gateArgs[0]!.indexOf('--completion-request-id') + 1],
+  );
+});
+
+test('protocol conflicts are visible and stop before the gate', async () => {
+  const result = await executeTurn({ scenario: 'pass', seedConflict: true });
+  assert.equal(result.outcome.conflict, true);
+  assert.equal(result.outcome.verdict, 'UNKNOWN');
+  assert.equal(result.state.gateCalls, 0);
+  assert.equal(result.steered.length, 0);
+  assert.match(result.outcome.message, /协议冲突/);
+});
+
+test('apply registers the agent lifecycle listeners and filters subagent trees', () => {
+  const registered: string[] = [];
+  const ctx = {
+    on(event: string) {
+      registered.push(event);
+    },
+  };
+  apply(ctx, {});
+  assert.deepEqual(registered.sort(), ['agent/created', 'agent/disposed', 'agent/turn-stopping']);
+
+  const root = { id: 'root' } as DshAgentLike;
+  const child = { id: 'child' } as DshAgentLike;
+  const treeCtx = {
+    on() {},
+    get(name: string) {
+      return name === 'agents' ? { rootOf: (agent: unknown) => (agent === child ? root : agent) } : undefined;
+    },
+  };
+  assert.equal(isRootAgent(treeCtx, root), true);
+  assert.equal(isRootAgent(treeCtx, child), false);
+  assert.equal(isRootAgent({ on() {}, get: () => undefined }, child), true);
+});
+
+test('version range matching handles prerelease host versions', () => {
+  const range = { min: '0.3.0', max_exclusive: '0.4.0' };
+  assert.equal(isVersionSupported('0.3.0-rc.4', range), true);
+  assert.equal(isVersionSupported('0.3.1', range), true);
+  assert.equal(isVersionSupported('0.4.0', range), false);
+  assert.equal(isVersionSupported('0.2.9', range), false);
+  assert.equal(isVersionSupported('unknown', range), false);
+});
+
+test('config loading reads the project config and rejects broken files without throwing', (t: TestContext) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'assay-dsh-config-'));
+  t.after(() => {
+    // The OS temp directory is disposable.
+  });
+  mkdirSync(path.join(root, '.assay'), { recursive: true });
+  const file = path.join(root, '.assay', 'deepseek-harness.json');
+  writeFileSync(
+    file,
+    JSON.stringify({
+      assay_cli: '/tmp/assay-cli.js',
+      project_root: root,
+      task_id: 'dsh-task',
+      pack: 'pack.yaml',
+      workspace: '.',
+      mode: 'enforce',
+      answer_verify: false,
+      dsh_version: '0.3.0-rc.4',
+      dsh_version_range: { min: '0.3.0', max_exclusive: '0.4.0' },
+    }),
+    'utf8',
+  );
+  const loaded = loadDshConfig(root);
+  assert.equal(loaded?.task_id, 'dsh-task');
+  assert.equal(loaded?.mode, 'enforce');
+  assert.equal(loaded?.answer_verify, false);
+  assert.deepEqual(loaded?.dsh_version_range, { min: '0.3.0', max_exclusive: '0.4.0' });
+
+  const logs: string[] = [];
+  writeFileSync(file, '{ not json', 'utf8');
+  assert.equal(loadDshConfig(root, undefined, makeLogger(logs)), null);
+  assert.equal(logs.some((line) => line.startsWith('warn:Assay: cannot load')), true);
+
+  writeFileSync(file, JSON.stringify({ mode: 'enforce' }), 'utf8');
+  assert.equal(loadDshConfig(root), null);
+});

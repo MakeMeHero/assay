@@ -48,13 +48,21 @@ function hostFromName(name: string): GateHost {
       can_resume_same_context: true,
     };
   }
+  if (name === 'deepseek-harness') {
+    return {
+      host: 'deepseek-harness',
+      hook_enabled: true,
+      can_block_stop: true,
+      can_resume_same_context: true,
+    };
+  }
   if (name === 'mcp-only') {
     return { host: 'mcp-only', hook_enabled: false, can_block_stop: false, can_resume_same_context: false };
   }
   if (name === 'cli') {
     return { host: 'cli', hook_enabled: false, can_block_stop: false, can_resume_same_context: false };
   }
-  throw new UsageError(`--host must be claude-code, hermes, cli or mcp-only, got: ${name}`);
+  throw new UsageError(`--host must be claude-code, hermes, deepseek-harness, cli or mcp-only, got: ${name}`);
 }
 
 function printFeedback(feedback: {

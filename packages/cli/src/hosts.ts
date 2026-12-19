@@ -29,7 +29,7 @@ export interface HostSetupSpec {
   note: string;
 }
 
-export const ALL_HOST_IDS = ['claude-code', 'hermes', 'qoder-cn', 'trae-cn'] as const;
+export const ALL_HOST_IDS = ['claude-code', 'hermes', 'qoder-cn', 'trae-cn', 'deepseek-harness'] as const;
 
 export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
   {
@@ -84,6 +84,19 @@ export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
     status: 'released',
     note: 'pre_verify 插件已实测：PASS 放行；FAILED 返回 block 同会话继续',
   },
+  {
+    id: 'deepseek-harness',
+    displayName: 'DeepSeek Harness',
+    projectSkillsDir: '.dsh/skills',
+    globalSkillsDir: '~/.dsh/skills',
+    mcp: null,
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP/CLI',
+    status: 'unverified',
+    note: 'L2 Cordis 插件已实现（agent/turn-stopping + agent.steer，contract 套件通过）；未在真实 DSH 实机验证；skill 写入 .dsh/.agents skills，MCP 由 .assay/deepseek-harness.patch.yml 注入 dsh-mcp-client',
+  },
 ];
 
 export function findHostSetupSpec(id: string): HostSetupSpec | undefined {
@@ -111,6 +124,7 @@ export function detectInstalledHosts(home = os.homedir(), env = process.env): st
   if (existsSync(path.join(home, '.qoder-cn'))) detected.add('qoder-cn');
   const appData = env.APPDATA?.trim() || path.join(home, 'AppData', 'Roaming');
   if (existsSync(path.join(appData, 'Trae CN')) || existsSync(path.join(home, '.trae-cn'))) detected.add('trae-cn');
+  if (existsSync(deepseekHarnessHome(env, home))) detected.add('deepseek-harness');
   return ALL_HOST_IDS.filter((id) => detected.has(id));
 }
 
@@ -143,6 +157,11 @@ export function parseHostSelection(raw: string | undefined): string[] | null {
 export function hermesHomePath(env = process.env, home = os.homedir()): string {
   const explicit = env.HERMES_HOME?.trim();
   return explicit ? path.resolve(explicit) : path.join(home, '.hermes');
+}
+
+export function deepseekHarnessHome(env = process.env, home = os.homedir()): string {
+  const explicit = env.DSH_HOME?.trim();
+  return explicit ? path.resolve(explicit) : path.join(home, '.dsh');
 }
 
 export function cliPackageVersion(): string {
@@ -498,6 +517,153 @@ export async function installHermesPlugin(options: {
   }
 
   return { pluginDir, configFile, changed: changedYaml || changedPy || changedConfig };
+}
+
+export interface DeepSeekHarnessPluginTemplate {
+  indexJs: string;
+  packageJson: string;
+  patchYml: string;
+}
+
+export async function readDeepSeekHarnessPluginTemplate(): Promise<DeepSeekHarnessPluginTemplate> {
+  const packageRoot = modulePackageRoot();
+  const candidates = [
+    {
+      dir: path.resolve(packageRoot, '..', 'adapters', 'deepseek-harness'),
+      index: path.join('dist', 'index.js'),
+      pkg: 'dsh-plugin-package.json',
+    },
+    {
+      dir: path.join(packageRoot, 'deepseek-harness'),
+      index: 'index.js',
+      pkg: 'package.json',
+    },
+  ];
+  for (const candidate of candidates) {
+    try {
+      const [indexJs, packageJson, patchYml] = await Promise.all([
+        readFile(path.join(candidate.dir, candidate.index), 'utf8'),
+        readFile(path.join(candidate.dir, candidate.pkg), 'utf8'),
+        readFile(path.join(candidate.dir, 'cordis.patch.yml'), 'utf8'),
+      ]);
+      return { indexJs, packageJson, patchYml };
+    } catch {
+      // try next candidate
+    }
+  }
+  throw new Error(
+    `DeepSeek Harness plugin assets not found; looked in: ${candidates.map((item) => item.dir).join(', ')}`,
+  );
+}
+
+function yamlSingleQuote(value: string): string {
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+export interface DeepSeekHarnessInstallResult {
+  pluginDir: string;
+  configFile: string;
+  patchFile: string;
+  changed: boolean;
+}
+
+/**
+ * Install the Assay × DeepSeek Harness Cordis plugin and project layer:
+ * - plugin bundle files under `$DSH_HOME/plugins/assay` (or `~/.dsh/plugins/assay`);
+ * - per-project settings in `<project>/.assay/deepseek-harness.json`;
+ * - a Cordis patch in `<project>/.assay/deepseek-harness.patch.yml` that inserts
+ *   the gate plugin and an `@deepseek-ai/dsh-mcp-client` row for the 8 MCP tools.
+ * Launch with `dsh --patch .assay/deepseek-harness.patch.yml` (or merge the
+ * rows into a profile/home patch). No DSH profile is mutated.
+ */
+export async function installDeepSeekHarnessPlugin(options: {
+  projectRoot: string;
+  packPath?: string | null;
+  taskId?: string;
+  workspace?: string;
+  mode?: 'audit' | 'enforce';
+  repoId?: string;
+  cliPath?: string;
+}): Promise<DeepSeekHarnessInstallResult> {
+  const projectRoot = path.resolve(options.projectRoot);
+  const template = await readDeepSeekHarnessPluginTemplate();
+  const pluginDir = path.join(deepseekHarnessHome(), 'plugins', 'assay');
+  const changedIndex = await writeFileIfChanged(path.join(pluginDir, 'index.js'), template.indexJs);
+  const changedPkg = await writeFileIfChanged(path.join(pluginDir, 'package.json'), template.packageJson);
+  const changedBundlePatch = await writeFileIfChanged(path.join(pluginDir, 'cordis.patch.yml'), template.patchYml);
+
+  let packRelative = 'pack.yaml';
+  let taskId = options.taskId ?? 'deepseek-harness-task';
+  if (options.packPath && existsSync(options.packPath)) {
+    try {
+      const pack = loadPackFile(options.packPath);
+      packRelative = path.relative(projectRoot, options.packPath).split(path.sep).join('/') || 'pack.yaml';
+      taskId = options.taskId ?? pack.task_id;
+    } catch {
+      // keep defaults when the Pack cannot be read
+    }
+  }
+
+  const invocation = resolveCliInvocation({ cliPath: options.cliPath });
+  const config: Record<string, unknown> = {
+    spec_version: '0.1.0',
+    project_root: projectRoot,
+    task_id: taskId,
+    pack: packRelative,
+    workspace: options.workspace ?? '.',
+    mode: options.mode ?? 'audit',
+    repo_id: options.repoId ?? 'default',
+    timeout_seconds: 120,
+    answer_verify: true,
+  };
+  if (invocation.command === 'node') {
+    config.node = 'node';
+    config.assay_cli = invocation.args[0];
+  } else {
+    config.assay_command = [...invocation.args];
+  }
+  if (process.env.ASSAY_SKIP_HOST_CLI !== '1') {
+    const entry = findHostCatalogEntry('deepseek-harness');
+    if (entry) {
+      const probe = probeHost(entry);
+      if (probe.installed && probe.version) config.dsh_version = probe.version;
+    }
+  }
+
+  const configFile = path.join(projectRoot, '.assay', 'deepseek-harness.json');
+  const changedConfig = await writeFileIfChanged(configFile, `${JSON.stringify(config, null, 2)}\n`);
+
+  const pluginEntry = path.join(pluginDir, 'index.js');
+  const mcpArgs =
+    invocation.command === 'node'
+      ? [invocation.args[0] as string, 'mcp', 'serve', '--workspace', projectRoot]
+      : [...invocation.args, 'mcp', 'serve', '--workspace', projectRoot];
+  const patchLines = [
+    '# Assay (符验) DeepSeek Harness patch — managed by `assay host setup --host deepseek-harness`',
+    '# Launch from the project root with: dsh --patch .assay/deepseek-harness.patch.yml',
+    '- insert:',
+    '    - id: assay-deepseek-harness',
+    `      name: ${yamlSingleQuote(pluginEntry)}`,
+    '      config:',
+    `        config_path: ${yamlSingleQuote(configFile)}`,
+    '    - id: mcp-assay',
+    "      name: '@deepseek-ai/dsh-mcp-client'",
+    '      config:',
+    '        serverName: assay',
+    '        transport: stdio',
+    `        command: ${yamlSingleQuote(invocation.command)}`,
+    `        args: [${mcpArgs.map(yamlSingleQuote).join(', ')}]`,
+    `        cwd: ${yamlSingleQuote(projectRoot)}`,
+    '',
+  ];
+  const patchFile = path.join(projectRoot, '.assay', 'deepseek-harness.patch.yml');
+  const changedPatch = await writeFileIfChanged(patchFile, patchLines.join('\n'));
+  return {
+    pluginDir,
+    configFile,
+    patchFile,
+    changed: changedIndex || changedPkg || changedBundlePatch || changedConfig || changedPatch,
+  };
 }
 
 export function findProjectPack(projectRoot: string, preferred?: string | null): string | null {

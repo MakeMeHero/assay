@@ -2,8 +2,10 @@ import path from 'node:path';
 import { UsageError, type ParsedArgs } from './args.js';
 import {
   assayMcpEntry,
+  deepseekHarnessHome,
   findHostSetupSpec,
   findProjectPack,
+  installDeepSeekHarnessPlugin,
   installHermesPlugin,
   installMcpConfig,
   mcpSnippet,
@@ -38,7 +40,14 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
     } else {
       process.stdout.write('mcp config:     <not used; host uses its own plugin>\n');
     }
-    process.stdout.write(`snippet:\n${mcpSnippet(cwd, cliPath)}\n\n`);
+    if (spec.id === 'deepseek-harness') {
+      process.stdout.write(`plugin dir:     ${path.join(deepseekHarnessHome(), 'plugins', 'assay')}\n`);
+      process.stdout.write(`config:         ${path.join(cwd, '.assay', 'deepseek-harness.json')}\n`);
+      process.stdout.write(`patch:          ${path.join(cwd, '.assay', 'deepseek-harness.patch.yml')}\n`);
+      process.stdout.write('snippet:        dsh --patch .assay/deepseek-harness.patch.yml\n\n');
+    } else {
+      process.stdout.write(`snippet:\n${mcpSnippet(cwd, cliPath)}\n\n`);
+    }
   }
 
   if (!write) {
@@ -78,6 +87,28 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         process.stdout.write(`hermes:         config ${result.configFile}\n`);
       } catch (error) {
         process.stderr.write(`hermes:         ${error instanceof Error ? error.message : String(error)}\n`);
+        return 3;
+      }
+    }
+    if (id === 'deepseek-harness') {
+      try {
+        const result = await installDeepSeekHarnessPlugin({
+          projectRoot: cwd,
+          packPath: findProjectPack(cwd),
+          cliPath,
+        });
+        process.stdout.write(
+          `deepseek-harness: plugin ${result.pluginDir} (${result.changed ? 'updated' : 'unchanged'})\n`,
+        );
+        process.stdout.write(`deepseek-harness: config ${result.configFile}\n`);
+        process.stdout.write(`deepseek-harness: patch  ${result.patchFile}\n`);
+        process.stdout.write(
+          'deepseek-harness: launch with `dsh --patch .assay/deepseek-harness.patch.yml` (or install the plugin dir as a DSH bundle)\n',
+        );
+      } catch (error) {
+        process.stderr.write(
+          `deepseek-harness: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
         return 3;
       }
     }

@@ -17,6 +17,7 @@
     { "path": "packages/adapters/contract" },
     { "path": "packages/adapters/mock-host" },
     { "path": "packages/adapters/claude-code" },
+    { "path": "packages/adapters/deepseek-harness" },
     { "path": "packages/cli" }
   ]
 }

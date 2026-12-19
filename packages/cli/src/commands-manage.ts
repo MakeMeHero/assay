@@ -12,7 +12,7 @@ import { StorageError, Store } from '@assay/storage';
 import { loadConfig, findConfigPath, writeDefaultConfig, ConfigError, type ResolvedConfig } from './config.js';
 import { requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { describeConfig, printIssues, resolveWorkspace } from './support.js';
-import { expandPathTemplate, findHostSetupSpec, findProjectPack, hermesHomePath } from './hosts.js';
+import { deepseekHarnessHome, expandPathTemplate, findHostSetupSpec, findProjectPack, hermesHomePath } from './hosts.js';
 
 export function verdictExit(verdict: VerdictState): number {
   if (verdict === 'PASS') return 0;
@@ -233,6 +233,46 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
       label: 'hermes_plugin',
       ok: pluginOk,
       detail: pluginOk ? pluginDir : `missing plugin files in ${pluginDir}`,
+    });
+  }
+  if (hostId === 'deepseek-harness') {
+    const configFile = path.join(projectRoot, '.assay', 'deepseek-harness.json');
+    let dshConfig = false;
+    try {
+      const document = JSON.parse(readFileSync(configFile, 'utf8')) as Record<string, unknown>;
+      dshConfig =
+        typeof document.project_root === 'string' &&
+        (typeof document.assay_cli === 'string' || Array.isArray(document.assay_command));
+    } catch {
+      // missing or invalid config
+    }
+    checks.push({
+      label: 'deepseek_harness_config',
+      ok: dshConfig,
+      detail: dshConfig ? configFile : 'missing or invalid .assay/deepseek-harness.json',
+    });
+    const patchFile = path.join(projectRoot, '.assay', 'deepseek-harness.patch.yml');
+    let patchOk = false;
+    try {
+      const patch = readFileSync(patchFile, 'utf8');
+      patchOk = patch.includes('assay-deepseek-harness') && patch.includes('@deepseek-ai/dsh-mcp-client');
+    } catch {
+      // missing patch
+    }
+    checks.push({
+      label: 'deepseek_harness_patch',
+      ok: patchOk,
+      detail: patchOk ? patchFile : 'missing .assay/deepseek-harness.patch.yml (run "assay host setup --host deepseek-harness --write")',
+    });
+    const dshPluginDir = path.join(deepseekHarnessHome(), 'plugins', 'assay');
+    const dshPluginOk =
+      existsSync(path.join(dshPluginDir, 'index.js')) &&
+      existsSync(path.join(dshPluginDir, 'package.json')) &&
+      existsSync(path.join(dshPluginDir, 'cordis.patch.yml'));
+    checks.push({
+      label: 'deepseek_harness_plugin',
+      ok: dshPluginOk,
+      detail: dshPluginOk ? dshPluginDir : `missing plugin files in ${dshPluginDir}`,
     });
   }
   return checks;

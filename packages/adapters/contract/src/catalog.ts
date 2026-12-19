@@ -132,7 +132,7 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
   {
     host: 'deepseek-harness',
     display_name: 'DeepSeek Harness',
-    recommended_level: '插件 L1，L2 待核实',
+    recommended_level: '插件 L2（unverified）',
     source_changes: '否',
     auto_event_collection: '待核实',
     can_block_stop: '待核实',
@@ -143,8 +143,8 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
     verified_host_versions: [],
     verified_at: null,
     host_version_range: null,
-    adapter: null,
-    note: '兼容 L1 MCP/CLI 路径；P3 不要求验证，适配器未实现、未发布，不计入 P3 出口',
+    adapter: '@assay/adapter-deepseek-harness',
+    note: 'L2 插件适配器已实现（agent/turn-stopping + agent.steer，contract 套件通过）；未在真实 DSH 实机验证，状态保持 unverified，不计入 P3 出口；L1 路径（skill + MCP + git 钩子）可用',
     probe: { kind: 'command', command: 'dsh', args: ['--version'] },
   },
   {

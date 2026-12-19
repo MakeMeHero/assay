@@ -1,0 +1,14 @@
+{
+  "name": "assay-dsh-plugin",
+  "version": "0.1.0",
+  "description": "Assay (符验) completion gate plugin for DeepSeek Harness",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "index.js",
+  "files": ["index.js", "cordis.patch.yml"],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

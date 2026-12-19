@@ -16,6 +16,7 @@ function run(cwd: string, args: string[], home: string) {
     USERPROFILE: home,
     APPDATA: path.join(home, 'AppData', 'Roaming'),
     HERMES_HOME: path.join(home, '.hermes'),
+    DSH_HOME: path.join(home, '.dsh'),
     ASSAY_SKIP_HOST_CLI: '1',
     ASSAY_CONFIG: '',
   };
@@ -125,7 +126,7 @@ test('mcp serve accepts --workspace', async (t) => {
   assert.match(result.stdout, /"name":"assay"/);
 });
 
-test('host setup --host all --write installs Claude Code, Hermes, Qoder CN and Trae CN', async (t) => {
+test('host setup --host all --write installs Claude Code, Hermes, Qoder CN, Trae CN and DeepSeek Harness', async (t) => {
   const { home, project } = await sandbox(t);
   const result = run(project, ['host', 'setup', '--host', 'all', '--write'], home);
   assert.equal(result.status, 0, result.stderr);
@@ -133,9 +134,12 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN and T
     '.claude/skills/assay/SKILL.md',
     '.qoder/skills/assay/SKILL.md',
     '.trae/skills/assay/SKILL.md',
+    '.dsh/skills/assay/SKILL.md',
     '.agents/skills/assay/SKILL.md',
     '.mcp.json',
     '.assay/hermes.json',
+    '.assay/deepseek-harness.json',
+    '.assay/deepseek-harness.patch.yml',
   ]) {
     assert.ok(existsSync(path.join(project, relative)), `missing ${relative}`);
   }
@@ -151,9 +155,95 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN and T
   assert.equal(hermesConfig.mode, 'audit');
   assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/plugin.yaml')));
   assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/__init__.py')));
+  for (const relative of ['index.js', 'package.json', 'cordis.patch.yml']) {
+    assert.ok(existsSync(path.join(home, '.dsh/plugins/assay', relative)), `missing dsh plugin ${relative}`);
+  }
+  const dshConfig = JSON.parse(await readFile(path.join(project, '.assay/deepseek-harness.json'), 'utf8'));
+  assert.equal(dshConfig.project_root, path.resolve(project));
+  assert.equal(dshConfig.assay_cli, path.resolve(cli));
+  assert.equal(dshConfig.mode, 'audit');
+  const dshPatch = await readFile(path.join(project, '.assay/deepseek-harness.patch.yml'), 'utf8');
+  assert.match(dshPatch, /id: assay-deepseek-harness/);
+  assert.match(dshPatch, /@deepseek-ai\/dsh-mcp-client/);
   assert.match(result.stdout, /verify:\s+claude-code mcp ok \(8 tools\)/);
   assert.match(result.stdout, /verify:\s+qoder-cn mcp ok \(8 tools\)/);
   assert.match(result.stdout, /verify:\s+trae-cn mcp ok \(8 tools\)/);
+});
+
+test('host setup --host deepseek-harness prints plugin targets and dry-runs', async (t) => {
+  const { home, project } = await sandbox(t);
+  const result = run(project, ['host', 'setup', '--host', 'deepseek-harness'], home);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /deepseek-harness \(DeepSeek Harness\)/);
+  assert.match(result.stdout, /\.dsh[\\/]skills/);
+  assert.match(result.stdout, /deepseek-harness\.patch\.yml/);
+  assert.match(result.stdout, /dsh --patch \.assay\/deepseek-harness\.patch\.yml/);
+  assert.match(result.stdout, /status:\s+unverified/);
+  assert.match(result.stdout, /can_block_stop: 是/);
+  assert.ok(!existsSync(path.join(project, '.assay/deepseek-harness.patch.yml')));
+  assert.ok(!existsSync(path.join(home, '.dsh/plugins/assay/index.js')));
+});
+
+test('host setup --host deepseek-harness --write installs the Cordis plugin, config and patch', async (t) => {
+  const { home, project } = await sandbox(t);
+  const localCli = path.join(repo, 'packages/cli/dist/index.js');
+  const result = run(project, ['host', 'setup', '--host', 'deepseek-harness', '--write', '--cli-path', localCli], home);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(path.join(project, '.dsh/skills/assay/SKILL.md')));
+  assert.ok(existsSync(path.join(project, '.agents/skills/assay/SKILL.md')));
+  for (const relative of ['index.js', 'package.json', 'cordis.patch.yml']) {
+    assert.ok(existsSync(path.join(home, '.dsh/plugins/assay', relative)), `missing plugin ${relative}`);
+  }
+  const pluginPkg = JSON.parse(await readFile(path.join(home, '.dsh/plugins/assay/package.json'), 'utf8'));
+  assert.deepEqual(pluginPkg.dsh, { bundle: { patch: './cordis.patch.yml' } });
+  const pluginJs = await readFile(path.join(home, '.dsh/plugins/assay/index.js'), 'utf8');
+  assert.match(pluginJs, /agent\/turn-stopping/);
+  assert.match(pluginJs, /steer/);
+
+  const config = JSON.parse(await readFile(path.join(project, '.assay/deepseek-harness.json'), 'utf8'));
+  assert.equal(config.project_root, path.resolve(project));
+  assert.equal(config.assay_cli, path.resolve(localCli));
+  assert.equal(config.mode, 'audit');
+  assert.equal(config.task_id, 'deepseek-harness-task');
+  assert.equal(config.answer_verify, true);
+
+  const patch = await readFile(path.join(project, '.assay/deepseek-harness.patch.yml'), 'utf8');
+  assert.match(patch, /id: assay-deepseek-harness/);
+  assert.match(patch, /id: mcp-assay/);
+  assert.match(patch, /@deepseek-ai\/dsh-mcp-client/);
+  assert.match(patch, /serverName: assay/);
+  assert.match(patch, /transport: stdio/);
+  assert.match(patch, /--workspace/);
+  assert.match(patch, /config_path:/);
+  assert.ok(patch.includes(path.resolve(localCli)));
+  assert.ok(patch.includes(path.resolve(project)));
+
+  const before = await readFile(path.join(project, '.assay/deepseek-harness.patch.yml'), 'utf8');
+  const again = run(project, ['host', 'setup', '--host', 'deepseek-harness', '--write', '--cli-path', localCli], home);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(await readFile(path.join(project, '.assay/deepseek-harness.patch.yml'), 'utf8'), before);
+  assert.match(again.stdout, /deepseek-harness: plugin .* \(unchanged\)/);
+});
+
+test('host setup --host auto detects DeepSeek Harness from DSH home', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(home, '.dsh'), { recursive: true });
+  const result = run(project, ['host', 'setup', '--host', 'auto', '--write'], home);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(path.join(project, '.dsh/skills/assay/SKILL.md')));
+  assert.ok(existsSync(path.join(project, '.assay/deepseek-harness.patch.yml')));
+  assert.ok(existsSync(path.join(home, '.dsh/plugins/assay/index.js')));
+  assert.ok(!existsSync(path.join(project, '.qoder/skills/assay/SKILL.md')));
+});
+
+test('doctor reports DeepSeek Harness as an unverified L2 plugin host', async (t) => {
+  const { home, project } = await sandbox(t);
+  const result = run(project, ['doctor', '--host', 'deepseek-harness'], home);
+  assert.equal(result.status, 3);
+  assert.match(result.stdout, /DeepSeek Harness/);
+  assert.match(result.stdout, /unverified/);
+  assert.match(result.stdout, /未发布/);
+  assert.match(result.stdout, /deepseek-harness/);
 });
 
 test('host setup --host auto installs only detected hosts', async (t) => {

@@ -6,7 +6,7 @@ import type {
   VerdictState,
 } from '@assay/core';
 
-export type GateHostKind = 'claude-code' | 'hermes' | 'mcp-only' | 'cli' | 'other';
+export type GateHostKind = 'claude-code' | 'hermes' | 'deepseek-harness' | 'mcp-only' | 'cli' | 'other';
 
 export interface GateHost {
   host: GateHostKind;
