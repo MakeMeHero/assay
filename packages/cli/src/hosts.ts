@@ -1,16 +1,20 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { installCodexHost } from '@assay/adapter-codex';
 import { findHostCatalogEntry, probeHost } from '@assay/adapter-contract';
+import { installCursorHost } from '@assay/adapter-cursor';
+import { installQoderCnHost } from '@assay/adapter-qoder-cn';
+import { installWorkBuddyHost } from '@assay/adapter-workbuddy';
 import { loadPackFile } from '@assay/schemas';
 import { UsageError } from './args.js';
 
 export interface HostMcpSpec {
   configPath: string;
-  format: 'json';
+  format: 'json' | 'toml';
   verified: boolean;
   scope?: 'user' | 'project';
 }
@@ -29,7 +33,18 @@ export interface HostSetupSpec {
   note: string;
 }
 
-export const ALL_HOST_IDS = ['claude-code', 'hermes', 'qoder-cn', 'trae-cn', 'deepseek-harness'] as const;
+export const HOOK_HOST_IDS = ['qoder-cn', 'workbuddy', 'cursor', 'codex'] as const;
+
+export const ALL_HOST_IDS = [
+  'claude-code',
+  'hermes',
+  'qoder-cn',
+  'trae-cn',
+  'deepseek-harness',
+  'cursor',
+  'codex',
+  'workbuddy',
+] as const;
 
 export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
   {
@@ -51,12 +66,12 @@ export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
     projectSkillsDir: '.qoder/skills',
     globalSkillsDir: '~/.qoder-cn/skills',
     mcp: { configPath: '~/.qoder-cn/mcp.json', format: 'json', verified: true, scope: 'user' },
-    level: 'L1',
-    canBlockStop: false,
-    autoEvents: false,
-    degradation: '仅主动验证 + git/CI 边界',
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP',
     status: 'unverified',
-    note: 'skills 目录与 mcp.json 已在真机确认；会话内阻断与自动事件未核实',
+    note: 'L2 hook 适配器已实现并通过契约套件（Stop decision=block）；skills 目录与 mcp.json 已在真机确认；待 Qoder CN 实机验证；hook 默认写入项目 .qoder/settings.json（--global 写 ~/.qoder-cn/settings.json）',
   },
   {
     id: 'trae-cn',
@@ -70,6 +85,45 @@ export const HOST_SETUP_SPECS: readonly HostSetupSpec[] = [
     degradation: '仅主动验证 + git/CI 边界',
     status: 'unverified',
     note: 'skills 目录与 User/mcp.json 已在真机确认；会话内阻断与自动事件未核实',
+  },
+  {
+    id: 'cursor',
+    displayName: 'Cursor',
+    projectSkillsDir: '.cursor/skills',
+    globalSkillsDir: '~/.cursor/skills',
+    mcp: { configPath: '.cursor/mcp.json', format: 'json', verified: true, scope: 'project' },
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP',
+    status: 'unverified',
+    note: 'L2 stop hook 适配器已实现并通过契约套件（followup_message 续跑，loop_limit=5）；待真实 Cursor 实机验证；hook 默认合并项目 .cursor/hooks.json（--global 写 ~/.cursor/hooks.json）',
+  },
+  {
+    id: 'codex',
+    displayName: 'Codex（CLI / Desktop）',
+    projectSkillsDir: '.agents/skills',
+    globalSkillsDir: '~/.codex/skills',
+    mcp: { configPath: '~/.codex/config.toml', format: 'toml', verified: true, scope: 'user' },
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP',
+    status: 'unverified',
+    note: 'L2 Stop hook 适配器已实现并通过契约套件；CLI 与 Desktop 共用 ~/.codex/hooks.json，需在 Codex 中运行 /hooks 审核并信任；CLI 与 Desktop 须分别实机验证；MCP 写入 ~/.codex/config.toml 的 [mcp_servers.assay]',
+  },
+  {
+    id: 'workbuddy',
+    displayName: 'WorkBuddy',
+    projectSkillsDir: '.workbuddy/skills',
+    globalSkillsDir: '~/.workbuddy/skills',
+    mcp: { configPath: '~/.workbuddy/mcp.json', format: 'json', verified: true, scope: 'user' },
+    level: 'L2',
+    canBlockStop: true,
+    autoEvents: true,
+    degradation: 'L1 MCP',
+    status: 'unverified',
+    note: 'L2 hook 适配器（Claude Code 同构 hooks）已实现并通过契约套件；hooks 合并写入 ~/.workbuddy/settings.json；待本机 WorkBuddy 5.13.2 实机验证；MCP 条目需在 WorkBuddy 自定义连接器设置中批准后生效',
   },
   {
     id: 'hermes',
@@ -125,6 +179,9 @@ export function detectInstalledHosts(home = os.homedir(), env = process.env): st
   const appData = env.APPDATA?.trim() || path.join(home, 'AppData', 'Roaming');
   if (existsSync(path.join(appData, 'Trae CN')) || existsSync(path.join(home, '.trae-cn'))) detected.add('trae-cn');
   if (existsSync(deepseekHarnessHome(env, home))) detected.add('deepseek-harness');
+  if (existsSync(path.join(home, '.cursor'))) detected.add('cursor');
+  if (existsSync(path.join(home, '.codex'))) detected.add('codex');
+  if (existsSync(path.join(home, '.workbuddy'))) detected.add('workbuddy');
   return ALL_HOST_IDS.filter((id) => detected.has(id));
 }
 
@@ -141,7 +198,7 @@ export function parseHostSelection(raw: string | undefined): string[] | null {
       const detected = detectInstalledHosts();
       if (detected.length === 0) {
         throw new UsageError(
-          'no supported host detected (Claude Code, Hermes, Qoder CN, Trae CN); pass --host explicitly',
+          'no supported host detected (Claude Code, Hermes, Qoder CN, Trae CN, Cursor, Codex, WorkBuddy); pass --host explicitly',
         );
       }
       for (const id of detected) selected.add(id);
@@ -313,6 +370,115 @@ export interface McpInstallResult {
   action: 'created' | 'updated' | 'unchanged' | 'skipped';
 }
 
+async function backupExistingFile(file: string): Promise<string | null> {
+  if (!existsSync(file)) return null;
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const backup = `${file}.assay-bak-${process.pid}-${timestamp}`;
+  try {
+    await copyFile(file, backup);
+    return backup;
+  } catch {
+    return null;
+  }
+}
+
+function tomlString(value: string): string {
+  return JSON.stringify(value);
+}
+
+const CODEX_MCP_HEADER = 'mcp_servers.assay';
+const CODEX_MCP_MARKER = '# Assay (符验) MCP server — managed by `assay host setup --host codex`';
+
+export function codexMcpTomlSection(projectRoot: string, cliPath?: string): string {
+  const entry = assayMcpEntry(projectRoot, cliPath);
+  const command = String(entry.command ?? '');
+  const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+  return [
+    CODEX_MCP_MARKER,
+    `[${CODEX_MCP_HEADER}]`,
+    `command = ${tomlString(command)}`,
+    `args = [${args.map(tomlString).join(', ')}]`,
+  ].join('\n');
+}
+
+export function mcpTomlSnippet(projectRoot: string, cliPath?: string): string {
+  return `${codexMcpTomlSection(projectRoot, cliPath)}\n`;
+}
+
+function findTomlSection(lines: string[], header: string): { start: number; end: number } | null {
+  const target = `[${header}]`;
+  let start = -1;
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = (lines[index] ?? '').trim();
+    if (trimmed === target || trimmed.startsWith(`${target} `) || trimmed.startsWith(`${target}#`)) {
+      start = index;
+      break;
+    }
+  }
+  if (start < 0) return null;
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const trimmed = (lines[index] ?? '').trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      end = index;
+      break;
+    }
+    if (/^\[\[?[^\]]+\]\]?\s*(#.*)?$/.test(trimmed) && !trimmed.startsWith('[[')) {
+      end = index;
+      break;
+    }
+  }
+  return { start, end };
+}
+
+async function installCodexMcpToml(
+  file: string,
+  projectRoot: string,
+  options: { force?: boolean; cliPath?: string } = {},
+): Promise<McpInstallResult> {
+  const desiredLines = codexMcpTomlSection(projectRoot, options.cliPath).split('\n');
+  const desiredSection = desiredLines.slice(1).join('\n').trim();
+  let content = '';
+  let existed = false;
+  if (existsSync(file)) {
+    existed = true;
+    try {
+      content = await readFile(file, 'utf8');
+    } catch {
+      throw new Error(`cannot read MCP config: ${file}`);
+    }
+  }
+  const eol = content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = content.length > 0 ? content.split(/\r?\n/) : [];
+  if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+  const section = findTomlSection(lines, CODEX_MCP_HEADER);
+  if (section) {
+    const currentSection = lines.slice(section.start, section.end).join('\n').trim();
+    if (currentSection === desiredSection) return { file, action: 'unchanged' };
+    if (!options.force) {
+      throw new Error(
+        `mcp_servers.assay already exists with different content in ${file}; rerun with --force to replace it`,
+      );
+    }
+    let start = section.start;
+    let end = section.end;
+    if (start > 0 && (lines[start - 1] ?? '').trim() === CODEX_MCP_MARKER) start -= 1;
+    if (end < lines.length && (lines[end] ?? '').trim() === '') end += 1;
+    if ((lines[end - 1] ?? '').trim() === '') end -= 1;
+    lines.splice(start, end - start, ...desiredLines);
+  } else {
+    if (lines.length > 0 && (lines[lines.length - 1] ?? '').trim() !== '') lines.push('');
+    lines.push(...desiredLines);
+  }
+  await mkdir(path.dirname(file), { recursive: true });
+  if (existed) await backupExistingFile(file);
+  const temporary = `${file}.tmp-${process.pid}`;
+  const body = `${lines.join(eol).replace(/(\r?\n)+$/, '')}${eol}`;
+  await writeFile(temporary, body, 'utf8');
+  await rename(temporary, file);
+  return { file, action: existed ? 'updated' : 'created' };
+}
+
 export async function installMcpConfig(
   spec: HostSetupSpec,
   projectRoot: string,
@@ -324,9 +490,14 @@ export async function installMcpConfig(
       ? path.join(projectRoot, spec.mcp.configPath)
       : expandPathTemplate(spec.mcp.configPath);
   if (!spec.mcp.verified && !options.force) return { file, action: 'skipped' };
+  if (spec.mcp.format === 'toml') {
+    return installCodexMcpToml(file, projectRoot, options);
+  }
 
   let document: Record<string, unknown> = {};
+  let existed = false;
   if (existsSync(file)) {
+    existed = true;
     let parsed: unknown;
     try {
       parsed = JSON.parse(await readFile(file, 'utf8'));
@@ -356,10 +527,95 @@ export async function installMcpConfig(
   servers.assay = entry;
   document.mcpServers = servers;
   await mkdir(path.dirname(file), { recursive: true });
+  if (existed) await backupExistingFile(file);
   const temporary = `${file}.tmp-${process.pid}`;
   await writeFile(temporary, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
   await rename(temporary, file);
   return { file, action: existing === undefined ? 'created' : 'updated' };
+}
+
+export type HookHostId = (typeof HOOK_HOST_IDS)[number];
+
+export interface HookHostInstallOutput {
+  host: HookHostId;
+  configFile: string;
+  hookFile: string;
+  configChanged: boolean;
+  hooksChanged: boolean;
+  backup: string | null;
+}
+
+export function isHookHostId(value: string): value is HookHostId {
+  return (HOOK_HOST_IDS as readonly string[]).includes(value);
+}
+
+export function hookHostAdapterConfigPath(projectRoot: string, hostId: HookHostId): string {
+  return path.join(projectRoot, '.assay', `${hostId}.json`);
+}
+
+/**
+ * Install the hook adapter config and host hook entries for a hook-based host.
+ * The CLI command embedded in the host config calls back into this CLI.
+ */
+export async function installHookHost(
+  hostId: HookHostId,
+  options: {
+    projectRoot: string;
+    packPath?: string | null;
+    taskId?: string;
+    workspace?: string;
+    mode?: 'audit' | 'enforce';
+    repoId?: string;
+    cliPath?: string;
+    global?: boolean;
+  },
+): Promise<HookHostInstallOutput> {
+  const invocation = resolveCliInvocation({ cliPath: options.cliPath });
+  const base = cliQuotedCommand(invocation);
+  const entry = findHostCatalogEntry(hostId);
+  let hostVersion: string | undefined;
+  if (entry && process.env.ASSAY_SKIP_HOST_CLI !== '1') {
+    try {
+      const probe = probeHost(entry);
+      if (probe.installed && probe.version && probe.version !== 'builtin') hostVersion = probe.version;
+    } catch {
+      // version probing is best-effort
+    }
+  }
+  const common = {
+    projectRoot: options.projectRoot,
+    packPath: options.packPath ?? null,
+    ...(options.taskId === undefined ? {} : { taskId: options.taskId }),
+    workspace: options.workspace ?? '.',
+    mode: options.mode ?? ('audit' as const),
+    repoId: options.repoId ?? 'default',
+    ...(hostVersion === undefined ? {} : { hostVersion }),
+  };
+  let result: {
+    configFile: string;
+    hookFile: string;
+    configChanged: boolean;
+    hooksChanged: boolean;
+    backup: string | null;
+  };
+  if (hostId === 'qoder-cn') {
+    result = installQoderCnHost({
+      ...common,
+      cliCommand: `${base} hook qoder-cn`,
+      ...(options.global === undefined ? {} : { global: options.global }),
+    });
+  } else if (hostId === 'workbuddy') {
+    result = installWorkBuddyHost({ ...common, cliCommand: `${base} hook workbuddy` });
+  } else if (hostId === 'cursor') {
+    result = installCursorHost({
+      ...common,
+      cliCommand: `${base} hook cursor stop`,
+      ...(options.global === undefined ? {} : { global: options.global }),
+    });
+  } else {
+    result = installCodexHost({ ...common, cliCommand: `${base} hook codex Stop` });
+  }
+  return { host: hostId, ...result };
 }
 
 function quoteWindowsArg(value: string): string {

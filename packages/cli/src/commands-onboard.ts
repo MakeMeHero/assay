@@ -18,7 +18,9 @@ import {
   installDeepSeekHarnessPlugin,
   installGitHook,
   installHermesPlugin,
+  installHookHost,
   installMcpConfig,
+  isHookHostId,
   parseHostSelection,
   resolveCliInvocation,
   verifyMcpServerEntry,
@@ -315,6 +317,26 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
         process.stdout.write(
           `  deepseek-harness: patch ${path.relative(projectRoot, result.patchFile) || path.join('.assay', 'deepseek-harness.patch.yml')} (launch: dsh --patch .assay/deepseek-harness.patch.yml)\n`,
         );
+      }
+      if (isHookHostId(id)) {
+        const result = await installHookHost(id, {
+          projectRoot,
+          packPath,
+          taskId: pack.task_id,
+          workspace: workspaceArgument,
+          mode: 'audit',
+          cliPath,
+        });
+        process.stdout.write(
+          `  ${id}: adapter ${path.relative(projectRoot, result.configFile) || path.join('.assay', `${id}.json`)}\n`,
+        );
+        process.stdout.write(`  ${id}: hooks ${result.hookFile} (${result.hooksChanged ? 'updated' : 'unchanged'})\n`);
+        if (id === 'codex') {
+          process.stdout.write('  codex: run /hooks inside Codex to review and trust the Assay Stop hook\n');
+        }
+        if (id === 'workbuddy') {
+          process.stdout.write('  workbuddy: approve the assay MCP server in WorkBuddy connectors (自定义连接器)\n');
+        }
       }
     }
     process.stdout.write('  capability:  L1 hosts rely on git/CI for the landing boundary; L2 hosts add session hooks/plugin\n');

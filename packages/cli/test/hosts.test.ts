@@ -23,6 +23,20 @@ function run(cwd: string, args: string[], home: string) {
   return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', env, timeout: 60000 });
 }
 
+function runWithInput(cwd: string, args: string[], home: string, input: string) {
+  const env = {
+    ...process.env,
+    HOME: home,
+    USERPROFILE: home,
+    APPDATA: path.join(home, 'AppData', 'Roaming'),
+    HERMES_HOME: path.join(home, '.hermes'),
+    DSH_HOME: path.join(home, '.dsh'),
+    ASSAY_SKIP_HOST_CLI: '1',
+    ASSAY_CONFIG: '',
+  };
+  return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', env, input, timeout: 60000 });
+}
+
 async function sandbox(t: TestContext): Promise<{ home: string; project: string }> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-host-'));
   const home = path.join(root, 'home');
@@ -41,7 +55,9 @@ test('host setup prints Qoder CN and Trae CN targets', async (t) => {
   assert.match(result.stdout, /\.trae[\\/]skills/);
   assert.match(result.stdout, /"serve"/);
   assert.match(result.stdout, /"--workspace"/);
-  assert.match(result.stdout, /can_block_stop: 否/);
+  assert.match(result.stdout, /adapter config:.*qoder-cn\.json/);
+  assert.match(result.stdout, /hook config:.*\.qoder[\\/]settings\.json/);
+  assert.match(result.stdout, /trae-cn[\s\S]*can_block_stop: 否/);
 });
 
 test('host setup --write creates skill files and MCP config', async (t) => {
@@ -103,12 +119,13 @@ test('host setup --cli-path points MCP at the local build', async (t) => {
   assert.equal(mcp.mcpServers.assay.args[0], localCli);
 });
 
-test('doctor reports Qoder CN as unverified L1', async (t) => {
+test('doctor reports Qoder CN as unverified L2', async (t) => {
   const { home, project } = await sandbox(t);
   const result = run(project, ['doctor', '--host', 'qoder-cn'], home);
   assert.equal(result.status, 3);
-  assert.match(result.stdout, /L1/);
-  assert.match(result.stdout, /否/);
+  assert.match(result.stdout, /status:\s+unverified/);
+  assert.match(result.stdout, /L2（unverified）/);
+  assert.match(result.stdout, /待核实/);
   assert.match(result.stdout, /未发布/);
 });
 
@@ -126,7 +143,7 @@ test('mcp serve accepts --workspace', async (t) => {
   assert.match(result.stdout, /"name":"assay"/);
 });
 
-test('host setup --host all --write installs Claude Code, Hermes, Qoder CN, Trae CN and DeepSeek Harness', async (t) => {
+test('host setup --host all --write installs every supported host', async (t) => {
   const { home, project } = await sandbox(t);
   const result = run(project, ['host', 'setup', '--host', 'all', '--write'], home);
   assert.equal(result.status, 0, result.stderr);
@@ -135,13 +152,26 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN, Trae
     '.qoder/skills/assay/SKILL.md',
     '.trae/skills/assay/SKILL.md',
     '.dsh/skills/assay/SKILL.md',
+    '.cursor/skills/assay/SKILL.md',
+    '.workbuddy/skills/assay/SKILL.md',
     '.agents/skills/assay/SKILL.md',
     '.mcp.json',
     '.assay/hermes.json',
     '.assay/deepseek-harness.json',
     '.assay/deepseek-harness.patch.yml',
+    '.assay/qoder-cn.json',
+    '.assay/cursor.json',
+    '.assay/codex.json',
+    '.assay/workbuddy.json',
+    '.qoder/settings.json',
+    '.cursor/hooks.json',
+    '.cursor/mcp.json',
   ]) {
     assert.ok(existsSync(path.join(project, relative)), `missing ${relative}`);
+  }
+  for (const relative of ['~/.codex/hooks.json', '~/.codex/config.toml', '~/.workbuddy/settings.json', '~/.workbuddy/mcp.json']) {
+    const file = path.join(home, relative.slice(2));
+    assert.ok(existsSync(file), `missing ${relative}`);
   }
   const claudeMcp = JSON.parse(await readFile(path.join(project, '.mcp.json'), 'utf8'));
   assert.equal(claudeMcp.mcpServers.assay.command, 'node');
@@ -149,6 +179,21 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN, Trae
   const qoderMcp = JSON.parse(await readFile(path.join(home, '.qoder-cn/mcp.json'), 'utf8'));
   assert.equal(qoderMcp.mcpServers.assay.command, 'node');
   assert.equal(qoderMcp.mcpServers.assay.args[0], path.resolve(cli));
+  const cursorMcp = JSON.parse(await readFile(path.join(project, '.cursor/mcp.json'), 'utf8'));
+  assert.equal(cursorMcp.mcpServers.assay.args[0], path.resolve(cli));
+  const workbuddyMcp = JSON.parse(await readFile(path.join(home, '.workbuddy/mcp.json'), 'utf8'));
+  assert.equal(workbuddyMcp.mcpServers.assay.args[0], path.resolve(cli));
+  const codexConfig = await readFile(path.join(home, '.codex/config.toml'), 'utf8');
+  assert.match(codexConfig, /\[mcp_servers\.assay\]/);
+  assert.ok(codexConfig.includes(JSON.stringify(path.resolve(project))));
+  const qoderSettings = JSON.parse(await readFile(path.join(project, '.qoder/settings.json'), 'utf8'));
+  assert.ok(qoderSettings.hooks.Stop[0].hooks[0].command.includes('hook qoder-cn'));
+  const cursorHooks = JSON.parse(await readFile(path.join(project, '.cursor/hooks.json'), 'utf8'));
+  assert.ok(cursorHooks.hooks.stop[0].command.includes('hook cursor stop'));
+  const codexHooks = JSON.parse(await readFile(path.join(home, '.codex/hooks.json'), 'utf8'));
+  assert.ok(codexHooks.hooks.Stop[0].hooks[0].command.includes('hook codex Stop'));
+  const workbuddySettings = JSON.parse(await readFile(path.join(home, '.workbuddy/settings.json'), 'utf8'));
+  assert.ok(workbuddySettings.hooks.Stop[0].hooks[0].command.includes('hook workbuddy'));
   const hermesConfig = JSON.parse(await readFile(path.join(project, '.assay/hermes.json'), 'utf8'));
   assert.equal(hermesConfig.project_root, path.resolve(project));
   assert.equal(hermesConfig.assay_cli, path.resolve(cli));
@@ -168,6 +213,9 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN, Trae
   assert.match(result.stdout, /verify:\s+claude-code mcp ok \(8 tools\)/);
   assert.match(result.stdout, /verify:\s+qoder-cn mcp ok \(8 tools\)/);
   assert.match(result.stdout, /verify:\s+trae-cn mcp ok \(8 tools\)/);
+  assert.match(result.stdout, /verify:\s+cursor mcp ok \(8 tools\)/);
+  assert.match(result.stdout, /verify:\s+codex mcp ok \(8 tools\)/);
+  assert.match(result.stdout, /verify:\s+workbuddy mcp ok \(8 tools\)/);
 });
 
 test('host setup --host deepseek-harness prints plugin targets and dry-runs', async (t) => {
@@ -321,4 +369,192 @@ test('start --host qoder-cn auto-freezes a Pack, configures MCP and installs the
   const thirdPack = await readFile(path.join(project, 'pack.yaml'), 'utf8');
   assert.match(thirdPack, /revision: 3/);
   assert.match(thirdPack, /goal_revision: 2/);
+});
+
+test('host setup --host codex --write merges config.toml and hooks.json while preserving existing entries', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(home, '.codex'), { recursive: true });
+  await writeFile(
+    path.join(home, '.codex/config.toml'),
+    ['model = "gpt-5"', '', '[mcp_servers.other]', 'command = "other"', ''].join('\n'),
+  );
+  const existingHooks = {
+    hooks: {
+      PostToolUse: [
+        {
+          hooks: [{ type: 'command', command: 'node impeccable.js', commandWindows: 'node impeccable.js', timeout: 5 }],
+        },
+      ],
+    },
+  };
+  await writeFile(path.join(home, '.codex/hooks.json'), `${JSON.stringify(existingHooks, null, 2)}\n`);
+
+  const first = run(project, ['host', 'setup', '--host', 'codex', '--write'], home);
+  assert.equal(first.status, 0, first.stderr);
+  const toml = await readFile(path.join(home, '.codex/config.toml'), 'utf8');
+  assert.match(toml, /model = "gpt-5"/);
+  assert.match(toml, /\[mcp_servers\.other\]/);
+  assert.match(toml, /\[mcp_servers\.assay\]/);
+  const hooks = JSON.parse(await readFile(path.join(home, '.codex/hooks.json'), 'utf8'));
+  assert.equal(hooks.hooks.PostToolUse[0].hooks[0].command, 'node impeccable.js');
+  assert.equal(hooks.hooks.PostToolUse[0].hooks[0].commandWindows, 'node impeccable.js');
+  assert.ok(hooks.hooks.Stop[0].hooks[0].command.includes('hook codex Stop'));
+
+  const second = run(project, ['host', 'setup', '--host', 'codex', '--write'], home);
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(await readFile(path.join(home, '.codex/config.toml'), 'utf8'), toml);
+  assert.match(second.stdout, /codex: hooks .* \(unchanged\)/);
+
+  await writeFile(
+    path.join(home, '.codex/config.toml'),
+    toml.replace(/\[mcp_servers\.assay\][\s\S]*$/, '[mcp_servers.assay]\ncommand = "stale"\n'),
+  );
+  const conflict = run(project, ['host', 'setup', '--host', 'codex', '--write'], home);
+  assert.equal(conflict.status, 3);
+  assert.match(conflict.stderr, /mcp_servers\.assay already exists with different content/);
+  const forced = run(project, ['host', 'setup', '--host', 'codex', '--write', '--force'], home);
+  assert.equal(forced.status, 0, forced.stderr);
+  const replaced = await readFile(path.join(home, '.codex/config.toml'), 'utf8');
+  assert.ok(replaced.includes(JSON.stringify(path.resolve(project))));
+  assert.match(replaced, /\[mcp_servers\.other\]/);
+});
+
+test('host setup --host cursor --write merges existing hooks.json', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(project, '.cursor'), { recursive: true });
+  await writeFile(
+    path.join(project, '.cursor/hooks.json'),
+    `${JSON.stringify({ version: 1, hooks: { postToolUse: [{ command: 'node impeccable.js', timeout: 5 }] } }, null, 2)}\n`,
+  );
+  const result = run(project, ['host', 'setup', '--host', 'cursor', '--write'], home);
+  assert.equal(result.status, 0, result.stderr);
+  const hooks = JSON.parse(await readFile(path.join(project, '.cursor/hooks.json'), 'utf8'));
+  assert.equal(hooks.version, 1);
+  assert.equal(hooks.hooks.postToolUse[0].command, 'node impeccable.js');
+  assert.ok(hooks.hooks.stop[0].command.includes('hook cursor stop'));
+  assert.equal(hooks.hooks.stop[0].loop_limit, 5);
+  assert.ok(existsSync(path.join(project, '.cursor/mcp.json')));
+
+  const globalResult = run(project, ['host', 'setup', '--host', 'cursor', '--write', '--global'], home);
+  assert.equal(globalResult.status, 0, globalResult.stderr);
+  assert.ok(existsSync(path.join(home, '.cursor/hooks.json')));
+  assert.ok(existsSync(path.join(home, '.cursor/skills/assay/SKILL.md')));
+});
+
+test('host setup --host workbuddy --write preserves unrelated WorkBuddy settings', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(home, '.workbuddy'), { recursive: true });
+  const existing = {
+    claw: { enabled: true },
+    sandbox: { mode: 'workspace-write' },
+    enabledPlugins: ['office'],
+  };
+  await writeFile(path.join(home, '.workbuddy/settings.json'), `${JSON.stringify(existing, null, 2)}\n`);
+  const result = run(project, ['host', 'setup', '--host', 'workbuddy', '--write'], home);
+  assert.equal(result.status, 0, result.stderr);
+  const settings = JSON.parse(await readFile(path.join(home, '.workbuddy/settings.json'), 'utf8'));
+  assert.deepEqual(settings.claw, existing.claw);
+  assert.deepEqual(settings.sandbox, existing.sandbox);
+  assert.deepEqual(settings.enabledPlugins, existing.enabledPlugins);
+  assert.ok(settings.hooks.Stop[0].hooks[0].command.includes('hook workbuddy'));
+  assert.ok(existsSync(path.join(home, '.workbuddy/mcp.json')));
+  assert.match(result.stdout, /workbuddy: approve the assay MCP server/);
+});
+
+test('host setup --host qoder-cn writes project hooks or global settings', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(project, '.qoder'), { recursive: true });
+  await writeFile(
+    path.join(project, '.qoder/settings.json'),
+    `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'orca stop' }] }] } }, null, 2)}\n`,
+  );
+  const local = run(project, ['host', 'setup', '--host', 'qoder-cn', '--write'], home);
+  assert.equal(local.status, 0, local.stderr);
+  const localSettings = JSON.parse(await readFile(path.join(project, '.qoder/settings.json'), 'utf8'));
+  assert.ok(localSettings.hooks.Stop.some((group: { hooks: Array<{ command: string }> }) =>
+    group.hooks.some((hook) => hook.command === 'orca stop'),
+  ));
+  assert.ok(localSettings.hooks.Stop.some((group: { hooks: Array<{ command: string }> }) =>
+    group.hooks.some((hook) => hook.command.includes('hook qoder-cn')),
+  ));
+
+  const global = run(project, ['host', 'setup', '--host', 'qoder-cn', '--write', '--global'], home);
+  assert.equal(global.status, 0, global.stderr);
+  const globalSettings = JSON.parse(await readFile(path.join(home, '.qoder-cn/settings.json'), 'utf8'));
+  assert.ok(globalSettings.hooks.Stop[0].hooks[0].command.includes('hook qoder-cn'));
+});
+
+test('doctor --host codex reports CLI and Desktop surfaces as unverified', async (t) => {
+  const { home, project } = await sandbox(t);
+  await mkdir(path.join(home, '.codex'), { recursive: true });
+  await writeFile(path.join(home, '.codex/.codex-global-state.json'), '{"electron":{}}\n');
+  const result = run(project, ['doctor', '--host', 'codex'], home);
+  assert.equal(result.status, 3);
+  assert.match(result.stdout, /status:\s+unverified/);
+  assert.match(result.stdout, /surface cli\s+not installed/);
+  assert.match(result.stdout, /surface desktop\s+installed \(version unknown\)/);
+  assert.match(result.stdout, /待核实/);
+  assert.match(result.stdout, /未发布/);
+});
+
+test('assay hook cursor stop dispatches to the shared hook handler', async (t) => {
+  const { home, project } = await sandbox(t);
+  await writeFile(
+    path.join(project, 'package.json'),
+    `${JSON.stringify({ name: 'cursor-hook-demo', type: 'module', scripts: { test: 'node --test' } }, null, 2)}\n`,
+  );
+  await mkdir(path.join(project, 'test'), { recursive: true });
+  await writeFile(
+    path.join(project, 'test/a.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('bad', () => assert.equal(1, 2));\n",
+  );
+  spawnSync('git', ['init'], { cwd: project, encoding: 'utf8' });
+  spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: project });
+  spawnSync('git', ['config', 'user.name', 'Test'], { cwd: project });
+  const start = run(project, ['start', '--host', 'cursor', '--yes', '--approved-by', 'Test'], home);
+  assert.equal(start.status, 0, `${start.stdout}${start.stderr}`);
+  assert.ok(existsSync(path.join(project, '.assay/cursor.json')));
+  assert.ok(existsSync(path.join(project, '.cursor/hooks.json')));
+
+  const hook = runWithInput(
+    project,
+    ['hook', 'cursor', 'stop'],
+    home,
+    JSON.stringify({ conversation_id: 'cursor-session-1', status: 'completed', loop_count: 0, cwd: project }),
+  );
+  assert.equal(hook.status, 0, hook.stderr);
+  const output = JSON.parse(hook.stdout.trim());
+  assert.equal(typeof output.systemMessage, 'string');
+  assert.match(output.systemMessage, /Assay:/);
+  assert.match(output.systemMessage, /未通过强制验证|未验证/);
+});
+
+test('assay hook codex, workbuddy and qoder-cn dispatch Stop events', async (t) => {
+  const cases: Array<{ host: string; args: string[]; event: Record<string, unknown> }> = [
+    { host: 'codex', args: ['hook', 'codex', 'Stop'], event: { session_id: 'codex-s1' } },
+    { host: 'workbuddy', args: ['hook', 'workbuddy'], event: { hook_event_name: 'Stop', session_id: 'wb-s1' } },
+    { host: 'qoder-cn', args: ['hook', 'qoder-cn'], event: { hook_event_name: 'Stop', session_id: 'qd-s1' } },
+  ];
+  for (const item of cases) {
+    const { home, project } = await sandbox(t);
+    await writeFile(
+      path.join(project, 'package.json'),
+      `${JSON.stringify({ name: `hook-demo-${item.host}`, type: 'module', scripts: { test: 'node --test' } }, null, 2)}\n`,
+    );
+    await mkdir(path.join(project, 'test'), { recursive: true });
+    await writeFile(
+      path.join(project, 'test/a.test.js'),
+      "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('bad', () => assert.equal(1, 2));\n",
+    );
+    spawnSync('git', ['init'], { cwd: project, encoding: 'utf8' });
+    spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: project });
+    spawnSync('git', ['config', 'user.name', 'Test'], { cwd: project });
+    const start = run(project, ['start', '--host', item.host, '--yes', '--approved-by', 'Test'], home);
+    assert.equal(start.status, 0, `${start.stdout}${start.stderr}`);
+    const hook = runWithInput(project, item.args, home, JSON.stringify({ ...item.event, cwd: project }));
+    assert.equal(hook.status, 0, hook.stderr);
+    const output = JSON.parse(hook.stdout.trim());
+    assert.equal(typeof output.systemMessage, 'string', `${item.host} hook returned no systemMessage`);
+    assert.match(output.systemMessage, /未通过强制验证|未验证/, `${item.host} hook did not run the gate`);
+  }
 });

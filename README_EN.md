@@ -73,14 +73,14 @@ flowchart LR
 | 📄 | **Reviewable report** | Four parts: verified / self-reported only / unverified / failures and remediation |
 | 🔁 | **Regression assets** | Evidence replay, environment re-run, failure-to-sample, Pack diff, CI + JUnit |
 | 🔏 | **Result credential** | Ed25519 signature, coverage scope, revocation snapshots; downstream validates usage and context |
-| 🔌 | **Cross-host** | Claude Code and Hermes tested; Qoder CN / Trae CN L1 setup (skill + MCP + git hook, status `unverified`); DeepSeek Harness L2 plugin setup (Cordis plugin + MCP, status `unverified`); CLI / MCP are universal entry points |
+| 🔌 | **Cross-host** | Claude Code and Hermes tested; Codex / Cursor / WorkBuddy / Qoder CN / DeepSeek Harness ship L2 adapters (contract suites pass, status `unverified`); Trae CN L1 setup; Codex CLI Stop blocking and same-session resume verified in an isolated environment, Desktop entry still pending real verification; CLI / MCP are universal entry points |
 | 🏢 | **Enterprise scenarios** | Read-only Browser, Database, Enterprise API and Kubernetes providers plus tenant isolation |
 
 **Typical uses:**
 
 | Scenario | Usage |
 |---|---|
-| 💻 **Local development** | One-command setup for five hosts: Claude Code / Hermes verify automatically in-session (default audit records only); DeepSeek Harness gets an in-session gate plugin + MCP (status `unverified`); Qoder CN / Trae CN get advisory guidance plus the git/CI boundary |
+| 💻 **Local development** | One-command setup for Claude Code / Hermes / Codex / Cursor / WorkBuddy / Qoder CN / DeepSeek Harness / Trae CN (audit records only by default; check each host's L2 capability with `assay doctor --host`) |
 | ⚙️ **CI** | Run the same Pack in the pipeline, exit codes `0/1/2/3`, JUnit output |
 | 📤 **Downstream systems** | Turn a machine `PASS` into a signed credential with coverage, consumed by evaluation, memory and skill systems |
 | 🏢 **Enterprise verification** | Verify real business state with read-only credentials, not just a page saying "submitted" |
@@ -102,7 +102,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["Host / Agent"]
-        H["Claude Code · Hermes · Qoder CN · Trae CN · DeepSeek Harness · CLI · MCP · CI"]
+        H["Claude Code · Hermes · Codex · Cursor · WorkBuddy · Qoder CN · DeepSeek Harness · Trae CN · CLI · MCP · CI"]
     end
     subgraph ACCESS["Access layer"]
         A["Hook · Adapter · MCP Server · CLI"]
@@ -214,7 +214,7 @@ packages/
 ├─ providers/        File · Git · Test · HTTP · Browser · DB · API · K8s
 ├─ compiler / qualification / gate / regression / credential
 ├─ enterprise / sdk / mcp / cli
-└─ adapters/         claude-code · hermes · deepseek-harness · mock-host · contract
+└─ adapters/         claude-code · hermes · codex · cursor · workbuddy · qoder-cn · deepseek-harness · hook-host · mock-host · contract
 ```
 
 </details>
@@ -254,13 +254,17 @@ npx -y @makemehero008/assay report show <run_id>
 
 ### Other agents
 
-Hermes, Qoder CN, Trae CN and DeepSeek Harness can also be onboarded in one command (Qoder CN / Trae CN are L1 and unverified in their real hosts; DeepSeek Harness is an L2 Cordis plugin whose catalog status remains `unverified`, with the plugin and web workbench E2E-verified on DSH 0.3.0-rc.4 in an isolated environment):
+Hermes, Codex, Cursor, WorkBuddy, Qoder CN, Trae CN and DeepSeek Harness can also be onboarded with `assay start --host <id>` or `assay host setup --host <id> --write`. Apart from Claude Code and Hermes, every L2 adapter currently keeps status `unverified` and is not part of a release commitment; Codex CLI `0.179.0-alpha.5.1` has been verified in an isolated environment for Stop blocking and same-session resume, while the Desktop entry and the other hosts still need real-host verification. Qoder CN merges hooks into the project `.qoder/settings.json` by default (`--global` writes `~/.qoder-cn/settings.json`); Trae CN is an L1 integration:
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
 ```
 
-For DeepSeek Harness this installs the Cordis plugin (`$DSH_HOME/plugins/assay`, with host `index.js`, web client `client.js`, and `icon.svg`), the project config `.assay/deepseek-harness.json`, and the patch `.assay/deepseek-harness.patch.yml` (Assay gate plugin plus `@deepseek-ai/dsh-mcp-client`). Launch from the project root with `dsh --patch .assay/deepseek-harness.patch.yml` or `dsh web --patch .assay/deepseek-harness.patch.yml` to get the in-session gate (`agent/turn-stopping` + `agent.steer`), the 8 MCP tools, and the DSH-theme-aware **Assay Workbench** sidebar panel:
+- **Codex (CLI / Desktop)**: hooks are merged into `~/.codex/hooks.json` (existing entries preserved with backup), MCP is written to `[mcp_servers.assay]` in `~/.codex/config.toml`. Run `/hooks` inside Codex to review and trust the Assay Stop hook after installation. CLI and Desktop share the hooks file, but each entry point must be verified separately before release.
+- **Cursor**: the Stop hook is merged into project `.cursor/hooks.json` (`--global` writes `~/.cursor/hooks.json`; resumes with `followup_message`, `loop_limit=5`; `aborted`/`error` skip the gate), MCP is written to `.cursor/mcp.json`.
+- **WorkBuddy**: hooks (Claude-Code-shaped) are merged into `~/.workbuddy/settings.json` while preserving other settings; MCP is written to `~/.workbuddy/mcp.json` and must be approved in custom connectors.
+- **Qoder CN**: L2 hook adapter; hooks default to project `.qoder/settings.json`, `--global` writes `~/.qoder-cn/settings.json`; MCP is written to `~/.qoder-cn/mcp.json`.
+- **DeepSeek Harness** installs the Cordis plugin (`$DSH_HOME/plugins/assay`, with host `index.js`, web client `client.js`, and `icon.svg`), the project config `.assay/deepseek-harness.json`, and the patch `.assay/deepseek-harness.patch.yml` (Assay gate plugin plus `@deepseek-ai/dsh-mcp-client`). Launch from the project root with `dsh --patch .assay/deepseek-harness.patch.yml` or `dsh web --patch .assay/deepseek-harness.patch.yml` to get the in-session gate (`agent/turn-stopping` + `agent.steer`), the 8 MCP tools, and the DSH-theme-aware **Assay Workbench** sidebar panel:
 
 - Aggregates local `.assay` project ledgers (legacy `runs` are included; legacy entries can be inspected but not jumped to);
 - Shows verification count, pass rate, failure/unknown share, average duration, daily trend, status donut, project distribution, top failure reasons, and an activity heatmap;
@@ -268,7 +272,7 @@ For DeepSeek Harness this installs the Cordis plugin (`$DSH_HOME/plugins/assay`,
 - Clicking a record card opens its session and locates/highlights the matching `data-chat-turn` prompt; when history is not loaded or locating times out, the opened session is kept and a retry action is offered;
 - Data comes from the host route `POST /api/assay-workbench/overview` (5s cache, concurrent multi-project aggregation, graceful degradation when one project fails), with dark-theme and narrow-width support.
 
-See the [DeepSeek Harness Workbench acceptance record](doc/DeepSeekHarness工作台验收记录.md) for isolated-environment E2E evidence and known limitations.
+See the [DeepSeek Harness Workbench acceptance record](doc/DeepSeekHarness工作台验收记录.md) for isolated-environment E2E evidence and known limitations, and the [Tier 1 host verification record](doc/第一梯队宿主接入验收记录.md) for real-host evidence and why some hosts remain unverified.
 
 See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.html)** for each host's installed artifacts, in-session usage and limitations.
 
@@ -278,7 +282,8 @@ See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.h
 |---|---|
 | `assay start` | 🚀 One-command onboarding |
 | `assay status` | 📊 Show status and next actions |
-| `assay host setup` | 🤝 Configure skills, MCP, and the Hermes / DeepSeek Harness plugins for all hosts (dry-run by default) |
+| `assay host setup` | 🤝 Configure skills, MCP and hooks / plugins for hosts (dry-run by default) |
+| `assay hook <host>` | 🪝 Host hook callback entry point (qoder-cn / workbuddy / cursor / codex) |
 | `assay answer verify` | 💬 Verify whether a reply satisfies the user question (read-only Q&A included) |
 | `assay pack run` | 🧪 Run verification; exit codes `0=PASS / 1=FAILED / 2=UNKNOWN / 3=tool error` |
 | `assay gate run` | 🛡️ Completion gate decision |
@@ -308,6 +313,7 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | 📐 Pack specification 1.0.0-rc.1 | [P7 Pack specification](doc/P7_Pack规范_v1.0.md) |
 | 🤝 Multi-host setup (Qoder CN / Trae CN) | [Design](doc/跨宿主强制接入设计_V0.1.md) · [Plan](doc/跨宿主强制接入实施计划_V0.1.md) · [Acceptance record](doc/跨宿主接入验收记录.md) |
 | 🧩 DeepSeek Harness plugin & workbench | [Acceptance record](doc/DeepSeekHarness工作台验收记录.md) |
+| 🪝 Tier 1 hosts (Codex / Cursor / WorkBuddy / Qoder CN) | [Verification record](doc/第一梯队宿主接入验收记录.md) |
 | 🗂️ Acceptance evidence per stage | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
 Licensed under the [Apache-2.0](LICENSE) license.

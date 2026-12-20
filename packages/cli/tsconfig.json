@@ -22,6 +22,10 @@
     { "path": "../enterprise" },
     { "path": "../mcp" },
     { "path": "../adapters/claude-code" },
+    { "path": "../adapters/qoder-cn" },
+    { "path": "../adapters/workbuddy" },
+    { "path": "../adapters/cursor" },
+    { "path": "../adapters/codex" },
     { "path": "../adapters/contract" }
   ]
 }

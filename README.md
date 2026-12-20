@@ -73,14 +73,14 @@ flowchart LR
 | 📄 | **可复核报告** | 四段式：已验证 / 仅自述 / 未验证 / 失败与修复建议 |
 | 🔁 | **回归资产** | 证据回放、环境复跑、失败转样本、Pack diff、CI + JUnit |
 | 🔏 | **结果凭证** | Ed25519 签名、覆盖范围、撤销快照；下游按用途与上下文校验 |
-| 🔌 | **跨宿主** | Claude Code、Hermes 已实测；Qoder CN / Trae CN 提供 L1 接入（skill + MCP + git 钩子，状态 `unverified`）；DeepSeek Harness 提供 L2 插件接入（Cordis 插件 + MCP，状态 `unverified`）；CLI / MCP 通用入口 |
+| 🔌 | **跨宿主** | Claude Code、Hermes 已实测；Codex / Cursor / WorkBuddy / Qoder CN / DeepSeek Harness 提供 L2 适配器（契约套件通过，状态 `unverified`）；Trae CN 提供 L1 接入；Codex CLI 已在隔离环境实测 Stop 阻断与同会话继续，Desktop 入口待实机验证；CLI / MCP 通用入口 |
 | 🏢 | **企业场景** | 浏览器、数据库、企业 API、Kubernetes 只读 Provider 与租户隔离 |
 
 **典型用法：**
 
 | 场景 | 用法 |
 |---|---|
-| 💻 **本地开发** | 五宿主一键接入：Claude Code / Hermes 会话内自动验收（默认 audit 只记录）；DeepSeek Harness 会话内门禁插件 + MCP（状态 `unverified`）；Qoder CN / Trae CN 会话内引导 + git/CI 边界 |
+| 💻 **本地开发** | 一键接入 Claude Code / Hermes / Codex / Cursor / WorkBuddy / Qoder CN / DeepSeek Harness / Trae CN（默认 audit 只记录；各宿主 L2 能力以 `assay doctor --host` 为准） |
 | ⚙️ **CI** | 同一套 Pack 在流水线执行，退出码 `0/1/2/3`，输出 JUnit |
 | 📤 **下游系统** | 把机器 `PASS` 变成带覆盖范围的签名凭证，供评测、记忆、Skill 消费 |
 | 🏢 **企业验证** | 在只读凭据下验证真实业务状态，而不是只看页面“提交成功” |
@@ -102,7 +102,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph HOST["宿主 / Agent"]
-        H["Claude Code · Hermes · Qoder CN · Trae CN · DeepSeek Harness · CLI · MCP · CI"]
+        H["Claude Code · Hermes · Codex · Cursor · WorkBuddy · Qoder CN · DeepSeek Harness · Trae CN · CLI · MCP · CI"]
     end
     subgraph ACCESS["接入层"]
         A["Hook · Adapter · MCP Server · CLI"]
@@ -214,7 +214,7 @@ packages/
 ├─ providers/        File · Git · Test · HTTP · Browser · DB · API · K8s
 ├─ compiler / qualification / gate / regression / credential
 ├─ enterprise / sdk / mcp / cli
-└─ adapters/         claude-code · hermes · deepseek-harness · mock-host · contract
+└─ adapters/         claude-code · hermes · codex · cursor · workbuddy · qoder-cn · deepseek-harness · hook-host · mock-host · contract
 ```
 
 </details>
@@ -254,13 +254,17 @@ npx -y @makemehero008/assay report show <run_id>
 
 ### 其他 Agent
 
-Hermes、Qoder CN、Trae CN、DeepSeek Harness 也可以一键接入（Qoder CN / Trae CN 为 L1 接入，均未在对应宿主实机验证；DeepSeek Harness 为 L2 Cordis 插件，宿主目录状态仍为 `unverified`，其中插件与 Web 工作台已在 DSH 0.3.0-rc.4 隔离环境完成 E2E 验证）：
+Hermes、Codex、Cursor、WorkBuddy、Qoder CN、Trae CN、DeepSeek Harness 也可以一键接入（均支持 `assay start --host <id>` 或 `assay host setup --host <id> --write`）。Claude Code 与 Hermes 之外的 L2 适配器当前状态均为 `unverified`，不计入发布承诺；其中 Codex CLI `0.179.0-alpha.5.1` 已在隔离环境实测 Stop 阻断与同会话继续，Desktop 入口与其余宿主仍待对应宿主实机验证。Qoder CN 默认把 hooks 合并到项目 `.qoder/settings.json`，`--global` 写入 `~/.qoder-cn/settings.json`；Trae CN 为 L1 接入：
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
 ```
 
-DeepSeek Harness 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`，包含宿主插件 `index.js`、Web 客户端 `client.js`、`icon.svg`）、项目配置 `.assay/deepseek-harness.json` 与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）。从项目根目录用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动，即可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
+- **Codex（CLI / Desktop）**：hooks 合并写入 `~/.codex/hooks.json`（现有条目保留并备份），MCP 写入 `~/.codex/config.toml` 的 `[mcp_servers.assay]`；安装后需在 Codex 中运行 `/hooks` 审核并信任 Assay Stop hook。CLI 与 Desktop 共用同一 hooks 文件，但两个入口需分别实机验证后才可发布。
+- **Cursor**：Stop hook 合并写入项目 `.cursor/hooks.json`（`--global` 写 `~/.cursor/hooks.json`，使用 `followup_message` 续跑，`loop_limit=5`；`aborted`/`error` 不进入门禁），MCP 写入 `.cursor/mcp.json`。
+- **WorkBuddy**：hooks（Claude Code 同构）合并写入 `~/.workbuddy/settings.json`，保留其余设置；MCP 写入 `~/.workbuddy/mcp.json`，需在自定义连接器中批准。
+- **Qoder CN**：L2 hook 适配器；hooks 默认写入项目 `.qoder/settings.json`，`--global` 写入 `~/.qoder-cn/settings.json`；MCP 写入 `~/.qoder-cn/mcp.json`。
+- **DeepSeek Harness** 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`，包含宿主插件 `index.js`、Web 客户端 `client.js`、`icon.svg`）、项目配置 `.assay/deepseek-harness.json` 与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）。从项目根目录用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动，即可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
 
 - 聚合本机检测到的所有 `.assay` 项目台账（兼容旧版 `runs`，旧版记录可以查看详情但不可跳转）；
 - 展示验证次数、成功率、失败/未知占比、平均耗时，以及每日趋势、状态分布、项目分布、失败原因 Top 和活动热力图；
@@ -268,7 +272,7 @@ DeepSeek Harness 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`，包含宿
 - 点击记录卡片会打开对应会话并定位/高亮 `data-chat-turn` 提问轮次；历史未加载或定位超时会保留已打开的会话并提示重试；
 - 数据由宿主路由 `POST /api/assay-workbench/overview` 提供（5 秒缓存、多项目并发聚合、单项目失败降级不影响其余项目），同时适配 DSH 深色主题与窄屏。
 
-隔离环境 E2E 证据与已知限制见[DeepSeek Harness 工作台验收记录](doc/DeepSeekHarness工作台验收记录.md)。
+隔离环境 E2E 证据与已知限制见[DeepSeek Harness 工作台验收记录](doc/DeepSeekHarness工作台验收记录.md)，第一梯队宿主真实环境核实情况与未验证原因见[第一梯队宿主接入验收记录](doc/第一梯队宿主接入验收记录.md)。
 
 各宿主的安装内容、会话内用法与限制见[符验使用手册](符验使用手册.html)。
 
@@ -278,7 +282,8 @@ DeepSeek Harness 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`，包含宿
 |---|---|
 | `assay start` | 🚀 一条命令接入 |
 | `assay status` | 📊 查看状态与下一步 |
-| `assay host setup` | 🤝 配置各宿主的 skill、MCP 与 Hermes / DeepSeek Harness 插件（默认 dry-run） |
+| `assay host setup` | 🤝 配置各宿主的 skill、MCP 与 hooks / 插件（默认 dry-run） |
+| `assay hook <host>` | 🪝 宿主 Hook 回调入口（qoder-cn / workbuddy / cursor / codex） |
 | `assay answer verify` | 💬 验证本轮 AI 回复是否满足用户问题（只读问答也适用） |
 | `assay pack run` | 🧪 执行验证，退出码 `0=PASS / 1=FAILED / 2=UNKNOWN / 3=工具错误` |
 | `assay gate run` | 🛡️ 完成门禁判定 |
@@ -308,6 +313,7 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | 📐 Pack 规范 1.0.0-rc.1 | [P7 Pack 规范](doc/P7_Pack规范_v1.0.md) |
 | 🤝 跨宿主接入（Qoder CN / Trae CN） | [设计](doc/跨宿主强制接入设计_V0.1.md) · [实施计划](doc/跨宿主强制接入实施计划_V0.1.md) · [验收记录](doc/跨宿主接入验收记录.md) |
 | 🧩 DeepSeek Harness 插件与工作台 | [验收记录](doc/DeepSeekHarness工作台验收记录.md) |
+| 🪝 第一梯队宿主（Codex / Cursor / WorkBuddy / Qoder CN） | [核实记录](doc/第一梯队宿主接入验收记录.md) |
 | 🗂️ 各阶段验收证据 | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
 许可证：[Apache-2.0](LICENSE)。

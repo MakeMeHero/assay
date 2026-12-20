@@ -4,7 +4,16 @@ export type HostProbe =
   | { kind: 'builtin' }
   | { kind: 'command'; command: string; args: string[] }
   | { kind: 'path'; path: string }
+  | { kind: 'path-json'; path: string; field: string }
+  | { kind: 'any'; probes: HostProbe[] }
   | { kind: 'none' };
+
+export interface HostSurface {
+  id: string;
+  display_name: string;
+  probe: HostProbe;
+  note?: string;
+}
 
 /**
  * P3 required verification set: Claude Code + Hermes.
@@ -31,6 +40,8 @@ export interface HostCatalogEntry {
   adapter: string | null;
   note: string;
   probe: HostProbe;
+  /** Additional entry points that share the same host protocol (e.g. Codex CLI/Desktop). */
+  surfaces?: HostSurface[];
 }
 
 /**
@@ -149,39 +160,94 @@ export const HOST_CATALOG: readonly HostCatalogEntry[] = [
   },
   {
     host: 'workbuddy',
-    display_name: 'WorkBuddy（公开 SDK / 内部自研）',
-    recommended_level: 'L2（公开 SDK）/ L3（内部）',
-    source_changes: '需接线 / 是',
+    display_name: 'WorkBuddy',
+    recommended_level: 'L2（unverified）',
+    source_changes: '否',
     auto_event_collection: '待核实',
     can_block_stop: '待核实',
     can_resume_same_context: '待核实',
-    degradation: 'L1 / 审计模式',
-    maintenance_cost: '中 / 取决于内部架构',
+    degradation: 'L1 MCP',
+    maintenance_cost: '中',
     status: 'unverified',
     verified_host_versions: [],
     verified_at: null,
     host_version_range: null,
-    adapter: null,
-    note: '兼容 L1 MCP/CLI 路径；P3 不要求验证，指代对象未确认，适配器未实现、未发布，不计入 P3 出口',
-    probe: { kind: 'command', command: 'workbuddy', args: ['--version'] },
+    adapter: '@assay/adapter-workbuddy',
+    note: 'L2 hook 适配器（Claude Code 同构 hooks）已实现并通过契约套件；hooks 合并写入 ~/.workbuddy/settings.json，MCP 写入 ~/.workbuddy/mcp.json 且需在自定义连接器设置中批准；本机 WorkBuddy 5.13.2 已安装但未做 GUI 实机会话验证，未验证前保持 unverified，不计入发布承诺；L1 路径（skill + MCP）可用',
+    probe: {
+      kind: 'any',
+      probes: [
+        { kind: 'command', command: 'workbuddy', args: ['--version'] },
+        { kind: 'path-json', path: '~/.workbuddy/last-launch.json', field: 'version' },
+      ],
+    },
   },
   {
     host: 'qoder-cn',
     display_name: 'Qoder CN',
-    recommended_level: 'L1',
+    recommended_level: 'L2（unverified）',
     source_changes: '否',
-    auto_event_collection: '否',
-    can_block_stop: '否',
-    can_resume_same_context: '否',
-    degradation: '仅主动验证 + git/CI 边界',
-    maintenance_cost: '低',
+    auto_event_collection: '待核实',
+    can_block_stop: '待核实',
+    can_resume_same_context: '待核实',
+    degradation: 'L1 MCP',
+    maintenance_cost: '中',
     status: 'unverified',
     verified_host_versions: [],
     verified_at: null,
     host_version_range: null,
-    adapter: '@assay/mcp',
-    note: 'skills 目录与 mcp.json 已在真机确认；会话内阻断未核实，未实测前不计入已支持',
+    adapter: '@assay/adapter-qoder-cn',
+    note: 'L2 hook 适配器已实现并通过契约套件（Stop decision=block）；skills 目录与 mcp.json 已在真机确认；本机 qodercli 未登录，未能实机验证 Stop 阻断，验证前保持 unverified；L1 路径（skill + MCP + git 钩子）可用',
     probe: { kind: 'path', path: '~/.qoder-cn' },
+  },
+  {
+    host: 'cursor',
+    display_name: 'Cursor',
+    recommended_level: 'L2（unverified）',
+    source_changes: '否',
+    auto_event_collection: '待核实',
+    can_block_stop: '待核实',
+    can_resume_same_context: '待核实',
+    degradation: 'L1 MCP',
+    maintenance_cost: '中',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: '@assay/adapter-cursor',
+    note: 'L2 stop hook 适配器已实现并通过契约套件（followup_message 续跑，loop_limit=5；aborted/error 不进入门禁）；本机未发现 Cursor 可执行文件，未在真实 Cursor 实机验证，状态保持 unverified；L1 路径（skill + MCP）可用',
+    probe: { kind: 'path', path: '~/.cursor' },
+  },
+  {
+    host: 'codex',
+    display_name: 'Codex（CLI / Desktop）',
+    recommended_level: 'L2（unverified）',
+    source_changes: '否',
+    auto_event_collection: '待核实',
+    can_block_stop: '待核实',
+    can_resume_same_context: '待核实',
+    degradation: 'L1 MCP',
+    maintenance_cost: '中',
+    status: 'unverified',
+    verified_host_versions: [],
+    verified_at: null,
+    host_version_range: null,
+    adapter: '@assay/adapter-codex',
+    note: 'L2 Stop hook 适配器已实现并通过契约套件；Codex CLI 0.179.0-alpha.5.1 已在隔离 CODEX_HOME 实测 Stop 阻断与同会话继续（enforce，需 /hooks 信任或自动化 --dangerously-bypass-hook-trust）；CLI 与 Desktop 共用 ~/.codex/hooks.json，Desktop 入口尚未单独实机验证，未验证前保持 unverified；MCP 写入 ~/.codex/config.toml 的 [mcp_servers.assay]',
+    probe: { kind: 'command', command: 'codex', args: ['--version'] },
+    surfaces: [
+      {
+        id: 'cli',
+        display_name: 'Codex CLI',
+        probe: { kind: 'command', command: 'codex', args: ['--version'] },
+      },
+      {
+        id: 'desktop',
+        display_name: 'Codex Desktop',
+        probe: { kind: 'path', path: '~/.codex/.codex-global-state.json' },
+        note: '桌面端 Electron 状态文件；版本与 /hooks 信任状态需实机确认',
+      },
+    ],
   },
   {
     host: 'trae-cn',

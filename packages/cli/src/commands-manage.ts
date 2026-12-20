@@ -12,7 +12,19 @@ import { StorageError, Store } from '@assay/storage';
 import { loadConfig, findConfigPath, writeDefaultConfig, ConfigError, type ResolvedConfig } from './config.js';
 import { requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { describeConfig, printIssues, resolveWorkspace } from './support.js';
-import { deepseekHarnessHome, expandPathTemplate, findHostSetupSpec, findProjectPack, hermesHomePath } from './hosts.js';
+import {
+  deepseekHarnessHome,
+  expandPathTemplate,
+  findHostSetupSpec,
+  findProjectPack,
+  hermesHomePath,
+  hookHostAdapterConfigPath,
+  isHookHostId,
+} from './hosts.js';
+import { codexHooksFile } from '@assay/adapter-codex';
+import { cursorHooksFile } from '@assay/adapter-cursor';
+import { qoderCnHooksFile } from '@assay/adapter-qoder-cn';
+import { workbuddySettingsFile } from '@assay/adapter-workbuddy';
 
 export function verdictExit(verdict: VerdictState): number {
   if (verdict === 'PASS') return 0;
@@ -147,11 +159,18 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
       checks.push({ label: 'pack', ok: false, detail: `unreadable: ${(error as Error).message}` });
     }
   }
-  const adapterOk = existsSync(path.join(projectRoot, '.assay', 'claude-code.json'));
+  const adapterFile = isHookHostId(hostId)
+    ? hookHostAdapterConfigPath(projectRoot, hostId)
+    : hostId === 'hermes'
+      ? path.join(projectRoot, '.assay', 'hermes.json')
+      : hostId === 'deepseek-harness'
+        ? path.join(projectRoot, '.assay', 'deepseek-harness.json')
+        : path.join(projectRoot, '.assay', 'claude-code.json');
+  const adapterOk = existsSync(adapterFile);
   checks.push({
     label: 'adapter',
     ok: adapterOk,
-    detail: adapterOk ? '.assay/claude-code.json' : 'missing .assay/claude-code.json',
+    detail: adapterOk ? path.relative(projectRoot, adapterFile).split(path.sep).join('/') : `missing ${path.relative(projectRoot, adapterFile).split(path.sep).join('/')}`,
   });
   const skillFile = path.join(projectRoot, spec.projectSkillsDir, 'assay', 'SKILL.md');
   checks.push({
@@ -177,19 +196,43 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
         ? path.join(projectRoot, spec.mcp.configPath)
         : expandPathTemplate(spec.mcp.configPath);
     let ok = false;
-    try {
-      const document = JSON.parse(readFileSync(file, 'utf8')) as {
-        mcpServers?: Record<string, { args?: unknown }>;
-      };
-      const args = document.mcpServers?.assay?.args;
-      ok =
-        Array.isArray(args) &&
-        args.includes('mcp') &&
-        args.includes('serve') &&
-        args.includes('--workspace') &&
-        args.map(String).includes(projectRoot);
-    } catch {
-      // missing or invalid config
+    if (spec.mcp.format === 'toml') {
+      try {
+        const text = readFileSync(file, 'utf8');
+        const sectionIndex = text.search(/^\s*\[mcp_servers\.assay\]\s*$/m);
+        if (sectionIndex !== -1) {
+          const rest = text.slice(sectionIndex);
+          const nextSection = rest.slice(1).search(/^\s*\[/m);
+          const section = nextSection === -1 ? rest : rest.slice(0, nextSection + 1);
+          const argsLine = section.match(/^\s*args\s*=\s*(\[.*\])\s*$/m);
+          if (argsLine) {
+            const args = JSON.parse(argsLine[1] ?? '') as unknown;
+            ok =
+              Array.isArray(args) &&
+              args.includes('mcp') &&
+              args.includes('serve') &&
+              args.includes('--workspace') &&
+              args.map(String).includes(projectRoot);
+          }
+        }
+      } catch {
+        // missing or invalid config
+      }
+    } else {
+      try {
+        const document = JSON.parse(readFileSync(file, 'utf8')) as {
+          mcpServers?: Record<string, { args?: unknown }>;
+        };
+        const args = document.mcpServers?.assay?.args;
+        ok =
+          Array.isArray(args) &&
+          args.includes('mcp') &&
+          args.includes('serve') &&
+          args.includes('--workspace') &&
+          args.map(String).includes(projectRoot);
+      } catch {
+        // missing or invalid config
+      }
     }
     checks.push({
       label: 'mcp_config',
@@ -208,6 +251,29 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
       label: 'claude_hooks',
       ok: claudeHooks,
       detail: claudeHooks ? '.claude/settings.json' : 'missing hook claude entries',
+    });
+  }
+  if (isHookHostId(hostId)) {
+    const candidates =
+      hostId === 'qoder-cn'
+        ? [qoderCnHooksFile(projectRoot, { global: false }), qoderCnHooksFile(projectRoot, { global: true })]
+        : hostId === 'cursor'
+          ? [cursorHooksFile(projectRoot, { global: false }), cursorHooksFile(projectRoot, { global: true })]
+          : hostId === 'codex'
+            ? [codexHooksFile()]
+            : [workbuddySettingsFile()];
+    const marker = `hook ${hostId}`;
+    const found = candidates.find((file) => {
+      try {
+        return readFileSync(file, 'utf8').includes(marker);
+      } catch {
+        return false;
+      }
+    });
+    checks.push({
+      label: `${hostId.replace(/-/g, '_')}_hooks`,
+      ok: Boolean(found),
+      detail: found ?? `missing "${marker}" entries in ${candidates.join(' or ')}`,
     });
   }
   if (hostId === 'hermes') {
@@ -345,6 +411,17 @@ async function commandHostDoctor(cwd: string, hostName: string): Promise<number>
     }\n`);
   if (range) {
     process.stdout.write(`  supported:    >=${range.min} <${range.max_exclusive}\n`);
+  }
+  if (entry.surfaces && entry.surfaces.length > 0) {
+    for (const surface of entry.surfaces) {
+      const surfaceProbe = probeHost({ ...entry, probe: surface.probe });
+      const label = surfaceProbe.installed
+        ? surfaceProbe.version
+          ? `installed ${surfaceProbe.version}`
+          : 'installed (version unknown)'
+        : `not installed${surfaceProbe.error ? ` (${String(surfaceProbe.error).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200)})` : ''}`;
+      process.stdout.write(`  surface ${surface.id.padEnd(7)} ${label}\n`);
+    }
   }
   if (entry.verified_at) {
     process.stdout.write(

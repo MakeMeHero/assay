@@ -1,4 +1,8 @@
 import path from 'node:path';
+import { codexHooksFile } from '@assay/adapter-codex';
+import { cursorHooksFile } from '@assay/adapter-cursor';
+import { qoderCnHooksFile } from '@assay/adapter-qoder-cn';
+import { workbuddySettingsFile } from '@assay/adapter-workbuddy';
 import { UsageError, type ParsedArgs } from './args.js';
 import {
   assayMcpEntry,
@@ -7,8 +11,11 @@ import {
   findProjectPack,
   installDeepSeekHarnessPlugin,
   installHermesPlugin,
+  installHookHost,
   installMcpConfig,
+  isHookHostId,
   mcpSnippet,
+  mcpTomlSnippet,
   parseHostSelection,
   verifyMcpServerEntry,
   writeSkillForHosts,
@@ -36,15 +43,29 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
       `skills dir:     ${global ? spec.globalSkillsDir : path.join(cwd, spec.projectSkillsDir)}\n`,
     );
     if (spec.mcp) {
-      process.stdout.write(`mcp config:     ${spec.mcp.configPath}${spec.mcp.verified ? '' : ' (未实测)'}\n`);
+      process.stdout.write(`mcp config:     ${spec.mcp.configPath}${spec.mcp.verified ? '' : ' (未实测)'}${spec.mcp.format === 'toml' ? ' [toml]' : ''}\n`);
     } else {
       process.stdout.write('mcp config:     <not used; host uses its own plugin>\n');
+    }
+    if (isHookHostId(spec.id)) {
+      const hookFile =
+        spec.id === 'qoder-cn'
+          ? qoderCnHooksFile(cwd, { global, home: undefined })
+          : spec.id === 'cursor'
+            ? cursorHooksFile(cwd, { global, home: undefined })
+            : spec.id === 'codex'
+              ? codexHooksFile()
+              : workbuddySettingsFile();
+      process.stdout.write(`adapter config: ${path.join(cwd, '.assay', `${spec.id}.json`)}\n`);
+      process.stdout.write(`hook config:    ${hookFile}\n`);
     }
     if (spec.id === 'deepseek-harness') {
       process.stdout.write(`plugin dir:     ${path.join(deepseekHarnessHome(), 'plugins', 'assay')}\n`);
       process.stdout.write(`config:         ${path.join(cwd, '.assay', 'deepseek-harness.json')}\n`);
       process.stdout.write(`patch:          ${path.join(cwd, '.assay', 'deepseek-harness.patch.yml')}\n`);
       process.stdout.write('snippet:        dsh --patch .assay/deepseek-harness.patch.yml\n\n');
+    } else if (spec.mcp?.format === 'toml') {
+      process.stdout.write(`snippet:\n${mcpTomlSnippet(cwd, cliPath)}\n`);
     } else {
       process.stdout.write(`snippet:\n${mcpSnippet(cwd, cliPath)}\n\n`);
     }
@@ -109,6 +130,34 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         process.stderr.write(
           `deepseek-harness: ${error instanceof Error ? error.message : String(error)}\n`,
         );
+        return 3;
+      }
+    }
+    if (isHookHostId(id)) {
+      try {
+        const result = await installHookHost(id, {
+          projectRoot: cwd,
+          packPath: findProjectPack(cwd),
+          cliPath,
+          global,
+        });
+        process.stdout.write(
+          `${id}: adapter ${result.configFile} (${result.configChanged ? 'updated' : 'unchanged'})\n`,
+        );
+        process.stdout.write(
+          `${id}: hooks   ${result.hookFile} (${result.hooksChanged ? 'updated' : 'unchanged'})` +
+            `${result.backup ? ` backup ${result.backup}` : ''}\n`,
+        );
+        if (id === 'codex') {
+          process.stdout.write('codex: run /hooks inside Codex to review and trust the Assay Stop hook before it runs\n');
+        }
+        if (id === 'workbuddy') {
+          process.stdout.write(
+            'workbuddy: approve the assay MCP server in WorkBuddy connectors (自定义连接器) to activate MCP tools\n',
+          );
+        }
+      } catch (error) {
+        process.stderr.write(`${id}: ${error instanceof Error ? error.message : String(error)}\n`);
         return 3;
       }
     }

@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { HostCatalogEntry } from './catalog.js';
+import type { HostCatalogEntry, HostProbe } from './catalog.js';
 
 export interface HostProbeResult {
   host: string;
@@ -15,6 +15,12 @@ export interface HostProbeResult {
 function parseVersion(text: string): string | null {
   const match = text.match(/\b(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?\b/);
   return match ? match[0] : null;
+}
+
+function expandHome(template: string): string {
+  if (template === '~') return os.homedir();
+  if (template.startsWith('~/') || template.startsWith('~\\')) return path.join(os.homedir(), template.slice(2));
+  return template;
 }
 
 /**
@@ -44,17 +50,36 @@ function runProbe(command: string, args: string[]): { status: number | null; std
   };
 }
 
-export function probeHost(entry: HostCatalogEntry): HostProbeResult {
-  if (entry.probe.kind === 'builtin') {
+function readJsonField(file: string, field: string): { ok: boolean; version: string | null; error: string | null } {
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    const value = field
+      .split('.')
+      .reduce<unknown>(
+        (current, key) =>
+          current && typeof current === 'object' && !Array.isArray(current)
+            ? (current as Record<string, unknown>)[key]
+            : undefined,
+        parsed,
+      );
+    if (typeof value === 'string' && value.length > 0) {
+      return { ok: true, version: parseVersion(value) ?? value, error: null };
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return { ok: true, version: String(value), error: null };
+    }
+    return { ok: true, version: null, error: 'version field not found in probe output' };
+  } catch (error) {
+    return { ok: false, version: null, error: (error as Error).message };
+  }
+}
+
+function probeHostWith(entry: HostCatalogEntry, probe: HostProbe): HostProbeResult {
+  if (probe.kind === 'builtin') {
     return { host: entry.host, installed: true, version: 'builtin', command: null, error: null };
   }
-  if (entry.probe.kind === 'path') {
-    const expanded =
-      entry.probe.path === '~'
-        ? os.homedir()
-        : entry.probe.path.startsWith('~/')
-          ? path.join(os.homedir(), entry.probe.path.slice(2))
-          : entry.probe.path;
+  if (probe.kind === 'path') {
+    const expanded = expandHome(probe.path);
     const installed = existsSync(expanded);
     return {
       host: entry.host,
@@ -64,10 +89,36 @@ export function probeHost(entry: HostCatalogEntry): HostProbeResult {
       error: installed ? null : `path not found: ${expanded}`,
     };
   }
-  if (entry.probe.kind === 'none') {
+  if (probe.kind === 'path-json') {
+    const expanded = expandHome(probe.path);
+    if (!existsSync(expanded)) {
+      return { host: entry.host, installed: false, version: null, command: expanded, error: `path not found: ${expanded}` };
+    }
+    const parsed = readJsonField(expanded, probe.field);
+    if (!parsed.ok) {
+      return { host: entry.host, installed: true, version: null, command: expanded, error: parsed.error };
+    }
+    return {
+      host: entry.host,
+      installed: true,
+      version: parsed.version,
+      command: expanded,
+      error: parsed.error,
+    };
+  }
+  if (probe.kind === 'any') {
+    let lastError = 'no probe candidates defined';
+    for (const candidate of probe.probes) {
+      const result = probeHostWith(entry, candidate);
+      if (result.installed) return result;
+      lastError = result.error ?? lastError;
+    }
+    return { host: entry.host, installed: false, version: null, command: null, error: lastError };
+  }
+  if (probe.kind === 'none') {
     return { host: entry.host, installed: false, version: null, command: null, error: 'no probe command defined' };
   }
-  const { command, args } = entry.probe;
+  const { command, args } = probe;
   const result = runProbe(command, args);
   if (result.error) {
     return { host: entry.host, installed: false, version: null, command, error: result.error };
@@ -90,4 +141,8 @@ export function probeHost(entry: HostCatalogEntry): HostProbeResult {
     command,
     error: version ? null : 'version string not found in probe output',
   };
+}
+
+export function probeHost(entry: HostCatalogEntry): HostProbeResult {
+  return probeHostWith(entry, entry.probe);
 }

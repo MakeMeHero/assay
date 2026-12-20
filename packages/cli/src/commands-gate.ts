@@ -14,6 +14,11 @@ import {
   type ClaudeHookEvent,
 } from '@assay/adapter-claude-code';
 import { findHostCatalogEntry, probeHost } from '@assay/adapter-contract';
+import { handleCodexHook } from '@assay/adapter-codex';
+import { handleCursorHook } from '@assay/adapter-cursor';
+import { readHookAdapterConfig, type HookAdapterResult, type HookAdapterRuntime } from '@assay/adapter-hook-host';
+import { handleQoderCnHook } from '@assay/adapter-qoder-cn';
+import { handleWorkBuddyHook } from '@assay/adapter-workbuddy';
 import { runMcpServer } from '@assay/mcp';
 import { ConfigError, findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
@@ -32,25 +37,17 @@ function numberFlag(parsed: ParsedArgs, name: string): number | undefined {
 }
 
 function hostFromName(name: string): GateHost {
-  if (name === 'claude-code') {
+  if (
+    name === 'claude-code' ||
+    name === 'hermes' ||
+    name === 'deepseek-harness' ||
+    name === 'qoder-cn' ||
+    name === 'workbuddy' ||
+    name === 'cursor' ||
+    name === 'codex'
+  ) {
     return {
-      host: 'claude-code',
-      hook_enabled: true,
-      can_block_stop: true,
-      can_resume_same_context: true,
-    };
-  }
-  if (name === 'hermes') {
-    return {
-      host: 'hermes',
-      hook_enabled: true,
-      can_block_stop: true,
-      can_resume_same_context: true,
-    };
-  }
-  if (name === 'deepseek-harness') {
-    return {
-      host: 'deepseek-harness',
+      host: name,
       hook_enabled: true,
       can_block_stop: true,
       can_resume_same_context: true,
@@ -62,7 +59,9 @@ function hostFromName(name: string): GateHost {
   if (name === 'cli') {
     return { host: 'cli', hook_enabled: false, can_block_stop: false, can_resume_same_context: false };
   }
-  throw new UsageError(`--host must be claude-code, hermes, deepseek-harness, cli or mcp-only, got: ${name}`);
+  throw new UsageError(
+    `--host must be claude-code, hermes, deepseek-harness, qoder-cn, workbuddy, cursor, codex, cli or mcp-only, got: ${name}`,
+  );
 }
 
 function printFeedback(feedback: {
@@ -336,6 +335,76 @@ export async function commandHookClaude(cwd: string): Promise<number> {
         },
         store,
       });
+      process.stdout.write(`${JSON.stringify(result.output)}\n`);
+      return 0;
+    } finally {
+      store.close();
+    }
+  } catch (error) {
+    hookDegradedOutput(`门禁故障，未强制/未验证：${(error as Error).message}`);
+    return 0;
+  }
+}
+
+export async function commandHookHost(cwd: string, hostId: string, eventName?: string): Promise<number> {
+  let event: Record<string, unknown>;
+  try {
+    const text = await readStdin();
+    const parsed = JSON.parse(text) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('hook input is not an object');
+    event = parsed as Record<string, unknown>;
+  } catch (error) {
+    hookDegradedOutput(`hook 输入无法解析，未验证：${(error as Error).message}`);
+    return 0;
+  }
+
+  try {
+    const eventCwd = typeof event.cwd === 'string' && event.cwd.length > 0 ? event.cwd : cwd;
+    const configPath = findConfigPath(eventCwd);
+    if (!configPath) {
+      hookDegradedOutput('未找到 assay.config.json，hook 未启用（未验证）');
+      return 0;
+    }
+    const config = loadConfig(eventCwd);
+    const projectRoot = path.dirname(config.path);
+    const adapterConfigFile = path.join(projectRoot, '.assay', `${hostId}.json`);
+    let adapterConfig;
+    try {
+      adapterConfig = readHookAdapterConfig(adapterConfigFile);
+    } catch (error) {
+      hookDegradedOutput(`适配器配置无效，未验证：${(error as Error).message}`);
+      return 0;
+    }
+    if (!adapterConfig) {
+      hookDegradedOutput(`未配置 .assay/${hostId}.json，hook 未启用（未验证）`);
+      return 0;
+    }
+    const store = new Store(config.database);
+    try {
+      const runtime: HookAdapterRuntime = {
+        projectRoot,
+        config: adapterConfig,
+        projectConfig: {
+          database: config.database,
+          evidenceDir: config.evidenceDir,
+          workspaceRoots: config.workspaceRoots,
+          ...(config.judge ? { judge: config.judge } : {}),
+        },
+        store,
+      };
+      let result: HookAdapterResult;
+      if (hostId === 'qoder-cn') {
+        result = await handleQoderCnHook(event, runtime);
+      } else if (hostId === 'workbuddy') {
+        result = await handleWorkBuddyHook(event, runtime);
+      } else if (hostId === 'cursor') {
+        result = await handleCursorHook(event, runtime, eventName === undefined ? {} : { event: eventName });
+      } else if (hostId === 'codex') {
+        result = await handleCodexHook(event, runtime, eventName === undefined ? {} : { event: eventName });
+      } else {
+        hookDegradedOutput(`未知 hook 宿主：${hostId}（未验证）`);
+        return 0;
+      }
       process.stdout.write(`${JSON.stringify(result.output)}\n`);
       return 0;
     } finally {

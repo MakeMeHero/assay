@@ -14,7 +14,7 @@ import {
 import { commandOnboard } from './commands-onboard.js';
 import { commandAnswerVerify } from './commands-answer.js';
 import { commandHostSetup } from './commands-host.js';
-import { cliPackageVersion } from './hosts.js';
+import { cliPackageVersion, isHookHostId } from './hosts.js';
 import { commandManual, commandStart, commandStatus, renderHome } from './commands-start.js';
 import {
   commandEvidenceShow,
@@ -43,6 +43,7 @@ import {
   commandGateShow,
   commandGitHookInstall,
   commandHookClaude,
+  commandHookHost,
   commandHookInstall,
   commandMcpServe,
   commandTaskShow,
@@ -113,6 +114,7 @@ Usage:
   assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
   assay hook install --git [--pre-commit] [--force] [--cli-path <path>]
   assay hook claude
+  assay hook <qoder-cn|workbuddy|cursor|codex> [event]
   assay mcp serve [--workspace <dir>]
   assay verdict show <run_id>
   assay verdict override <run_id> --human <name> --reason <text>
@@ -218,6 +220,10 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]\n');
     process.stdout.write('       assay hook install --git [--pre-commit] [--force] [--cli-path <path>]\n');
     process.stdout.write('       assay hook claude   (reads a Claude Code hook event from stdin)\n');
+    process.stdout.write('       assay hook qoder-cn (reads a Qoder CN hook event from stdin)\n');
+    process.stdout.write('       assay hook workbuddy (reads a WorkBuddy hook event from stdin)\n');
+    process.stdout.write('       assay hook cursor [stop] (reads a Cursor hook event from stdin; event name optional)\n');
+    process.stdout.write('       assay hook codex [Stop] (reads a Codex hook event from stdin; event name optional)\n');
   } else if (topic === 'mcp') {
     process.stdout.write('Usage: assay mcp serve [--workspace <dir>]\n');
   } else if (topic === 'task') {
@@ -602,6 +608,17 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
       }
       if (parsed.positionals.length > 0) throw new UsageError('assay hook claude takes no arguments');
       return await commandHookClaude(cwd);
+    }
+    if (isHookHostId(subcommand)) {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: [] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('hook');
+        return 0;
+      }
+      if (parsed.positionals.length > 1) {
+        throw new UsageError(`assay hook ${subcommand} takes at most one event name`);
+      }
+      return await commandHookHost(cwd, subcommand, parsed.positionals[0]);
     }
     if (subcommand === 'install') {
       const parsed = parseOptions(argv.slice(2), {

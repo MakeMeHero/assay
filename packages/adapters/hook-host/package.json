@@ -1,0 +1,16 @@
+{
+  "name": "@assay/adapter-hook-host",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Shared hook-based host adapter core for Assay (符验)",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "@assay/core": "0.1.0",
+    "@assay/gate": "0.1.0",
+    "@assay/schemas": "0.1.0",
+    "@assay/storage": "0.1.0"
+  }
+}

@@ -138,8 +138,14 @@ assay/
 │  ├─ cli/               CLI 入口
 │  └─ adapters/
 │     ├─ mock-host/      P3（CI 契约测试基座）
-│     ├─ claude-code/    P2
+│     ├─ claude-code/    P2（已发布，L2）
 │     ├─ hermes/         P3（已发布，L2 Python 薄适配器）
+│     ├─ hook-host/      共享 Hook 适配器核心（配置、事件归一、Stop 阻断编码、hook 配置合并）
+│     ├─ codex/          L2 Stop hook（unverified；CLI 已隔离实测，Desktop 待实机）
+│     ├─ cursor/         L2 stop hook（unverified）
+│     ├─ workbuddy/      L2 hook（unverified）
+│     ├─ qoder-cn/       L2 hook（unverified）
+│     ├─ deepseek-harness/ L2 Cordis 插件与 Web 工作台（unverified）
 │     └─ contract/       宿主能力目录与契约测试公共层
 ├─ fixtures/             已知正确 / 已知错误 / 对抗样本
 ├─ demo/
@@ -153,7 +159,7 @@ assay/
 └─ 符验P0-P7状态报告.html P0–P7 完成度仪表盘
 ```
 
-DeepSeek Harness、WorkBuddy 等其他 Agent 只保留 MCP / CLI 兼容路径，没有单独的适配器目录。
+P3 阶段的历史出口范围仍严格限定为 Claude Code + Hermes；DeepSeek Harness、WorkBuddy、pi 等当时只保留 MCP / CLI 兼容路径，不计入 P3 出口。2026-12-20 起第一梯队宿主（Codex CLI/Desktop、Cursor、WorkBuddy、Qoder CN）已实现共享 Hook 核心与各自 L2 适配器，并全部通过契约套件；它们均保持 `unverified`，不进入既有阶段出口或发布承诺，其中 Codex CLI 已在隔离环境完成 Stop 阻断实测，详见[第一梯队宿主接入验收记录](./第一梯队宿主接入验收记录.md)。
 
 ---
 
@@ -184,6 +190,7 @@ DeepSeek Harness、WorkBuddy 等其他 Agent 只保留 MCP / CLI 兼容路径，
 | [跨宿主强制接入设计_V0.1.md](./跨宿主强制接入设计_V0.1.md) | `assay start --host` / `host setup` / `hook install --git` / Skill 与 MCP 接入设计（0.2.0） |
 | [跨宿主强制接入实施计划_V0.1.md](./跨宿主强制接入实施计划_V0.1.md) | 跨宿主接入实施步骤、测试与发布记录 |
 | [跨宿主接入验收记录.md](./跨宿主接入验收记录.md) | Qoder CN / Trae CN 接入与 git pre-push 硬边界验收记录（宿主保持 unverified） |
+| [第一梯队宿主接入验收记录.md](./第一梯队宿主接入验收记录.md) | Codex / Cursor / WorkBuddy / Qoder CN 适配器、真实 Codex CLI Stop 阻断证据与未验证原因 |
 
 ---
 
