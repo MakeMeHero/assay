@@ -8,7 +8,6 @@ import {
   extractWorkbenchError,
   fileNameOf,
   formatCountRate,
-  formatDayLabel,
   formatDuration,
   formatFullDateTime,
   formatPercent,
@@ -624,14 +623,16 @@ function FailureReasons({ reasons, t }: { reasons: readonly FailureReason[]; t: 
   );
 }
 
-function ActivityHeatmap({ daily, t }: { daily: readonly DailyBucket[]; t: Translate }) {
-  const heatmap = useMemo(() => buildHeatmapCells(daily, 91), [daily]);
+function ActivityHeatmap({ daily, generatedAt, t }: { daily: readonly DailyBucket[]; generatedAt: string; t: Translate }) {
+  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(generatedAt.slice(0, 10)) ? generatedAt.slice(0, 10) : null;
+  const heatmap = useMemo(() => buildHeatmapCells(daily, { endDate }), [daily, endDate]);
+  const columns = Math.max(1, Math.ceil(heatmap.cells.length / 7));
   const weekdays = useMemo(() => t('charts.weekdays').split(','), [t]);
   const rangeLabel =
     heatmap.startDate !== null && heatmap.endDate !== null
       ? t('charts.heatmapMeta', {
-          start: formatDayLabel(heatmap.startDate),
-          end: formatDayLabel(heatmap.endDate),
+          start: heatmap.startDate,
+          end: heatmap.endDate,
         })
       : t('charts.empty');
   return (
@@ -656,11 +657,13 @@ function ActivityHeatmap({ daily, t }: { daily: readonly DailyBucket[]; t: Trans
                 <span key={`${label}-${String(index)}`}>{label}</span>
               ))}
             </div>
-            <div className="assay-wb-heatmap-grid" role="img" aria-label={t('charts.heatmapTitle')}>
-              {heatmap.cells.map((cell, index) => {
-                if (cell === null) {
-                  return <div key={`blank-${String(index)}`} className="assay-wb-hm-cell is-blank" />;
-                }
+            <div
+              className="assay-wb-heatmap-grid"
+              role="img"
+              aria-label={t('charts.heatmapTitle')}
+              style={{ '--assay-wb-hm-cols': String(columns) }}
+            >
+              {heatmap.cells.map((cell) => {
                 const label = t('charts.heatmapCell', {
                   date: cell.date,
                   total: cell.total,
@@ -1471,7 +1474,7 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
                     t={t}
                   />
                   <FailureReasons reasons={data.overview.failure_reasons} t={t} />
-                  <ActivityHeatmap daily={data.overview.daily} t={t} />
+                  <ActivityHeatmap daily={data.overview.daily} generatedAt={data.generated_at} t={t} />
                 </div>
 
                 <section aria-label={t('records.title')}>

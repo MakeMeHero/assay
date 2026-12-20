@@ -264,23 +264,53 @@ test('daily series compression, axis scaling, and heatmap layout are determinist
   assert.equal(niceAxisMax(18), 20);
   assert.equal(niceAxisMax(91), 100);
 
-  // 2026-12-16 is a Wednesday: Monday-first offset is 2.
-  const heatmap = buildHeatmapCells([
+  // 2026-12-16 is a Wednesday, 2026-12-20 is a Sunday.
+  const daily = [
     day('2026-12-16', 5),
     day('2026-12-17', 0),
     day('2026-12-18', 2),
     day('2026-12-19', 4),
     day('2026-12-20', 1),
+  ];
+  const sunday = buildHeatmapCells(daily, { weeks: 2, endDate: '2026-12-20' });
+  assert.equal(sunday.startDate, '2026-11-30');
+  assert.equal(sunday.endDate, '2026-12-20');
+  assert.equal(sunday.cells.length, 21);
+  assert.equal(sunday.cells[0]?.date, '2026-11-30');
+  assert.equal(sunday.cells[20]?.date, '2026-12-20');
+  const byDate = new Map(sunday.cells.map((cell) => [cell.date, cell]));
+  assert.equal(byDate.get('2026-12-16')?.level, 4);
+  assert.equal(byDate.get('2026-12-17')?.level, 0);
+  assert.equal(byDate.get('2026-12-18')?.level, 2);
+  assert.equal(byDate.get('2026-12-19')?.level, 4);
+  assert.equal(byDate.get('2026-12-20')?.level, 1);
+
+  // On Wednesday, the last column only contains Monday through today.
+  const wednesday = buildHeatmapCells(daily, { weeks: 2, endDate: '2026-12-16' });
+  assert.equal(wednesday.startDate, '2026-11-30');
+  assert.equal(wednesday.endDate, '2026-12-16');
+  assert.equal(wednesday.cells.length, 17);
+  assert.deepEqual(wednesday.cells.slice(-3).map((cell) => cell.date), [
+    '2026-12-14',
+    '2026-12-15',
+    '2026-12-16',
   ]);
-  assert.equal(heatmap.startDate, '2026-12-16');
-  assert.equal(heatmap.endDate, '2026-12-20');
-  assert.equal(heatmap.cells[0], null);
-  assert.equal(heatmap.cells[1], null);
-  assert.equal(heatmap.cells[2]?.date, '2026-12-16');
-  assert.equal(heatmap.cells[2]?.level, 4);
-  assert.equal(heatmap.cells[3]?.level, 0);
-  assert.equal(heatmap.cells[4]?.level, 2);
-  assert.equal(heatmap.cells.length % 7, 0);
+  assert.equal(wednesday.cells.every((cell) => cell.date <= '2026-12-16'), true);
+  assert.equal(Math.ceil(wednesday.cells.length / 7), 3);
+
+  const yearSunday = buildHeatmapCells(daily, { endDate: '2026-12-20' });
+  assert.equal(yearSunday.startDate, '2025-12-15');
+  assert.equal(yearSunday.cells.length, 371);
+  assert.equal(Math.ceil(yearSunday.cells.length / 7), 53);
+  assert.equal(yearSunday.cells[yearSunday.cells.length - 1]?.date, '2026-12-20');
+  const yearWednesday = buildHeatmapCells(daily, { endDate: '2026-12-16' });
+  assert.equal(yearWednesday.cells.length, 367);
+  assert.equal(Math.ceil(yearWednesday.cells.length / 7), 53);
+  assert.equal(yearWednesday.cells[yearWednesday.cells.length - 1]?.date, '2026-12-16');
+
+  const emptyWithEnd = buildHeatmapCells([], { weeks: 2, endDate: '2026-12-16' });
+  assert.equal(emptyWithEnd.cells.length, 17);
+  assert.equal(emptyWithEnd.cells.every((cell) => cell.total === 0 && cell.level === 0), true);
   assert.equal(buildHeatmapCells([]).cells.length, 0);
 });
 
@@ -482,6 +512,8 @@ test('workbench styles register theme tokens and clean up safely', () => {
   assert.match(WORKBENCH_CSS, /--dsw-alias-state-error-primary/);
   assert.match(WORKBENCH_CSS, /--dsw-alias-state-warn-primary/);
   assert.match(WORKBENCH_CSS, /assay-wb-jump-highlight/);
+  assert.match(WORKBENCH_CSS, /--assay-wb-hm-cols/);
+  assert.match(WORKBENCH_CSS, /aspect-ratio: 1 \/ 1/);
   const appended: Array<{ id: string; textContent: string; parentNode?: unknown }> = [];
   const head = {
     children: [] as unknown[],

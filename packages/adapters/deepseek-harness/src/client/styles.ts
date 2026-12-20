@@ -700,45 +700,50 @@ export const WORKBENCH_CSS = `
 
 .assay-wb-heatmap-wrap {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
 }
 .assay-wb-heatmap {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 6px;
+  width: 100%;
   overflow-x: auto;
   padding: 2px 0;
-  max-width: 100%;
 }
 .assay-wb-heatmap-days {
   display: grid;
-  grid-template-rows: repeat(7, 13px);
+  grid-template-rows: repeat(7, 1fr);
   gap: 3px;
   flex: none;
   width: 16px;
   font-size: 10px;
-  line-height: 13px;
+  line-height: 1;
   color: var(--assay-text-3);
   text-align: left;
 }
+.assay-wb-heatmap-days span {
+  display: flex;
+  align-items: center;
+}
 .assay-wb-heatmap-grid {
   display: grid;
-  grid-template-rows: repeat(7, 13px);
+  grid-template-rows: repeat(7, auto);
+  grid-template-columns: repeat(var(--assay-wb-hm-cols, 53), minmax(12px, 1fr));
   grid-auto-flow: column;
-  grid-auto-columns: 13px;
   gap: 3px;
+  flex: 1;
 }
 .assay-wb-hm-cell {
-  width: 13px;
-  height: 13px;
+  width: 100%;
+  min-width: 12px;
+  aspect-ratio: 1 / 1;
+  height: auto;
   border-radius: 3px;
   background: var(--assay-skeleton);
   transition: outline-color 0.12s ease;
 }
-.assay-wb-hm-cell.is-blank { visibility: hidden; }
 .assay-wb-hm-0 { background: var(--assay-skeleton); }
 .assay-wb-hm-1 {
   background: rgba(65, 118, 230, 0.22);
@@ -765,8 +770,18 @@ export const WORKBENCH_CSS = `
   white-space: nowrap;
   padding-top: 2px;
 }
+.assay-wb-heatmap-wrap > .assay-wb-heatmap-legend {
+  justify-content: flex-end;
+  padding-top: 0;
+}
 .assay-wb-heatmap-scale { display: inline-flex; gap: 3px; }
-.assay-wb-heatmap-scale .assay-wb-hm-cell { width: 11px; height: 11px; border-radius: 2px; }
+.assay-wb-heatmap-scale .assay-wb-hm-cell {
+  width: 11px;
+  min-width: 0;
+  height: 11px;
+  aspect-ratio: auto;
+  border-radius: 2px;
+}
 .assay-wb-heatmap-range { color: var(--assay-text-3); font-size: 12px; }
 
 .assay-wb-records-head {

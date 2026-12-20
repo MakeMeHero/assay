@@ -602,35 +602,52 @@ function utcWeekdayMondayFirst(date: string): number {
   return (parsed.getUTCDay() + 6) % 7;
 }
 
-export function buildHeatmapCells(daily: readonly DailyBucket[], maxDays = 91): { cells: Array<HeatCell | null>; startDate: string | null; endDate: string | null } {
+export const HEATMAP_WEEKS = 52;
+
+function isIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function addUtcDays(date: string, delta: number): string {
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  parsed.setUTCDate(parsed.getUTCDate() + delta);
+  return parsed.toISOString().slice(0, 10);
+}
+
+export function buildHeatmapCells(
+  daily: readonly DailyBucket[],
+  options: { weeks?: number; endDate?: string | null } = {},
+): { cells: HeatCell[]; startDate: string | null; endDate: string | null } {
   const sorted = daily
-    .filter((bucket) => /^\d{4}-\d{2}-\d{2}$/.test(bucket.date))
+    .filter((bucket) => isIsoDate(bucket.date))
     .slice()
-    .sort((left, right) => left.date.localeCompare(right.date))
-    .slice(-maxDays);
-  if (sorted.length === 0) return { cells: [], startDate: null, endDate: null };
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
-  if (first === undefined || last === undefined) return { cells: [], startDate: null, endDate: null };
-  const offset = utcWeekdayMondayFirst(first.date);
-  const maxTotal = sorted.reduce((max, bucket) => Math.max(max, bucket.total), 0);
-  const cells: Array<HeatCell | null> = [];
-  for (let index = 0; index < offset; index += 1) cells.push(null);
-  for (const bucket of sorted) {
-    cells.push({
-      date: bucket.date,
-      total: bucket.total,
-      pass: bucket.pass,
-      failed: bucket.failed,
-      unknown: bucket.unknown,
-      level: heatLevel(bucket.total, maxTotal),
-    });
+    .sort((left, right) => left.date.localeCompare(right.date));
+  const requestedEnd =
+    typeof options.endDate === 'string' && isIsoDate(options.endDate) ? options.endDate : null;
+  const lastBucket = sorted[sorted.length - 1];
+  const endDate = requestedEnd ?? lastBucket?.date ?? null;
+  if (endDate === null) return { cells: [], startDate: null, endDate: null };
+  const weeks = Math.max(1, Math.floor(options.weeks ?? HEATMAP_WEEKS));
+  const weekdayIndex = utcWeekdayMondayFirst(endDate);
+  const startDate = addUtcDays(endDate, -(weeks * 7 + weekdayIndex));
+  const dayCount = weeks * 7 + weekdayIndex + 1;
+  const byDate = new Map(sorted.map((bucket) => [bucket.date, bucket]));
+  const raw: DailyBucket[] = [];
+  let cursor = startDate;
+  for (let index = 0; index < dayCount; index += 1) {
+    raw.push(byDate.get(cursor) ?? { date: cursor, total: 0, pass: 0, failed: 0, unknown: 0 });
+    cursor = addUtcDays(cursor, 1);
   }
-  const remainder = cells.length % 7;
-  if (remainder !== 0) {
-    for (let index = 0; index < 7 - remainder; index += 1) cells.push(null);
-  }
-  return { cells, startDate: first.date, endDate: last.date };
+  const maxTotal = raw.reduce((max, bucket) => Math.max(max, bucket.total), 0);
+  const cells: HeatCell[] = raw.map((bucket) => ({
+    date: bucket.date,
+    total: bucket.total,
+    pass: bucket.pass,
+    failed: bucket.failed,
+    unknown: bucket.unknown,
+    level: heatLevel(bucket.total, maxTotal),
+  }));
+  return { cells, startDate, endDate };
 }
 
 export type JumpTarget =
