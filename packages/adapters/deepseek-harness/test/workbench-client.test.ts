@@ -514,6 +514,8 @@ test('workbench styles register theme tokens and clean up safely', () => {
   assert.match(WORKBENCH_CSS, /assay-wb-jump-highlight/);
   assert.match(WORKBENCH_CSS, /--assay-wb-hm-cols/);
   assert.match(WORKBENCH_CSS, /aspect-ratio: 1 \/ 1/);
+  assert.match(WORKBENCH_CSS, /assay-wb-kpi\.is-clickable/);
+  assert.match(WORKBENCH_CSS, /assay-wb-filter-chip/);
   const appended: Array<{ id: string; textContent: string; parentNode?: unknown }> = [];
   const head = {
     children: [] as unknown[],

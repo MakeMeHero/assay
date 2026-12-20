@@ -221,26 +221,53 @@ function KpiCard(props: {
   unit?: string;
   sub: string;
   valueTone?: 'pass' | 'failed' | 'unknown';
+  active?: boolean;
+  onClick?: () => void;
+  ariaLabel?: string;
+  title?: string;
 }) {
   const valueClass = props.valueTone !== undefined ? ` is-${props.valueTone}` : '';
-  return (
-    <div className={`assay-wb-kpi is-${props.tone}`}>
-      <div className="assay-wb-kpi-head">
+  const cardClass = `assay-wb-kpi is-${props.tone}${props.onClick !== undefined ? ' is-clickable' : ''}${props.active === true ? ' is-active' : ''}`;
+  const content = (
+    <>
+      <span className="assay-wb-kpi-head">
         <span className="assay-wb-kpi-label">{props.label}</span>
         <span className="assay-wb-kpi-icon">{props.icon}</span>
-      </div>
-      <div className={`assay-wb-kpi-value${valueClass}`}>
+      </span>
+      <span className={`assay-wb-kpi-value${valueClass}`}>
         <span>{props.value}</span>
         {props.unit !== undefined && props.unit.length > 0 ? (
           <span className="assay-wb-kpi-unit">{props.unit}</span>
         ) : null}
-      </div>
-      <div className="assay-wb-kpi-sub" title={props.sub}>{props.sub}</div>
-    </div>
+      </span>
+      <span className="assay-wb-kpi-sub" title={props.sub}>{props.sub}</span>
+    </>
   );
+  if (props.onClick !== undefined) {
+    return (
+      <button
+        type="button"
+        className={cardClass}
+        aria-label={props.ariaLabel}
+        aria-pressed={props.active === true}
+        title={props.title}
+        onClick={props.onClick}
+      >
+        {content}
+      </button>
+    );
+  }
+  return <div className={cardClass}>{content}</div>;
 }
 
-function KpiRow({ overview, t }: { overview: WorkbenchOverview; t: Translate }) {
+function KpiRow(props: {
+  overview: WorkbenchOverview;
+  status: Verdict | null;
+  onSelectStatus: (status: Verdict | null) => void;
+  onScrollToRecords: () => void;
+  t: Translate;
+}) {
+  const { overview, status, onSelectStatus, onScrollToRecords, t } = props;
   const hasSamples = overview.total > 0;
   const passRateText = hasSamples ? formatPercent(overview.pass_rate) : '—';
   const failedRate = formatCountRate(overview.failed, overview.total);
@@ -254,6 +281,9 @@ function KpiRow({ overview, t }: { overview: WorkbenchOverview; t: Translate }) 
         value={String(overview.total)}
         unit={t('kpi.unitTimes')}
         sub={t('kpi.totalSub', { sessions: overview.sessions })}
+        onClick={onScrollToRecords}
+        ariaLabel={t('kpi.totalJumpAria')}
+        title={t('kpi.totalJumpTitle')}
       />
       <KpiCard
         tone="pass"
@@ -271,6 +301,10 @@ function KpiRow({ overview, t }: { overview: WorkbenchOverview; t: Translate }) 
         unit={t('kpi.unitTimes')}
         sub={t('kpi.failedSub', { rate: failedRate })}
         valueTone={overview.failed > 0 ? 'failed' : undefined}
+        active={status === 'FAILED'}
+        onClick={() => onSelectStatus(status === 'FAILED' ? null : 'FAILED')}
+        ariaLabel={t('kpi.failedFilterAria')}
+        title={t('kpi.failedFilterTitle')}
       />
       <KpiCard
         tone="unknown"
@@ -280,6 +314,10 @@ function KpiRow({ overview, t }: { overview: WorkbenchOverview; t: Translate }) 
         unit={t('kpi.unitTimes')}
         sub={t('kpi.unknownSub', { rate: unknownRate })}
         valueTone={overview.unknown > 0 ? 'unknown' : undefined}
+        active={status === 'UNKNOWN'}
+        onClick={() => onSelectStatus(status === 'UNKNOWN' ? null : 'UNKNOWN')}
+        ariaLabel={t('kpi.unknownFilterAria')}
+        title={t('kpi.unknownFilterTitle')}
       />
       <KpiCard
         tone="info"
@@ -1161,6 +1199,7 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
   const lastUpdatedRef = useRef<number | null>(null);
   const requestSeqRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const recordsRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -1245,6 +1284,28 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
   const triggerRefresh = useCallback(() => {
     setRefreshTick((value) => value + 1);
   }, []);
+  const scrollToRecords = useCallback(() => {
+    const node = recordsRef.current;
+    if (!node || typeof node.scrollIntoView !== 'function') return;
+    let reduceMotion = false;
+    try {
+      reduceMotion =
+        typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      // ignore matchMedia failures and use the default scroll behavior
+    }
+    try {
+      node.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    } catch {
+      try {
+        node.scrollIntoView();
+      } catch {
+        // ignore scroll failures when the panel is detached
+      }
+    }
+  }, []);
 
   const selectRange = useCallback((next: WorkbenchRange) => {
     setRange(next);
@@ -1254,6 +1315,13 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
     setStatus(next);
     setLimit(INITIAL_LIMIT);
   }, []);
+  const selectStatusAndScroll = useCallback(
+    (next: Verdict | null) => {
+      selectStatus(next);
+      scrollToRecords();
+    },
+    [scrollToRecords, selectStatus],
+  );
   const selectProject = useCallback((next: string | null) => {
     setProject(next);
     setLimit(INITIAL_LIMIT);
@@ -1462,7 +1530,13 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
               />
             ) : (
               <>
-                <KpiRow overview={data.overview} t={t} />
+                <KpiRow
+                  overview={data.overview}
+                  status={status}
+                  onSelectStatus={selectStatusAndScroll}
+                  onScrollToRecords={scrollToRecords}
+                  t={t}
+                />
                 <div className="assay-wb-charts">
                   <TrendChart daily={data.overview.daily} total={data.overview.total} t={t} />
                   <StatusDonut overview={data.overview} t={t} />
@@ -1477,7 +1551,7 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
                   <ActivityHeatmap daily={data.overview.daily} generatedAt={data.generated_at} t={t} />
                 </div>
 
-                <section aria-label={t('records.title')}>
+                <section ref={recordsRef} className="assay-wb-records-section" aria-label={t('records.title')}>
                   <div className="assay-wb-records-head">
                     <h2 className="assay-wb-records-title">
                       <span>{t('records.title')}</span>
@@ -1486,6 +1560,23 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
                       </span>
                     </h2>
                   </div>
+                  {status !== null ? (
+                    <div className="assay-wb-records-filters" role="group" aria-label={t('records.activeFiltersAria')}>
+                      <span className={`assay-wb-filter-chip is-${statusClassOf(status)}`}>
+                        <span className="assay-wb-filter-chip-dot" aria-hidden="true" />
+                        <span>{t('records.statusFilter', { status: statusLabelOf(status, t) })}</span>
+                        <button
+                          type="button"
+                          className="assay-wb-filter-chip-remove"
+                          aria-label={t('records.removeStatusFilter', { status: statusLabelOf(status, t) })}
+                          title={t('records.removeStatusFilter', { status: statusLabelOf(status, t) })}
+                          onClick={() => selectStatus(null)}
+                        >
+                          <IconX size={12} />
+                        </button>
+                      </span>
+                    </div>
+                  ) : null}
                   {legacyInList ? <div className="assay-wb-records-note">{t('records.legacyNote')}</div> : null}
                   {data.records.length === 0 ? (
                     <EmptyState variant="filtered" t={t} onClearFilters={clearFilters} />

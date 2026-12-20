@@ -370,12 +370,39 @@ export const WORKBENCH_CSS = `
 }
 .assay-wb-kpi {
   position: relative;
+  display: block;
+  width: 100%;
   min-width: 0;
   padding: 14px 16px;
   border-radius: var(--assay-radius);
   border: 1px solid var(--assay-border);
   background: var(--assay-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
   overflow: hidden;
+}
+.assay-wb-kpi.is-clickable {
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.assay-wb-kpi.is-clickable:hover {
+  border-color: var(--assay-border-strong);
+  background: var(--assay-card-hover);
+}
+.assay-wb-kpi.is-clickable:focus-visible {
+  outline: 2px solid var(--assay-accent);
+  outline-offset: 2px;
+}
+.assay-wb-kpi.is-failed.is-active {
+  border-color: var(--assay-fail);
+  background: var(--assay-fail-bg);
+  box-shadow: 0 0 0 1px var(--assay-fail) inset;
+}
+.assay-wb-kpi.is-unknown.is-active {
+  border-color: var(--assay-unknown-dot);
+  background: var(--assay-unknown-bg);
+  box-shadow: 0 0 0 1px var(--assay-unknown-dot) inset;
 }
 .assay-wb-kpi-head {
   display: flex;
@@ -429,6 +456,7 @@ export const WORKBENCH_CSS = `
   color: var(--assay-text-3);
 }
 .assay-wb-kpi-sub {
+  display: block;
   margin-top: 4px;
   font-size: 12px;
   line-height: 18px;
@@ -784,6 +812,7 @@ export const WORKBENCH_CSS = `
 }
 .assay-wb-heatmap-range { color: var(--assay-text-3); font-size: 12px; }
 
+.assay-wb-records-section { scroll-margin-top: 16px; }
 .assay-wb-records-head {
   display: flex;
   align-items: center;
@@ -806,6 +835,65 @@ export const WORKBENCH_CSS = `
   font-weight: 400;
   color: var(--assay-text-3);
   font-variant-numeric: tabular-nums;
+}
+.assay-wb-records-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.assay-wb-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--assay-border);
+  background: var(--assay-card);
+  color: var(--assay-text-2);
+  font-size: 12px;
+  line-height: 1;
+}
+.assay-wb-filter-chip.is-failed {
+  border-color: var(--assay-fail);
+  background: var(--assay-fail-bg);
+  color: var(--assay-fail);
+}
+.assay-wb-filter-chip.is-unknown {
+  border-color: var(--assay-unknown-dot);
+  background: var(--assay-unknown-bg);
+  color: var(--assay-unknown);
+}
+.assay-wb-filter-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.assay-wb-filter-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.72;
+}
+.assay-wb-filter-chip-remove:hover {
+  opacity: 1;
+  background: var(--assay-hover);
+}
+.assay-wb-filter-chip-remove:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 .assay-wb-records-note {
   margin: -4px 0 10px;
