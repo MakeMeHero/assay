@@ -3,6 +3,7 @@ import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildDshClient } from './build-dsh-client.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cliDir = path.join(root, 'packages', 'cli');
@@ -89,3 +90,4 @@ await build({
 });
 await copyFile(path.join(dshAdapterDir, 'dsh-plugin-package.json'), path.join(dshTarget, 'package.json'));
 await copyFile(path.join(dshAdapterDir, 'cordis.patch.yml'), path.join(dshTarget, 'cordis.patch.yml'));
+await buildDshClient();

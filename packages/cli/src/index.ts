@@ -24,6 +24,7 @@ import {
 } from './commands-show.js';
 import { commandPackQualify } from './commands-qualify.js';
 import { commandEventRecord } from './commands-event.js';
+import { commandWorkbenchQuery, commandWorkbenchRecord } from './commands-workbench.js';
 import { commandShadowRecord, commandShadowReport, commandShadowReview } from './commands-shadow.js';
 import {
   commandCi,
@@ -106,6 +107,8 @@ Usage:
   assay gate report [--out <report.json>]
   assay task show <task_id>
   assay event record [--file <event.json>]
+  assay workbench record [--file <turn.json>]   (reads stdin when --file is omitted)
+  assay workbench query [--range today|7d|30d|all] [--status PASS|FAILED|UNKNOWN] [--project <name|path>] [--search <text>] [--limit <n>] [--now <iso>] [--json]
   assay host setup --host auto|all|<id[,id]> [--write] [--global] [--force] [--cli-path <path>]
   assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
   assay hook install --git [--pre-commit] [--force] [--cli-path <path>]
@@ -208,6 +211,9 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay answer verify [--workspace <dir>] [--json]   (reads JSON {question,answer,context?,judgment?} from stdin)\n');
   } else if (topic === 'event') {
     process.stdout.write('Usage: assay event record [--file <event.json>]   (reads stdin when --file is omitted)\n');
+  } else if (topic === 'workbench') {
+    process.stdout.write('Usage: assay workbench record [--file <turn.json>]   (reads JSON turn record from stdin when --file is omitted)\n');
+    process.stdout.write('       assay workbench query [--range today|7d|30d|all] [--status PASS|FAILED|UNKNOWN] [--project <name|path>] [--search <text>] [--limit <n>] [--now <iso>] [--json]\n');
   } else if (topic === 'hook') {
     process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]\n');
     process.stdout.write('       assay hook install --git [--pre-commit] [--force] [--cli-path <path>]\n');
@@ -550,6 +556,36 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay event record takes options only');
     return await commandEventRecord(cwd, parsed);
+  }
+
+  if (command === 'workbench') {
+    const subcommand = argv[1];
+    if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+      printHelpFor('workbench');
+      return subcommand ? 0 : 3;
+    }
+    if (subcommand === 'record') {
+      const parsed = parseOptions(argv.slice(2), { boolean: ['help'], allowed: ['file'] });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('workbench');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay workbench record takes options only');
+      return await commandWorkbenchRecord(cwd, parsed);
+    }
+    if (subcommand === 'query') {
+      const parsed = parseOptions(argv.slice(2), {
+        boolean: ['help', 'json'],
+        allowed: ['range', 'status', 'project', 'search', 'limit', 'now'],
+      });
+      if (parsed.booleans.has('help')) {
+        printHelpFor('workbench');
+        return 0;
+      }
+      if (parsed.positionals.length > 0) throw new UsageError('assay workbench query takes options only');
+      return await commandWorkbenchQuery(cwd, parsed);
+    }
+    throw new UsageError(`unknown workbench subcommand: ${subcommand}`);
   }
 
   if (command === 'hook') {

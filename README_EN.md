@@ -254,13 +254,21 @@ npx -y @makemehero008/assay report show <run_id>
 
 ### Other agents
 
-Hermes, Qoder CN, Trae CN and DeepSeek Harness can also be onboarded in one command (Qoder CN / Trae CN are L1, DeepSeek Harness is an L2 Cordis plugin; all are `unverified` in their real hosts):
+Hermes, Qoder CN, Trae CN and DeepSeek Harness can also be onboarded in one command (Qoder CN / Trae CN are L1 and unverified in their real hosts; DeepSeek Harness is an L2 Cordis plugin whose catalog status remains `unverified`, with the plugin and web workbench E2E-verified on DSH 0.3.0-rc.4 in an isolated environment):
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
 ```
 
-For DeepSeek Harness this installs the Cordis plugin (`$DSH_HOME/plugins/assay`), the project config `.assay/deepseek-harness.json` and the patch `.assay/deepseek-harness.patch.yml` (Assay gate plugin plus `@deepseek-ai/dsh-mcp-client`). Launch from the project root with `dsh --patch .assay/deepseek-harness.patch.yml` to get the in-session gate (`agent/turn-stopping` + `agent.steer`) and the 8 MCP tools.
+For DeepSeek Harness this installs the Cordis plugin (`$DSH_HOME/plugins/assay`, with host `index.js`, web client `client.js`, and `icon.svg`), the project config `.assay/deepseek-harness.json`, and the patch `.assay/deepseek-harness.patch.yml` (Assay gate plugin plus `@deepseek-ai/dsh-mcp-client`). Launch from the project root with `dsh --patch .assay/deepseek-harness.patch.yml` or `dsh web --patch .assay/deepseek-harness.patch.yml` to get the in-session gate (`agent/turn-stopping` + `agent.steer`), the 8 MCP tools, and the DSH-theme-aware **Assay Workbench** sidebar panel:
+
+- Aggregates local `.assay` project ledgers (legacy `runs` are included; legacy entries can be inspected but not jumped to);
+- Shows verification count, pass rate, failure/unknown share, average duration, daily trend, status donut, project distribution, top failure reasons, and an activity heatmap;
+- Filters by time range, project, status, and keyword; clicking a project row filters projects, and record details expand missing conditions, evidence, and metadata;
+- Clicking a record card opens its session and locates/highlights the matching `data-chat-turn` prompt; when history is not loaded or locating times out, the opened session is kept and a retry action is offered;
+- Data comes from the host route `POST /api/assay-workbench/overview` (5s cache, concurrent multi-project aggregation, graceful degradation when one project fails), with dark-theme and narrow-width support.
+
+See the [DeepSeek Harness Workbench acceptance record](doc/DeepSeekHarness工作台验收记录.md) for isolated-environment E2E evidence and known limitations.
 
 See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.html)** for each host's installed artifacts, in-session usage and limitations.
 
@@ -299,6 +307,7 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | 🗺️ Roadmap, terminology and stage-exit rules | [Staged implementation baseline](doc/README.md) |
 | 📐 Pack specification 1.0.0-rc.1 | [P7 Pack specification](doc/P7_Pack规范_v1.0.md) |
 | 🤝 Multi-host setup (Qoder CN / Trae CN) | [Design](doc/跨宿主强制接入设计_V0.1.md) · [Plan](doc/跨宿主强制接入实施计划_V0.1.md) · [Acceptance record](doc/跨宿主接入验收记录.md) |
+| 🧩 DeepSeek Harness plugin & workbench | [Acceptance record](doc/DeepSeekHarness工作台验收记录.md) |
 | 🗂️ Acceptance evidence per stage | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
 Licensed under the [Apache-2.0](LICENSE) license.

@@ -206,7 +206,8 @@ test('database provider degrades to UNKNOWN on statement timeout', async () => {
       // A timed-out worker can keep the SQLite handle until process exit on
       // Windows; the temp directory is left to the OS rather than masking the
       // actual assertion.
-      if ((error as { code?: string }).code !== 'EBUSY') throw error;
+      const code = (error as { code?: string }).code;
+      if (code !== 'EBUSY' && code !== 'EPERM') throw error;
     }
   }
 });

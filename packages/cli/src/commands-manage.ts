@@ -265,14 +265,36 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
       detail: patchOk ? patchFile : 'missing .assay/deepseek-harness.patch.yml (run "assay host setup --host deepseek-harness --write")',
     });
     const dshPluginDir = path.join(deepseekHarnessHome(), 'plugins', 'assay');
-    const dshPluginOk =
+    let dshPluginOk =
       existsSync(path.join(dshPluginDir, 'index.js')) &&
+      existsSync(path.join(dshPluginDir, 'client.js')) &&
+      existsSync(path.join(dshPluginDir, 'icon.svg')) &&
       existsSync(path.join(dshPluginDir, 'package.json')) &&
       existsSync(path.join(dshPluginDir, 'cordis.patch.yml'));
+    let dshPluginDetail = dshPluginOk
+      ? dshPluginDir
+      : `missing plugin files in ${dshPluginDir} (run "assay host setup --host deepseek-harness --write")`;
+    if (dshPluginOk) {
+      try {
+        const document = JSON.parse(readFileSync(path.join(dshPluginDir, 'package.json'), 'utf8')) as {
+          exports?: Record<string, unknown>;
+          dsh?: { client?: { platform?: unknown } };
+        };
+        const clientExportOk = document.exports?.['./client'] === './client.js';
+        const clientPlatformOk = document.dsh?.client?.platform === 'web';
+        if (!clientExportOk || !clientPlatformOk) {
+          dshPluginOk = false;
+          dshPluginDetail = `plugin package.json is missing the web workbench client declaration in ${dshPluginDir}`;
+        }
+      } catch {
+        dshPluginOk = false;
+        dshPluginDetail = `invalid plugin package.json in ${dshPluginDir}`;
+      }
+    }
     checks.push({
       label: 'deepseek_harness_plugin',
       ok: dshPluginOk,
-      detail: dshPluginOk ? dshPluginDir : `missing plugin files in ${dshPluginDir}`,
+      detail: dshPluginDetail,
     });
   }
   return checks;

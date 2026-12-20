@@ -8,6 +8,7 @@ import {
   computeRevocationSnapshotDigest,
   eventDedupeKey,
   newId,
+  sha256,
   type AssayEvent,
   type CheckResultRecord,
   type CredentialStatus,
@@ -321,6 +322,100 @@ export interface ProtocolEventIngestResult {
   existing: ProtocolEventRecord | null;
 }
 
+export const TURN_VERIFICATION_KINDS = ['pack', 'answer', 'gate_fault', 'conflict', 'refused'] as const;
+export type TurnVerificationKind = (typeof TURN_VERIFICATION_KINDS)[number];
+
+export interface TurnVerificationMissingCondition {
+  check_id?: string;
+  criterion_id?: string;
+  expected?: string;
+  actual?: string;
+  execution_status?: string;
+  reason?: string;
+  evidence_refs?: string[];
+}
+
+export interface TurnVerificationRecord {
+  record_id: string;
+  host: string;
+  project_root: string;
+  workspace: string | null;
+  session_id: string | null;
+  turn: number | null;
+  attempt: number | null;
+  turn_start_seq: number | null;
+  question: string | null;
+  question_digest: string | null;
+  kind: TurnVerificationKind;
+  read_only: boolean;
+  mode: RunMode;
+  completion_request_id: string | null;
+  run_id: string | null;
+  verdict: VerdictState;
+  action: string | null;
+  enforced: boolean;
+  completion_status: string | null;
+  answer_verdict: VerdictState | null;
+  answer_status: string | null;
+  answer_run_id: string | null;
+  summary: string | null;
+  missing_conditions: TurnVerificationMissingCondition[];
+  duration_ms: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NormalizeTurnVerificationOptions {
+  now?: string;
+  defaultProjectRoot?: string;
+}
+
+export interface TurnVerificationUpsertResult {
+  status: 'recorded' | 'updated' | 'unchanged';
+  record: TurnVerificationRecord;
+}
+
+export interface TurnVerificationFilter {
+  from?: string;
+  to?: string;
+  verdict?: VerdictState;
+  kind?: TurnVerificationKind;
+  projectRoot?: string;
+  sessionId?: string;
+  limit?: number;
+  offset?: number;
+}
+
+interface TurnVerificationRow {
+  record_id: string;
+  host: string;
+  project_root: string;
+  workspace: string | null;
+  session_id: string | null;
+  turn: number | null;
+  attempt: number | null;
+  turn_start_seq: number | null;
+  question: string | null;
+  question_digest: string | null;
+  kind: TurnVerificationKind;
+  read_only: number;
+  mode: RunMode;
+  completion_request_id: string | null;
+  run_id: string | null;
+  verdict: VerdictState;
+  action: string | null;
+  enforced: number;
+  completion_status: string | null;
+  answer_verdict: VerdictState | null;
+  answer_status: string | null;
+  answer_run_id: string | null;
+  summary: string | null;
+  missing_conditions_json: string;
+  duration_ms: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CompletionRequestInput {
   id: string;
   task_id: string;
@@ -424,6 +519,282 @@ function parseCompletionRequest(row: CompletionRequestRow): CompletionRequestRec
     review_notes: row.review_notes,
     created_at: row.created_at,
   };
+}
+
+const VERDICT_STATES: readonly VerdictState[] = ['PASS', 'FAILED', 'UNKNOWN'];
+const MAX_TURN_QUESTION_CHARS = 500;
+const MAX_TURN_SUMMARY_CHARS = 500;
+const MAX_TURN_MISSING_CONDITIONS = 20;
+const MAX_TURN_MISSING_REASON_CHARS = 500;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function turnVerificationError(message: string): StorageError {
+  return new StorageError('TURN_VERIFICATION_INVALID', message);
+}
+
+function normalizeRequiredText(raw: Record<string, unknown>, field: string, maxLength: number): string {
+  const value = raw[field];
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw turnVerificationError(`${field} must be a non-empty string`);
+  }
+  return value.trim().slice(0, maxLength);
+}
+
+function normalizeOptionalText(raw: Record<string, unknown>, field: string, maxLength: number): string | null {
+  const value = raw[field];
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') throw turnVerificationError(`${field} must be a string when provided`);
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  return trimmed.slice(0, maxLength);
+}
+
+function normalizeOptionalInteger(raw: Record<string, unknown>, field: string): number | null {
+  const value = raw[field];
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw turnVerificationError(`${field} must be a non-negative integer when provided`);
+  }
+  return value;
+}
+
+function normalizeOptionalBoolean(raw: Record<string, unknown>, field: string, fallback: boolean): boolean {
+  const value = raw[field];
+  if (value === undefined || value === null) return fallback;
+  if (typeof value !== 'boolean') throw turnVerificationError(`${field} must be a boolean when provided`);
+  return value;
+}
+
+function normalizeOptionalEnum<T extends string>(
+  raw: Record<string, unknown>,
+  field: string,
+  allowed: readonly T[],
+): T | null {
+  const value = raw[field];
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !allowed.includes(value as T)) {
+    throw turnVerificationError(`${field} must be one of ${allowed.join(', ')}`);
+  }
+  return value as T;
+}
+
+function normalizeRequiredEnum<T extends string>(
+  raw: Record<string, unknown>,
+  field: string,
+  allowed: readonly T[],
+): T {
+  const value = normalizeOptionalEnum(raw, field, allowed);
+  if (value === null) throw turnVerificationError(`${field} is required`);
+  return value;
+}
+
+function normalizeTimestamp(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw turnVerificationError(`${field} must be an ISO-8601 timestamp`);
+  }
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) throw turnVerificationError(`${field} must be an ISO-8601 timestamp`);
+  return new Date(parsed).toISOString();
+}
+
+function normalizeMissingConditions(raw: unknown): TurnVerificationMissingCondition[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) throw turnVerificationError('missing_conditions must be an array when provided');
+  const result: TurnVerificationMissingCondition[] = [];
+  for (const item of raw.slice(0, MAX_TURN_MISSING_CONDITIONS)) {
+    if (!isPlainRecord(item)) throw turnVerificationError('missing_conditions entries must be objects');
+    const entry: TurnVerificationMissingCondition = {};
+    const textFields: Array<[keyof Pick<TurnVerificationMissingCondition, 'check_id' | 'criterion_id' | 'expected' | 'actual' | 'execution_status' | 'reason'>, number]> = [
+      ['check_id', 200],
+      ['criterion_id', 200],
+      ['expected', 100],
+      ['actual', 100],
+      ['execution_status', 100],
+      ['reason', MAX_TURN_MISSING_REASON_CHARS],
+    ];
+    for (const [field, maxLength] of textFields) {
+      const value = item[field];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string') throw turnVerificationError(`missing_conditions.${field} must be a string`);
+      const trimmed = value.trim();
+      if (trimmed.length > 0) entry[field] = trimmed.slice(0, maxLength);
+    }
+    const refs = item.evidence_refs;
+    if (refs !== undefined && refs !== null) {
+      if (!Array.isArray(refs)) throw turnVerificationError('missing_conditions.evidence_refs must be an array');
+      entry.evidence_refs = refs
+        .slice(0, 10)
+        .map((ref) => {
+          if (typeof ref !== 'string') {
+            throw turnVerificationError('missing_conditions.evidence_refs must contain strings');
+          }
+          return ref.trim().slice(0, 300);
+        })
+        .filter((ref) => ref.length > 0);
+    }
+    result.push(entry);
+  }
+  return result;
+}
+
+/**
+ * Validate and normalize one turn-verification ledger record. Question and
+ * summary payloads are bounded so the store never keeps full transcripts.
+ */
+export function normalizeTurnVerificationInput(
+  raw: unknown,
+  options: NormalizeTurnVerificationOptions = {},
+): Omit<TurnVerificationRecord, 'updated_at'> {
+  if (!isPlainRecord(raw)) throw turnVerificationError('record must be a JSON object');
+  const now = normalizeTimestamp(options.now ?? new Date().toISOString(), 'now');
+  const host = normalizeRequiredText(raw, 'host', 100);
+  const rawProjectRoot = normalizeOptionalText(raw, 'project_root', 1000);
+  let projectRoot: string;
+  if (rawProjectRoot !== null) {
+    projectRoot = path.isAbsolute(rawProjectRoot)
+      ? path.resolve(rawProjectRoot)
+      : path.resolve(options.defaultProjectRoot ?? process.cwd(), rawProjectRoot);
+  } else if (options.defaultProjectRoot !== undefined && options.defaultProjectRoot.trim().length > 0) {
+    projectRoot = path.resolve(options.defaultProjectRoot);
+  } else {
+    throw turnVerificationError('project_root is required');
+  }
+  const kind = normalizeRequiredEnum(raw, 'kind', TURN_VERIFICATION_KINDS);
+  const verdict = normalizeRequiredEnum(raw, 'verdict', VERDICT_STATES);
+  const answerVerdict = normalizeOptionalEnum(raw, 'answer_verdict', VERDICT_STATES);
+  const mode = normalizeOptionalEnum(raw, 'mode', ['audit', 'enforce'] as const) ?? 'audit';
+  const rawQuestion = typeof raw.question === 'string' ? raw.question.trim() : null;
+  if (raw.question !== undefined && raw.question !== null && typeof raw.question !== 'string') {
+    throw turnVerificationError('question must be a string when provided');
+  }
+  const question = rawQuestion !== null && rawQuestion.length > 0 ? rawQuestion.slice(0, MAX_TURN_QUESTION_CHARS) : null;
+  const questionDigest =
+    normalizeOptionalText(raw, 'question_digest', 200) ??
+    (rawQuestion !== null && rawQuestion.length > 0 ? sha256(rawQuestion) : null);
+  const occurredAt =
+    raw.occurred_at === undefined || raw.occurred_at === null ? now : normalizeTimestamp(raw.occurred_at, 'occurred_at');
+  const sessionId = normalizeOptionalText(raw, 'session_id', 200);
+  const turn = normalizeOptionalInteger(raw, 'turn');
+  const attempt = normalizeOptionalInteger(raw, 'attempt');
+  const completionRequestId = normalizeOptionalText(raw, 'completion_request_id', 300);
+  const runId = normalizeOptionalText(raw, 'run_id', 200);
+  const answerRunId = normalizeOptionalText(raw, 'answer_run_id', 200);
+  let recordId = normalizeOptionalText(raw, 'record_id', 200);
+  if (recordId === null) {
+    const digest = sha256({
+      version: 1,
+      host,
+      project_root: projectRoot,
+      session_id: sessionId,
+      turn,
+      attempt,
+      completion_request_id: completionRequestId,
+      run_id: runId,
+      answer_run_id: answerRunId,
+      kind,
+      question_digest: questionDigest,
+    });
+    recordId = `wv_${digest.slice('sha256:'.length, 'sha256:'.length + 32)}`;
+  }
+  return {
+    record_id: recordId,
+    host,
+    project_root: projectRoot,
+    workspace: normalizeOptionalText(raw, 'workspace', 1000),
+    session_id: sessionId,
+    turn,
+    attempt,
+    turn_start_seq: normalizeOptionalInteger(raw, 'turn_start_seq'),
+    question,
+    question_digest: questionDigest,
+    kind,
+    read_only: normalizeOptionalBoolean(raw, 'read_only', false),
+    mode,
+    completion_request_id: completionRequestId,
+    run_id: runId,
+    verdict,
+    action: normalizeOptionalText(raw, 'action', 100),
+    enforced: normalizeOptionalBoolean(raw, 'enforced', false),
+    completion_status: normalizeOptionalText(raw, 'completion_status', 100),
+    answer_verdict: answerVerdict,
+    answer_status: normalizeOptionalText(raw, 'answer_status', 100),
+    answer_run_id: answerRunId,
+    summary: normalizeOptionalText(raw, 'summary', MAX_TURN_SUMMARY_CHARS),
+    missing_conditions: normalizeMissingConditions(raw.missing_conditions),
+    duration_ms: normalizeOptionalInteger(raw, 'duration_ms'),
+    created_at: occurredAt,
+  };
+}
+
+function parseTurnVerificationRow(row: TurnVerificationRow): TurnVerificationRecord {
+  return {
+    record_id: row.record_id,
+    host: row.host,
+    project_root: row.project_root,
+    workspace: row.workspace,
+    session_id: row.session_id,
+    turn: row.turn,
+    attempt: row.attempt,
+    turn_start_seq: row.turn_start_seq,
+    question: row.question,
+    question_digest: row.question_digest,
+    kind: row.kind,
+    read_only: Boolean(row.read_only),
+    mode: row.mode,
+    completion_request_id: row.completion_request_id,
+    run_id: row.run_id,
+    verdict: row.verdict,
+    action: row.action,
+    enforced: Boolean(row.enforced),
+    completion_status: row.completion_status,
+    answer_verdict: row.answer_verdict,
+    answer_status: row.answer_status,
+    answer_run_id: row.answer_run_id,
+    summary: row.summary,
+    missing_conditions: JSON.parse(row.missing_conditions_json) as TurnVerificationMissingCondition[],
+    duration_ms: row.duration_ms,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function sameTurnVerificationValues(
+  existing: TurnVerificationRecord,
+  incoming: Omit<TurnVerificationRecord, 'updated_at'>,
+): boolean {
+  const fields: Array<keyof Omit<TurnVerificationRecord, 'updated_at' | 'created_at'>> = [
+    'record_id',
+    'host',
+    'project_root',
+    'workspace',
+    'session_id',
+    'turn',
+    'attempt',
+    'turn_start_seq',
+    'question',
+    'question_digest',
+    'kind',
+    'read_only',
+    'mode',
+    'completion_request_id',
+    'run_id',
+    'verdict',
+    'action',
+    'enforced',
+    'completion_status',
+    'answer_verdict',
+    'answer_status',
+    'answer_run_id',
+    'summary',
+    'duration_ms',
+  ];
+  for (const field of fields) {
+    if (existing[field] !== incoming[field]) return false;
+  }
+  return canonicalJson(existing.missing_conditions) === canonicalJson(incoming.missing_conditions);
 }
 
 export class Store {
@@ -1804,6 +2175,157 @@ export class Store {
     return this.db
       .prepare('SELECT id, task_id, run_id, statement, provenance, created_at FROM claims WHERE task_id = ? ORDER BY created_at, id')
       .all(taskId) as ClaimRecord[];
+  }
+
+  upsertTurnVerification(
+    raw: unknown,
+    options: NormalizeTurnVerificationOptions = {},
+  ): TurnVerificationUpsertResult {
+    const now = options.now ?? this.now();
+    const incoming = normalizeTurnVerificationInput(raw, {
+      now,
+      ...(options.defaultProjectRoot === undefined ? {} : { defaultProjectRoot: options.defaultProjectRoot }),
+    });
+    const existing = this.getTurnVerification(incoming.record_id);
+    if (existing === null) {
+      this.db
+        .prepare(
+          `INSERT INTO turn_verifications (
+            record_id, host, project_root, workspace, session_id, turn, attempt, turn_start_seq,
+            question, question_digest, kind, read_only, mode, completion_request_id, run_id,
+            verdict, action, enforced, completion_status, answer_verdict, answer_status,
+            answer_run_id, summary, missing_conditions_json, duration_ms, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          incoming.record_id,
+          incoming.host,
+          incoming.project_root,
+          incoming.workspace,
+          incoming.session_id,
+          incoming.turn,
+          incoming.attempt,
+          incoming.turn_start_seq,
+          incoming.question,
+          incoming.question_digest,
+          incoming.kind,
+          incoming.read_only ? 1 : 0,
+          incoming.mode,
+          incoming.completion_request_id,
+          incoming.run_id,
+          incoming.verdict,
+          incoming.action,
+          incoming.enforced ? 1 : 0,
+          incoming.completion_status,
+          incoming.answer_verdict,
+          incoming.answer_status,
+          incoming.answer_run_id,
+          incoming.summary,
+          canonicalJson(incoming.missing_conditions),
+          incoming.duration_ms,
+          incoming.created_at,
+          now,
+        );
+      return { status: 'recorded', record: this.getTurnVerification(incoming.record_id) as TurnVerificationRecord };
+    }
+    if (sameTurnVerificationValues(existing, incoming)) {
+      return { status: 'unchanged', record: existing };
+    }
+    this.db
+      .prepare(
+        `UPDATE turn_verifications SET
+          host = ?, project_root = ?, workspace = ?, session_id = ?, turn = ?, attempt = ?, turn_start_seq = ?,
+          question = ?, question_digest = ?, kind = ?, read_only = ?, mode = ?, completion_request_id = ?,
+          run_id = ?, verdict = ?, action = ?, enforced = ?, completion_status = ?, answer_verdict = ?,
+          answer_status = ?, answer_run_id = ?, summary = ?, missing_conditions_json = ?, duration_ms = ?,
+          updated_at = ?
+         WHERE record_id = ?`,
+      )
+      .run(
+        incoming.host,
+        incoming.project_root,
+        incoming.workspace,
+        incoming.session_id,
+        incoming.turn,
+        incoming.attempt,
+        incoming.turn_start_seq,
+        incoming.question,
+        incoming.question_digest,
+        incoming.kind,
+        incoming.read_only ? 1 : 0,
+        incoming.mode,
+        incoming.completion_request_id,
+        incoming.run_id,
+        incoming.verdict,
+        incoming.action,
+        incoming.enforced ? 1 : 0,
+        incoming.completion_status,
+        incoming.answer_verdict,
+        incoming.answer_status,
+        incoming.answer_run_id,
+        incoming.summary,
+        canonicalJson(incoming.missing_conditions),
+        incoming.duration_ms,
+        now,
+        incoming.record_id,
+      );
+    return { status: 'updated', record: this.getTurnVerification(incoming.record_id) as TurnVerificationRecord };
+  }
+
+  getTurnVerification(recordId: string): TurnVerificationRecord | null {
+    const row = this.db.prepare('SELECT * FROM turn_verifications WHERE record_id = ?').get(recordId) as
+      | TurnVerificationRow
+      | undefined;
+    return row ? parseTurnVerificationRow(row) : null;
+  }
+
+  listTurnVerifications(filter: TurnVerificationFilter = {}): TurnVerificationRecord[] {
+    if (filter.limit !== undefined && (!Number.isInteger(filter.limit) || filter.limit < 0)) {
+      throw new StorageError('TURN_VERIFICATION_QUERY_INVALID', 'limit must be a non-negative integer');
+    }
+    if (filter.offset !== undefined && (!Number.isInteger(filter.offset) || filter.offset < 0)) {
+      throw new StorageError('TURN_VERIFICATION_QUERY_INVALID', 'offset must be a non-negative integer');
+    }
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (filter.from !== undefined) {
+      where.push('created_at >= ?');
+      params.push(filter.from);
+    }
+    if (filter.to !== undefined) {
+      where.push('created_at <= ?');
+      params.push(filter.to);
+    }
+    if (filter.verdict !== undefined) {
+      where.push('verdict = ?');
+      params.push(filter.verdict);
+    }
+    if (filter.kind !== undefined) {
+      where.push('kind = ?');
+      params.push(filter.kind);
+    }
+    if (filter.projectRoot !== undefined) {
+      where.push('project_root = ?');
+      params.push(filter.projectRoot);
+    }
+    if (filter.sessionId !== undefined) {
+      where.push('session_id = ?');
+      params.push(filter.sessionId);
+    }
+    let sql = `SELECT * FROM turn_verifications${where.length > 0 ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, record_id DESC`;
+    if (filter.limit !== undefined) {
+      sql += ' LIMIT ?';
+      params.push(filter.limit);
+      if (filter.offset !== undefined) {
+        sql += ' OFFSET ?';
+        params.push(filter.offset);
+      }
+    } else if (filter.offset !== undefined) {
+      sql += ' LIMIT -1 OFFSET ?';
+      params.push(filter.offset);
+    }
+    const rows = this.db.prepare(sql).all(...params) as TurnVerificationRow[];
+    return rows.map(parseTurnVerificationRow);
   }
 
   getReport(runId: string): RunReport | null {

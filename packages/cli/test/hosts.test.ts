@@ -155,7 +155,7 @@ test('host setup --host all --write installs Claude Code, Hermes, Qoder CN, Trae
   assert.equal(hermesConfig.mode, 'audit');
   assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/plugin.yaml')));
   assert.ok(existsSync(path.join(home, '.hermes/plugins/assay/__init__.py')));
-  for (const relative of ['index.js', 'package.json', 'cordis.patch.yml']) {
+  for (const relative of ['index.js', 'client.js', 'icon.svg', 'package.json', 'cordis.patch.yml']) {
     assert.ok(existsSync(path.join(home, '.dsh/plugins/assay', relative)), `missing dsh plugin ${relative}`);
   }
   const dshConfig = JSON.parse(await readFile(path.join(project, '.assay/deepseek-harness.json'), 'utf8'));
@@ -191,14 +191,26 @@ test('host setup --host deepseek-harness --write installs the Cordis plugin, con
   assert.equal(result.status, 0, result.stderr);
   assert.ok(existsSync(path.join(project, '.dsh/skills/assay/SKILL.md')));
   assert.ok(existsSync(path.join(project, '.agents/skills/assay/SKILL.md')));
-  for (const relative of ['index.js', 'package.json', 'cordis.patch.yml']) {
+  for (const relative of ['index.js', 'client.js', 'icon.svg', 'package.json', 'cordis.patch.yml']) {
     assert.ok(existsSync(path.join(home, '.dsh/plugins/assay', relative)), `missing plugin ${relative}`);
   }
   const pluginPkg = JSON.parse(await readFile(path.join(home, '.dsh/plugins/assay/package.json'), 'utf8'));
-  assert.deepEqual(pluginPkg.dsh, { bundle: { patch: './cordis.patch.yml' } });
+  assert.deepEqual(pluginPkg.dsh?.bundle, { patch: './cordis.patch.yml' });
+  assert.equal(pluginPkg.dsh?.client?.platform, 'web');
+  assert.equal(pluginPkg.exports?.['./client'], './client.js');
+  assert.equal(pluginPkg.main, 'index.js');
+  assert.ok(pluginPkg.files.includes('client.js'));
+  assert.ok(pluginPkg.files.includes('icon.svg'));
   const pluginJs = await readFile(path.join(home, '.dsh/plugins/assay/index.js'), 'utf8');
   assert.match(pluginJs, /agent\/turn-stopping/);
   assert.match(pluginJs, /steer/);
+  const pluginClient = await readFile(path.join(home, '.dsh/plugins/assay/client.js'), 'utf8');
+  assert.match(pluginClient, /__ModuleLoader__\.load/);
+  assert.match(pluginClient, /id:\s*"assay-dsh-plugin"/);
+  assert.match(pluginClient, /sidebar\.panellist/);
+  assert.match(pluginClient, /assay-workbench/);
+  const pluginIcon = await readFile(path.join(home, '.dsh/plugins/assay/icon.svg'), 'utf8');
+  assert.match(pluginIcon, /^<svg[\s\S]*<\/svg>\s*$/);
 
   const config = JSON.parse(await readFile(path.join(project, '.assay/deepseek-harness.json'), 'utf8'));
   assert.equal(config.project_root, path.resolve(project));

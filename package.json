@@ -12,7 +12,7 @@
     "packages/adapters/*"
   ],
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && tsc -p packages/adapters/deepseek-harness/tsconfig.client.json && node scripts/build-dsh-client.mjs",
     "build:bundle": "node scripts/bundle-cli.mjs",
     "verify:package": "node scripts/verify-cli-package.mjs",
     "setup": "npm ci && npm run build && npm link",
@@ -55,7 +55,8 @@
     "fixtures:check:p1": "node fixtures/p1/hash-fixtures.mjs --check",
     "capabilities": "node scripts/dump-capabilities.mjs",
     "assay": "node packages/cli/dist/index.js",
-    "onboard": "node packages/cli/dist/index.js onboard"
+    "onboard": "node packages/cli/dist/index.js onboard",
+    "typecheck:client": "tsc -p packages/adapters/deepseek-harness/tsconfig.client.json"
   },
   "engines": {
     "node": ">=22.16.0"

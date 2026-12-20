@@ -489,4 +489,45 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_enterprise_audit_tenant ON enterprise_audit(tenant_id, id);
     `,
   },
+  {
+    version: 8,
+    sql: `
+      -- Workbench turn ledger: one row per verified completion boundary attempt.
+      -- The record id is deterministic so adapter retries update in place.
+      CREATE TABLE IF NOT EXISTS turn_verifications (
+        record_id TEXT PRIMARY KEY,
+        host TEXT NOT NULL,
+        project_root TEXT NOT NULL,
+        workspace TEXT,
+        session_id TEXT,
+        turn INTEGER CHECK (turn IS NULL OR turn >= 0),
+        attempt INTEGER CHECK (attempt IS NULL OR attempt >= 0),
+        turn_start_seq INTEGER CHECK (turn_start_seq IS NULL OR turn_start_seq >= 0),
+        question TEXT,
+        question_digest TEXT,
+        kind TEXT NOT NULL CHECK (kind IN ('pack', 'answer', 'gate_fault', 'conflict', 'refused')),
+        read_only INTEGER NOT NULL DEFAULT 0 CHECK (read_only IN (0, 1)),
+        mode TEXT NOT NULL DEFAULT 'audit' CHECK (mode IN ('audit', 'enforce')),
+        completion_request_id TEXT,
+        run_id TEXT,
+        verdict TEXT NOT NULL CHECK (verdict IN ('PASS', 'FAILED', 'UNKNOWN')),
+        action TEXT,
+        enforced INTEGER NOT NULL DEFAULT 0 CHECK (enforced IN (0, 1)),
+        completion_status TEXT,
+        answer_verdict TEXT CHECK (answer_verdict IS NULL OR answer_verdict IN ('PASS', 'FAILED', 'UNKNOWN')),
+        answer_status TEXT,
+        answer_run_id TEXT,
+        summary TEXT,
+        missing_conditions_json TEXT NOT NULL DEFAULT '[]',
+        duration_ms INTEGER CHECK (duration_ms IS NULL OR duration_ms >= 0),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_turn_verifications_created ON turn_verifications(created_at);
+      CREATE INDEX IF NOT EXISTS idx_turn_verifications_verdict ON turn_verifications(verdict, created_at);
+      CREATE INDEX IF NOT EXISTS idx_turn_verifications_session ON turn_verifications(session_id, created_at);
+      CREATE INDEX IF NOT EXISTS idx_turn_verifications_project ON turn_verifications(project_root, created_at);
+    `,
+  },
 ];

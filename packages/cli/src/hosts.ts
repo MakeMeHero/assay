@@ -521,6 +521,8 @@ export async function installHermesPlugin(options: {
 
 export interface DeepSeekHarnessPluginTemplate {
   indexJs: string;
+  clientJs: string;
+  iconSvg: string;
   packageJson: string;
   patchYml: string;
 }
@@ -531,28 +533,34 @@ export async function readDeepSeekHarnessPluginTemplate(): Promise<DeepSeekHarne
     {
       dir: path.resolve(packageRoot, '..', 'adapters', 'deepseek-harness'),
       index: path.join('dist', 'index.js'),
+      client: path.join('dist', 'client.js'),
+      icon: 'icon.svg',
       pkg: 'dsh-plugin-package.json',
     },
     {
       dir: path.join(packageRoot, 'deepseek-harness'),
       index: 'index.js',
+      client: 'client.js',
+      icon: 'icon.svg',
       pkg: 'package.json',
     },
   ];
   for (const candidate of candidates) {
     try {
-      const [indexJs, packageJson, patchYml] = await Promise.all([
+      const [indexJs, clientJs, iconSvg, packageJson, patchYml] = await Promise.all([
         readFile(path.join(candidate.dir, candidate.index), 'utf8'),
+        readFile(path.join(candidate.dir, candidate.client), 'utf8'),
+        readFile(path.join(candidate.dir, candidate.icon), 'utf8'),
         readFile(path.join(candidate.dir, candidate.pkg), 'utf8'),
         readFile(path.join(candidate.dir, 'cordis.patch.yml'), 'utf8'),
       ]);
-      return { indexJs, packageJson, patchYml };
+      return { indexJs, clientJs, iconSvg, packageJson, patchYml };
     } catch {
       // try next candidate
     }
   }
   throw new Error(
-    `DeepSeek Harness plugin assets not found; looked in: ${candidates.map((item) => item.dir).join(', ')}`,
+    `DeepSeek Harness plugin assets not found; looked in: ${candidates.map((item) => item.dir).join(', ')} (run "npm run build" to generate client.js)`,
   );
 }
 
@@ -589,6 +597,8 @@ export async function installDeepSeekHarnessPlugin(options: {
   const template = await readDeepSeekHarnessPluginTemplate();
   const pluginDir = path.join(deepseekHarnessHome(), 'plugins', 'assay');
   const changedIndex = await writeFileIfChanged(path.join(pluginDir, 'index.js'), template.indexJs);
+  const changedClient = await writeFileIfChanged(path.join(pluginDir, 'client.js'), template.clientJs);
+  const changedIcon = await writeFileIfChanged(path.join(pluginDir, 'icon.svg'), template.iconSvg);
   const changedPkg = await writeFileIfChanged(path.join(pluginDir, 'package.json'), template.packageJson);
   const changedBundlePatch = await writeFileIfChanged(path.join(pluginDir, 'cordis.patch.yml'), template.patchYml);
 
@@ -662,7 +672,7 @@ export async function installDeepSeekHarnessPlugin(options: {
     pluginDir,
     configFile,
     patchFile,
-    changed: changedIndex || changedPkg || changedBundlePatch || changedConfig || changedPatch,
+    changed: changedIndex || changedClient || changedIcon || changedPkg || changedBundlePatch || changedConfig || changedPatch,
   };
 }
 

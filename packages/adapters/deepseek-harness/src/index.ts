@@ -23,7 +23,8 @@
 
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 export const name = 'assay-deepseek-harness';
@@ -35,6 +36,24 @@ export const ADAPTER_NAME = '@assay/adapter-deepseek-harness';
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
 const MAX_FEEDBACK_CHARS = 6000;
+const WORKBENCH_ROUTE_PATH = '/api/assay-workbench/overview';
+const WORKBENCH_PROJECTS_FILE = 'projects.json';
+const WORKBENCH_MAX_PROJECTS = 100;
+const WORKBENCH_QUESTION_PREVIEW_CHARS = 500;
+const WORKBENCH_SUMMARY_CHARS = 500;
+const WORKBENCH_CACHE_TTL_MS = 5000;
+const WORKBENCH_CACHE_MAX_ENTRIES = 200;
+const WORKBENCH_MAX_CONCURRENCY = 4;
+const WORKBENCH_QUERY_TIMEOUT_SECONDS = 20;
+const WORKBENCH_CLI_LIMIT = 500;
+const WORKBENCH_DEFAULT_LIMIT = 100;
+const WORKBENCH_SEARCH_MAX_CHARS = 200;
+const WORKBENCH_QUERY_RANGES = ['today', '7d', '30d', 'all'] as const;
+type WorkbenchQueryRange = (typeof WORKBENCH_QUERY_RANGES)[number];
+const WORKBENCH_STATUSES = ['PASS', 'FAILED', 'UNKNOWN'] as const;
+type WorkbenchVerdict = (typeof WORKBENCH_STATUSES)[number];
+const WORKBENCH_KINDS = ['pack', 'answer', 'gate_fault', 'conflict', 'refused'] as const;
+type WorkbenchRecordKind = (typeof WORKBENCH_KINDS)[number];
 
 /**
  * DSH built-in tools that never mutate the workspace. Any other tool (edit,
@@ -93,6 +112,8 @@ export interface DshRuntime {
   loadConfig(cwd: string): DshConfig | null;
   runAssay(config: DshConfig, args: string[], inputText?: string): Promise<AssayProcessResult>;
   logger: DshLogger;
+  workbenchDir?: string;
+  explicitConfigPath?: string;
 }
 
 export interface DshContentBlock {
@@ -189,6 +210,8 @@ export interface TurnSnapshot {
   read_only: boolean;
   assistant_count: number;
   tool_names: string[];
+  turn_start_seq: number | null;
+  question_seq: number | null;
 }
 
 export type TurnStoppingAction = 'allow' | 'block' | 'request_review' | 'unverified' | 'refused' | 'error';
@@ -216,6 +239,9 @@ export interface TurnStoppingOutcome {
 export interface DshPluginConfig {
   config_path?: string;
   configPath?: string;
+  project_root?: string;
+  workbench_dir?: string;
+  dsh_home?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -356,6 +382,117 @@ export function loadDshConfig(cwd: string, explicitPath?: string, logger: DshLog
   }
 }
 
+export interface WorkbenchProjectRegistryEntry {
+  project_root: string;
+  config_path: string;
+  last_used_at: string;
+}
+
+export interface WorkbenchProjectRegistry {
+  spec_version: '0.1.0';
+  projects: WorkbenchProjectRegistryEntry[];
+}
+
+export function resolveWorkbenchDir(
+  options: { workbenchDir?: string; dshHome?: string; env?: NodeJS.ProcessEnv } = {},
+): string {
+  const explicit = options.workbenchDir?.trim();
+  if (explicit) return path.resolve(explicit);
+  const env = options.env ?? process.env;
+  const configuredHome = options.dshHome?.trim() || env.DSH_HOME?.trim();
+  if (configuredHome) return path.join(path.resolve(configuredHome), 'plugins', 'assay');
+  return path.join(homedir(), '.dsh', 'plugins', 'assay');
+}
+
+function projectRootKey(root: string): string {
+  const resolved = path.resolve(root);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+export function readWorkbenchProjectRegistry(workbenchDir: string): WorkbenchProjectRegistryEntry[] {
+  const file = path.join(path.resolve(workbenchDir), WORKBENCH_PROJECTS_FILE);
+  if (!existsSync(file)) return [];
+  try {
+    const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (!isRecord(raw) || !Array.isArray(raw.projects)) return [];
+    const seen = new Set<string>();
+    const entries: WorkbenchProjectRegistryEntry[] = [];
+    for (const item of raw.projects) {
+      if (!isRecord(item)) continue;
+      if (typeof item.project_root !== 'string' || item.project_root.trim().length === 0) continue;
+      const root = path.resolve(item.project_root.trim());
+      const key = projectRootKey(root);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      entries.push({
+        project_root: root,
+        config_path:
+          typeof item.config_path === 'string' && item.config_path.trim().length > 0
+            ? item.config_path.trim()
+            : path.join(root, '.assay', 'deepseek-harness.json'),
+        last_used_at:
+          typeof item.last_used_at === 'string' && Number.isFinite(Date.parse(item.last_used_at))
+            ? item.last_used_at
+            : '',
+      });
+    }
+    return entries;
+  } catch {
+    return [];
+  }
+}
+
+export function writeWorkbenchProjectRegistry(
+  workbenchDir: string,
+  entry: WorkbenchProjectRegistryEntry,
+): WorkbenchProjectRegistryEntry[] {
+  const dir = path.resolve(workbenchDir);
+  const file = path.join(dir, WORKBENCH_PROJECTS_FILE);
+  const projectRoot = path.resolve(entry.project_root);
+  const key = projectRootKey(projectRoot);
+  const existing = readWorkbenchProjectRegistry(dir);
+  const merged = [
+    {
+      project_root: projectRoot,
+      config_path: path.resolve(entry.config_path),
+      last_used_at: entry.last_used_at,
+    },
+    ...existing.filter((item) => projectRootKey(item.project_root) !== key),
+  ]
+    .sort((left, right) => right.last_used_at.localeCompare(left.last_used_at))
+    .slice(0, WORKBENCH_MAX_PROJECTS);
+  const document: WorkbenchProjectRegistry = { spec_version: '0.1.0', projects: merged };
+  mkdirSync(dir, { recursive: true });
+  const temp = path.join(dir, `.projects.${process.pid}.${randomUUID()}.tmp`);
+  writeFileSync(temp, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
+  try {
+    renameSync(temp, file);
+  } catch (error) {
+    try {
+      unlinkSync(temp);
+    } catch {
+      // The temp file is best-effort cleanup; the original error is more useful.
+    }
+    throw error;
+  }
+  return merged;
+}
+
+function registerSessionProject(runtime: DshRuntime, config: DshConfig, cwd: string): void {
+  if (!runtime.workbenchDir) return;
+  try {
+    const projectRoot = path.resolve(cwd, config.project_root);
+    const configFile = resolveConfigPath(cwd, runtime.explicitConfigPath) ?? path.join(cwd, '.assay', 'deepseek-harness.json');
+    writeWorkbenchProjectRegistry(runtime.workbenchDir, {
+      project_root: projectRoot,
+      config_path: path.resolve(configFile),
+      last_used_at: runtime.now(),
+    });
+  } catch (error) {
+    runtime.logger.warn(`Assay: project registry update failed: ${describeError(error)}`);
+  }
+}
+
 function quoteWindowsArg(value: string): string {
   return /[\s"]/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
 }
@@ -427,14 +564,18 @@ function runProcess(
 }
 
 export function createNodeRuntime(
-  options: Partial<DshRuntime> & { explicitConfigPath?: string } = {},
+  options: Partial<DshRuntime> & { explicitConfigPath?: string; workbenchDir?: string; dshHome?: string } = {},
 ): DshRuntime {
   const logger = options.logger ?? defaultLogger();
+  const workbenchDir =
+    options.workbenchDir ??
+    resolveWorkbenchDir(options.dshHome === undefined ? {} : { dshHome: options.dshHome });
+  const explicitConfigPath = options.explicitConfigPath;
   return {
     now: options.now ?? (() => new Date().toISOString()),
     loadConfig:
       options.loadConfig ??
-      ((cwd) => loadDshConfig(cwd, options.explicitConfigPath, logger)),
+      ((cwd) => loadDshConfig(cwd, explicitConfigPath, logger)),
     runAssay:
       options.runAssay ??
       ((config, args, inputText) => {
@@ -447,6 +588,8 @@ export function createNodeRuntime(
         );
       }),
     logger,
+    workbenchDir,
+    ...(explicitConfigPath === undefined ? {} : { explicitConfigPath }),
   };
 }
 
@@ -474,17 +617,26 @@ export function extractTurnSnapshot(events: readonly DshEventEnvelope[], turn: n
   let question = '';
   let answer = '';
   let assistantCount = 0;
+  let turnStartSeq: number | null = null;
+  let questionSeq: number | null = null;
   const toolNames: string[] = [];
   for (const event of events) {
     if (!isRecord(event)) continue;
     const data = isRecord(event.data) ? event.data : {};
     const eventTurn = typeof data.turn === 'number' && Number.isFinite(data.turn) ? data.turn : null;
     const inTurn = eventTurn === null || eventTurn === turn;
-    if (event.type === 'user/message') {
+    const seq =
+      typeof event.seq === 'number' && Number.isInteger(event.seq) && event.seq >= 0 ? event.seq : null;
+    if (event.type === 'turn/start') {
+      if (eventTurn === turn && seq !== null) turnStartSeq = seq;
+    } else if (event.type === 'user/message') {
       const source = isRecord(data.source) ? data.source : {};
       if (source.kind === 'user') {
         const text = extractText(data.content);
-        if (text.length > 0) question = text;
+        if (text.length > 0) {
+          question = text;
+          questionSeq = seq;
+        }
       }
     } else if (event.type === 'assistant/message') {
       const message = isRecord(data.message) ? data.message : {};
@@ -503,6 +655,8 @@ export function extractTurnSnapshot(events: readonly DshEventEnvelope[], turn: n
     read_only: toolNames.every((toolName) => READ_ONLY_TOOL_NAMES.has(toolName)),
     assistant_count: assistantCount,
     tool_names: toolNames,
+    turn_start_seq: turnStartSeq,
+    question_seq: questionSeq,
   };
 }
 
@@ -778,6 +932,7 @@ async function runAnswerGate(
   config: DshConfig,
   question: string,
   answer: string,
+  completionRequestId: string,
 ): Promise<Record<string, unknown> | null> {
   if (!question.trim() || !answer.trim()) return null;
   let result: AssayProcessResult;
@@ -785,7 +940,7 @@ async function runAnswerGate(
     result = await runtime.runAssay(
       config,
       ['answer', 'verify', '--workspace', config.workspace, '--json'],
-      JSON.stringify({ question, answer }),
+      JSON.stringify({ question, answer, completion_request_id: completionRequestId }),
     );
   } catch (error) {
     runtime.logger.warn(`Assay: answer verification invocation failed, 未验证: ${describeError(error)}`);
@@ -817,6 +972,137 @@ async function runAnswerGate(
   return parsed;
 }
 
+interface AnswerWorkbenchSummary {
+  mainVerdict: WorkbenchVerdict;
+  answerVerdict: WorkbenchVerdict | null;
+  answerStatus: string | null;
+  answerRunId: string | null;
+  summary: string | null;
+  missingConditions: DshMissingCondition[];
+}
+
+function normalizeWorkbenchVerdict(value: unknown): WorkbenchVerdict | null {
+  return value === 'PASS' || value === 'FAILED' || value === 'UNKNOWN' ? value : null;
+}
+
+function summarizeAnswerForWorkbench(answer: Record<string, unknown> | null): AnswerWorkbenchSummary {
+  if (answer === null) {
+    return {
+      mainVerdict: 'UNKNOWN',
+      answerVerdict: null,
+      answerStatus: null,
+      answerRunId: null,
+      summary: null,
+      missingConditions: [],
+    };
+  }
+  const rawStatus = typeof answer.status === 'string' && answer.status.trim().length > 0 ? answer.status.trim() : null;
+  const judgeRequired = rawStatus?.toUpperCase() === 'JUDGE_REQUIRED';
+  const verdict = normalizeWorkbenchVerdict(answer.verdict);
+  const answerVerdict = judgeRequired ? null : verdict;
+  const decision = isRecord(answer.decision) ? answer.decision : null;
+  const feedback = decision !== null && isRecord(decision.feedback) ? decision.feedback : null;
+  const rawSummary = feedback !== null && typeof feedback.summary === 'string' && feedback.summary.trim().length > 0
+    ? feedback.summary.trim()
+    : null;
+  const missingConditions =
+    feedback !== null && Array.isArray(feedback.missing_conditions)
+      ? (feedback.missing_conditions.filter(isRecord) as DshMissingCondition[]).slice(0, 20)
+      : [];
+  return {
+    mainVerdict: judgeRequired ? 'UNKNOWN' : (answerVerdict ?? 'UNKNOWN'),
+    answerVerdict,
+    answerStatus: judgeRequired ? 'JUDGE_REQUIRED' : (rawStatus ?? (verdict === null ? null : 'FINAL')),
+    answerRunId:
+      typeof answer.run_id === 'string' && answer.run_id.trim().length > 0 ? answer.run_id.trim() : null,
+    summary: rawSummary,
+    missingConditions,
+  };
+}
+
+function sanitizeWorkbenchMissingConditions(raw: readonly DshMissingCondition[]): DshMissingCondition[] {
+  const result: DshMissingCondition[] = [];
+  for (const item of raw.slice(0, 20)) {
+    if (!isRecord(item)) continue;
+    const entry: DshMissingCondition = {};
+    const fields: Array<[keyof Pick<DshMissingCondition, 'check_id' | 'criterion_id' | 'expected' | 'actual' | 'execution_status' | 'reason'>, number]> = [
+      ['check_id', 200],
+      ['criterion_id', 200],
+      ['expected', 100],
+      ['actual', 100],
+      ['execution_status', 100],
+      ['reason', 500],
+    ];
+    for (const [field, maxLength] of fields) {
+      const value = item[field];
+      if (typeof value !== 'string') continue;
+      const trimmed = value.trim();
+      if (trimmed.length > 0) entry[field] = trimmed.slice(0, maxLength);
+    }
+    if (Array.isArray(item.evidence_refs)) {
+      const refs = item.evidence_refs
+        .filter((ref): ref is string => typeof ref === 'string')
+        .map((ref) => ref.trim().slice(0, 300))
+        .filter((ref) => ref.length > 0)
+        .slice(0, 10);
+      if (refs.length > 0) entry.evidence_refs = refs;
+    }
+    result.push(entry);
+  }
+  return result;
+}
+
+interface WorkbenchLedgerRecord {
+  host: string;
+  project_root: string;
+  workspace: string;
+  session_id: string;
+  turn: number;
+  attempt: number;
+  turn_start_seq: number | null;
+  question: string | null;
+  kind: WorkbenchRecordKind;
+  read_only: boolean;
+  mode: 'audit' | 'enforce';
+  completion_request_id: string | null;
+  run_id: string | null;
+  verdict: WorkbenchVerdict;
+  action: string | null;
+  enforced: boolean;
+  completion_status: string | null;
+  answer_verdict: WorkbenchVerdict | null;
+  answer_status: string | null;
+  answer_run_id: string | null;
+  summary: string | null;
+  missing_conditions: DshMissingCondition[];
+  duration_ms: number;
+  occurred_at: string;
+}
+
+async function recordWorkbenchTurn(
+  runtime: DshRuntime,
+  config: DshConfig,
+  record: WorkbenchLedgerRecord,
+): Promise<void> {
+  let result: AssayProcessResult;
+  try {
+    result = await runtime.runAssay(config, ['workbench', 'record'], JSON.stringify(record));
+  } catch (error) {
+    runtime.logger.warn(`Assay: workbench record failed (${record.session_id}#${record.turn}): ${describeError(error)}`);
+    return;
+  }
+  if (result.error) {
+    runtime.logger.warn(`Assay: workbench record failed (${record.session_id}#${record.turn}): ${result.error}`);
+    return;
+  }
+  if (result.code !== 0) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 500);
+    runtime.logger.warn(
+      `Assay: workbench record failed (${record.session_id}#${record.turn}, exit ${String(result.code)}): ${detail}`,
+    );
+  }
+}
+
 function createSteerMessage(text: string): DshUserMessage {
   return {
     id: randomUUID(),
@@ -841,6 +1127,7 @@ export async function handleSessionCreated(
   if (cwd === null) return;
   const config = runtime.loadConfig(cwd);
   if (config === null) return;
+  registerSessionProject(runtime, config, cwd);
   const sessionId = sessionIdOf(agent);
   const event = buildEvent(
     config,
@@ -885,6 +1172,7 @@ export async function handleTurnStopping(
   payload: TurnStoppingPayloadLike,
   runtime: DshRuntime,
 ): Promise<TurnStoppingOutcome> {
+  const startedAt = Date.now();
   const outcome = emptyOutcome();
   const agent = payload?.agent;
   if (!agent || typeof agent !== 'object') return outcome;
@@ -892,44 +1180,118 @@ export async function handleTurnStopping(
   if (cwd === null) return outcome;
   const config = runtime.loadConfig(cwd);
   if (config === null) return outcome;
-
-  if (config.dsh_version_range !== null && !isVersionSupported(config.dsh_version, config.dsh_version_range)) {
-    const message =
-      `Assay: DeepSeek Harness 版本 ${config.dsh_version} 超出声明范围 ` +
-      `>=${config.dsh_version_range.min} <${config.dsh_version_range.max_exclusive}，适配器拒绝加载（未验证）`;
-    runtime.logger.warn(message);
-    return { ...outcome, refused: true, action: 'refused', message };
-  }
+  registerSessionProject(runtime, config, cwd);
 
   const sessionId = sessionIdOf(agent);
   const turn = typeof payload.turn === 'number' && Number.isFinite(payload.turn) ? payload.turn : 0;
   const events = await readSessionEvents(agent.session);
   const snapshot = extractTurnSnapshot(events, turn);
   const completionRequestId = completionRequestIdFor(sessionId, turn, snapshot);
+  const questionPreview =
+    snapshot.question.trim().length > 0
+      ? snapshot.question.trim().slice(0, WORKBENCH_QUESTION_PREVIEW_CHARS)
+      : null;
+
+  const persist = async (
+    final: TurnStoppingOutcome,
+    details: {
+      kind: WorkbenchRecordKind;
+      verdict: WorkbenchVerdict;
+      read_only: boolean;
+      action: string | null;
+      enforced: boolean;
+      summary: string | null;
+      missing_conditions: DshMissingCondition[];
+      answer: Record<string, unknown> | null;
+    },
+  ): Promise<TurnStoppingOutcome> => {
+    const answerInfo = summarizeAnswerForWorkbench(details.answer);
+    await recordWorkbenchTurn(runtime, config, {
+      host: HOST,
+      project_root: config.project_root,
+      workspace: config.workspace,
+      session_id: sessionId,
+      turn,
+      attempt: snapshot.assistant_count,
+      turn_start_seq: snapshot.turn_start_seq,
+      question: questionPreview,
+      kind: details.kind,
+      read_only: details.read_only,
+      mode: config.mode,
+      completion_request_id: completionRequestId,
+      run_id: final.run_id,
+      verdict: details.verdict,
+      action: details.action,
+      enforced: details.enforced,
+      completion_status: final.completion_status,
+      answer_verdict: answerInfo.answerVerdict,
+      answer_status: answerInfo.answerStatus,
+      answer_run_id: answerInfo.answerRunId,
+      summary: details.summary === null ? null : details.summary.slice(0, WORKBENCH_SUMMARY_CHARS),
+      missing_conditions: sanitizeWorkbenchMissingConditions(details.missing_conditions),
+      duration_ms: Math.max(0, Date.now() - startedAt),
+      occurred_at: runtime.now(),
+    });
+    return final;
+  };
+
+  if (config.dsh_version_range !== null && !isVersionSupported(config.dsh_version, config.dsh_version_range)) {
+    const message =
+      `Assay: DeepSeek Harness 版本 ${config.dsh_version} 超出声明范围 ` +
+      `>=${config.dsh_version_range.min} <${config.dsh_version_range.max_exclusive}，适配器拒绝加载（未验证）`;
+    runtime.logger.warn(message);
+    return await persist(
+      { ...outcome, refused: true, action: 'refused', message },
+      {
+        kind: 'refused',
+        verdict: 'UNKNOWN',
+        read_only: snapshot.read_only,
+        action: 'refused',
+        enforced: false,
+        summary: message,
+        missing_conditions: [],
+        answer: null,
+      },
+    );
+  }
+
   const event = createCompletionEvent(config, sessionId, turn, snapshot, runtime.now());
   const ingest = await recordEvent(runtime, config, event);
   if (ingest === 'conflict') {
     const message = '协议冲突：同一事件键的负载摘要不一致，拒绝处理（未验证）';
     runtime.logger.warn(`Assay: ${message}`);
-    return {
-      ...outcome,
-      conflict: true,
-      verdict: 'UNKNOWN',
-      action: 'allow',
-      read_only: snapshot.read_only,
-      completion_request_id: completionRequestId,
-      message,
-    };
+    return await persist(
+      {
+        ...outcome,
+        conflict: true,
+        verdict: 'UNKNOWN',
+        action: 'allow',
+        read_only: snapshot.read_only,
+        completion_request_id: completionRequestId,
+        message,
+      },
+      {
+        kind: 'conflict',
+        verdict: 'UNKNOWN',
+        read_only: snapshot.read_only,
+        action: 'allow',
+        enforced: false,
+        summary: message,
+        missing_conditions: [],
+        answer: null,
+      },
+    );
   }
   const duplicate = ingest === 'duplicate';
 
   let answer: Record<string, unknown> | null = null;
   if (config.answer_verify && snapshot.question.length > 0 && snapshot.answer.length > 0) {
-    answer = await runAnswerGate(runtime, config, snapshot.question, snapshot.answer);
+    answer = await runAnswerGate(runtime, config, snapshot.question, snapshot.answer, completionRequestId);
   }
 
   if (snapshot.read_only) {
-    return {
+    const answerInfo = summarizeAnswerForWorkbench(answer);
+    const final: TurnStoppingOutcome = {
       ...outcome,
       duplicate,
       action: 'allow',
@@ -941,13 +1303,23 @@ export async function handleTurnStopping(
           ? '回复验证 PASS（只读轮次，未运行项目 Pack 门禁）'
           : '只读轮次：未运行项目 Pack 门禁（未验证）',
     };
+    return await persist(final, {
+      kind: 'answer',
+      verdict: answerInfo.mainVerdict,
+      read_only: true,
+      action: 'allow',
+      enforced: false,
+      summary: answerInfo.summary ?? final.message,
+      missing_conditions: answerInfo.missingConditions,
+      answer,
+    });
   }
 
   const gate = await runGate(runtime, config, completionRequestId);
   if (gate === null) {
     const message = '门禁故障，未强制/未验证';
     runtime.logger.warn(`Assay: ${message}`);
-    return {
+    const final: TurnStoppingOutcome = {
       ...outcome,
       ran: true,
       duplicate,
@@ -959,6 +1331,16 @@ export async function handleTurnStopping(
       answer,
       message,
     };
+    return await persist(final, {
+      kind: 'gate_fault',
+      verdict: 'UNKNOWN',
+      read_only: false,
+      action: 'allow',
+      enforced: false,
+      summary: message,
+      missing_conditions: [],
+      answer,
+    });
   }
 
   const decision: DshGateDecision = isRecord(gate.decision) ? gate.decision : {};
@@ -987,45 +1369,61 @@ export async function handleTurnStopping(
     answer,
   };
   const action = typeof decision.action === 'string' ? decision.action : '';
+  const ledgerAction = action.length > 0 ? action : null;
 
+  let final: TurnStoppingOutcome;
   if (action === 'deny_continue') {
     const reason = formatFeedback(decision);
     if (typeof agent.steer !== 'function') {
       const message = `未强制/未验证：宿主未提供 agent.steer，无法回到同一上下文修复。${feedback?.summary ?? ''}`;
       runtime.logger.warn(`Assay: ${message}`);
-      return { ...base, action: 'allow', enforced: false, degraded: true, message };
+      final = { ...base, action: 'allow', enforced: false, degraded: true, message };
+    } else {
+      try {
+        agent.steer(createSteerMessage(reason));
+        runtime.logger.info('Assay: 验证失败，已通过 agent.steer() 回到同一上下文继续修复');
+        final = { ...base, action: 'block', steered: true, message: reason };
+      } catch (error) {
+        const message = `Assay: steer 调用失败，未强制/未验证：${describeError(error)}`;
+        runtime.logger.warn(message);
+        final = { ...base, action: 'allow', enforced: false, degraded: true, fault: true, message };
+      }
     }
-    try {
-      agent.steer(createSteerMessage(reason));
-    } catch (error) {
-      const message = `Assay: steer 调用失败，未强制/未验证：${describeError(error)}`;
-      runtime.logger.warn(message);
-      return { ...base, action: 'allow', enforced: false, degraded: true, fault: true, message };
-    }
-    runtime.logger.info('Assay: 验证失败，已通过 agent.steer() 回到同一上下文继续修复');
-    return { ...base, action: 'block', steered: true, message: reason };
-  }
-  if (action === 'request_review') {
+  } else if (action === 'request_review') {
     const message = '未验证，需人工确认（轮次放行，但完成未验证）';
     runtime.logger.warn(`Assay: ${message}`);
-    return { ...base, action: 'request_review', message };
-  }
-  if (action === 'allow') {
+    final = { ...base, action: 'request_review', message };
+  } else if (action === 'allow') {
     const verified = decision.verdict === 'PASS' && base.completion_status === 'verified';
     const label = typeof decision.feedback?.display_label === 'string' ? decision.feedback.display_label : '';
     const message = verified ? label || '已验证（PASS）' : `${label || '未强制/未验证'}；完成未验证`;
     if (verified) runtime.logger.info(`Assay: ${message}`);
     else runtime.logger.warn(`Assay: ${message}`);
-    return { ...base, action: 'allow', message };
+    final = { ...base, action: 'allow', message };
+  } else {
+    const message = `Assay: 未知门禁动作 ${action || '<empty>'}，未强制/未验证`;
+    runtime.logger.warn(message);
+    final = { ...base, action: 'unverified', enforced: false, message };
   }
-  const message = `Assay: 未知门禁动作 ${action || '<empty>'}，未强制/未验证`;
-  runtime.logger.warn(message);
-  return { ...base, action: 'unverified', enforced: false, message };
+  const feedbackSummary =
+    feedback !== null && feedback.summary.trim().length > 0 ? feedback.summary.trim() : final.message;
+  return await persist(final, {
+    kind: 'pack',
+    verdict: base.verdict ?? 'UNKNOWN',
+    read_only: false,
+    action: ledgerAction ?? final.action,
+    enforced: final.enforced,
+    summary: feedbackSummary,
+    missing_conditions: feedback?.missing_conditions ?? [],
+    answer,
+  });
 }
 
 export interface CordisContextLike {
   on(event: string, listener: (...args: never[]) => unknown): void;
   get?(name: string): unknown;
+  inject?(deps: readonly string[], callback: (ctx: CordisContextLike) => unknown): unknown;
+  effect?(callback: () => unknown, label?: string): unknown;
 }
 
 export function isRootAgent(ctx: CordisContextLike, agent: DshAgentLike): boolean {
@@ -1040,10 +1438,758 @@ export function isRootAgent(ctx: CordisContextLike, agent: DshAgentLike): boolea
   return true;
 }
 
+export interface WorkbenchHttpRequest {
+  method?: string;
+  json?: () => Promise<unknown>;
+}
+
+export interface ParsedWorkbenchOverviewQuery {
+  range: WorkbenchQueryRange;
+  status: WorkbenchVerdict | null;
+  project: string | null;
+  search: string | null;
+  limit: number;
+}
+
+type ParseWorkbenchOverviewResult =
+  | { ok: true; value: ParsedWorkbenchOverviewQuery }
+  | { ok: false; message: string };
+
+export function parseWorkbenchOverviewRequest(raw: unknown): ParseWorkbenchOverviewResult {
+  if (!isRecord(raw)) return { ok: false, message: 'request body must be a JSON object' };
+  const allowedKeys = new Set(['range', 'status', 'project', 'search', 'limit']);
+  for (const key of Object.keys(raw)) {
+    if (!allowedKeys.has(key)) return { ok: false, message: `unknown field: ${key}` };
+  }
+  let range: WorkbenchQueryRange = 'all';
+  if (raw.range !== undefined && raw.range !== null) {
+    if (typeof raw.range !== 'string' || !(WORKBENCH_QUERY_RANGES as readonly string[]).includes(raw.range.trim())) {
+      return { ok: false, message: `range must be one of ${WORKBENCH_QUERY_RANGES.join(', ')}` };
+    }
+    range = raw.range.trim() as WorkbenchQueryRange;
+  }
+  let status: WorkbenchVerdict | null = null;
+  if (raw.status !== undefined && raw.status !== null) {
+    if (typeof raw.status !== 'string') return { ok: false, message: 'status must be a string' };
+    const normalized = raw.status.trim().toUpperCase();
+    if (!(WORKBENCH_STATUSES as readonly string[]).includes(normalized)) {
+      return { ok: false, message: `status must be one of ${WORKBENCH_STATUSES.join(', ')}` };
+    }
+    status = normalized as WorkbenchVerdict;
+  }
+  let project: string | null = null;
+  if (raw.project !== undefined && raw.project !== null) {
+    if (typeof raw.project !== 'string' || raw.project.trim().length === 0) {
+      return { ok: false, message: 'project must be a non-empty string' };
+    }
+    project = raw.project.trim();
+    if (project.length > 1000) return { ok: false, message: 'project must be at most 1000 characters' };
+  }
+  let search: string | null = null;
+  if (raw.search !== undefined && raw.search !== null) {
+    if (typeof raw.search !== 'string') return { ok: false, message: 'search must be a string' };
+    const trimmed = raw.search.trim();
+    if (trimmed.length > WORKBENCH_SEARCH_MAX_CHARS) {
+      return { ok: false, message: `search must be at most ${WORKBENCH_SEARCH_MAX_CHARS} characters` };
+    }
+    search = trimmed.length > 0 ? trimmed : null;
+  }
+  let limit = WORKBENCH_DEFAULT_LIMIT;
+  if (raw.limit !== undefined && raw.limit !== null) {
+    if (
+      typeof raw.limit !== 'number' ||
+      !Number.isInteger(raw.limit) ||
+      raw.limit < 1 ||
+      raw.limit > WORKBENCH_CLI_LIMIT
+    ) {
+      return { ok: false, message: `limit must be an integer between 1 and ${WORKBENCH_CLI_LIMIT}` };
+    }
+    limit = raw.limit;
+  }
+  return { ok: true, value: { range, status, project, search, limit } };
+}
+
+interface DiscoveredWorkbenchProject {
+  root: string;
+  name: string;
+}
+
+interface WorkbenchProjectSummary {
+  total: number;
+  pass: number;
+  failed: number;
+  unknown: number;
+  pass_rate: number | null;
+}
+
+interface WorkbenchKindStats {
+  total: number;
+  pass: number;
+  failed: number;
+  unknown: number;
+}
+
+interface WorkbenchDailyBucket extends WorkbenchKindStats {
+  date: string;
+}
+
+interface WorkbenchProjectOverview extends WorkbenchKindStats {
+  project_root: string;
+  name: string;
+  pass_rate: number | null;
+}
+
+type CliWorkbenchPayload = Record<string, unknown> & {
+  overview: Record<string, unknown>;
+  records: unknown[];
+};
+
+interface ProjectQueryOutcome {
+  root: string;
+  name: string;
+  ok: boolean;
+  error: { code: string; message: string } | null;
+  data: CliWorkbenchPayload | null;
+}
+
+interface WorkbenchProjectCacheEntry {
+  fingerprint: string;
+  cachedAt: number;
+  data: CliWorkbenchPayload;
+}
+
+export interface WorkbenchOverviewHandlerOptions {
+  runtime: DshRuntime;
+  workbenchDir?: string;
+  projectRoot?: string | null;
+  fallbackConfig?: DshConfig | null;
+  workspaceRegistry?: () => unknown;
+  cacheTtlMs?: number;
+  maxConcurrency?: number;
+  queryTimeoutSeconds?: number;
+  now?: () => string;
+  nowMs?: () => number;
+}
+
+function workbenchJsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+function workbenchErrorResponse(status: number, code: string, message: string): Response {
+  return workbenchJsonResponse(status, { ok: false, error: { code, message } });
+}
+
+function isAssayProjectRoot(root: string): boolean {
+  try {
+    if (!statSync(root).isDirectory()) return false;
+  } catch {
+    return false;
+  }
+  return (
+    existsSync(path.join(root, '.assay', 'assay.db')) ||
+    existsSync(path.join(root, 'assay.config.json'))
+  );
+}
+
+function workspacePathFrom(item: unknown): string | null {
+  if (typeof item === 'string') return item.trim().length > 0 ? item : null;
+  if (!isRecord(item)) return null;
+  for (const key of ['path', 'project_root', 'projectRoot', 'root', 'cwd', 'workspacePath', 'workspace']) {
+    const value = item[key];
+    if (typeof value === 'string' && value.trim().length > 0) return value;
+  }
+  return null;
+}
+
+async function discoverWorkbenchProjects(
+  options: WorkbenchOverviewHandlerOptions,
+): Promise<DiscoveredWorkbenchProject[]> {
+  const candidates: string[] = [];
+  if (typeof options.projectRoot === 'string' && options.projectRoot.trim().length > 0) {
+    candidates.push(options.projectRoot.trim());
+  }
+  const workbenchDir = options.workbenchDir ?? options.runtime.workbenchDir;
+  if (workbenchDir) {
+    for (const entry of readWorkbenchProjectRegistry(workbenchDir)) candidates.push(entry.project_root);
+  }
+  if (typeof options.workspaceRegistry === 'function') {
+    try {
+      const list = await options.workspaceRegistry();
+      const items = Array.isArray(list)
+        ? list
+        : isRecord(list) && Array.isArray(list.workspaces)
+          ? list.workspaces
+          : isRecord(list) && Array.isArray(list.items)
+            ? list.items
+            : [];
+      for (const item of items) {
+        const workspacePath = workspacePathFrom(item);
+        if (workspacePath !== null) candidates.push(workspacePath);
+      }
+    } catch (error) {
+      options.runtime.logger.warn(`Assay: workspaceRegistry discovery failed: ${describeError(error)}`);
+    }
+  }
+  const seen = new Set<string>();
+  const discovered: DiscoveredWorkbenchProject[] = [];
+  for (const candidate of candidates) {
+    if (discovered.length >= WORKBENCH_MAX_PROJECTS) break;
+    const trimmed = candidate.trim();
+    if (trimmed.length === 0) continue;
+    const root = path.resolve(trimmed);
+    const key = projectRootKey(root);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!isAssayProjectRoot(root)) continue;
+    discovered.push({ root, name: path.basename(root) || root });
+  }
+  return discovered;
+}
+
+function selectWorkbenchProjects(
+  projects: readonly DiscoveredWorkbenchProject[],
+  project: string | null,
+): DiscoveredWorkbenchProject[] {
+  if (project === null) return [...projects];
+  const key = projectRootKey(project);
+  return projects.filter((item) => projectRootKey(item.root) === key || item.name === project);
+}
+
+function projectFingerprint(root: string): string {
+  const files = [
+    '.assay/assay.db',
+    '.assay/assay.db-wal',
+    '.assay/assay.db-shm',
+    '.assay/deepseek-harness.json',
+    'assay.config.json',
+  ];
+  return files
+    .map((rel) => {
+      try {
+        const stat = statSync(path.join(root, ...rel.split('/')));
+        return `${rel}:${stat.mtimeMs}:${stat.size}`;
+      } catch {
+        return `${rel}:-`;
+      }
+    })
+    .join('|');
+}
+
+function resolveProjectQueryConfig(
+  projectRoot: string,
+  options: WorkbenchOverviewHandlerOptions,
+): DshConfig {
+  const configFile = path.join(projectRoot, '.assay', 'deepseek-harness.json');
+  let config: DshConfig | null = null;
+  if (existsSync(configFile)) {
+    config = loadDshConfig(projectRoot, configFile, options.runtime.logger);
+    if (config === null) throw new Error('invalid .assay/deepseek-harness.json');
+  } else if (options.fallbackConfig) {
+    config = options.fallbackConfig;
+  } else {
+    throw new Error('missing .assay/deepseek-harness.json');
+  }
+  const timeoutLimit = options.queryTimeoutSeconds ?? WORKBENCH_QUERY_TIMEOUT_SECONDS;
+  return {
+    ...config,
+    project_root: projectRoot,
+    timeout_seconds: Math.max(1, Math.min(config.timeout_seconds, timeoutLimit)),
+  };
+}
+
+function parseCliWorkbenchPayload(raw: unknown): CliWorkbenchPayload | null {
+  if (!isRecord(raw) || !isRecord(raw.overview) || !Array.isArray(raw.records)) return null;
+  return raw as CliWorkbenchPayload;
+}
+
+async function queryWorkbenchProject(
+  project: DiscoveredWorkbenchProject,
+  query: ParsedWorkbenchOverviewQuery,
+  options: WorkbenchOverviewHandlerOptions,
+  cache: Map<string, WorkbenchProjectCacheEntry>,
+): Promise<ProjectQueryOutcome> {
+  const queryArgs = [
+    'workbench',
+    'query',
+    '--json',
+    '--range',
+    query.range,
+    '--limit',
+    String(WORKBENCH_CLI_LIMIT),
+    ...(query.status === null ? [] : ['--status', query.status]),
+    ...(query.search === null ? [] : ['--search', query.search]),
+  ];
+  const cacheKey = `${projectRootKey(project.root)}\u0000${query.range}\u0000${query.status ?? ''}\u0000${query.search ?? ''}`;
+  const fingerprint = projectFingerprint(project.root);
+  const nowMs = options.nowMs ? options.nowMs() : Date.now();
+  const cacheTtlMs = options.cacheTtlMs ?? WORKBENCH_CACHE_TTL_MS;
+  const cached = cache.get(cacheKey);
+  if (cached && cached.fingerprint === fingerprint && nowMs - cached.cachedAt < cacheTtlMs) {
+    return { root: project.root, name: project.name, ok: true, error: null, data: cached.data };
+  }
+  let config: DshConfig;
+  try {
+    config = resolveProjectQueryConfig(project.root, options);
+  } catch (error) {
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: { code: 'PROJECT_CONFIG_UNAVAILABLE', message: describeError(error) },
+      data: null,
+    };
+  }
+  let result: AssayProcessResult;
+  try {
+    result = await options.runtime.runAssay(config, queryArgs);
+  } catch (error) {
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: { code: 'PROJECT_QUERY_FAILED', message: describeError(error) },
+      data: null,
+    };
+  }
+  if (result.error) {
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: { code: 'PROJECT_QUERY_FAILED', message: result.error },
+      data: null,
+    };
+  }
+  if (result.code !== 0) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 500);
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: {
+        code: 'PROJECT_QUERY_FAILED',
+        message: `workbench query failed (exit ${String(result.code)})${detail.length > 0 ? `: ${detail}` : ''}`,
+      },
+      data: null,
+    };
+  }
+  const payload = parseCliWorkbenchPayload(parseLastJsonLine(result.stdout));
+  if (payload === null) {
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: { code: 'PROJECT_QUERY_INVALID', message: 'workbench query returned no valid JSON payload' },
+      data: null,
+    };
+  }
+  cache.set(cacheKey, { fingerprint, cachedAt: nowMs, data: payload });
+  if (cache.size > WORKBENCH_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (typeof oldest === 'string') cache.delete(oldest);
+  }
+  return { root: project.root, name: project.name, ok: true, error: null, data: payload };
+}
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const width = Math.max(1, Math.min(Math.floor(limit), items.length));
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: width }, async () => {
+    while (true) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= items.length) return;
+      results[index] = await worker(items[index] as T);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+function safeCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function passRateValue(pass: number, total: number): number | null {
+  return total === 0 ? null : Math.round((pass / total) * 10000) / 10000;
+}
+
+function utcDateFromTimestamp(value: string): string {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString().slice(0, 10) : value.slice(0, 10);
+}
+
+function addUtcDaysValue(date: string, delta: number): string {
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  parsed.setUTCDate(parsed.getUTCDate() + delta);
+  return parsed.toISOString().slice(0, 10);
+}
+
+function mergeWorkbenchPayloads(
+  outcomes: readonly ProjectQueryOutcome[],
+  query: ParsedWorkbenchOverviewQuery,
+  generatedAt: string,
+): { overview: Record<string, unknown>; records: unknown[] } {
+  let total = 0;
+  let pass = 0;
+  let failed = 0;
+  let unknown = 0;
+  const byStatus: Record<WorkbenchVerdict, number> = { PASS: 0, FAILED: 0, UNKNOWN: 0 };
+  const byKind = Object.fromEntries(
+    WORKBENCH_KINDS.map((kind) => [kind, { total: 0, pass: 0, failed: 0, unknown: 0 }]),
+  ) as Record<WorkbenchRecordKind, WorkbenchKindStats>;
+  const dailyMap = new Map<string, WorkbenchDailyBucket>();
+  const projectMap = new Map<string, WorkbenchProjectOverview>();
+  const reasonCounts = new Map<string, number>();
+  let sessions = 0;
+  let durationWeighted = 0;
+  let durationSamples = 0;
+  const records: Array<Record<string, unknown>> = [];
+
+  for (const outcome of outcomes) {
+    if (!outcome.ok || outcome.data === null) continue;
+    const overview = outcome.data.overview;
+    const itemTotal = safeCount(overview.total);
+    const itemPass = safeCount(overview.pass);
+    const itemFailed = safeCount(overview.failed);
+    const itemUnknown = safeCount(overview.unknown);
+    total += itemTotal;
+    pass += itemPass;
+    failed += itemFailed;
+    unknown += itemUnknown;
+    byStatus.PASS += itemPass;
+    byStatus.FAILED += itemFailed;
+    byStatus.UNKNOWN += itemUnknown;
+    sessions += safeCount(overview.sessions);
+
+    if (isRecord(overview.by_kind)) {
+      for (const kind of WORKBENCH_KINDS) {
+        const stats = overview.by_kind[kind];
+        if (!isRecord(stats)) continue;
+        byKind[kind].total += safeCount(stats.total);
+        byKind[kind].pass += safeCount(stats.pass);
+        byKind[kind].failed += safeCount(stats.failed);
+        byKind[kind].unknown += safeCount(stats.unknown);
+      }
+    }
+    if (Array.isArray(overview.daily)) {
+      for (const bucket of overview.daily) {
+        if (!isRecord(bucket) || typeof bucket.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(bucket.date)) {
+          continue;
+        }
+        const current =
+          dailyMap.get(bucket.date) ?? { date: bucket.date, total: 0, pass: 0, failed: 0, unknown: 0 };
+        current.total += safeCount(bucket.total);
+        current.pass += safeCount(bucket.pass);
+        current.failed += safeCount(bucket.failed);
+        current.unknown += safeCount(bucket.unknown);
+        dailyMap.set(bucket.date, current);
+      }
+    }
+    let projectEntries: unknown[] = [];
+    if (Array.isArray(overview.by_project)) projectEntries = overview.by_project;
+    if (projectEntries.length === 0) {
+      projectEntries = [
+        {
+          project_root: outcome.root,
+          name: outcome.name,
+          total: itemTotal,
+          pass: itemPass,
+          failed: itemFailed,
+          unknown: itemUnknown,
+        },
+      ];
+    }
+    for (const entry of projectEntries) {
+      if (!isRecord(entry)) continue;
+      const rawRoot =
+        typeof entry.project_root === 'string' && entry.project_root.trim().length > 0
+          ? entry.project_root.trim()
+          : outcome.root;
+      const root = path.resolve(rawRoot);
+      const key = projectRootKey(root);
+      const name =
+        typeof entry.name === 'string' && entry.name.trim().length > 0
+          ? entry.name.trim()
+          : path.basename(root) || root;
+      const current =
+        projectMap.get(key) ??
+        { project_root: root, name, total: 0, pass: 0, failed: 0, unknown: 0, pass_rate: null };
+      current.total += safeCount(entry.total);
+      current.pass += safeCount(entry.pass);
+      current.failed += safeCount(entry.failed);
+      current.unknown += safeCount(entry.unknown);
+      current.pass_rate = passRateValue(current.pass, current.total);
+      projectMap.set(key, current);
+    }
+    if (Array.isArray(overview.failure_reasons)) {
+      for (const reason of overview.failure_reasons) {
+        if (!isRecord(reason) || typeof reason.key !== 'string' || reason.key.length === 0) continue;
+        const count = safeCount(reason.count);
+        if (count === 0) continue;
+        reasonCounts.set(reason.key, (reasonCounts.get(reason.key) ?? 0) + count);
+      }
+    }
+    if (
+      typeof overview.average_duration_ms === 'number' &&
+      Number.isFinite(overview.average_duration_ms) &&
+      overview.average_duration_ms >= 0
+    ) {
+      const samples = safeCount(overview.duration_samples);
+      if (samples > 0) {
+        durationWeighted += overview.average_duration_ms * samples;
+        durationSamples += samples;
+      }
+    }
+    for (const record of outcome.data.records) {
+      if (isRecord(record)) records.push(record);
+    }
+  }
+
+  const dates = [...dailyMap.keys()].sort();
+  const today = utcDateFromTimestamp(generatedAt);
+  let dailyStart: string | null = null;
+  let dailyEnd: string | null = null;
+  if (query.range === 'today') {
+    dailyStart = today;
+    dailyEnd = today;
+  } else if (query.range === '7d') {
+    dailyStart = addUtcDaysValue(today, -6);
+    dailyEnd = today;
+  } else if (query.range === '30d') {
+    dailyStart = addUtcDaysValue(today, -29);
+    dailyEnd = today;
+  } else if (dates.length > 0) {
+    dailyStart = dates[0] ?? null;
+    dailyEnd = dates[dates.length - 1] ?? null;
+  }
+  const daily: WorkbenchDailyBucket[] = [];
+  if (dailyStart !== null && dailyEnd !== null) {
+    let cursor = dailyStart;
+    let guard = 0;
+    while (cursor <= dailyEnd && guard < 3660) {
+      daily.push(dailyMap.get(cursor) ?? { date: cursor, total: 0, pass: 0, failed: 0, unknown: 0 });
+      cursor = addUtcDaysValue(cursor, 1);
+      guard += 1;
+    }
+  }
+
+  const byProject = [...projectMap.values()].sort(
+    (left, right) => right.total - left.total || left.name.localeCompare(right.name),
+  );
+  const failureReasons = [...reasonCounts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .slice(0, 10)
+    .map(([key, count]) => ({ key, count }));
+
+  const sortedRecords = records.slice().sort((left, right) => {
+    const leftCreated = typeof left.created_at === 'string' ? left.created_at : '';
+    const rightCreated = typeof right.created_at === 'string' ? right.created_at : '';
+    const leftTime = Date.parse(leftCreated);
+    const rightTime = Date.parse(rightCreated);
+    if (Number.isFinite(leftTime) && Number.isFinite(rightTime) && leftTime !== rightTime) {
+      return rightTime - leftTime;
+    }
+    const lexical = rightCreated.localeCompare(leftCreated);
+    if (lexical !== 0) return lexical;
+    const leftId = typeof left.record_id === 'string' ? left.record_id : '';
+    const rightId = typeof right.record_id === 'string' ? right.record_id : '';
+    return rightId.localeCompare(leftId);
+  });
+
+  return {
+    overview: {
+      total,
+      pass,
+      failed,
+      unknown,
+      pass_rate: passRateValue(pass, total),
+      by_status: byStatus,
+      by_kind: byKind,
+      daily,
+      by_project: byProject,
+      failure_reasons: failureReasons,
+      average_duration_ms: durationSamples === 0 ? null : Math.round(durationWeighted / durationSamples),
+      duration_samples: durationSamples,
+      sessions,
+    },
+    records: sortedRecords.slice(0, query.limit),
+  };
+}
+
+export function createWorkbenchOverviewHandler(
+  options: WorkbenchOverviewHandlerOptions,
+): (request: WorkbenchHttpRequest) => Promise<Response> {
+  const cache = new Map<string, WorkbenchProjectCacheEntry>();
+  const maxConcurrency = options.maxConcurrency ?? WORKBENCH_MAX_CONCURRENCY;
+  return async (request: WorkbenchHttpRequest): Promise<Response> => {
+    if (typeof request?.method === 'string' && request.method.toUpperCase() !== 'POST') {
+      return workbenchErrorResponse(405, 'assay-workbench/method-not-allowed', 'only POST is supported');
+    }
+    if (typeof request?.json !== 'function') {
+      return workbenchErrorResponse(400, 'assay-workbench/bad-request', 'request body is not readable');
+    }
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return workbenchErrorResponse(400, 'assay-workbench/bad-request', 'body is not valid JSON');
+    }
+    const parsed = parseWorkbenchOverviewRequest(rawBody);
+    if (!parsed.ok) {
+      return workbenchErrorResponse(400, 'assay-workbench/bad-request', parsed.message);
+    }
+    const query = parsed.value;
+    const discovered = await discoverWorkbenchProjects(options);
+    const selected = selectWorkbenchProjects(discovered, query.project);
+    if (query.project !== null && selected.length === 0) {
+      return workbenchErrorResponse(
+        400,
+        'assay-workbench/invalid-project',
+        `project is not in the discovered project list: ${query.project}`,
+      );
+    }
+    const outcomes = await mapWithConcurrency(selected, maxConcurrency, (project) =>
+      queryWorkbenchProject(project, query, options, cache),
+    );
+    const generatedAt = options.now ? options.now() : options.runtime.now();
+    const merged = mergeWorkbenchPayloads(outcomes, query, generatedAt);
+    const projects = outcomes.map((outcome) => {
+      if (!outcome.ok || outcome.data === null) {
+        return {
+          id: outcome.root,
+          root: outcome.root,
+          name: outcome.name,
+          ok: false,
+          error: outcome.error,
+          summary: null,
+        };
+      }
+      const overview = outcome.data.overview;
+      const itemTotal = safeCount(overview.total);
+      const itemPass = safeCount(overview.pass);
+      return {
+        id: outcome.root,
+        root: outcome.root,
+        name: outcome.name,
+        ok: true,
+        error: null,
+        summary: {
+          total: itemTotal,
+          pass: itemPass,
+          failed: safeCount(overview.failed),
+          unknown: safeCount(overview.unknown),
+          pass_rate: passRateValue(itemPass, itemTotal),
+        } satisfies WorkbenchProjectSummary,
+      };
+    });
+    return workbenchJsonResponse(200, {
+      ok: true,
+      value: {
+        spec_version: '0.1.0',
+        generated_at: generatedAt,
+        range: query.range,
+        filters: {
+          status: query.status,
+          project: query.project,
+          search: query.search,
+          limit: query.limit,
+        },
+        projects,
+        overview: merged.overview,
+        records: merged.records,
+      },
+    });
+  };
+}
+
+export function registerWorkbenchHostRoute(
+  ctx: CordisContextLike,
+  handler: (request: WorkbenchHttpRequest) => Promise<Response>,
+  runtime?: DshRuntime,
+): boolean {
+  if (typeof ctx.inject !== 'function' || typeof ctx.effect !== 'function') return false;
+  try {
+    ctx.inject(['connection'], (scoped) => {
+      try {
+        const connection = scoped.get?.('connection');
+        if (!isRecord(connection) || !isRecord(connection.fetch)) return;
+        const fetchService = connection.fetch;
+        if (typeof fetchService.register !== 'function') return;
+        if (typeof scoped.effect !== 'function') return;
+        const register = (fetchService.register as (options: Record<string, unknown>) => unknown).bind(fetchService);
+        scoped.effect(
+          () =>
+            register({
+              path: WORKBENCH_ROUTE_PATH,
+              methods: ['POST'],
+              requestBody: 'buffered',
+              fetch: handler,
+            }),
+          'assay: workbench overview route',
+        );
+      } catch (error) {
+        runtime?.logger.warn(`Assay: workbench route registration failed: ${describeError(error)}`);
+      }
+    });
+    return true;
+  } catch (error) {
+    runtime?.logger.warn(`Assay: workbench route registration failed: ${describeError(error)}`);
+    return false;
+  }
+}
+
+function resolveApplyFallbackConfig(explicitConfigPath: string | undefined, runtime: DshRuntime): DshConfig | null {
+  if (!explicitConfigPath) return null;
+  const absolute = path.resolve(explicitConfigPath);
+  const parent = path.dirname(absolute);
+  const cwd = path.basename(parent) === '.assay' ? path.dirname(parent) : parent;
+  return loadDshConfig(cwd, absolute, runtime.logger);
+}
+
 export function apply(ctx: CordisContextLike, config: DshPluginConfig = {}): void {
   if (!ctx || typeof ctx.on !== 'function') return;
   const explicitConfigPath = config.config_path ?? config.configPath;
-  const runtime = createNodeRuntime({ explicitConfigPath });
+  const workbenchDir = resolveWorkbenchDir({
+    ...(config.workbench_dir === undefined ? {} : { workbenchDir: config.workbench_dir }),
+    ...(config.dsh_home === undefined ? {} : { dshHome: config.dsh_home }),
+  });
+  const runtime = createNodeRuntime({
+    ...(explicitConfigPath === undefined ? {} : { explicitConfigPath }),
+    workbenchDir,
+  });
+  const fallbackConfig = resolveApplyFallbackConfig(explicitConfigPath, runtime);
+  const projectRoot = config.project_root ?? fallbackConfig?.project_root ?? null;
+  const workbenchHandler = createWorkbenchOverviewHandler({
+    runtime,
+    workbenchDir,
+    ...(projectRoot === null ? {} : { projectRoot }),
+    ...(fallbackConfig === null ? {} : { fallbackConfig }),
+    workspaceRegistry: () => {
+      try {
+        const registry = ctx.get?.('workspaceRegistry');
+        if (isRecord(registry) && typeof registry.list === 'function') {
+          return (registry.list as () => unknown).call(registry);
+        }
+      } catch (error) {
+        runtime.logger.warn(`Assay: workspaceRegistry lookup failed: ${describeError(error)}`);
+      }
+      return [];
+    },
+  });
+  registerWorkbenchHostRoute(ctx, workbenchHandler, runtime);
 
   ctx.on('agent/created', async (payload: SessionCreatedPayloadLike) => {
     try {

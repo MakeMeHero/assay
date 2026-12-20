@@ -254,13 +254,21 @@ npx -y @makemehero008/assay report show <run_id>
 
 ### 其他 Agent
 
-Hermes、Qoder CN、Trae CN、DeepSeek Harness 也可以一键接入（Qoder CN / Trae CN 为 L1 接入，DeepSeek Harness 为 L2 Cordis 插件，均未在对应宿主实机验证，状态 `unverified`）：
+Hermes、Qoder CN、Trae CN、DeepSeek Harness 也可以一键接入（Qoder CN / Trae CN 为 L1 接入，均未在对应宿主实机验证；DeepSeek Harness 为 L2 Cordis 插件，宿主目录状态仍为 `unverified`，其中插件与 Web 工作台已在 DSH 0.3.0-rc.4 隔离环境完成 E2E 验证）：
 
 ```bash
 npx -y @makemehero008/assay start --host all --yes
 ```
 
-DeepSeek Harness 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`）、项目配置 `.assay/deepseek-harness.json` 与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）。从项目根目录用 `dsh --patch .assay/deepseek-harness.patch.yml` 启动即可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）与 8 个 MCP 工具。
+DeepSeek Harness 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`，包含宿主插件 `index.js`、Web 客户端 `client.js`、`icon.svg`）、项目配置 `.assay/deepseek-harness.json` 与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）。从项目根目录用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动，即可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
+
+- 聚合本机检测到的所有 `.assay` 项目台账（兼容旧版 `runs`，旧版记录可以查看详情但不可跳转）；
+- 展示验证次数、成功率、失败/未知占比、平均耗时，以及每日趋势、状态分布、项目分布、失败原因 Top 和活动热力图；
+- 支持时间范围、项目、状态与关键词筛选，点击项目分布行可直接筛选项目，记录详情可展开缺失条件、证据与元数据；
+- 点击记录卡片会打开对应会话并定位/高亮 `data-chat-turn` 提问轮次；历史未加载或定位超时会保留已打开的会话并提示重试；
+- 数据由宿主路由 `POST /api/assay-workbench/overview` 提供（5 秒缓存、多项目并发聚合、单项目失败降级不影响其余项目），同时适配 DSH 深色主题与窄屏。
+
+隔离环境 E2E 证据与已知限制见[DeepSeek Harness 工作台验收记录](doc/DeepSeekHarness工作台验收记录.md)。
 
 各宿主的安装内容、会话内用法与限制见[符验使用手册](符验使用手册.html)。
 
@@ -299,6 +307,7 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | 🗺️ 路线图、术语与阶段出口规则 | [分阶段实施基线](doc/README.md) |
 | 📐 Pack 规范 1.0.0-rc.1 | [P7 Pack 规范](doc/P7_Pack规范_v1.0.md) |
 | 🤝 跨宿主接入（Qoder CN / Trae CN） | [设计](doc/跨宿主强制接入设计_V0.1.md) · [实施计划](doc/跨宿主强制接入实施计划_V0.1.md) · [验收记录](doc/跨宿主接入验收记录.md) |
+| 🧩 DeepSeek Harness 插件与工作台 | [验收记录](doc/DeepSeekHarness工作台验收记录.md) |
 | 🗂️ 各阶段验收证据 | [P0](doc/P0_验收记录.md) · [P1](doc/P1_验收记录.md) · [P2](doc/P2_验收记录.md) · [P3](doc/P3_验收记录.md) · [P4](doc/P4_验收记录.md) · [P5](doc/P5_验收记录.md) · [P6](doc/P6_验收记录.md) · [P7](doc/P7_验收记录.md) |
 
 许可证：[Apache-2.0](LICENSE)。
