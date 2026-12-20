@@ -16,6 +16,7 @@ import {
   isHookHostId,
   mcpSnippet,
   mcpTomlSnippet,
+  migrateLegacyDeepSeekHarnessGlobalSkill,
   parseHostSelection,
   verifyMcpServerEntry,
   writeSkillForHosts,
@@ -39,8 +40,10 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
     process.stdout.write(`can_block_stop: ${spec.canBlockStop ? '是' : '否'}\n`);
     process.stdout.write(`degradation:    ${spec.degradation}\n`);
     process.stdout.write(`status:         ${spec.status}\n`);
+    const globalSkillIgnored = global && spec.id === 'deepseek-harness';
     process.stdout.write(
-      `skills dir:     ${global ? spec.globalSkillsDir : path.join(cwd, spec.projectSkillsDir)}\n`,
+      `skills dir:     ${global && !globalSkillIgnored ? spec.globalSkillsDir : path.join(cwd, spec.projectSkillsDir)}` +
+        `${globalSkillIgnored ? ' (project-scoped; --global does not write DSH global skills)' : ''}\n`,
     );
     if (spec.mcp) {
       process.stdout.write(`mcp config:     ${spec.mcp.configPath}${spec.mcp.verified ? '' : ' (未实测)'}${spec.mcp.format === 'toml' ? ' [toml]' : ''}\n`);
@@ -79,6 +82,20 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
   const skill = await writeSkillForHosts({ projectRoot: cwd, hostIds, global });
   for (const file of skill.files) {
     process.stdout.write(`skill:          ${file}${skill.changed.includes(file) ? '' : ' (unchanged)'}\n`);
+  }
+  if (hostIds.includes('deepseek-harness')) {
+    try {
+      const migration = await migrateLegacyDeepSeekHarnessGlobalSkill();
+      if (migration !== null) {
+        process.stdout.write(
+          `skill:          removed legacy global ${migration.file} (backup ${migration.backup})\n`,
+        );
+      }
+    } catch (error) {
+      process.stderr.write(
+        `skill:          failed to remove legacy global DSH skill: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+    }
   }
   for (const id of hostIds) {
     const spec = findHostSetupSpec(id)!;

@@ -125,11 +125,114 @@ function parseAnswerInput(raw: string): AnswerInputDocument {
   };
 }
 
+type AnswerVerifySkipCode =
+  | 'CONFIG_NOT_FOUND'
+  | 'INVALID_CONFIG'
+  | 'WORKSPACE_INVALID'
+  | 'WORKSPACE_OUTSIDE_ROOTS';
+
+type AnswerVerifyPreflight =
+  | { status: 'READY'; workspace: string; config: string }
+  | { status: 'SKIPPED'; code: AnswerVerifySkipCode; reason: string; workspace?: string; config?: string };
+
+const SKIP_NEXT =
+  'Do not retry or look for other CLI paths; answer the user directly without Assay verification.';
+
+function configSkipCode(error: ConfigError): 'CONFIG_NOT_FOUND' | 'INVALID_CONFIG' {
+  return /not found/.test(error.message) ? 'CONFIG_NOT_FOUND' : 'INVALID_CONFIG';
+}
+
+function workspaceSkipCode(error: Error): 'WORKSPACE_OUTSIDE_ROOTS' | 'WORKSPACE_INVALID' {
+  return /outside config\.workspace_roots/.test(error.message) ? 'WORKSPACE_OUTSIDE_ROOTS' : 'WORKSPACE_INVALID';
+}
+
+/**
+ * Cheap, deterministic availability probe used by hosts before invoking the
+ * answer gate. It never writes to storage and never throws for missing
+ * configuration: an unavailable Assay installation must fail open.
+ */
+export async function probeAnswerVerify(cwd: string, workspaceArgument: string): Promise<AnswerVerifyPreflight> {
+  let config;
+  try {
+    config = loadConfig(cwd);
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return { status: 'SKIPPED', code: configSkipCode(error), reason: error.message };
+    }
+    throw error;
+  }
+  try {
+    const workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
+    return { status: 'READY', workspace, config: config.path };
+  } catch (error) {
+    if (error instanceof UsageError) {
+      return { status: 'SKIPPED', code: workspaceSkipCode(error), reason: error.message, config: config.path };
+    }
+    throw error;
+  }
+}
+
+function writeSkippedOutput(parsed: ParsedArgs, preflight: Extract<AnswerVerifyPreflight, { status: 'SKIPPED' }>): void {
+  if (parsed.booleans.has('json')) {
+    process.stdout.write(
+      `${JSON.stringify({
+        status: 'SKIPPED',
+        code: preflight.code,
+        reason: preflight.reason,
+        ...(preflight.workspace === undefined ? {} : { workspace: preflight.workspace }),
+        ...(preflight.config === undefined ? {} : { config: preflight.config }),
+        next: SKIP_NEXT,
+      })}\n`,
+    );
+    return;
+  }
+  process.stdout.write(`status: SKIPPED (${preflight.code})\nreason: ${preflight.reason}\nnext:   ${SKIP_NEXT}\n`);
+}
+
 export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Promise<number> {
-  const config = loadConfig(cwd);
+  if (parsed.booleans.has('check')) {
+    const preflight = await probeAnswerVerify(cwd, parsed.flags.get('workspace') ?? '.');
+    if (preflight.status === 'SKIPPED') {
+      writeSkippedOutput(parsed, preflight);
+      return 0;
+    }
+    if (parsed.booleans.has('json')) {
+      process.stdout.write(
+        `${JSON.stringify({ status: 'READY', workspace: preflight.workspace, config: preflight.config })}\n`,
+      );
+      return 0;
+    }
+    process.stdout.write(`status: READY\nworkspace: ${preflight.workspace}\nconfig: ${preflight.config}\n`);
+    return 0;
+  }
+  const optional = parsed.booleans.has('optional');
+  let config;
+  try {
+    config = loadConfig(cwd);
+  } catch (error) {
+    if (optional && error instanceof ConfigError) {
+      writeSkippedOutput(parsed, { status: 'SKIPPED', code: configSkipCode(error), reason: error.message });
+      return 0;
+    }
+    throw error;
+  }
   const input = parseAnswerInput(await readStdin());
   const workspaceArgument = parsed.flags.get('workspace') ?? input.workspace ?? '.';
-  const workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
+  let workspace: string;
+  try {
+    workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
+  } catch (error) {
+    if (optional && error instanceof UsageError) {
+      writeSkippedOutput(parsed, {
+        status: 'SKIPPED',
+        code: workspaceSkipCode(error),
+        reason: error.message,
+        config: config.path,
+      });
+      return 0;
+    }
+    throw error;
+  }
   let judge = input.judge?.judge ?? config.judge;
   let transientEnvName: string | undefined;
   if (input.judge?.apiKey !== undefined) {

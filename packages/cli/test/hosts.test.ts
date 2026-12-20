@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -107,6 +107,21 @@ test('host setup --write targets Trae CN mcp.json under APPDATA', async (t) => {
   assert.match(skill, /assay_answer_verify/);
   assert.match(skill, /未改动任何文件/);
   assert.match(skill, /任何用户请求的最终答复前/);
+  assert.match(skill, /--check --json/);
+  assert.match(skill, /立即跳过验证/);
+  assert.match(skill, /普通问答、天气\/检索、非 Assay 工作区不要使用本技能/);
+  assert.doesNotMatch(skill, /每轮必做/);
+});
+
+test('assay skill copies stay in sync with the source template', async () => {
+  const source = await readFile(path.join(repo, 'skills/assay/SKILL.md'), 'utf8');
+  for (const relative of [
+    '.agents/skills/assay/SKILL.md',
+    '.qoder/skills/assay/SKILL.md',
+    'packages/cli/skills/assay/SKILL.md',
+  ]) {
+    assert.equal(await readFile(path.join(repo, relative), 'utf8'), source, `${relative} is out of sync`);
+  }
 });
 
 test('host setup --cli-path points MCP at the local build', async (t) => {
@@ -304,6 +319,50 @@ test('doctor reports DeepSeek Harness as an unverified L2 plugin host', async (t
   assert.match(result.stdout, /unverified/);
   assert.match(result.stdout, /未发布/);
   assert.match(result.stdout, /deepseek-harness/);
+});
+
+test('host setup --host deepseek-harness keeps skills project-scoped and migrates the legacy global skill', async (t) => {
+  const { home, project } = await sandbox(t);
+  const localCli = path.join(repo, 'packages/cli/dist/index.js');
+  const legacyDir = path.join(home, '.dsh/skills/assay');
+  await mkdir(legacyDir, { recursive: true });
+  const legacyContent = '---\nname: assay\ndescription: 每次回答用户请求前使用\n---\n\n调用 assay_answer_verify。\n';
+  await writeFile(path.join(legacyDir, 'SKILL.md'), legacyContent);
+
+  const result = run(project, ['host', 'setup', '--host', 'deepseek-harness', '--write', '--cli-path', localCli], home);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /project-scoped; --global does not write DSH global skills/);
+  assert.match(result.stdout, /removed legacy global .*SKILL\.md \(backup /);
+  assert.ok(!existsSync(path.join(home, '.dsh/skills/assay/SKILL.md')));
+  const backups = await readdir(legacyDir).catch(() => [] as string[]);
+  const backup = backups.find((name) => name.startsWith('SKILL.md.assay-bak-'));
+  assert.ok(backup, `missing backup in ${legacyDir}`);
+  assert.equal(await readFile(path.join(legacyDir, backup as string), 'utf8'), legacyContent);
+  assert.ok(existsSync(path.join(project, '.dsh/skills/assay/SKILL.md')));
+
+  const global = run(
+    project,
+    ['host', 'setup', '--host', 'deepseek-harness', '--write', '--global', '--cli-path', localCli],
+    home,
+  );
+  assert.equal(global.status, 0, global.stderr);
+  assert.match(global.stdout, /project-scoped; --global does not write DSH global skills/);
+  assert.ok(!existsSync(path.join(home, '.dsh/skills/assay/SKILL.md')));
+  assert.ok(existsSync(path.join(project, '.dsh/skills/assay/SKILL.md')));
+});
+
+test('doctor --host deepseek-harness warns about a legacy global assay skill', async (t) => {
+  const { home, project } = await sandbox(t);
+  await writeFile(
+    path.join(project, 'assay.config.json'),
+    `${JSON.stringify({ spec_version: '0.1.0', database: '.assay/assay.db', evidence_dir: '.assay/evidence', workspace_roots: ['.'] }, null, 2)}\n`,
+  );
+  await mkdir(path.join(home, '.dsh/skills/assay'), { recursive: true });
+  await writeFile(path.join(home, '.dsh/skills/assay/SKILL.md'), '---\nname: assay\n---\nassay_answer_verify\n');
+  const result = run(project, ['doctor', '--host', 'deepseek-harness'], home);
+  assert.equal(result.status, 3);
+  assert.match(result.stdout, /FAIL deepseek_harness_global_skill: global skill .* is injected into every DSH session/);
+  assert.match(result.stdout, /host setup --host deepseek-harness --write/);
 });
 
 test('host setup --host auto installs only detected hosts', async (t) => {

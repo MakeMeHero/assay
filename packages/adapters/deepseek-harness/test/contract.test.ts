@@ -25,6 +25,7 @@ import {
   isRootAgent,
   isVersionSupported,
   loadDshConfig,
+  resetAnswerGateSkipCache,
   writeExternalJudgeSettings,
   type AssayProcessResult,
   type DshAgentLike,
@@ -66,6 +67,7 @@ function makeConfig(overrides: Partial<DshConfig> = {}): DshConfig {
     repo_id: 'default',
     timeout_seconds: 30,
     answer_verify: false,
+    answer_verify_timeout_seconds: 20,
     dsh_version: '0.3.0-rc.4',
     dsh_version_range: null,
     ...overrides,
@@ -681,6 +683,85 @@ test('external judge settings are forwarded to assay answer verify only when ena
   assert.equal(disabled.outcome.answer?.status, 'JUDGE_REQUIRED');
   const disabledInput = JSON.parse(disabled.state.answerInputs[0] ?? '{}') as Record<string, unknown>;
   assert.equal(disabledInput.judge, undefined);
+});
+
+test('unavailable answer verification skips fail-open with a short timeout, caches the skip and never steers', async () => {
+  resetAnswerGateSkipCache();
+  try {
+    const config = makeConfig({ answer_verify: true, answer_verify_timeout_seconds: 7 });
+    const cli = fakeCli('failed');
+    const calls: Array<{ args: string[]; timeoutMs?: number }> = [];
+    const runner = async (
+      cfg: DshConfig,
+      args: string[],
+      inputText?: string,
+      options?: { timeoutMs?: number },
+    ): Promise<AssayProcessResult> => {
+      calls.push({ args, ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }) });
+      if (args[0] === 'answer' && args[1] === 'verify') {
+        return { code: 3, stdout: '', stderr: 'assay: unknown command: answer\n' };
+      }
+      return cli.runner(cfg, args, inputText);
+    };
+    const logs: string[] = [];
+    const runtime = makeRuntime(runner, config, logs);
+    const agentState = fakeAgent({
+      events: sessionEvents({ mutating: false, question: '今天苏州天气', answer: '晴到多云' }),
+    });
+    const outcome = await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+    assert.equal(outcome.action, 'allow');
+    assert.equal(outcome.read_only, true);
+    assert.equal(outcome.steered, false);
+    assert.equal(agentState.steered.length, 0);
+    assert.equal(outcome.answer?.status, 'SKIPPED');
+    assert.equal(outcome.answer?.code, 'CLI_UNAVAILABLE');
+    assert.match(outcome.message, /已跳过/);
+    const answerCall = calls.find((call) => call.args[0] === 'answer');
+    assert.ok(answerCall);
+    assert.ok(answerCall.args.includes('--optional'));
+    assert.equal(answerCall.timeoutMs, 7000);
+
+    await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+    assert.equal(calls.filter((call) => call.args[0] === 'answer').length, 1, 'skip should be cached');
+    assert.ok(logs.some((line) => /cached CLI_UNAVAILABLE/.test(line)));
+  } finally {
+    resetAnswerGateSkipCache();
+  }
+});
+
+test('answer verification timeout and SKIPPED JSON fail open without steering', async () => {
+  resetAnswerGateSkipCache();
+  try {
+    const cases: Array<{ result: AssayProcessResult; expectedCode: string }> = [
+      { result: { code: null, stdout: '', stderr: '', error: 'timeout after 20000ms' }, expectedCode: 'CLI_TIMEOUT' },
+      {
+        result: {
+          code: 0,
+          stdout: `${JSON.stringify({ status: 'SKIPPED', code: 'CONFIG_NOT_FOUND', reason: 'assay.config.json not found' })}\n`,
+          stderr: '',
+        },
+        expectedCode: 'CONFIG_NOT_FOUND',
+      },
+    ];
+    for (const [index, item] of cases.entries()) {
+      const config = makeConfig({ answer_verify: true, project_root: `/project-${index}` });
+      const cli = fakeCli('failed');
+      const runner = async (cfg: DshConfig, args: string[], inputText?: string): Promise<AssayProcessResult> => {
+        if (args[0] === 'answer' && args[1] === 'verify') return item.result;
+        return cli.runner(cfg, args, inputText);
+      };
+      const runtime = makeRuntime(runner, config);
+      const agentState = fakeAgent({ events: sessionEvents({ mutating: false }) });
+      const outcome = await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+      assert.equal(outcome.action, 'allow');
+      assert.equal(outcome.steered, false);
+      assert.equal(agentState.steered.length, 0);
+      assert.equal(outcome.answer?.status, 'SKIPPED');
+      assert.equal(outcome.answer?.code, item.expectedCode);
+    }
+  } finally {
+    resetAnswerGateSkipCache();
+  }
 });
 
 test('gate faults fail open as unverified and never steer', async () => {

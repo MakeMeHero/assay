@@ -35,6 +35,8 @@ export const ADAPTER_VERSION = '0.1.0';
 export const ADAPTER_NAME = '@assay/adapter-deepseek-harness';
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
+const DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS = 20;
+const ANSWER_GATE_SKIP_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_FEEDBACK_CHARS = 6000;
 const WORKBENCH_ROUTE_PATH = '/api/assay-workbench/overview';
 const ASSAY_SETTINGS_ROUTE_PATH = '/api/assay-settings';
@@ -94,6 +96,7 @@ export interface DshConfig {
   repo_id: string;
   timeout_seconds: number;
   answer_verify: boolean;
+  answer_verify_timeout_seconds: number;
   dsh_version: string;
   dsh_version_range: DshVersionRange | null;
 }
@@ -113,7 +116,12 @@ export interface AssayProcessResult {
 export interface DshRuntime {
   now(): string;
   loadConfig(cwd: string): DshConfig | null;
-  runAssay(config: DshConfig, args: string[], inputText?: string): Promise<AssayProcessResult>;
+  runAssay(
+    config: DshConfig,
+    args: string[],
+    inputText?: string,
+    options?: { timeoutMs?: number },
+  ): Promise<AssayProcessResult>;
   logger: DshLogger;
   workbenchDir?: string;
   explicitConfigPath?: string;
@@ -362,6 +370,7 @@ export function loadDshConfig(cwd: string, explicitPath?: string, logger: DshLog
       throw new Error('assay_cli or assay_command is required');
     }
     const timeout = Number(raw.timeout_seconds ?? DEFAULT_TIMEOUT_SECONDS);
+    const answerTimeout = Number(raw.answer_verify_timeout_seconds ?? DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS);
     const str = (value: unknown, fallback: string): string =>
       typeof value === 'string' && value.length > 0 ? value : fallback;
     return {
@@ -376,6 +385,8 @@ export function loadDshConfig(cwd: string, explicitPath?: string, logger: DshLog
       repo_id: str(raw.repo_id, 'default'),
       timeout_seconds: Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_SECONDS,
       answer_verify: raw.answer_verify !== false,
+      answer_verify_timeout_seconds:
+        Number.isFinite(answerTimeout) && answerTimeout > 0 ? answerTimeout : DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS,
       dsh_version: str(raw.dsh_version, 'unknown'),
       dsh_version_range: versionRange,
     };
@@ -878,13 +889,13 @@ export function createNodeRuntime(
       ((cwd) => loadDshConfig(cwd, explicitConfigPath, logger)),
     runAssay:
       options.runAssay ??
-      ((config, args, inputText) => {
+      ((config, args, inputText, runOptions) => {
         const prefix = config.assay_command ?? [config.node, config.assay_cli];
         return runProcess(
           [...prefix, ...args],
           config.project_root,
           inputText ?? null,
-          config.timeout_seconds * 1000,
+          runOptions?.timeoutMs ?? config.timeout_seconds * 1000,
         );
       }),
     logger,
@@ -1227,6 +1238,29 @@ async function runGate(
   return parsed as GateResponse;
 }
 
+const answerGateSkipCache = new Map<string, { code: string; reason: string; expiresAt: number }>();
+
+export function resetAnswerGateSkipCache(): void {
+  answerGateSkipCache.clear();
+}
+
+function answerGateSkipKey(config: DshConfig): string {
+  const command = config.assay_command === null ? config.assay_cli : config.assay_command.join(' ');
+  return `${projectRootKey(config.project_root)}::${config.workspace}::${command}`;
+}
+
+function answerSkippedRecord(code: string, reason: string): Record<string, unknown> {
+  return { status: 'SKIPPED', code, reason };
+}
+
+function rememberAnswerSkip(config: DshConfig, code: string, reason: string): void {
+  answerGateSkipCache.set(answerGateSkipKey(config), {
+    code,
+    reason,
+    expiresAt: Date.now() + ANSWER_GATE_SKIP_CACHE_TTL_MS,
+  });
+}
+
 async function runAnswerGate(
   runtime: DshRuntime,
   config: DshConfig,
@@ -1235,6 +1269,15 @@ async function runAnswerGate(
   completionRequestId: string,
 ): Promise<Record<string, unknown> | null> {
   if (!question.trim() || !answer.trim()) return null;
+  const cacheKey = answerGateSkipKey(config);
+  const cached = answerGateSkipCache.get(cacheKey);
+  if (cached !== undefined) {
+    if (cached.expiresAt > Date.now()) {
+      runtime.logger.warn(`Assay: answer verification skipped (cached ${cached.code}): ${cached.reason}`);
+      return answerSkippedRecord(cached.code, cached.reason);
+    }
+    answerGateSkipCache.delete(cacheKey);
+  }
   const externalJudge = runtime.workbenchDir === undefined ? null : loadExternalJudgeSettings(runtime.workbenchDir);
   const payload: Record<string, unknown> = {
     question,
@@ -1251,27 +1294,54 @@ async function runAnswerGate(
           },
         }),
   };
+  const configuredTimeout = config.answer_verify_timeout_seconds;
+  const timeoutMs =
+    (Number.isFinite(configuredTimeout) && configuredTimeout > 0
+      ? configuredTimeout
+      : DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS) * 1000;
   let result: AssayProcessResult;
   try {
     result = await runtime.runAssay(
       config,
-      ['answer', 'verify', '--workspace', config.workspace, '--json'],
+      ['answer', 'verify', '--workspace', config.workspace, '--json', '--optional'],
       JSON.stringify(payload),
+      { timeoutMs },
     );
   } catch (error) {
-    runtime.logger.warn(`Assay: answer verification invocation failed, 未验证: ${describeError(error)}`);
-    return null;
+    const reason = describeError(error);
+    rememberAnswerSkip(config, 'CLI_UNAVAILABLE', reason);
+    runtime.logger.warn(`Assay: answer verification unavailable, skipped (未验证): ${reason}`);
+    return answerSkippedRecord('CLI_UNAVAILABLE', reason);
   }
   if (result.error) {
-    runtime.logger.warn(`Assay: answer verification invocation failed, 未验证: ${result.error}`);
-    return null;
+    const code = /timeout/i.test(result.error) ? 'CLI_TIMEOUT' : 'CLI_UNAVAILABLE';
+    rememberAnswerSkip(config, code, result.error);
+    runtime.logger.warn(`Assay: answer verification unavailable (${code}), skipped (未验证): ${result.error}`);
+    return answerSkippedRecord(code, result.error);
+  }
+  if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    const reason = detail.length > 0 ? detail : `answer verification exited with code ${String(result.code)}`;
+    rememberAnswerSkip(config, 'CLI_UNAVAILABLE', reason);
+    runtime.logger.warn(`Assay: answer verification unavailable (exit ${String(result.code)}), skipped (未验证): ${reason}`);
+    return answerSkippedRecord('CLI_UNAVAILABLE', reason);
   }
   const parsed = parseLastJsonLine(result.stdout);
   if (!isRecord(parsed)) {
-    const detail = (result.stderr || result.stdout).trim().slice(0, 500);
-    runtime.logger.warn(`Assay: answer verification produced no JSON, 未验证: ${detail}`);
-    return null;
+    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    const reason = detail.length > 0 ? detail : 'answer verification produced no JSON';
+    rememberAnswerSkip(config, 'CLI_UNAVAILABLE', reason);
+    runtime.logger.warn(`Assay: answer verification produced no JSON, skipped (未验证): ${reason}`);
+    return answerSkippedRecord('CLI_UNAVAILABLE', reason);
   }
+  if (typeof parsed.status === 'string' && parsed.status.toUpperCase() === 'SKIPPED') {
+    const code = typeof parsed.code === 'string' && parsed.code.length > 0 ? parsed.code : 'SKIPPED';
+    const reason = typeof parsed.reason === 'string' && parsed.reason.length > 0 ? parsed.reason : code;
+    rememberAnswerSkip(config, code, reason);
+    runtime.logger.warn(`Assay: answer verification skipped (${code}), 未验证: ${reason}`);
+    return answerSkippedRecord(code, reason);
+  }
+  answerGateSkipCache.delete(cacheKey);
   if (parsed.status === 'JUDGE_REQUIRED') {
     runtime.logger.info(
       'Assay: answer verification needs a fresh-conversation host judge (JUDGE_REQUIRED); not auto-judged',
@@ -1314,19 +1384,23 @@ function summarizeAnswerForWorkbench(answer: Record<string, unknown> | null): An
   }
   const rawStatus = typeof answer.status === 'string' && answer.status.trim().length > 0 ? answer.status.trim() : null;
   const judgeRequired = rawStatus?.toUpperCase() === 'JUDGE_REQUIRED';
+  const skipped = rawStatus?.toUpperCase() === 'SKIPPED';
   const verdict = normalizeWorkbenchVerdict(answer.verdict);
-  const answerVerdict = judgeRequired ? null : verdict;
+  const answerVerdict = judgeRequired || skipped ? null : verdict;
   const decision = isRecord(answer.decision) ? answer.decision : null;
   const feedback = decision !== null && isRecord(decision.feedback) ? decision.feedback : null;
-  const rawSummary = feedback !== null && typeof feedback.summary === 'string' && feedback.summary.trim().length > 0
-    ? feedback.summary.trim()
-    : null;
+  const rawSummary =
+    feedback !== null && typeof feedback.summary === 'string' && feedback.summary.trim().length > 0
+      ? feedback.summary.trim()
+      : skipped && typeof answer.reason === 'string' && answer.reason.trim().length > 0
+        ? answer.reason.trim()
+        : null;
   const missingConditions =
     feedback !== null && Array.isArray(feedback.missing_conditions)
       ? (feedback.missing_conditions.filter(isRecord) as DshMissingCondition[]).slice(0, 20)
       : [];
   return {
-    mainVerdict: judgeRequired ? 'UNKNOWN' : (answerVerdict ?? 'UNKNOWN'),
+    mainVerdict: judgeRequired || skipped ? 'UNKNOWN' : (answerVerdict ?? 'UNKNOWN'),
     answerVerdict,
     answerStatus: judgeRequired ? 'JUDGE_REQUIRED' : (rawStatus ?? (verdict === null ? null : 'FINAL')),
     answerRunId:
@@ -1607,6 +1681,7 @@ export async function handleTurnStopping(
 
   if (snapshot.read_only) {
     const answerInfo = summarizeAnswerForWorkbench(answer);
+    const answerSkipped = answer !== null && typeof answer.status === 'string' && answer.status.toUpperCase() === 'SKIPPED';
     const final: TurnStoppingOutcome = {
       ...outcome,
       duplicate,
@@ -1614,8 +1689,9 @@ export async function handleTurnStopping(
       read_only: true,
       completion_request_id: completionRequestId,
       answer,
-      message:
-        answer && answer.verdict === 'PASS'
+      message: answerSkipped
+        ? '只读轮次：Assay 回复验证不可用，已跳过（未验证）'
+        : answer && answer.verdict === 'PASS'
           ? '回复验证 PASS（只读轮次，未运行项目 Pack 门禁）'
           : '只读轮次：未运行项目 Pack 门禁（未验证）',
     };

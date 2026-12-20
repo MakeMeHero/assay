@@ -64,6 +64,28 @@ try {
   mkdirSync(home, { recursive: true });
   const help = run(process.execPath, [bundle, 'help'], { cwd: project });
   if (!help.stdout.includes('Assay')) throw new Error('bundled CLI help did not run');
+  if (!help.stdout.includes('answer verify')) throw new Error('bundled CLI is missing answer verify');
+
+  const preflight = spawnSync(process.execPath, [bundle, 'answer', 'verify', '--check', '--json'], {
+    cwd: project,
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  let preflightJson = null;
+  try {
+    preflightJson = JSON.parse((preflight.stdout ?? '').trim().split(/\r?\n/).at(-1) ?? '');
+  } catch {
+    // reported below
+  }
+  if (preflight.status !== 0 || preflightJson?.status !== 'SKIPPED' || preflightJson?.code !== 'CONFIG_NOT_FOUND') {
+    process.stderr.write(preflight.stdout ?? '');
+    process.stderr.write(preflight.stderr ?? '');
+    throw new Error('bundled CLI answer verify --check did not fail open outside an Assay project');
+  }
+
+  const packagedSkill = readFileSync(path.join(packageDir, 'skills', 'assay', 'SKILL.md'), 'utf8');
+  const sourceSkill = readFileSync(path.join(root, 'skills', 'assay', 'SKILL.md'), 'utf8');
+  if (packagedSkill !== sourceSkill) throw new Error('packaged skills/assay/SKILL.md is out of sync with skills/assay/SKILL.md');
 
   run(process.execPath, [bundle, 'status'], { cwd: project });
   const manual = run(process.execPath, [bundle, 'manual', '--path'], { cwd: project });

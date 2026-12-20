@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { chmod, copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -340,9 +340,12 @@ export async function writeSkillForHosts(options: {
   for (const id of options.hostIds) {
     const spec = findHostSetupSpec(id);
     if (!spec) throw new Error(`unknown host: ${id}`);
-    const base = options.global
-      ? expandPathTemplate(spec.globalSkillsDir)
-      : path.join(options.projectRoot, spec.projectSkillsDir);
+    // DeepSeek Harness injects ~/.dsh/skills into every session, including
+    // non-Assay workspaces. Keep its Assay skill project-scoped even with --global.
+    const base =
+      options.global && spec.id !== 'deepseek-harness'
+        ? expandPathTemplate(spec.globalSkillsDir)
+        : path.join(options.projectRoot, spec.projectSkillsDir);
     targets.add(path.join(base, 'assay', 'SKILL.md'));
   }
   const files = [...targets];
@@ -351,6 +354,48 @@ export async function writeSkillForHosts(options: {
     if (await writeFileIfChanged(file, template)) changed.push(file);
   }
   return { files, changed };
+}
+
+export interface LegacySkillMigrationResult {
+  file: string;
+  backup: string;
+}
+
+function isAssayManagedSkillContent(text: string): boolean {
+  return /^---[\s\S]*?\bname:\s*assay\b[\s\S]*?---/.test(text) || text.includes('assay_answer_verify');
+}
+
+/**
+ * DeepSeek Harness desktop loads ~/.dsh/skills into every session. An Assay
+ * skill installed there makes unrelated chats try to run verification (and
+ * stall when the CLI is unavailable). Back it up and remove it so the skill is
+ * only visible inside Assay projects.
+ */
+export async function migrateLegacyDeepSeekHarnessGlobalSkill(
+  home = os.homedir(),
+): Promise<LegacySkillMigrationResult | null> {
+  const spec = findHostSetupSpec('deepseek-harness');
+  if (!spec) return null;
+  const file = path.join(expandPathTemplate(spec.globalSkillsDir, home), 'assay', 'SKILL.md');
+  if (!existsSync(file)) return null;
+  let content = '';
+  try {
+    content = await readFile(file, 'utf8');
+  } catch {
+    return null;
+  }
+  if (!isAssayManagedSkillContent(content)) return null;
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const backup = `${file}.assay-bak-${process.pid}-${timestamp}`;
+  await copyFile(file, backup);
+  await rm(file, { force: true });
+  try {
+    const dir = path.dirname(file);
+    if ((await readdir(dir)).length === 0) await rm(dir, { recursive: true, force: true });
+  } catch {
+    // best-effort cleanup of the empty directory
+  }
+  return { file, backup };
 }
 
 export function assayMcpEntry(projectRoot: string, cliPath?: string): Record<string, unknown> {
@@ -881,6 +926,7 @@ export async function installDeepSeekHarnessPlugin(options: {
     repo_id: options.repoId ?? 'default',
     timeout_seconds: 120,
     answer_verify: true,
+    answer_verify_timeout_seconds: 20,
   };
   if (invocation.command === 'node') {
     config.node = 'node';

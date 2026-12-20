@@ -362,6 +362,18 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
       ok: dshPluginOk,
       detail: dshPluginDetail,
     });
+    const dshSpec = findHostSetupSpec('deepseek-harness');
+    if (dshSpec) {
+      const globalSkillFile = path.join(expandPathTemplate(dshSpec.globalSkillsDir), 'assay', 'SKILL.md');
+      const globalSkillPresent = existsSync(globalSkillFile);
+      checks.push({
+        label: 'deepseek_harness_global_skill',
+        ok: !globalSkillPresent,
+        detail: globalSkillPresent
+          ? `global skill ${globalSkillFile} is injected into every DSH session; run "assay host setup --host deepseek-harness --write" to back it up and remove it`
+          : 'none',
+      });
+    }
   }
   return checks;
 }

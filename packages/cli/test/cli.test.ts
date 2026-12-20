@@ -912,6 +912,92 @@ test('assay answer verify records read-only Q&A verdicts and requires a fresh-co
   assert.match(doctor.stdout, /key:\s+missing/);
 });
 
+test('assay answer verify --check/--optional fails open outside an Assay project without writing', async (t) => {
+  if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-preflight-'));
+  const project = path.join(root, 'project');
+  const plain = path.join(root, 'plain');
+  const home = path.join(root, 'home');
+  await mkdir(path.join(project, 'src'), { recursive: true });
+  await mkdir(plain, { recursive: true });
+  await mkdir(home, { recursive: true });
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  await writeFile(
+    path.join(project, 'assay.config.json'),
+    `${JSON.stringify(
+      {
+        spec_version: '0.1.0',
+        database: '.assay/assay.db',
+        evidence_dir: '../evidence',
+        workspace_roots: ['.'],
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  const invoke = (cwd: string, args: string[], input?: string): CliResult => {
+    const env = { ...process.env, HOME: home, USERPROFILE: home, ASSAY_CONFIG: '' };
+    delete env.ASSAY_JUDGE_API_KEY;
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd,
+      encoding: 'utf8',
+      timeout: 60000,
+      input,
+      env,
+    });
+    return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+  };
+  const lastJson = (stdout: string): Record<string, unknown> => {
+    const lines = stdout.split(/\r?\n/).filter((line) => line.trim().startsWith('{'));
+    assert.ok(lines.length > 0, `no JSON output:\n${stdout}`);
+    return JSON.parse(lines.at(-1) as string) as Record<string, unknown>;
+  };
+
+  const missing = invoke(plain, ['answer', 'verify', '--check', '--json']);
+  assert.equal(missing.status, 0, `${missing.stdout}${missing.stderr}`);
+  const missingJson = lastJson(missing.stdout);
+  assert.equal(missingJson.status, 'SKIPPED');
+  assert.equal(missingJson.code, 'CONFIG_NOT_FOUND');
+  assert.match(String(missingJson.next), /Do not retry/);
+  assert.equal(existsSync(path.join(plain, '.assay')), false);
+
+  const ready = invoke(project, ['answer', 'verify', '--check', '--json']);
+  assert.equal(ready.status, 0, `${ready.stdout}${ready.stderr}`);
+  const readyJson = lastJson(ready.stdout);
+  assert.equal(readyJson.status, 'READY');
+  assert.equal(readyJson.workspace, path.resolve(project));
+  assert.equal(existsSync(path.join(project, '.assay', 'assay.db')), false, '--check must not write the database');
+
+  const outside = invoke(project, ['answer', 'verify', '--check', '--json', '--workspace', '..']);
+  assert.equal(outside.status, 0, `${outside.stdout}${outside.stderr}`);
+  const outsideJson = lastJson(outside.stdout);
+  assert.equal(outsideJson.status, 'SKIPPED');
+  assert.equal(outsideJson.code, 'WORKSPACE_OUTSIDE_ROOTS');
+
+  const optionalMissing = invoke(
+    plain,
+    ['answer', 'verify', '--json', '--optional'],
+    JSON.stringify({ question: '今天苏州天气', answer: '晴到多云。' }),
+  );
+  assert.equal(optionalMissing.status, 0, `${optionalMissing.stdout}${optionalMissing.stderr}`);
+  const optionalMissingJson = lastJson(optionalMissing.stdout);
+  assert.equal(optionalMissingJson.status, 'SKIPPED');
+  assert.equal(optionalMissingJson.code, 'CONFIG_NOT_FOUND');
+
+  const optionalOutside = invoke(
+    project,
+    ['answer', 'verify', '--json', '--optional', '--workspace', '..'],
+    JSON.stringify({ question: '今天苏州天气', answer: '晴到多云。' }),
+  );
+  assert.equal(optionalOutside.status, 0, `${optionalOutside.stdout}${optionalOutside.stderr}`);
+  const optionalOutsideJson = lastJson(optionalOutside.stdout);
+  assert.equal(optionalOutsideJson.status, 'SKIPPED');
+  assert.equal(optionalOutsideJson.code, 'WORKSPACE_OUTSIDE_ROOTS');
+});
+
 test('assay answer verify accepts an inline external judge override and sends the request to its endpoint', async (t) => {
   if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-judge-'));

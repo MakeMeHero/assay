@@ -54,6 +54,7 @@ function makeConfig(overrides: Partial<DshConfig> = {}): DshConfig {
     repo_id: 'default',
     timeout_seconds: 120,
     answer_verify: false,
+    answer_verify_timeout_seconds: 20,
     dsh_version: '0.3.0-rc.4',
     dsh_version_range: null,
     ...overrides,

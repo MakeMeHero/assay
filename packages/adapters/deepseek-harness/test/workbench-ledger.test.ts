@@ -16,6 +16,7 @@ import {
   handleSessionCreated,
   handleTurnStopping,
   readWorkbenchProjectRegistry,
+  resetAnswerGateSkipCache,
   writeWorkbenchProjectRegistry,
   type AssayProcessResult,
   type DshAgentLike,
@@ -43,6 +44,7 @@ function makeConfig(overrides: Partial<DshConfig> = {}): DshConfig {
     repo_id: 'default',
     timeout_seconds: 30,
     answer_verify: false,
+    answer_verify_timeout_seconds: 20,
     dsh_version: '0.3.0-rc.4',
     dsh_version_range: null,
     ...overrides,
@@ -556,6 +558,41 @@ test('read-only turns record answer verdicts and align completion_request_id wit
   assert.equal(disabledRecord.answer_status, null);
   assert.equal(disabledRecord.answer_run_id, null);
   assert.equal(disabledRecord.summary, '只读轮次：未运行项目 Pack 门禁（未验证）');
+});
+
+test('skipped answer verification is recorded as SKIPPED without blocking the turn', async () => {
+  resetAnswerGateSkipCache();
+  try {
+    const config = makeConfig({ answer_verify: true });
+    const cli = makeLedgerCli({ scenario: 'failed', answerMode: 'judge_required' });
+    const runner = async (cfg: DshConfig, args: string[], inputText?: string): Promise<AssayProcessResult> => {
+      if (args[0] === 'answer' && args[1] === 'verify') {
+        return {
+          code: 0,
+          stdout: `${JSON.stringify({ status: 'SKIPPED', code: 'CONFIG_NOT_FOUND', reason: 'assay.config.json not found' })}\n`,
+          stderr: '',
+        };
+      }
+      return cli.runner(cfg, args, inputText);
+    };
+    const events = sessionEvents({ mutating: false, question: '今天苏州天气', answer: '晴到多云' });
+    const agentState = fakeAgent(events);
+    const runtime = makeRuntime(runner, config, []);
+    const outcome = await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+    assert.equal(outcome.action, 'allow');
+    assert.equal(outcome.steered, false);
+    assert.equal(agentState.steered.length, 0);
+    assert.equal(cli.state.records.length, 1);
+    const record = cli.state.records[0]!;
+    assert.equal(record.kind, 'answer');
+    assert.equal(record.verdict, 'UNKNOWN');
+    assert.equal(record.action, 'allow');
+    assert.equal(record.answer_status, 'SKIPPED');
+    assert.equal(record.answer_verdict, null);
+    assert.equal(record.summary, 'assay.config.json not found');
+  } finally {
+    resetAnswerGateSkipCache();
+  }
 });
 
 test('coding turns keep answer verification as a side label without overriding the pack verdict', async () => {
