@@ -37,7 +37,10 @@ export const ADAPTER_NAME = '@assay/adapter-deepseek-harness';
 const DEFAULT_TIMEOUT_SECONDS = 120;
 const MAX_FEEDBACK_CHARS = 6000;
 const WORKBENCH_ROUTE_PATH = '/api/assay-workbench/overview';
+const ASSAY_SETTINGS_ROUTE_PATH = '/api/assay-settings';
 const WORKBENCH_PROJECTS_FILE = 'projects.json';
+const JUDGE_SETTINGS_FILE = 'judge-settings.json';
+const JUDGE_PROBE_TIMEOUT_MS = 15000;
 const WORKBENCH_MAX_PROJECTS = 100;
 const WORKBENCH_QUESTION_PREVIEW_CHARS = 500;
 const WORKBENCH_SUMMARY_CHARS = 500;
@@ -476,6 +479,303 @@ export function writeWorkbenchProjectRegistry(
     throw error;
   }
   return merged;
+}
+
+export interface ExternalJudgeSettings {
+  useExternalJudge: boolean;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}
+
+export interface ExternalJudgeSettingsView {
+  useExternalJudge: boolean;
+  baseUrl: string;
+  model: string;
+  apiKeyConfigured: boolean;
+}
+
+export interface JudgeProbeResult {
+  ok: boolean;
+  message: string;
+  status?: number;
+  host?: string;
+}
+
+const DEFAULT_EXTERNAL_JUDGE_SETTINGS: ExternalJudgeSettings = {
+  useExternalJudge: false,
+  baseUrl: '',
+  model: '',
+  apiKey: '',
+};
+
+function judgeSettingsFilePath(workbenchDir: string): string {
+  return path.join(path.resolve(workbenchDir), JUDGE_SETTINGS_FILE);
+}
+
+function normalizeJudgeBaseUrl(raw: string): { ok: true; value: string } | { ok: false } {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return { ok: false };
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return { ok: false };
+    if (url.username || url.password) return { ok: false };
+  } catch {
+    return { ok: false };
+  }
+  return { ok: true, value: trimmed.replace(/\/+$/, '') };
+}
+
+function publicExternalJudgeSettings(settings: ExternalJudgeSettings): ExternalJudgeSettingsView {
+  return {
+    useExternalJudge: settings.useExternalJudge,
+    baseUrl: settings.baseUrl,
+    model: settings.model,
+    apiKeyConfigured: settings.apiKey.length > 0,
+  };
+}
+
+export function readExternalJudgeSettings(workbenchDir: string): ExternalJudgeSettings {
+  const file = judgeSettingsFilePath(workbenchDir);
+  if (!existsSync(file)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
+  try {
+    const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (!isRecord(raw)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
+    return {
+      useExternalJudge: raw.use_external_judge === true,
+      baseUrl: typeof raw.base_url === 'string' ? raw.base_url.trim() : '',
+      model: typeof raw.model === 'string' ? raw.model.trim() : '',
+      apiKey: typeof raw.api_key === 'string' ? raw.api_key.trim() : '',
+    };
+  } catch {
+    return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
+  }
+}
+
+export function loadExternalJudgeSettings(workbenchDir: string): ExternalJudgeSettings | null {
+  const settings = readExternalJudgeSettings(workbenchDir);
+  if (!settings.useExternalJudge) return null;
+  const baseUrl = normalizeJudgeBaseUrl(settings.baseUrl);
+  if (!baseUrl.ok || settings.model.length === 0 || settings.apiKey.length === 0) return null;
+  return { ...settings, baseUrl: baseUrl.value };
+}
+
+export function writeExternalJudgeSettings(
+  workbenchDir: string,
+  settings: ExternalJudgeSettings,
+  updatedAt: string,
+): void {
+  const dir = path.resolve(workbenchDir);
+  mkdirSync(dir, { recursive: true });
+  const file = judgeSettingsFilePath(dir);
+  const temp = path.join(dir, `.judge-settings.${process.pid}.${randomUUID()}.tmp`);
+  const document = {
+    spec_version: '0.1.0',
+    use_external_judge: settings.useExternalJudge,
+    base_url: settings.baseUrl,
+    model: settings.model,
+    api_key: settings.apiKey,
+    updated_at: updatedAt,
+  };
+  writeFileSync(temp, `${JSON.stringify(document, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+  try {
+    renameSync(temp, file);
+  } catch (error) {
+    try {
+      unlinkSync(temp);
+    } catch {
+      // Best-effort temp cleanup; keep the original failure.
+    }
+    throw error;
+  }
+}
+
+export async function probeExternalJudge(
+  settings: { baseUrl: string; model: string; apiKey: string },
+  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+): Promise<JudgeProbeResult> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? JUDGE_PROBE_TIMEOUT_MS;
+  const baseUrl = normalizeJudgeBaseUrl(settings.baseUrl);
+  if (!baseUrl.ok) return { ok: false, message: 'URL 不是有效的 http(s) 地址' };
+  let host: string;
+  try {
+    host = new URL(baseUrl.value).host;
+  } catch {
+    host = '';
+  }
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    let response: Response;
+    try {
+      response = await fetchImpl(`${baseUrl.value}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${settings.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: settings.model,
+          temperature: 0,
+          max_tokens: 16,
+          messages: [
+            { role: 'system', content: 'You are a connectivity probe. Reply with OK.' },
+            { role: 'user', content: 'ping' },
+          ],
+        }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      const message = timedOut ? `请求超时（${timeoutMs}ms）` : `网络请求失败：${describeError(error)}`;
+      return { ok: false, message, ...(host.length > 0 ? { host } : {}) };
+    }
+    const text = await response.text().catch(() => '');
+    if (!response.ok) {
+      const detail = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+      return {
+        ok: false,
+        status: response.status,
+        message: `HTTP ${String(response.status)}${detail.length > 0 ? `：${detail}` : ''}`,
+        ...(host.length > 0 ? { host } : {}),
+      };
+    }
+    let payload: unknown;
+    try {
+      payload = JSON.parse(text) as unknown;
+    } catch {
+      return {
+        ok: false,
+        status: response.status,
+        message: '接口返回的不是有效 JSON',
+        ...(host.length > 0 ? { host } : {}),
+      };
+    }
+    if (!isRecord(payload) || !Array.isArray(payload.choices) || payload.choices.length === 0) {
+      return {
+        ok: false,
+        status: response.status,
+        message: '接口响应缺少 choices',
+        ...(host.length > 0 ? { host } : {}),
+      };
+    }
+    return {
+      ok: true,
+      status: response.status,
+      message: `model=${settings.model}${host.length > 0 ? ` host=${host}` : ''}`,
+      ...(host.length > 0 ? { host } : {}),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseJudgeSettingsSave(
+  raw: unknown,
+  existing: ExternalJudgeSettings,
+): { ok: true; value: ExternalJudgeSettings } | { ok: false; code: string; message: string } {
+  if (!isRecord(raw) || typeof raw.useExternalJudge !== 'boolean') {
+    return { ok: false, code: 'invalid-request', message: 'settings.useExternalJudge must be a boolean' };
+  }
+  if (!raw.useExternalJudge) {
+    return {
+      ok: true,
+      value: {
+        useExternalJudge: false,
+        baseUrl: existing.baseUrl,
+        model: existing.model,
+        apiKey: existing.apiKey,
+      },
+    };
+  }
+  const rawBaseUrl = typeof raw.baseUrl === 'string' ? raw.baseUrl.trim() : '';
+  const rawModel = typeof raw.model === 'string' ? raw.model.trim() : '';
+  const rawApiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '';
+  const apiKey = rawApiKey.length > 0 ? rawApiKey : existing.apiKey;
+  const baseUrl = normalizeJudgeBaseUrl(rawBaseUrl.length > 0 ? rawBaseUrl : existing.baseUrl);
+  if (!baseUrl.ok) {
+    return { ok: false, code: 'invalid-url', message: 'URL must be a valid http(s) URL without credentials' };
+  }
+  const model = rawModel.length > 0 ? rawModel : existing.model;
+  if (model.length === 0) return { ok: false, code: 'missing-model', message: 'model is required' };
+  if (apiKey.length === 0) return { ok: false, code: 'missing-api-key', message: 'API key is required' };
+  if (/[\r\n]/.test(apiKey)) return { ok: false, code: 'invalid-api-key', message: 'API key must be a single line' };
+  return {
+    ok: true,
+    value: { useExternalJudge: true, baseUrl: baseUrl.value, model, apiKey },
+  };
+}
+
+export interface AssaySettingsHandlerOptions {
+  runtime?: DshRuntime;
+  workbenchDir?: string;
+  now?: () => string;
+  fetchImpl?: typeof fetch;
+  probeTimeoutMs?: number;
+}
+
+export function createAssaySettingsHandler(
+  options: AssaySettingsHandlerOptions,
+): (request: WorkbenchHttpRequest) => Promise<Response> {
+  const workbenchDir = path.resolve(
+    options.workbenchDir ?? options.runtime?.workbenchDir ?? resolveWorkbenchDir(),
+  );
+  const now = options.now ?? options.runtime?.now ?? (() => new Date().toISOString());
+  return async (request: WorkbenchHttpRequest): Promise<Response> => {
+    if (typeof request?.method === 'string' && request.method.toUpperCase() !== 'POST') {
+      return workbenchErrorResponse(405, 'method-not-allowed', 'only POST is supported');
+    }
+    if (typeof request?.json !== 'function') {
+      return workbenchErrorResponse(400, 'invalid-request', 'request body is not readable');
+    }
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return workbenchErrorResponse(400, 'invalid-request', 'body is not valid JSON');
+    }
+    if (!isRecord(rawBody)) {
+      return workbenchErrorResponse(400, 'invalid-request', 'request body must be a JSON object');
+    }
+    if (rawBody.action === 'load') {
+      return workbenchJsonResponse(200, {
+        ok: true,
+        value: publicExternalJudgeSettings(readExternalJudgeSettings(workbenchDir)),
+      });
+    }
+    if (rawBody.action !== 'save') {
+      return workbenchErrorResponse(400, 'invalid-request', 'action must be "load" or "save"');
+    }
+    const parsed = parseJudgeSettingsSave(rawBody.settings, readExternalJudgeSettings(workbenchDir));
+    if (!parsed.ok) return workbenchErrorResponse(400, parsed.code, parsed.message);
+    const next = parsed.value;
+    let connectivity: { ok: true; detail: string } | undefined;
+    if (next.useExternalJudge) {
+      const probe = await probeExternalJudge(
+        { baseUrl: next.baseUrl, model: next.model, apiKey: next.apiKey },
+        {
+          ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+          ...(options.probeTimeoutMs === undefined ? {} : { timeoutMs: options.probeTimeoutMs }),
+        },
+      );
+      if (!probe.ok) return workbenchErrorResponse(400, 'connectivity-failed', probe.message);
+      connectivity = { ok: true, detail: probe.message };
+    }
+    try {
+      writeExternalJudgeSettings(workbenchDir, next, now());
+    } catch (error) {
+      return workbenchErrorResponse(500, 'save-failed', describeError(error));
+    }
+    return workbenchJsonResponse(200, {
+      ok: true,
+      value: publicExternalJudgeSettings(next),
+      ...(connectivity === undefined ? {} : { connectivity }),
+    });
+  };
 }
 
 function registerSessionProject(runtime: DshRuntime, config: DshConfig, cwd: string): void {
@@ -935,12 +1235,28 @@ async function runAnswerGate(
   completionRequestId: string,
 ): Promise<Record<string, unknown> | null> {
   if (!question.trim() || !answer.trim()) return null;
+  const externalJudge = runtime.workbenchDir === undefined ? null : loadExternalJudgeSettings(runtime.workbenchDir);
+  const payload: Record<string, unknown> = {
+    question,
+    answer,
+    completion_request_id: completionRequestId,
+    ...(externalJudge === null
+      ? {}
+      : {
+          judge: {
+            provider: 'openai-compatible',
+            base_url: externalJudge.baseUrl,
+            model: externalJudge.model,
+            api_key: externalJudge.apiKey,
+          },
+        }),
+  };
   let result: AssayProcessResult;
   try {
     result = await runtime.runAssay(
       config,
       ['answer', 'verify', '--workspace', config.workspace, '--json'],
-      JSON.stringify({ question, answer, completion_request_id: completionRequestId }),
+      JSON.stringify(payload),
     );
   } catch (error) {
     runtime.logger.warn(`Assay: answer verification invocation failed, 未验证: ${describeError(error)}`);
@@ -2115,10 +2431,12 @@ export function createWorkbenchOverviewHandler(
   };
 }
 
-export function registerWorkbenchHostRoute(
+function registerHostPostRoute(
   ctx: CordisContextLike,
+  routePath: string,
   handler: (request: WorkbenchHttpRequest) => Promise<Response>,
-  runtime?: DshRuntime,
+  runtime: DshRuntime | undefined,
+  label: string,
 ): boolean {
   if (typeof ctx.inject !== 'function' || typeof ctx.effect !== 'function') return false;
   try {
@@ -2133,22 +2451,38 @@ export function registerWorkbenchHostRoute(
         scoped.effect(
           () =>
             register({
-              path: WORKBENCH_ROUTE_PATH,
+              path: routePath,
               methods: ['POST'],
               requestBody: 'buffered',
               fetch: handler,
             }),
-          'assay: workbench overview route',
+          label,
         );
       } catch (error) {
-        runtime?.logger.warn(`Assay: workbench route registration failed: ${describeError(error)}`);
+        runtime?.logger.warn(`${label} registration failed: ${describeError(error)}`);
       }
     });
     return true;
   } catch (error) {
-    runtime?.logger.warn(`Assay: workbench route registration failed: ${describeError(error)}`);
+    runtime?.logger.warn(`${label} registration failed: ${describeError(error)}`);
     return false;
   }
+}
+
+export function registerWorkbenchHostRoute(
+  ctx: CordisContextLike,
+  handler: (request: WorkbenchHttpRequest) => Promise<Response>,
+  runtime?: DshRuntime,
+): boolean {
+  return registerHostPostRoute(ctx, WORKBENCH_ROUTE_PATH, handler, runtime, 'assay: workbench overview route');
+}
+
+export function registerAssaySettingsHostRoute(
+  ctx: CordisContextLike,
+  handler: (request: WorkbenchHttpRequest) => Promise<Response>,
+  runtime?: DshRuntime,
+): boolean {
+  return registerHostPostRoute(ctx, ASSAY_SETTINGS_ROUTE_PATH, handler, runtime, 'assay: settings route');
 }
 
 function resolveApplyFallbackConfig(explicitConfigPath: string | undefined, runtime: DshRuntime): DshConfig | null {
@@ -2190,6 +2524,8 @@ export function apply(ctx: CordisContextLike, config: DshPluginConfig = {}): voi
     },
   });
   registerWorkbenchHostRoute(ctx, workbenchHandler, runtime);
+  const settingsHandler = createAssaySettingsHandler({ runtime, workbenchDir });
+  registerAssaySettingsHostRoute(ctx, settingsHandler, runtime);
 
   ctx.on('agent/created', async (payload: SessionCreatedPayloadLike) => {
     try {

@@ -26,7 +26,7 @@ interface ConfigDocument {
   judge?: unknown;
 }
 
-function parseJudgeConfig(raw: unknown): JudgeConfig | undefined {
+export function parseJudgeConfig(raw: unknown): JudgeConfig | undefined {
   if (raw === undefined) return undefined;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new ConfigError('config.judge must be an object');

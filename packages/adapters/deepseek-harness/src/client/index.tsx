@@ -1,6 +1,7 @@
 import { createJumpHandlerController, createToastSource } from './jump';
 import { LOCALES, NS, createFallbackTranslate, zh, type Translate } from './locales';
 import { WorkbenchToastOverlay } from './Overlay';
+import { AssaySettingsPage } from './SettingsPage';
 import { WORKBENCH_STYLE_ID, installWorkbenchStyles } from './styles';
 import { WorkbenchPage } from './WorkbenchPage';
 
@@ -82,6 +83,17 @@ export function apply(ctx: any): void {
         inject: () => ({ onJumpToRecord: jumpController.jump }),
       },
       WorkbenchPage,
+    ),
+  );
+
+  slots.inject('plugins.bundle.config', () =>
+    slots.register(
+      {
+        name: 'plugins.bundle.config',
+        key: 'assay-dsh-plugin',
+        locale: NS,
+      },
+      AssaySettingsPage,
     ),
   );
 

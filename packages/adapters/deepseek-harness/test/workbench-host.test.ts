@@ -334,12 +334,16 @@ test('apply registers the workbench POST route only when the host connection sup
   };
   apply(ctx, { workbench_dir: tempDir });
   assert.deepEqual(injectedDependencies, ['connection']);
-  assert.equal(registrations.length, 1);
-  assert.equal(registrations[0]?.path, '/api/assay-workbench/overview');
-  assert.deepEqual(registrations[0]?.methods, ['POST']);
-  assert.equal(registrations[0]?.requestBody, 'buffered');
-  assert.equal(typeof registrations[0]?.fetch, 'function');
+  assert.equal(registrations.length, 2);
+  const paths = registrations.map((registration) => registration.path);
+  assert.deepEqual(paths, ['/api/assay-workbench/overview', '/api/assay-settings']);
+  for (const registration of registrations) {
+    assert.deepEqual(registration.methods, ['POST']);
+    assert.equal(registration.requestBody, 'buffered');
+    assert.equal(typeof registration.fetch, 'function');
+  }
   assert.ok(labels.includes('assay: workbench overview route'));
+  assert.ok(labels.includes('assay: settings route'));
 
   const legacyCtx = { on() {} };
   assert.equal(registerWorkbenchHostRoute(legacyCtx, async () => new Response('{}')), false);

@@ -1,6 +1,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
@@ -909,4 +910,113 @@ test('assay answer verify records read-only Q&A verdicts and requires a fresh-co
   assert.equal(doctor.status, 3);
   assert.match(doctor.stdout, /model:\s+same-model/);
   assert.match(doctor.stdout, /key:\s+missing/);
+});
+
+test('assay answer verify accepts an inline external judge override and sends the request to its endpoint', async (t) => {
+  if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-judge-'));
+  const project = path.join(root, 'project');
+  const home = path.join(root, 'home');
+  await mkdir(path.join(project, 'src'), { recursive: true });
+  await mkdir(home, { recursive: true });
+  await writeFile(path.join(project, 'src/users.ts'), "export const listUsersRoute = '/api/users';\n", 'utf8');
+  await writeFile(
+    path.join(project, 'assay.config.json'),
+    `${JSON.stringify(
+      {
+        spec_version: '0.1.0',
+        database: '.assay/assay.db',
+        evidence_dir: '../evidence',
+        workspace_roots: ['.'],
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+
+  let judgeRequests = 0;
+  let lastAuthorization = '';
+  let lastModel = '';
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer | string) => chunks.push(Buffer.from(chunk)));
+    request.on('end', () => {
+      if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
+        response.writeHead(404, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ error: 'not found' }));
+        return;
+      }
+      judgeRequests += 1;
+      lastAuthorization = String(request.headers.authorization ?? '');
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { model?: unknown };
+        lastModel = typeof body.model === 'string' ? body.model : '';
+      } catch {
+        lastModel = '';
+      }
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({ result: 'PASS', reason: '接口与代码一致', evidence_refs: ['E1'] }),
+              },
+            },
+          ],
+        }),
+      );
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : 0;
+  t.after(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const input = JSON.stringify({
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    judge: {
+      provider: 'openai-compatible',
+      base_url: `http://127.0.0.1:${port}/v1`,
+      model: 'mock-judge',
+      api_key: 'sk-inline-override',
+    },
+  });
+  const env = { ...process.env, HOME: home, USERPROFILE: home, ASSAY_CONFIG: '' };
+  delete env.ASSAY_JUDGE_API_KEY;
+  const result = await new Promise<CliResult>((resolve, reject) => {
+    const child = spawn(process.execPath, [cli, 'answer', 'verify', '--json'], {
+      cwd: project,
+      env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer | string) => {
+      stdout += String(chunk);
+    });
+    child.stderr.on('data', (chunk: Buffer | string) => {
+      stderr += String(chunk);
+    });
+    child.once('error', reject);
+    child.once('close', (status) => resolve({ status, stdout, stderr }));
+    child.stdin.end(input);
+  });
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  const output = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1) as string) as {
+    status: string;
+    verdict: string;
+    independence: string;
+  };
+  assert.equal(output.status, 'FINAL');
+  assert.equal(output.verdict, 'PASS');
+  assert.equal(output.independence, 'same_model_isolated');
+  assert.equal(judgeRequests, 1);
+  assert.equal(lastAuthorization, 'Bearer sk-inline-override');
+  assert.equal(lastModel, 'mock-judge');
 });

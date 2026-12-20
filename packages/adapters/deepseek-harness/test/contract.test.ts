@@ -1,7 +1,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createAssayEvent, type AdapterDescriptor } from '@assay/core';
@@ -25,6 +25,7 @@ import {
   isRootAgent,
   isVersionSupported,
   loadDshConfig,
+  writeExternalJudgeSettings,
   type AssayProcessResult,
   type DshAgentLike,
   type DshConfig,
@@ -85,6 +86,7 @@ interface FakeCliState {
   validatorCalls: number;
   gateCalls: number;
   answerCalls: number;
+  answerInputs: string[];
   runIds: string[];
   requestIds: string[];
   gateArgs: string[][];
@@ -163,6 +165,7 @@ function fakeCli(scenario: FakeScenario = 'pass', answerBehaviour: AnswerBehavio
     validatorCalls: 0,
     gateCalls: 0,
     answerCalls: 0,
+    answerInputs: [],
     runIds: [],
     requestIds: [],
     gateArgs: [],
@@ -247,6 +250,15 @@ function fakeCli(scenario: FakeScenario = 'pass', answerBehaviour: AnswerBehavio
     }
     if (args[0] === 'answer' && args[1] === 'verify') {
       state.answerCalls += 1;
+      state.answerInputs.push(inputText ?? '');
+      const answerInput = JSON.parse(inputText ?? '{}') as Record<string, unknown>;
+      if (answerInput.judge !== undefined) {
+        return {
+          code: 0,
+          stdout: `${JSON.stringify({ status: 'FINAL', verdict: 'PASS', run_id: 'run_answer_judge_1' })}\n`,
+          stderr: '',
+        };
+      }
       if (state.answerBehaviour === 'pass') {
         return {
           code: 0,
@@ -350,12 +362,14 @@ function makeRuntime(
   runner: (config: DshConfig, args: string[], inputText?: string) => Promise<AssayProcessResult>,
   config: DshConfig | null,
   logs: string[] = [],
+  workbenchDir?: string,
 ): DshRuntime {
   return {
     now: () => '2026-12-19T00:00:00.000Z',
     loadConfig: () => config,
     runAssay: runner,
     logger: makeLogger(logs),
+    ...(workbenchDir === undefined ? {} : { workbenchDir }),
   };
 }
 
@@ -367,6 +381,7 @@ async function executeTurn(options: {
   seedConflict?: boolean;
   answerBehaviour?: AnswerBehaviour;
   turn?: number;
+  workbenchDir?: string;
 } = {}) {
   const turn = options.turn ?? 1;
   const config = options.config === null ? null : makeConfig(options.config ?? {});
@@ -379,7 +394,7 @@ async function executeTurn(options: {
     cli.state.stored.set(`${event.event_id}:${event.idempotency_key}`, 'sha256:tampered');
   }
   const logs: string[] = [];
-  const runtime = makeRuntime(cli.runner, config, logs);
+  const runtime = makeRuntime(cli.runner, config, logs, options.workbenchDir);
   const outcome = await handleTurnStopping({ agent: agentState.agent, turn }, runtime);
   return { outcome, state: cli.state, agent: agentState.agent, steered: agentState.steered, config, logs };
 }
@@ -606,6 +621,66 @@ test('read-only turns run only the answer lane and never run the project Pack ga
   assert.equal(pending.state.answerCalls, 1);
   assert.equal(pending.steered.length, 0);
   assert.equal(pending.outcome.answer?.status, 'JUDGE_REQUIRED');
+});
+
+test('external judge settings are forwarded to assay answer verify only when enabled', async (t: TestContext) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'assay-dsh-judge-'));
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  });
+  const events = sessionEvents({ mutating: false, question: '用户列表是什么接口', answer: 'GET /api/users' });
+  writeExternalJudgeSettings(
+    dir,
+    {
+      useExternalJudge: true,
+      baseUrl: 'https://judge.example/v1/',
+      model: 'judge-model',
+      apiKey: 'sk-plugin-secret',
+    },
+    '2026-12-20T00:00:00.000Z',
+  );
+
+  const enabled = await executeTurn({
+    scenario: 'pass',
+    answerBehaviour: 'judge_required',
+    config: { answer_verify: true },
+    events,
+    workbenchDir: dir,
+  });
+  assert.equal(enabled.outcome.read_only, true);
+  assert.equal(enabled.state.gateCalls, 0);
+  assert.equal(enabled.state.answerCalls, 1);
+  assert.equal(enabled.outcome.answer?.verdict, 'PASS');
+  const input = JSON.parse(enabled.state.answerInputs[0] ?? '{}') as Record<string, unknown>;
+  assert.deepEqual(input.judge, {
+    provider: 'openai-compatible',
+    base_url: 'https://judge.example/v1',
+    model: 'judge-model',
+    api_key: 'sk-plugin-secret',
+  });
+  assert.equal(enabled.logs.some((line) => line.includes('sk-plugin-secret')), false);
+
+  writeExternalJudgeSettings(
+    dir,
+    {
+      useExternalJudge: false,
+      baseUrl: 'https://judge.example/v1',
+      model: 'judge-model',
+      apiKey: 'sk-plugin-secret',
+    },
+    '2026-12-20T00:01:00.000Z',
+  );
+  const disabled = await executeTurn({
+    scenario: 'pass',
+    answerBehaviour: 'judge_required',
+    config: { answer_verify: true },
+    events,
+    workbenchDir: dir,
+  });
+  assert.equal(disabled.state.answerCalls, 1);
+  assert.equal(disabled.outcome.answer?.status, 'JUDGE_REQUIRED');
+  const disabledInput = JSON.parse(disabled.state.answerInputs[0] ?? '{}') as Record<string, unknown>;
+  assert.equal(disabledInput.judge, undefined);
 });
 
 test('gate faults fail open as unverified and never steer', async () => {

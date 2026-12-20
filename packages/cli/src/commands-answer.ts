@@ -1,5 +1,6 @@
-import type { AnswerJudgment } from '@assay/core';
-import { loadConfig } from './config.js';
+import type { AnswerJudgment, JudgeConfig } from '@assay/core';
+import { randomUUID } from 'node:crypto';
+import { ConfigError, loadConfig, parseJudgeConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
@@ -11,6 +12,11 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+interface AnswerJudgeOverride {
+  judge: JudgeConfig;
+  apiKey?: string;
+}
+
 interface AnswerInputDocument {
   question: string;
   answer: string;
@@ -18,6 +24,33 @@ interface AnswerInputDocument {
   workspace?: string;
   completion_request_id?: string;
   judgment?: AnswerJudgment;
+  judge?: AnswerJudgeOverride;
+}
+
+function parseJudgeOverride(raw: unknown): AnswerJudgeOverride | undefined {
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new UsageError('answer verify field "judge" must be an object');
+  }
+  const record = raw as Record<string, unknown>;
+  const apiKeyRaw = record.api_key;
+  if (apiKeyRaw !== undefined) {
+    if (typeof apiKeyRaw !== 'string' || apiKeyRaw.trim().length === 0 || /[\r\n]/.test(apiKeyRaw)) {
+      throw new UsageError('answer verify field "judge.api_key" must be a non-empty single-line string when provided');
+    }
+  }
+  let judge: JudgeConfig | undefined;
+  try {
+    judge = parseJudgeConfig(record);
+  } catch (error) {
+    if (error instanceof ConfigError) throw new UsageError(`answer verify field "judge": ${error.message}`);
+    throw error;
+  }
+  if (!judge) return undefined;
+  return {
+    judge,
+    ...(typeof apiKeyRaw === 'string' ? { apiKey: apiKeyRaw.trim() } : {}),
+  };
 }
 
 function parseJudgment(raw: unknown): AnswerJudgment | undefined {
@@ -80,6 +113,7 @@ function parseAnswerInput(raw: string): AnswerInputDocument {
   const workspace = optional('workspace');
   const completionRequestId = optional('completion_request_id');
   const judgment = parseJudgment(record.judgment);
+  const judge = parseJudgeOverride(record.judge);
   return {
     question,
     answer,
@@ -87,6 +121,7 @@ function parseAnswerInput(raw: string): AnswerInputDocument {
     ...(workspace ? { workspace } : {}),
     ...(completionRequestId ? { completion_request_id: completionRequestId } : {}),
     ...(judgment ? { judgment } : {}),
+    ...(judge ? { judge } : {}),
   };
 }
 
@@ -95,21 +130,33 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
   const input = parseAnswerInput(await readStdin());
   const workspaceArgument = parsed.flags.get('workspace') ?? input.workspace ?? '.';
   const workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
-  const result = await runAnswerGate({
-    config: {
-      database: config.database,
-      evidenceDir: config.evidenceDir,
-      workspaceRoots: config.workspaceRoots,
-      ...(config.judge ? { judge: config.judge } : {}),
-    },
-    workspace,
-    question: input.question,
-    answer: input.answer,
-    ...(input.context ? { context: input.context } : {}),
-    ...(input.completion_request_id ? { completionRequestId: input.completion_request_id } : {}),
-    ...(input.judgment ? { judgment: input.judgment } : {}),
-    actor: 'assay-cli',
-  });
+  let judge = input.judge?.judge ?? config.judge;
+  let transientEnvName: string | undefined;
+  if (input.judge?.apiKey !== undefined) {
+    transientEnvName = `ASSAY_JUDGE_API_KEY_${randomUUID().replaceAll('-', '').toUpperCase()}`;
+    judge = { ...input.judge.judge, api_key_env: transientEnvName };
+    process.env[transientEnvName] = input.judge.apiKey;
+  }
+  let result;
+  try {
+    result = await runAnswerGate({
+      config: {
+        database: config.database,
+        evidenceDir: config.evidenceDir,
+        workspaceRoots: config.workspaceRoots,
+        ...(judge ? { judge } : {}),
+      },
+      workspace,
+      question: input.question,
+      answer: input.answer,
+      ...(input.context ? { context: input.context } : {}),
+      ...(input.completion_request_id ? { completionRequestId: input.completion_request_id } : {}),
+      ...(input.judgment ? { judgment: input.judgment } : {}),
+      actor: 'assay-cli',
+    });
+  } finally {
+    if (transientEnvName !== undefined) delete process.env[transientEnvName];
+  }
   if (result.status === 'JUDGE_REQUIRED') {
     if (parsed.booleans.has('json')) {
       process.stdout.write(
