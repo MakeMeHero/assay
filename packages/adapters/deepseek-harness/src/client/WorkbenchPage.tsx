@@ -64,6 +64,7 @@ import {
   IconX,
 } from './icons';
 import { createFallbackTranslate, zh, type Translate } from './locales';
+import { describeFailureReason } from './failure-reasons';
 
 export interface WorkbenchPageProps {
   t?: Translate;
@@ -645,9 +646,18 @@ function FailureReasons({ reasons, t }: { reasons: readonly FailureReason[]; t: 
         <div className="assay-wb-reasons">
           {top.map((reason) => {
             const widthPct = maxCount > 0 ? Math.max(4, (reason.count / maxCount) * 100) : 0;
+            const copy = describeFailureReason(reason.key, t);
             return (
-              <div className="assay-wb-reason-row" key={reason.key} title={reason.key}>
-                <span className="assay-wb-reason-label">{reason.key}</span>
+              <div
+                className="assay-wb-reason-row"
+                key={reason.key}
+                data-reason-key={reason.key}
+                title={`${copy.title}：${copy.detail}\n${reason.key}`}
+              >
+                <span className="assay-wb-reason-copy">
+                  <span className="assay-wb-reason-label">{copy.title}</span>
+                  <span className="assay-wb-reason-desc">{copy.detail}</span>
+                </span>
                 <span className="assay-wb-reason-track">
                   <span className="assay-wb-reason-fill" style={{ width: `${String(widthPct)}%` }} />
                 </span>

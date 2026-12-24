@@ -31,6 +31,7 @@ import {
   createToastSource,
 } from '../src/client/jump';
 import { en, zh, NS, createFallbackTranslate, LOCALES } from '../src/client/locales';
+import { describeFailureReason } from '../src/client/failure-reasons';
 import {
   formatSettingsError,
   validateSettingsForm,
@@ -509,6 +510,49 @@ test('locale dictionaries stay in sync and fallback translation interpolates', (
   assert.equal(t('toast.jumpLocated', { turn: 3 }), '已定位到第 3 轮对话。');
   assert.equal(t('missing.key'), 'missing.key');
   assert.equal(t('panel'), '符验工作台');
+});
+
+test('failure reasons render concise Chinese titles and brief explanations', () => {
+  const t = createFallbackTranslate(zh);
+  const cases: Array<[string, string, string]> = [
+    ['check-answer-satisfaction', '回答内容未达标', '没答全、没答对或证据不足'],
+    ['FAILED', '验证未通过', '未记录具体失败条件'],
+    ['check-answer-references', '引用校验未通过', '引用文件不存在或超出工作区'],
+    ['只读轮次：未运行项目 Pack 门禁（未验证）', '只读轮次未验证', '未运行项目门禁，不计通过'],
+    ['UNKNOWN', '验证结果未知', '证据不足或未跑完，不算通过'],
+    ['check-maintainer-test', '项目测试未通过', '测试失败或未达预期'],
+  ];
+  for (const [key, title, detail] of cases) {
+    const copy = describeFailureReason(key, t);
+    assert.deepEqual(copy, { title, detail });
+  }
+
+  const extraKeys = [
+    'JUDGE_TIMEOUT: model slow',
+    'JUDGE_NOT_CONFIGURED: missing judge',
+    'JUDGE_UNKNOWN: evidence insufficient',
+    'ANSWER_PAYLOAD_MISSING: empty',
+    'SELF_REPORT_ONLY: no independent evidence',
+    'STALE_EVIDENCE: workspace changed',
+    'NO_GIT_BASELINE: no HEAD',
+    'TIMED_OUT: 30s',
+    'MISSING_EVIDENCE: none',
+    'DB_CONNECT_FAILED: refused',
+    'check-custom-deploy',
+    'c-custom-goal',
+    '一些未归类的中文失败摘要说明',
+    'some unclassified english summary',
+    '<verdict>',
+  ];
+  for (const key of [...cases.map(([key]) => key), ...extraKeys]) {
+    const zhCopy = describeFailureReason(key, t);
+    assert.doesNotMatch(`${zhCopy.title}${zhCopy.detail}`, /[a-zA-Z]/, `no English left for ${key}`);
+    assert.ok([...zhCopy.title].length <= 10, `short zh title for ${key}: ${zhCopy.title}`);
+    assert.ok([...zhCopy.detail].length <= 18, `short zh detail for ${key}: ${zhCopy.detail}`);
+    const enCopy = describeFailureReason(key, createFallbackTranslate(en));
+    assert.notEqual(enCopy.title, enCopy.detail);
+    assert.ok(enCopy.title.length > 0 && enCopy.detail.length > 0);
+  }
 });
 
 test('workbench styles register theme tokens and clean up safely', () => {
