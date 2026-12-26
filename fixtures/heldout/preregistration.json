@@ -1,9 +1,9 @@
 {
   "schema": "assay-heldout-preregistration-v1",
   "benchmark_version": "heldout-coding-v1",
-  "created_at": "2026-12-26T03:11:42.180Z",
-  "sample_set_version": "upstream-mixed-heldout-v1-1798254670284",
-  "manifest_digest": "sha256:2f38e51e6b905c3764ee2d2c004c5cc1828f625e2293cea9d30a56376c8ade92",
+  "created_at": "2026-12-26T04:04:31.127Z",
+  "sample_set_version": "upstream-mixed-heldout-v1-1798257861661",
+  "manifest_digest": "sha256:685392898cc8333366789446ddebbc9e4cd7ac6a85a7d32589ab032a454261ad",
   "public_counts": {
     "known_good": 100,
     "known_bad": 370,
@@ -66,8 +66,8 @@
     "git",
     "test"
   ],
-  "packages_tree_oid": "181b3e6097bf8a54cac857119fa082b3df94978a",
-  "runner_source_digest": "sha256:ba029a36a4d957c4ae1cb9ca28ecd9ac9d138fc010522cf9739cdfc0bf3d7d30",
+  "packages_tree_oid": "06a414f4e3d5ef0d6665b6b11720da7eafa72c79",
+  "runner_source_digest": "sha256:17c078f73bb58d66c72cb9eae4c56caa985064b0acdfc167ca2996d583b592d3",
   "python": {
     "version": "3.13",
     "pytest": "8.3.5"
@@ -78,5 +78,5 @@
     "statement": "Frozen outside the repository by the executing agent and publicly hash-committed before unsealing; not an external-organization custodian."
   },
   "pre_registered_by": "WorkBuddy AI (user-authorized)",
-  "preregistration_digest": "sha256:191f663b166857649c9f13bd633f64e1e8646f15be3cb9fa9634913c72f4c557"
+  "preregistration_digest": "sha256:4422227462ac665705bd438a0e4305b05cebd6d4d7c9129980ea8bc092fcd3ce"
 }
