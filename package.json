@@ -12,7 +12,7 @@
     "packages/adapters/*"
   ],
   "scripts": {
-    "build": "tsc -b && tsc -p packages/adapters/deepseek-harness/tsconfig.client.json && node scripts/build-dsh-client.mjs",
+    "build": "tsc -b && tsc -p packages/adapters/deepseek-harness/tsconfig.client.json && node scripts/bundle-cli.mjs",
     "build:bundle": "node scripts/bundle-cli.mjs",
     "verify:package": "node scripts/verify-cli-package.mjs",
     "setup": "npm ci && npm run build && npm link",
