@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   type Check,
@@ -35,9 +35,14 @@ interface ReportSummary {
   failures: number | null;
   errors: number | null;
   skipped: number | null;
+  /** TAP-only: tests reported under "# todo", which Node counts separately from "# skipped". */
+  todo?: number | null;
   message: string | null;
   cases: ReportCase[];
 }
+
+// Never parse a silently truncated report: a failure appended past the read boundary would be missed.
+const MAX_REPORT_BYTES = 32 * 1024 * 1024;
 
 function countsFromCases(cases: ReportCase[]): {
   tests: number;
@@ -180,29 +185,54 @@ function parseJunit(text: string): ReportSummary {
 function parseTap(text: string): ReportSummary {
   const lines = text.split(/\r?\n/);
   const cases: ReportCase[] = [];
-  const casePattern = /^(not\s+)?ok\b(?:\s+\d+)?\s*(.*?)(?:\s+#\s*(SKIP|TODO)\b.*)?$/i;
+  const casePattern = /^(not\s+)?ok\b(?:\s+\d+)?\s*(?:-\s*)?(.*)$/i;
+  const directivePattern = /\s+#\s*(.*)$/;
   for (const line of lines) {
+    // Match on the trimmed line so indented subtests are still visible in normalized cases,
+    // but derive counts from root-level summary comments rather than mixing suite and leaf counts.
     const match = casePattern.exec(line.trim());
     if (!match) continue;
-    const directive = (match[3] ?? '').toUpperCase();
+    let name = (match[2] ?? '').trim();
+    const directiveMatch = directivePattern.exec(name);
+    const directiveText = directiveMatch?.[1] ?? '';
+    const isSkip = /^SKIP\b/i.test(directiveText);
+    const isTodo = /^TODO\b/i.test(directiveText);
+    if (directiveMatch) name = name.slice(0, directiveMatch.index).trim();
     cases.push({
       suite: '',
-      case: (match[2] ?? '').trim().replace(/^-\s*/, ''),
-      status: match[1] ? 'failed' : directive === 'SKIP' || directive === 'TODO' ? 'skipped' : 'passed',
+      case: name,
+      // TAP contract: SKIP and TODO directives take precedence over "not ok".
+      status: isSkip || isTodo ? 'skipped' : match[1] ? 'failed' : 'passed',
     });
   }
   const counts = countsFromCases(cases);
-  const notOk = lines.filter((line) => /^not ok\b/i.test(line.trim())).length;
-  const failSummary = /^#\s*fail\s+(\d+)/im.exec(text)?.[1];
-  const tests = /^1\.\.(\d+)/m.exec(text)?.[1];
-  const skippedSummary = /^#\s*skipped\s+(\d+)/im.exec(text)?.[1];
+  // Only read unindented root summary lines; nested subtest summaries are indented.
+  const failSummary = /^#\s*fail\s+(\d+)\s*$/m.exec(text)?.[1];
+  const testsSummary = /^#\s*tests\s+(\d+)\s*$/m.exec(text)?.[1];
+  const plan = /^1\.\.(\d+)\s*$/m.exec(text)?.[1];
+  const skippedSummary = /^#\s*skipped\s+(\d+)\s*$/m.exec(text)?.[1];
+  const todoSummary = /^#\s*todo\s+(\d+)\s*$/m.exec(text)?.[1];
+  const tests = testsSummary !== undefined
+    ? Number(testsSummary)
+    : plan !== undefined
+      ? Number(plan)
+      : cases.length > 0 ? counts.tests : null;
+  const skipped = skippedSummary !== undefined ? Number(skippedSummary) : counts.skipped;
+  const firstFailureLine = lines.find((line) => {
+    const trimmed = line.trim();
+    if (!/^not\s+ok\b/i.test(trimmed)) return false;
+    const directive = /\s+#\s*(.*)$/.exec(trimmed)?.[1] ?? '';
+    return !/^(SKIP|TODO)\b/i.test(directive);
+  }) ?? null;
   return {
     format: 'tap',
-    tests: tests ? Number(tests) : cases.length > 0 ? counts.tests : null,
-    failures: failSummary ? Number(failSummary) : cases.length > 0 ? counts.failures : notOk,
-    errors: cases.length > 0 ? counts.errors : 0,
-    skipped: skippedSummary ? Number(skippedSummary) : cases.length > 0 ? counts.skipped : 0,
-    message: notOk > 0 ? lines.find((line) => /^not ok\b/i.test(line.trim())) ?? null : null,
+    tests,
+    failures: failSummary !== undefined ? Number(failSummary) : counts.failures,
+    errors: 0,
+    skipped,
+    // When "# todo" is absent, fallback skipped count from cases already includes TODO directives.
+    todo: todoSummary !== undefined ? Number(todoSummary) : 0,
+    message: firstFailureLine,
     cases,
   };
 }
@@ -220,7 +250,7 @@ function vacuousReportReason(summary: ReportSummary | null, minTests: number | n
     return minTests === null ? null : 'test report does not expose the test count that min_tests requires';
   }
   if (summary.tests === 0) return 'test report records 0 tests';
-  const skipped = summary.skipped ?? 0;
+  const skipped = (summary.skipped ?? 0) + (summary.todo ?? 0);
   const executed = summary.tests - skipped;
   if (executed <= 0) return `test report records ${summary.tests} tests, all skipped`;
   if (minTests !== null && executed < minTests) {
@@ -294,7 +324,8 @@ export class TestProvider implements EvidenceProvider {
         'when the Pack declares fingerprint.include/exclude, workspace content is hashed before and after the run; a change yields UNKNOWN (WORKSPACE_CHANGED_DURING_TEST)',
         'the final workspace fingerprint is compared with each test evidence fingerprint by the Verifier; a mismatch yields UNKNOWN (STALE_EVIDENCE)',
         'whf-1 hashes relative paths, file types, symlink targets and content, not executable bits; runtime platform/version is recorded in scope_digest so the same fixture has the same fingerprint on Windows/Linux/macOS',
-        'report mtime is a coarse guard against reusing a pre-existing report; content fingerprints are the strict freshness mechanism',
+        'pre-existing reports are removed before the run so the report must be regenerated by this process; report mtime is a secondary guard',
+        `reports larger than ${MAX_REPORT_BYTES} bytes fail closed with REPORT_TOO_LARGE (UNKNOWN) and are never silently truncated`,
         'a report-required profile must declare min_tests; lint rejects Packs that omit it',
         'a required report with 0 tests or all tests skipped yields UNKNOWN + NOT_RUN (VACUOUS_TEST_REPORT); pass requires at least one executed test',
         'when the report is not required, PASS rests on the exit code alone and no test-count check is possible',
@@ -401,6 +432,20 @@ export class TestProvider implements EvidenceProvider {
     }
 
     const report = await reportState(profile, ctx.workspace, ctx.allowed_roots);
+    if (profile.report.required) {
+      try {
+        // Remove any pre-existing report (or symlink at the report path) so a run that writes no
+        // report can never pass on a stale file whose mtime was touched or rounded up.
+        rmSync(report.path, { force: true });
+      } catch (error) {
+        return fingerprintFailure(
+          'REPORT_PREPARE_FAILED',
+          `cannot remove pre-existing report at ${profile.report.path}: ${(error as Error).message}`,
+          'PROVIDER_ERROR',
+          beforeFingerprint,
+        );
+      }
+    }
     const args = profile.args.map((arg) => expandArg(arg, ctx));
     const result = await runProcess({
       command: profile.command,
@@ -433,6 +478,7 @@ export class TestProvider implements EvidenceProvider {
     let reportSummary: ReportSummary | null = null;
     let reportFound = false;
     let reportMtime: string | null = null;
+    let reportSize: number | null = null;
     let collectionError: { code: string; message: string } | null = null;
     let resultValue: CheckOutput['result'] = 'UNKNOWN';
     let executionStatus: CheckOutput['execution_status'] = 'COMPLETED';
@@ -461,23 +507,34 @@ export class TestProvider implements EvidenceProvider {
           const info = statSync(report.path);
           reportFound = true;
           reportMtime = new Date(info.mtimeMs).toISOString();
+          reportSize = info.size;
           const startedMs = Date.parse(result.startedAt);
           if (info.mtimeMs < startedMs) {
             executionStatus = 'NOT_RUN';
             resultValue = 'UNKNOWN';
             reason = `test report predates this run (stale): ${profile.report.path}`;
             collectionError = { code: 'STALE_REPORT', message: reason };
+          } else if (info.size > MAX_REPORT_BYTES) {
+            executionStatus = 'PROVIDER_ERROR';
+            resultValue = 'UNKNOWN';
+            reason = `REPORT_TOO_LARGE: test report is ${String(info.size)} bytes (limit ${String(MAX_REPORT_BYTES)}); refusing to parse a partial report`;
+            collectionError = { code: 'REPORT_TOO_LARGE', message: reason };
           } else {
-            reportText = readFileSync(report.path, 'utf8').slice(0, 1048576);
+            reportText = readFileSync(report.path, 'utf8');
           }
         } catch (error) {
           executionStatus = 'NOT_RUN';
           resultValue = 'UNKNOWN';
-          reason = `required test report is missing: ${profile.report.path}`;
-          collectionError = {
-            code: (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'REPORT_MISSING' : 'REPORT_UNREADABLE',
-            message: reason,
-          };
+          if (report.before !== null) {
+            reason = `test report was not regenerated by this run (stale): ${profile.report.path}`;
+            collectionError = { code: 'STALE_REPORT', message: reason };
+          } else {
+            reason = `required test report is missing: ${profile.report.path}`;
+            collectionError = {
+              code: (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'REPORT_MISSING' : 'REPORT_UNREADABLE',
+              message: reason,
+            };
+          }
         }
         if (reportText !== null) {
           try {
@@ -568,6 +625,8 @@ export class TestProvider implements EvidenceProvider {
         format: profile.report.format,
         found: reportFound,
         mtime: reportMtime,
+        size_bytes: reportSize,
+        max_bytes: MAX_REPORT_BYTES,
         summary: reportSummary,
         min_tests: profile.min_tests ?? null,
       },
