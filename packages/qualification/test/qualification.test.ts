@@ -186,12 +186,22 @@ test('materializeRunnablePack assigns a valid digest without changing content id
   assert.equal(runnable.criteria[0]?.id, original.criteria[0]?.id);
 });
 
-test('a passing qualification can produce a schema-valid qualified Pack', () => {
-  const report = {
-    qualified: true,
-    recommended_use: 'enforce_eligible' as const,
-    digest: `sha256:${'a'.repeat(64)}`,
-  };
+test('a passing qualification can produce a schema-valid qualified Pack', async (t) => {
+  const correct = await workspace(t, 'correct', PASSING_TEST);
+  const wrong = await workspace(t, 'wrong', FAILING_TEST);
+  const adversarial = await workspace(t, 'adversarial', SKIPPED_TEST);
+  const report = await qualifyCases({
+    subject: pack().pack_id,
+    cases: [
+      testCase('correct-1', 'correct', correct, 'PASS'),
+      testCase('wrong-1', 'wrong', wrong, 'FAILED'),
+      testCase('adversarial-1', 'adversarial', adversarial, 'UNKNOWN'),
+    ],
+    invalidPacks: invalidPacks(),
+    thresholds: { min_correct: 1, min_wrong: 1, min_adversarial: 1 },
+  });
+  assert.equal(report.qualified, true);
+  assert.equal(report.subject_pack_digest, computePackDigest(pack()));
   const qualified = qualifiedPackFromReport(pack(), report, 'QA reviewer', '2026-01-01T00:00:00Z');
   assert.equal(qualified.status, 'qualified');
   assert.equal(qualified.qualification?.qualified_by, 'QA reviewer');
@@ -202,10 +212,103 @@ test('a passing qualification can produce a schema-valid qualified Pack', () => 
     () =>
       qualifiedPackFromReport(
         pack(),
-        { qualified: false, recommended_use: 'audit_only', digest: report.digest },
+        { ...report, qualified: false, recommended_use: 'audit_only' },
         'QA reviewer',
         '2026-01-01T00:00:00Z',
       ),
     /cannot be marked qualified/,
+  );
+});
+
+test('wrong samples returning UNKNOWN block enforce-eligible qualification unless explicitly allowed', async (t) => {
+  const correct = await workspace(t, 'correct', PASSING_TEST);
+  const unknownWrong = await workspace(t, 'unknown-wrong', SKIPPED_TEST);
+  const adversarial = await workspace(t, 'adversarial', SKIPPED_TEST);
+  const base = {
+    subject: pack().pack_id,
+    cases: [
+      testCase('correct-1', 'correct', correct, 'PASS'),
+      testCase('wrong-1', 'wrong', unknownWrong, 'FAILED'),
+      testCase('adversarial-1', 'adversarial', adversarial, 'UNKNOWN'),
+    ],
+    invalidPacks: invalidPacks(),
+  };
+  const strict = await qualifyCases({
+    ...base,
+    thresholds: { min_correct: 1, min_wrong: 1, min_adversarial: 1 },
+  });
+  assert.equal(strict.metrics.false_accepts, 0);
+  assert.equal(strict.metrics.wrong_unknown, 1);
+  assert.equal(strict.metrics.wrong_unknown_ratio, 1);
+  assert.equal(strict.qualified, false);
+  assert.equal(strict.recommended_use, 'audit_only');
+  assert.ok(strict.failures.some((item) => item.includes('UNKNOWN ratio on wrong samples')));
+
+  const relaxed = await qualifyCases({
+    ...base,
+    thresholds: { min_correct: 1, min_wrong: 1, min_adversarial: 1, wrong_unknown_max_ratio: 1 },
+  });
+  assert.equal(relaxed.qualified, true);
+
+  const explicitUndefined = await qualifyCases({
+    ...base,
+    thresholds: { min_correct: 1, min_wrong: 1, min_adversarial: 1, wrong_unknown_max_ratio: undefined },
+  });
+  assert.equal(explicitUndefined.thresholds.wrong_unknown_max_ratio, 0);
+  assert.equal(explicitUndefined.qualified, false);
+});
+
+test('qualifiedPackFromReport rejects forged, tampered or cross-Pack reports', async (t) => {
+  const correct = await workspace(t, 'correct', PASSING_TEST);
+  const wrong = await workspace(t, 'wrong', FAILING_TEST);
+  const adversarial = await workspace(t, 'adversarial', SKIPPED_TEST);
+  const report = await qualifyCases({
+    subject: pack().pack_id,
+    cases: [
+      testCase('correct-1', 'correct', correct, 'PASS'),
+      testCase('wrong-1', 'wrong', wrong, 'FAILED'),
+      testCase('adversarial-1', 'adversarial', adversarial, 'UNKNOWN'),
+    ],
+    invalidPacks: invalidPacks(),
+    thresholds: { min_correct: 1, min_wrong: 1, min_adversarial: 1 },
+  });
+
+  // 伪造的三字段报告（自造 digest）不再被接受
+  assert.throws(
+    () =>
+      qualifiedPackFromReport(
+        pack(),
+        { qualified: true, recommended_use: 'enforce_eligible', digest: `sha256:${'a'.repeat(64)}` } as never,
+        'QA reviewer',
+        '2026-01-01T00:00:00Z',
+      ),
+    /digest mismatch/,
+  );
+
+  // 篡改内容（即使重算自哈希，指标矛盾也会拦截）
+  const tampered = { ...report, recommended_use: 'audit_only' as const };
+  assert.throws(
+    () => qualifiedPackFromReport(pack(), tampered, 'QA reviewer', '2026-01-01T00:00:00Z'),
+    /cannot be marked qualified/,
+  );
+  const contradictory = { ...report, failures: ['injected failure'] };
+  assert.throws(
+    () => qualifiedPackFromReport(pack(), contradictory, 'QA reviewer', '2026-01-01T00:00:00Z'),
+    /digest mismatch/,
+  );
+
+  // 跨 Pack：改了 check 超时时间（content digest 变化）但 pack_id 相同也不能套用
+  const otherPack = pack();
+  otherPack.checks[0]!.timeout_seconds = 5;
+  otherPack.digest = computePackDigest(otherPack);
+  assert.throws(
+    () => qualifiedPackFromReport(otherPack, report, 'QA reviewer', '2026-01-01T00:00:00Z'),
+    /subject_pack_digest does not match/,
+  );
+
+  // 空 qualifiedBy 拒绝
+  assert.throws(
+    () => qualifiedPackFromReport(pack(), report, '  ', '2026-01-01T00:00:00Z'),
+    /qualifiedBy must not be empty/,
   );
 });

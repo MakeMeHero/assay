@@ -530,4 +530,19 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_turn_verifications_project ON turn_verifications(project_root, created_at);
     `,
   },
+  {
+    version: 9,
+    sql: `
+      -- Two-stage host-submitted answer judgments must reference an issued JUDGE_REQUIRED request.
+      CREATE TABLE IF NOT EXISTS answer_judge_requests (
+        evidence_digest TEXT PRIMARY KEY,
+        question_digest TEXT NOT NULL,
+        answer_digest TEXT NOT NULL,
+        completion_request_id TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_answer_judge_requests_answer ON answer_judge_requests(answer_digest, question_digest);
+    `,
+  },
 ];

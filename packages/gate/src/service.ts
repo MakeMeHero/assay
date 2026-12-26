@@ -60,6 +60,7 @@ export interface GateRunInput {
   actor?: string;
   answer?: AnswerVerificationPayload;
   hostJudgment?: AnswerJudgment;
+  hostJudgmentIssued?: boolean;
 }
 
 export type GateRunCoreInput = Omit<GateRunInput, 'packPath'>;
@@ -290,6 +291,7 @@ export async function runGateWithPack(
       ...(input.answer ? { answer: input.answer } : {}),
       ...(input.config.judge ? { judge: input.config.judge } : {}),
       ...(input.hostJudgment ? { hostJudgment: input.hostJudgment } : {}),
+      ...(input.hostJudgmentIssued !== undefined ? { hostJudgmentIssued: input.hostJudgmentIssued } : {}),
     });
 
     let completionRecord = existing;

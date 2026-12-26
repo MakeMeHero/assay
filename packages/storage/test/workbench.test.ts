@@ -18,7 +18,7 @@ test('migration 8 creates the turn_verifications ledger table', () => {
     const migration = store.db
       .prepare('SELECT MAX(version) AS version FROM schema_migrations')
       .get() as { version: number };
-    assert.equal(migration.version, 8);
+    assert.equal(migration.version, 9);
     const table = store.db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'turn_verifications'")
       .get() as { name: string } | undefined;

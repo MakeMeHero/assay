@@ -478,3 +478,80 @@ test('Stop also runs answer verification from the transcript turn when available
     rt.store.close();
   }
 });
+
+test('read-only answer lane FAILED blocks in enforce mode, while multi-part transcript text is combined', async (t) => {
+  const transcript = path.join(tempDir(t), 'transcript-qa.jsonl');
+  writeFileSync(
+    transcript,
+    [
+      JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'MAX_RETRY 是多少？' }] } }),
+      JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: '结论第一段：MAX_RETRY 是 99。' }] } }),
+      JSON.stringify({ isMeta: true, type: 'user', message: { role: 'user', content: [{ type: 'text', text: '<system-reminder>internal</system-reminder>' }] } }),
+      JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: '补充第二段：见 config.ts。' }] } }),
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const failDecision = decision({ action: 'allow', mode: 'audit', enforced: false });
+  let capturedAnswer = '';
+  let projectGateCalls = 0;
+  const rt = runtime(t, {
+    gateRunner: async () => {
+      projectGateCalls += 1;
+      return {
+        run_id: 'run_project',
+        decision: failDecision,
+        verdict: { verdict: 'FAILED' } as GateRunResult['verdict'],
+        reused: false,
+        completion_request: {} as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+    answerGateRunner: async (input) => {
+      capturedAnswer = input.answer;
+      return {
+        run_id: 'run_answer',
+        completion_request_id: 'crq_answer',
+        independence: 'same_model_host_isolated',
+        decision: failDecision,
+        verdict: { verdict: 'FAILED' } as GateRunResult['verdict'],
+        reused: false,
+        completion_request: {} as GateRunResult['completion_request'],
+        report: null,
+      };
+    },
+  });
+  try {
+    const result = await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: 's-qa-fail', transcript_path: transcript, stop_hook_active: false },
+      rt,
+    );
+    assert.equal(result.action, 'block');
+    assert.equal(projectGateCalls, 0);
+    assert.match(capturedAnswer, /结论第一段：MAX_RETRY 是 99。/);
+    assert.match(capturedAnswer, /补充第二段：见 config\.ts。/);
+  } finally {
+    rt.store.close();
+  }
+});
+
+test('enforce mode blocks TASK_NOT_RUNNABLE state conflicts instead of failing open to allow', async (t) => {
+  const rt = runtime(t, {
+    gateRunner: async () => {
+      throw Object.assign(
+        new Error('Task claude-task is VERIFIED_CLOSED; a closed or overridden task requires a new goal revision and Pack'),
+        { code: 'TASK_NOT_RUNNABLE' },
+      );
+    },
+  });
+  try {
+    const result = await handleClaudeHook(
+      { hook_event_name: 'Stop', session_id: 's-closed', stop_hook_active: false },
+      rt,
+    );
+    assert.equal(result.action, 'block');
+    assert.equal(result.degraded, true);
+  } finally {
+    rt.store.close();
+  }
+});

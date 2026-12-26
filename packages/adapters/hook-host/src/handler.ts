@@ -496,6 +496,22 @@ export async function handleHostHook(
         : {}),
       ...(answerError ? { degraded: true } : {}),
     };
+    if (
+      answerResult &&
+      !isJudgeRequired(answerResult) &&
+      answerResult.verdict.verdict === 'FAILED' &&
+      runtime.config.mode === 'enforce' &&
+      host.can_block_stop &&
+      host.can_resume_same_context
+    ) {
+      const blockText = truncate(note || 'Assay 回复验证未通过（FAILED），请修正回复后再结束。', 6000);
+      return {
+        ...base,
+        action: 'block',
+        degraded: false,
+        output: profile.encodeStopBlock(blockText),
+      };
+    }
     return { ...base, output: note.length > 0 ? profile.encodeSystemMessage(note) : {} };
   }
 
@@ -565,6 +581,22 @@ export async function handleHostHook(
       runtime.store.audit(profile.auditActor, 'GATE_HOOK_ERROR', taskId ?? 'unknown', { message });
     } catch {
       // Hook degradation must not fail because audit logging failed.
+    }
+    const errorCode = (error as { code?: unknown } | null)?.code;
+    const isGoalOrStateConflict =
+      errorCode === 'TASK_GOAL_MISMATCH' ||
+      errorCode === 'TASK_NOT_RUNNABLE' ||
+      message.includes('create and approve a new Pack revision') ||
+      message.includes('requires a new goal revision and Pack');
+    if (isGoalOrStateConflict && runtime.config.mode === 'enforce' && host.can_block_stop && host.can_resume_same_context) {
+      return {
+        output: profile.encodeStopBlock(
+          truncate(`Assay 门禁目标/任务状态冲突，enforce 模式拒绝静默放行：${message}（请确认任务目标并生成/批准对应新 Pack 修订）。`, 6000),
+        ),
+        action: 'block',
+        error: message,
+        degraded: true,
+      };
     }
     const result: HookAdapterResult = { output: {}, action: 'allow', error: message };
     return { ...result, output: systemMessageFor(profile, result), degraded: true };

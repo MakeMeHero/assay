@@ -48,7 +48,7 @@ export function extractTranscriptTurn(transcriptPath: string | undefined): Trans
     return null;
   }
   let lastUser = '';
-  let lastAssistant = '';
+  const assistantParts: string[] = [];
   let turnTools: string[] = [];
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -62,19 +62,22 @@ export function extractTranscriptTurn(transcriptPath: string | undefined): Trans
     const message = asRecord(parsed.message);
     const role = typeof message.role === 'string' ? message.role : typeof parsed.type === 'string' ? parsed.type : '';
     const content = message.content ?? parsed.content;
-    if (role === 'assistant') {
-      turnTools.push(...transcriptToolNames(content));
-    }
     const text = transcriptText(content);
-    if (text.length === 0) continue;
     if (role === 'user') {
+      const isMetaPrompt =
+        parsed.isMeta === true ||
+        (text.startsWith('<system-reminder>') && text.endsWith('</system-reminder>'));
+      if (isMetaPrompt) continue;
+      if (text.length === 0) continue;
       lastUser = text;
-      lastAssistant = '';
+      assistantParts.length = 0;
       turnTools = [];
     } else if (role === 'assistant') {
-      lastAssistant = text;
+      turnTools.push(...transcriptToolNames(content));
+      if (text.length > 0) assistantParts.push(text);
     }
   }
+  const lastAssistant = assistantParts.join('\n\n');
   if (lastUser.length === 0 || lastAssistant.length === 0) return null;
   return {
     question: lastUser,

@@ -198,18 +198,53 @@ export function buildReportV1(input: ReportV1Input): ReportV1 {
     }
   }
 
+  const criterionVerifiedCache = new Map<string, boolean>();
+  const isCriterionVerified = (criterionId: string): boolean => {
+    const cached = criterionVerifiedCache.get(criterionId);
+    if (cached !== undefined) return cached;
+    const items = criterionChecks.get(criterionId) ?? [];
+    // Keep section ① disjoint from section ④: any recorded FAIL/UNKNOWN disqualifies the criterion.
+    const cleanItems =
+      items.length > 0 &&
+      !selfReportedCriteria.has(criterionId) &&
+      items.every((item) => item.result !== 'FAIL' && item.result !== 'UNKNOWN');
+    let ok = cleanItems;
+    if (cleanItems) {
+      const criterionDef = pack?.criteria?.find((item) => item.id === criterionId);
+      const requiredIds = pack
+        ? pack.checks
+            .filter(
+              (definition) =>
+                definition.required &&
+                (definition.criterion_id === criterionId || Boolean(criterionDef?.check_ids.includes(definition.id))),
+            )
+            .map((definition) => definition.id)
+        : items.map((item) => item.check_id);
+      ok =
+        requiredIds.length > 0 &&
+        requiredIds.every((id) => {
+          const record = items.find((item) => item.check_id === id);
+          if (!record || record.execution_status !== 'COMPLETED' || !record.evidence.some(isReliable)) return false;
+          const expected = checkDefinitions.get(id)?.expected_result ?? 'PASS';
+          return record.result === expected;
+        });
+    }
+    criterionVerifiedCache.set(criterionId, ok);
+    return ok;
+  };
+
   const verifiedByCriterion = new Map<string, VerifiedCheck[]>();
   for (const check of checks) {
     const definition = checkDefinitions.get(check.check_id);
     if (!definition) continue;
     if (check.result !== 'PASS' || check.execution_status !== 'COMPLETED') continue;
-    if (selfReportedCriteria.has(definition.criterion_id)) continue;
+    if (!isCriterionVerified(definition.criterion_id)) continue;
     if (!check.evidence.some(isReliable)) continue;
     const list = verifiedByCriterion.get(definition.criterion_id) ?? [];
     list.push({
       check_id: check.check_id,
       provider: definition.provider,
-      evidence: check.evidence.map(evidenceRef),
+      evidence: check.evidence.filter(isReliable).map(evidenceRef),
     });
     verifiedByCriterion.set(definition.criterion_id, list);
   }

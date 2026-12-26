@@ -123,7 +123,7 @@ export async function commandPackQualify(cwd: string, parsed: ParsedArgs): Promi
     ...report,
     recommended_use: effectiveRecommendedUse,
   };
-  if (!manifest.approved_by) {
+  {
     const { digest: _digest, ...content } = output;
     output.digest = sha256(content);
   }
@@ -143,7 +143,7 @@ export async function commandPackQualify(cwd: string, parsed: ParsedArgs): Promi
     if (qualifiedBy.length === 0) throw new UsageError('--qualified-by must not be empty');
     const qualifiedPack = qualifiedPackFromReport(
       subjectPack,
-      { qualified: report.qualified, recommended_use: effectiveRecommendedUse, digest: output.digest },
+      output,
       qualifiedBy,
       new Date().toISOString(),
     );

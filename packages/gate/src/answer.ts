@@ -21,7 +21,7 @@ import {
   summarizeClaimDomains,
 } from '@assay/providers';
 import { validatePackDocument } from '@assay/schemas';
-import type { Store } from '@assay/storage';
+import { Store } from '@assay/storage';
 import type { GateHost, GateMissingCondition } from './types.js';
 import {
   runGateWithPack,
@@ -267,6 +267,7 @@ const JUDGE_ERROR_POINTS: Record<string, string> = {
   JUDGE_INVALID_RESPONSE: '评审模型响应无法解析',
   JUDGE_MISSING_REASON: '评审未给出判定理由',
   JUDGE_EVIDENCE_CHANGED: '工作区证据已变化或未绑定',
+  JUDGE_STAGE_NOT_ISSUED: '未找到匹配的第一阶段评审请求（需先运行第一阶段获取 JUDGE_REQUIRED）',
 };
 
 function translateReferenceDetail(detail: string): string {
@@ -347,7 +348,7 @@ export function buildAnswerFooter(input: {
     if (found) return found;
     const gap = missing.find((item) => item.check_id === checkId);
     if (gap) return { check_id: checkId, actual: gap.actual, reason: gap.reason };
-    return { check_id: checkId, actual: 'PASS', reason: '' };
+    return { check_id: checkId, actual: 'UNKNOWN', reason: 'CHECK_RECORD_MISSING' };
   };
   const references = checkFor('check-answer-references');
   const satisfaction = checkFor('check-answer-satisfaction');
@@ -446,11 +447,25 @@ const ANSWER_HOST: GateHost = {
   can_resume_same_context: false,
 };
 
+async function withAnswerStore<T>(
+  input: AnswerGateInput,
+  fn: (store: Store) => Promise<T> | T,
+): Promise<T> {
+  if (input.store) return fn(input.store);
+  const store = new Store(input.config.database);
+  try {
+    return await fn(store);
+  } finally {
+    store.close();
+  }
+}
+
 async function prepareJudgeRequired(input: {
   payload: AnswerVerificationPayload;
   workspace: string;
   completionRequestId?: string;
   references: { result: Result; reason: string };
+  store: Store;
 }): Promise<AnswerJudgeRequiredResult> {
   const evidence = await collectAnswerEvidence(input.workspace, input.payload.answer, {
     include_snippets: true,
@@ -459,6 +474,19 @@ async function prepareJudgeRequired(input: {
   const claimSummary = summarizeClaimDomains(detectAnswerClaimDomains(input.payload.answer));
   const messages = buildJudgeMessages(input.payload, evidence.snippets, DEFAULT_PROMPT_VERSION, claimSummary);
   const evidenceDigest = answerEvidenceDigest(input.payload, evidence, DEFAULT_PROMPT_VERSION);
+  input.store.recordAnswerJudgeRequest({
+    evidence_digest: evidenceDigest,
+    question_digest: sha256(input.payload.question),
+    answer_digest: sha256(input.payload.answer),
+    completion_request_id: deriveAnswerCompletionRequestId({
+      question: input.payload.question,
+      answer: input.payload.answer,
+      ...(input.payload.context ? { context: input.payload.context } : {}),
+      workspace: input.workspace,
+      evidenceDigest,
+      ...(input.completionRequestId ? { requestNamespace: input.completionRequestId } : {}),
+    }),
+  });
   const systemPrompt = [
     (messages.find((message) => message.role === 'system')?.content ?? '').replace(
       ',"evidence_refs":["E1"]}',
@@ -509,12 +537,15 @@ export async function runAnswerGate(input: AnswerGateInput): Promise<AnswerVerif
   if (!judgeConfigured && !hostJudgment) {
     const references = await evaluateAnswerReferences(input.workspace, payload);
     if (references.result !== 'FAIL') {
-      return prepareJudgeRequired({
-        payload,
-        workspace: input.workspace,
-        ...(input.completionRequestId ? { completionRequestId: input.completionRequestId } : {}),
-        references: { result: references.result, reason: references.reason },
-      });
+      return withAnswerStore(input, (store) =>
+        prepareJudgeRequired({
+          payload,
+          workspace: input.workspace,
+          ...(input.completionRequestId ? { completionRequestId: input.completionRequestId } : {}),
+          references: { result: references.result, reason: references.reason },
+          store,
+        }),
+      );
     }
     // Cited references are already deterministically FAILED; the semantic check
     // cannot change the overall verdict, so finalize without asking for a judge.
@@ -529,6 +560,16 @@ export async function runAnswerGate(input: AnswerGateInput): Promise<AnswerVerif
       ...(input.completionRequestId ? { requestNamespace: input.completionRequestId } : {}),
       ...(hostJudgment ? { judgment: hostJudgment } : {}),
     });
+  const hostJudgmentIssued =
+    hostJudgment && hostJudgment.evidence_digest
+      ? await withAnswerStore(input, (store) =>
+          store.hasAnswerJudgeRequest(
+            hostJudgment.evidence_digest as string,
+            sha256(payload.question),
+            sha256(payload.answer),
+          ),
+        )
+      : undefined;
   const result = await runGateWithPack(BUILTIN_ANSWER_PACK, input.workspace, {
     config: input.config,
     workspace: input.workspace,
@@ -542,6 +583,7 @@ export async function runAnswerGate(input: AnswerGateInput): Promise<AnswerVerif
     actor: input.actor ?? 'assay-answer',
     answer: payload,
     ...(hostJudgment ? { hostJudgment } : {}),
+    ...(hostJudgmentIssued !== undefined ? { hostJudgmentIssued } : {}),
   });
   const independence: AnswerIndependence | null = judgeConfigured
     ? (input.config.judge?.independence ?? 'same_model_isolated')

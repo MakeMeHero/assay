@@ -181,3 +181,28 @@ test('pack environment digest covers profile configuration and is stable', () =>
   pack.providers.test!.profiles.main.env.FLAG = '2';
   assert.notEqual(computePackEnvironmentDigest(pack), first);
 });
+test('directory junction with child-glob include is recorded as symlink entry and coverage gap', async (t) => {
+  const { root, workspace: target } = await workspace(t);
+  const ext = path.join(root, 'ext-target');
+  await mkdir(ext, { recursive: true });
+  await writeFile(path.join(ext, 'impl.mjs'), 'export const v = 1;\n');
+  try {
+    await symlink(ext, path.join(target, 'src-linked'), 'junction');
+  } catch {
+    t.skip('directory junction creation is not permitted on this platform');
+    return;
+  }
+  const opts = { ...options(root, target), include: ['src-linked/**'] };
+  const first = await computeWorkspaceFingerprint(opts);
+  assert.equal(first.file_count, 1, 'link node itself must be fingerprinted');
+  assert.ok(first.coverage_gaps.includes('SYMLINK_NOT_FOLLOWED:src-linked'));
+
+  // Retargeting the junction itself changes fingerprint
+  const ext2 = path.join(root, 'ext-target-2');
+  await mkdir(ext2, { recursive: true });
+  await writeFile(path.join(ext2, 'impl.mjs'), 'export const v = 1;\n');
+  await rm(path.join(target, 'src-linked'));
+  await symlink(ext2, path.join(target, 'src-linked'), 'junction');
+  const retargeted = await computeWorkspaceFingerprint(opts);
+  assert.notEqual(retargeted.fingerprint, first.fingerprint, 'junction target path change must change fingerprint');
+});

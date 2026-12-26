@@ -461,3 +461,12 @@ test('a final fingerprint scope that matches no files downgrades PASS to UNKNOWN
   assert.equal(outcome.verdict.verdict, 'UNKNOWN');
   assert.match(outcome.outcomes[0]?.record.reason ?? '', /EMPTY_FINGERPRINT_SCOPE/);
 });
+
+test('ordinary error messages mentioning timeout are not misclassified as TIMED_OUT', async (t) => {
+  const pack = makePack({ checks: [check({ timeout_seconds: 10 })] });
+  const { verifier } = await harness(t, pack, async () => {
+    throw new Error('assertion failed: timeout callback did not fire for request');
+  });
+  const outcome = await verifier.run();
+  assert.equal(outcome.outcomes[0]?.record.execution_status, 'PROVIDER_ERROR');
+});

@@ -463,3 +463,35 @@ test('a touched future-dated pre-existing report cannot be reused when the runne
   assert.equal(result.execution_status, 'NOT_RUN');
   assert.equal(result.observations[0]?.collection_error?.code, 'STALE_REPORT');
 });
+
+test('test crashes before report with syntax/module errors are FAIL COMPLETED, while bare exit mismatch stays UNKNOWN', async (t) => {
+  const spec = profile({
+    args: ['test/broken.test.mjs'],
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(path.join(workspace, 'test', 'broken.test.mjs'), "import { nonexistent } from './missing-module-xyz.js';\n", 'utf8');
+  const crashed = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(crashed.result, 'FAIL');
+  assert.equal(crashed.execution_status, 'COMPLETED');
+
+  // Bare non-zero exit with empty report/no failure diagnostics is not misclassified as code failure when silent
+  const silentSpec = profile({
+    args: ['-e', 'process.exit(42)'],
+    report: { format: 'tap', path: 'never-created.tap', required: false },
+  });
+  const { ctx: ctx2 } = await setup(t, silentSpec);
+  const silent = await new TestProvider().collect(testCheck(), ctx2);
+  assert.equal(silent.result, 'UNKNOWN');
+});
+
+test('sanitized test environment retains PATH so child processes can spawn external tools', async (t) => {
+  const spec = profile({
+    args: ['-e', "console.log('path-present=' + Boolean(process.env.PATH)); console.log('ok 1 - env'); console.log('1..1'); process.exit(0)"],
+  });
+  const { ctx } = await setup(t, spec);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  const payload = result.observations[0]?.payload as { env_keys: string[]; stdout: string };
+  assert.ok(payload.env_keys.includes('PATH'));
+  assert.ok(payload.stdout.includes('path-present=true'));
+  assert.ok(!payload.env_keys.includes('ASSAY_PARENT_SECRET'));
+});

@@ -228,3 +228,28 @@ test('invalid HTTP configuration is rejected before collection', async (t) => {
     (error) => error instanceof ProviderConfigError,
   );
 });
+
+test('assertNotPrivateUrl resolves domain names instead of rejecting non-IP strings as private', async () => {
+  const { assertNotPrivateUrl } = await import('../src/http-provider.js');
+  const fakeLookup = async (hostname: string) => {
+    if (hostname === 'internal.example.com') return [{ address: '10.0.0.5', family: 4 }];
+    return [{ address: '93.184.216.34', family: 4 }];
+  };
+  await assertNotPrivateUrl(new URL('https://api.example.com/v1/orders'), false, 'address', fakeLookup);
+  await assertNotPrivateUrl(new URL('https://8.8.8.8/v1'), false, 'address', async () => {
+    throw new Error('DNS should not be called for IP literals');
+  });
+  await assert.rejects(
+    assertNotPrivateUrl(new URL('https://internal.example.com/v1'), false, 'address', fakeLookup),
+    /private address blocked/,
+  );
+  await assert.rejects(
+    assertNotPrivateUrl(new URL('http://localhost:3000/api'), false, 'address', fakeLookup),
+    /private address blocked/,
+  );
+  await assert.rejects(
+    assertNotPrivateUrl(new URL('http://192.168.1.10/api'), false, 'address', fakeLookup),
+    /private address blocked/,
+  );
+  await assertNotPrivateUrl(new URL('http://localhost:3000/api'), true, 'address', fakeLookup);
+});

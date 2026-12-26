@@ -286,3 +286,11 @@ test('database provider compares before/after state and fails a false equality c
     rmSync(workspace, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
+
+test('read-only SQL guard allows non-reserved identifiers like release as column or CTE names', async () => {
+  const { assertReadOnlySql } = await import('../src/database-safety.js');
+  assert.equal(assertReadOnlySql('SELECT release FROM deployments').ok, true);
+  assert.equal(assertReadOnlySql('WITH release AS (SELECT 1 AS v) SELECT release FROM release').ok, true);
+  assert.equal(assertReadOnlySql('SELECT d.release FROM deployments d WHERE d.id = 1').ok, true);
+  assert.equal(assertReadOnlySql('RELEASE SAVEPOINT sp1').ok, false);
+});

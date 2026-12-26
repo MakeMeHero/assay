@@ -259,13 +259,20 @@ function vacuousReportReason(summary: ReportSummary | null, minTests: number | n
   return null;
 }
 
+const CODE_LEVEL_FAILURE_PATTERN =
+  /(?:\bSyntaxError\b|\bTypeError\b|\bReferenceError\b|\bAssertionError\b|\bError:\s|ERR_ASSERTION|ERR_MODULE_NOT_FOUND|Cannot find module|Module not found|error\s+TS\d{3,5}\b|Compilation failed|Build failed|Traceback \(most recent call last\)|ImportError|ModuleNotFoundError|panic:\s|# fail [1-9]\d*)/;
+
+function hasCodeLevelFailureOutput(stderr: string, stdout: string): boolean {
+  return CODE_LEVEL_FAILURE_PATTERN.test(`${stderr}\n${stdout}`.slice(0, 262144));
+}
+
 function sanitizedEnv(profile: TestProfile, ctx: ProviderContext): Record<string, string> {
   const env: Record<string, string> = {};
-  if (process.platform === 'win32') {
-    for (const key of ['SYSTEMROOT', 'TEMP', 'TMP']) {
-      const value = process.env[key];
-      if (value) env[key] = value;
-    }
+  // PATH (and PATHEXT on Windows) are needed so tests spawning git/python/etc. can resolve them;
+  // secrets are still excluded unless explicitly declared in profile.env.
+  for (const key of process.platform === 'win32' ? ['PATH', 'PATHEXT', 'SYSTEMROOT', 'TEMP', 'TMP'] : ['PATH']) {
+    const value = process.env[key];
+    if (value) env[key] = value;
   }
   for (const [key, value] of Object.entries(profile.env)) {
     env[key] = value.replaceAll('${pack_dir}', ctx.pack_dir).replaceAll('${workspace}', ctx.workspace);
@@ -554,6 +561,24 @@ export class TestProvider implements EvidenceProvider {
         }
       }
 
+      const codeFailure =
+        result.exitCode !== expectedExit &&
+        !result.timedOut &&
+        !result.aborted &&
+        hasCodeLevelFailureOutput(result.stderr, result.stdout);
+      if (
+        resultValue === 'UNKNOWN' &&
+        codeFailure &&
+        (collectionError === null ||
+          collectionError.code === 'REPORT_MISSING' ||
+          collectionError.code === 'VACUOUS_TEST_REPORT')
+      ) {
+        executionStatus = 'COMPLETED';
+        resultValue = 'FAIL';
+        reason = `test exited ${String(result.exitCode)} (expected ${expectedExit}) with syntax/compile/assertion/module failure diagnostics`;
+        collectionError = null;
+      }
+
       if (resultValue === 'UNKNOWN' && !collectionError) {
         const vacuous = profile.report.required
           ? vacuousReportReason(reportSummary, profile.min_tests ?? null)
@@ -577,7 +602,7 @@ export class TestProvider implements EvidenceProvider {
         } else {
           executionStatus = 'PROVIDER_ERROR';
           resultValue = 'UNKNOWN';
-          reason = `RUNNER_EXIT_MISMATCH: test exited ${String(result.exitCode)} (expected ${expectedExit}) while the report shows no failing tests`;
+          reason = `RUNNER_EXIT_MISMATCH: test exited ${String(result.exitCode)} (expected ${expectedExit}) while the report shows no failing tests and no code-error diagnostics`;
           collectionError = { code: 'RUNNER_EXIT_MISMATCH', message: reason };
         }
       }

@@ -66,6 +66,36 @@ export function isPrivateAddress(address: string): boolean {
   return true;
 }
 
+export type LookupAddressesFn = (
+  hostname: string,
+  options: { all: true; verbatim: true },
+) => Promise<Array<{ address: string; family: number }>>;
+
+/** Check URL target is not private by resolving hostnames via DNS (unlike isPrivateAddress on raw strings). */
+export async function assertNotPrivateUrl(
+  target: URL,
+  allowPrivate: boolean,
+  label = 'address',
+  lookupImpl: LookupAddressesFn = lookup,
+): Promise<void> {
+  if (allowPrivate) return;
+  const bareHost = target.hostname.replace(/^\[|\]$/g, '');
+  if (bareHost === 'localhost' || bareHost.endsWith('.localhost')) {
+    throw new ProviderPermissionError(`private ${label} blocked: ${bareHost}`);
+  }
+  const literalVersion = isIP(bareHost);
+  const addresses =
+    literalVersion !== 0
+      ? [{ address: bareHost, family: literalVersion }]
+      : await lookupImpl(bareHost, { all: true, verbatim: true });
+  if (addresses.length === 0) throw new Error(`DNS returned no addresses for ${bareHost}`);
+  for (const entry of addresses) {
+    if (isPrivateAddress(entry.address)) {
+      throw new ProviderPermissionError(`private ${label} blocked for ${bareHost}: ${entry.address}`);
+    }
+  }
+}
+
 export function sanitizeUrl(url: URL): { value: string; redacted: boolean } {
   const copy = new URL(url.toString());
   copy.username = '';
