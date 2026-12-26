@@ -51,6 +51,7 @@ export async function evaluateAnswerReferences(
     missing_files: result.missing_files,
     out_of_range_lines: result.out_of_range_lines,
     missing_routes: result.missing_routes,
+    outside_workspace_files: result.outside_workspace_files,
     files_scanned: result.files_scanned,
     scan_truncated: result.scan_truncated,
   };

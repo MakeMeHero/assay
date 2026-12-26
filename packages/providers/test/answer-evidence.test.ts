@@ -126,6 +126,92 @@ test('8.3-style alias workspaces and non-canonical absolute citations stay insid
   }
 });
 
+test('bare filenames with explicit lines resolve through a unique workspace suffix', async () => {
+  const dir = await makeWorkspace({
+    'packages/cli/src/hosts.ts': Array.from({ length: 20 }, (_, index) => `hosts line ${index + 1}`).join('\n') + '\n',
+    'doc/guide.md': Array.from({ length: 30 }, (_, index) => `guide line ${index + 1}`).join('\n') + '\n',
+  });
+  try {
+    const result = await collectAnswerEvidence(dir, '见 hosts.ts:5-7，另见 guide.md:2。');
+    assert.deepEqual(result.missing_files, []);
+    assert.deepEqual(result.out_of_range_lines, []);
+    assert.equal(result.citations.find((item) => item.path === 'hosts.ts')?.line, 5);
+    assert.equal(result.snippets.some((snippet) => snippet.file === 'packages/cli/src/hosts.ts'), true);
+    assert.equal(result.snippets.some((snippet) => snippet.file === 'doc/guide.md'), true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('relative citations resolve through a unique suffix and validate lines against the matched file', async () => {
+  const dir = await makeWorkspace({
+    'packages/app/locale/en.json': '{\n  "ok": true\n}\n',
+  });
+  try {
+    const result = await collectAnswerEvidence(dir, '文案在 locale/en.json:2。');
+    assert.deepEqual(result.missing_files, []);
+    assert.deepEqual(result.out_of_range_lines, []);
+    assert.equal(result.snippets[0]?.file, 'packages/app/locale/en.json');
+    const outOfRange = await collectAnswerEvidence(dir, '文案在 locale/en.json:99。');
+    assert.deepEqual(outOfRange.missing_files, []);
+    assert.equal(outOfRange.out_of_range_lines.length, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('ambiguous shorthand citations are accepted when a candidate covers the line and skipped otherwise', async () => {
+  const dir = await makeWorkspace({
+    'a/index.ts': 'a1\na2\na3\n',
+    'b/index.ts': Array.from({ length: 12 }, (_, index) => `b${index + 1}`).join('\n') + '\n',
+  });
+  try {
+    const covered = await collectAnswerEvidence(dir, '见 index.ts:8。');
+    assert.deepEqual(covered.missing_files, []);
+    assert.deepEqual(covered.out_of_range_lines, []);
+    assert.equal(covered.snippets[0]?.file, 'b/index.ts');
+    const ambiguous = await collectAnswerEvidence(dir, '见 index.ts:99。');
+    assert.deepEqual(ambiguous.missing_files, []);
+    assert.deepEqual(ambiguous.out_of_range_lines, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('outside-workspace citations are recorded but do not fail references by default', async () => {
+  const dir = await makeWorkspace({ 'src/app.ts': 'export const app = 1;\n' });
+  const other = await makeWorkspace({ 'external.ts': 'export const external = 1;\n' });
+  try {
+    const external = path.resolve(other, 'external.ts').replaceAll('\\', '/');
+    const answer = `外部配置见 ${external}，应用入口是 src/app.ts。`;
+    const result = await collectAnswerEvidence(dir, answer);
+    assert.deepEqual(result.missing_files, []);
+    assert.deepEqual(result.outside_workspace_files, [external]);
+    assert.equal(result.citations.some((item) => item.path === 'src/app.ts'), true);
+    assert.equal(result.citations.some((item) => item.path === external), false);
+    const strict = await collectAnswerEvidence(dir, answer, { strict_outside_workspace: true });
+    assert.deepEqual(strict.missing_files, [`${external} (outside workspace)`]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+    await rm(other, { recursive: true, force: true });
+  }
+});
+
+test('slash-prefixed code spans are route claims only when they look like multi-segment routes', async () => {
+  const dir = await makeWorkspace({ 'src/server.ts': "app.get('/api/users', handler);\n" });
+  try {
+    const result = await collectAnswerEvidence(
+      dir,
+      '使用 `/egm-review` 命令，临时目录 `/tmp/assay`，空设备 `/dev/null`，接口是 `GET /api/users`，另一个路由是 `/api/orders/{id}`。',
+    );
+    const tokens = result.route_claims.map((claim) => claim.token).sort();
+    assert.deepEqual(tokens, ['/api/orders/{id}', '/api/users']);
+    assert.deepEqual(result.missing_routes, ['/api/orders/{id}']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('detectAnswerClaimDomains finds git claims, ignore paths and run ids', () => {
   const answer =
     '已提交 abc1234，`.assay-evidence/` 已加入忽略，验证记录为 run_0123456789abcdef0123456789abcdef。';
