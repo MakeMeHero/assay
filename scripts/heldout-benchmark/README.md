@@ -78,3 +78,7 @@ npm run benchmark:heldout:verify
 ```
 
 离线 verifier 会核对预注册 Git commit 内容、commit 时间与祖先关系、runner 源码摘要、样本 manifest 摘要、所有结果 recipe/Pack digest、类别和分层配比、Wilson 区间重算、最小样本数以及 `ok` 标志。若正式盲测未达到预注册门槛，原报告也必须归档并判失败；修复后必须重新采集新版本并重新预注册，不能覆盖旧结果重跑冒充首次盲测。
+
+### 6. 机器可读 P0 关闭报告
+
+在解封归档 `manifest.json`、`real-report.json` 与 `blind-journal.jsonl` 后，通过 `scripts/heldout-benchmark/closeout.mjs` 生成独占创建的 `fixtures/heldout/p0-closeout-report.json`。它会现场复跑根 Pack lint/run 与 `self-pack-check`，核对两次 GitHub CI run 的矩阵/`assay` 门禁及 `packages` tree OID、通过 GitHub API 验证预注册 commit 已公开且时间早于盲测、核对单次执行 journal、重算离线报告验证，并显式记录 `reviewer_type: AI_AGENT_PROXY`、`external_organization_custody: false` 与未声称的具名人类/外部机构事项。
