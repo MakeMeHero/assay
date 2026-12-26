@@ -32,6 +32,7 @@ export interface AnswerEvidenceResult {
   missing_files: string[];
   out_of_range_lines: string[];
   missing_routes: string[];
+  outside_workspace_files: string[];
   files_scanned: number;
   scan_truncated: boolean;
   snippets_truncated: boolean;
@@ -54,6 +55,7 @@ export function answerEvidenceDigest(
 export interface CollectAnswerEvidenceOptions {
   max_evidence_chars?: number;
   include_snippets?: boolean;
+  strict_outside_workspace?: boolean;
 }
 
 // Longer prefixes must come first: jsonl/json before js, tsx before ts, jsx before js.
@@ -68,6 +70,8 @@ const CITATION_PATTERN = new RegExp(
 );
 const ROUTE_PATTERN = /^\/[A-Za-z0-9_\-./{}:]+$/;
 const ROUTE_FILE_PATTERN = new RegExp(`\\.(?:${FILE_EXTENSIONS})$`, 'i');
+// Filesystem locations that can appear in code spans but are never HTTP routes.
+const FILESYSTEM_PATH_PREFIX = /^\/(?:dev|proc|sys|tmp|var|usr|etc|opt|home|Users|mnt|media|srv|run|bin|sbin|lib|boot)\//;
 const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/;
 const METHOD_ROUTE_PATTERN = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[A-Za-z0-9_\-./{}:]+)/g;
 const CODE_SPAN_PATTERN = /`([^`\n]{1,200})`/g;
@@ -103,6 +107,7 @@ const IGNORED_SYMBOLS = new Set([
   'UNKNOWN',
 ]);
 const MAX_SCAN_FILES = 4000;
+const MAX_CITATION_INDEX_FILES = 20000;
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 const MAX_SYMBOLS = 12;
@@ -153,6 +158,14 @@ function extractCodeSpans(text: string): string[] {
   return spans;
 }
 
+// A bare code span such as `/egm-review` is usually a slash command or a path,
+// not an HTTP route. Only multi-segment, non-filesystem spans are treated as
+// route claims; method-prefixed forms (`GET /health`) stay authoritative.
+function isCodeSpanRouteClaim(token: string): boolean {
+  if (FILESYSTEM_PATH_PREFIX.test(token)) return false;
+  return token.split('/').filter((segment) => segment.length > 0).length >= 2;
+}
+
 function extractRouteClaims(text: string, spans: string[]): AnswerRouteClaim[] {
   const claims: AnswerRouteClaim[] = [];
   const seen = new Set<string>();
@@ -163,7 +176,9 @@ function extractRouteClaims(text: string, spans: string[]): AnswerRouteClaim[] {
     seen.add(token);
     claims.push({ raw, token });
   };
-  for (const span of spans) add(`\`${span}\``, span);
+  for (const span of spans) {
+    if (isCodeSpanRouteClaim(span)) add(`\`${span}\``, span);
+  }
   for (const match of text.matchAll(METHOD_ROUTE_PATTERN)) {
     const token = match[1] ?? '';
     add(match[0], token);
@@ -361,7 +376,7 @@ async function readLines(file: string): Promise<string[] | null> {
   }
 }
 
-async function listWorkspaceFiles(workspace: string): Promise<string[]> {
+async function listWorkspaceFiles(workspace: string, maxFiles: number = MAX_SCAN_FILES): Promise<string[]> {
   const files: string[] = [];
   const queue: string[] = [''];
   while (queue.length > 0) {
@@ -380,7 +395,7 @@ async function listWorkspaceFiles(workspace: string): Promise<string[]> {
         if (!IGNORED_DIRS.has(entry.name)) queue.push(child);
       } else if (entry.isFile()) {
         files.push(child);
-        if (files.length >= MAX_SCAN_FILES) return files;
+        if (files.length >= maxFiles) return files;
       }
     }
   }
@@ -424,6 +439,7 @@ export async function collectAnswerEvidence(
   options: CollectAnswerEvidenceOptions = {},
 ): Promise<AnswerEvidenceResult> {
   const includeSnippets = options.include_snippets ?? true;
+  const strictOutsideWorkspace = options.strict_outside_workspace === true;
   const maxChars = options.max_evidence_chars ?? DEFAULT_MAX_EVIDENCE_CHARS;
   const realWorkspace = await realpathOrResolve(workspace);
   const workspacePath = realWorkspace;
@@ -435,45 +451,105 @@ export async function collectAnswerEvidence(
   const rawSnippets: RawSnippet[] = [];
   const missingFiles: string[] = [];
   const outOfRangeLines: string[] = [];
+  const outsideWorkspaceFiles: string[] = [];
   const seenFileLines = new Set<string>();
   const skippedCitations = new Set<AnswerFileCitation>();
+  let citationIndex: string[] | null = null;
 
-  for (const citation of citations) {
-    const resolved = path.isAbsolute(citation.path)
-      ? path.resolve(citation.path)
-      : path.resolve(workspacePath, citation.path);
+  const suffixMatches = async (citedPath: string): Promise<string[]> => {
+    if (citationIndex === null) citationIndex = await listWorkspaceFiles(workspacePath, MAX_CITATION_INDEX_FILES);
+    const needle = citedPath.replaceAll('\\', '/').replace(/^\.\//, '');
+    const lowerNeedle = process.platform === 'win32' ? needle.toLowerCase() : needle;
+    return citationIndex.filter((file) => {
+      const candidate = process.platform === 'win32' ? file.toLowerCase() : file;
+      return candidate === lowerNeedle || candidate.endsWith(`/${lowerNeedle}`);
+    });
+  };
+
+  type CitationResolution =
+    | { kind: 'resolved'; file: string; target: string }
+    | { kind: 'outside' }
+    | { kind: 'missing'; detail?: string }
+    | { kind: 'skipped' };
+
+  const inspectTarget = async (
+    target: string,
+  ): Promise<{ realTarget: string } | 'outside' | 'missing'> => {
+    const realTarget = await realpathOrResolve(target);
+    if (!isInside(realWorkspace, realTarget)) return 'outside';
+    try {
+      const info = await stat(realTarget);
+      return info.isFile() ? { realTarget } : 'missing';
+    } catch {
+      return 'missing';
+    }
+  };
+
+  const resolveCitation = async (citation: AnswerFileCitation): Promise<CitationResolution> => {
+    const absolute = path.isAbsolute(citation.path);
+    const resolved = absolute ? path.resolve(citation.path) : path.resolve(workspacePath, citation.path);
     // Bare filenames without a directory are frequently prose like "Node.js";
     // only treat them as claims when they resolve or carry an explicit line.
     const rootLevel = !citation.path.includes('/');
     const lenientRoot = rootLevel && citation.line === undefined;
-    let info;
-    let realTarget: string;
-    try {
-      realTarget = await realpathOrResolve(resolved);
-      if (!isInside(realWorkspace, realTarget)) {
-        missingFiles.push(`${citation.path} (outside workspace)`);
-        continue;
+
+    const direct = await inspectTarget(resolved);
+    if (direct === 'outside') {
+      if (strictOutsideWorkspace) return { kind: 'missing', detail: `${citation.path} (outside workspace)` };
+      return { kind: 'outside' };
+    }
+    if (direct !== 'missing') return { kind: 'resolved', file: citation.path, target: direct.realTarget };
+
+    if (!absolute) {
+      // Shorthand citations such as `hosts.ts:578-585` or `locale/en.json`
+      // often name a workspace file relative to another directory. Match them
+      // by path suffix before treating them as missing.
+      const matches = await suffixMatches(citation.path);
+      if (matches.length === 1) {
+        const file = matches[0] as string;
+        const matched = await inspectTarget(path.resolve(workspacePath, file));
+        if (matched !== 'outside' && matched !== 'missing') {
+          return { kind: 'resolved', file, target: matched.realTarget };
+        }
+      } else if (matches.length > 1) {
+        if (citation.line !== undefined) {
+          const lineEnd = citation.line_end ?? citation.line;
+          for (const file of matches) {
+            const matched = await inspectTarget(path.resolve(workspacePath, file));
+            if (matched === 'outside' || matched === 'missing') continue;
+            const lines = await readLines(matched.realTarget);
+            if (lines && lines.length >= lineEnd) return { kind: 'resolved', file, target: matched.realTarget };
+          }
+        }
+        // Ambiguous shorthand that cannot be pinned to one file is not a
+        // contradiction of the workspace; skip it instead of failing.
+        return { kind: 'skipped' };
       }
-      info = await stat(realTarget);
-    } catch {
-      if (lenientRoot) {
-        skippedCitations.add(citation);
-        continue;
-      }
-      missingFiles.push(citation.path);
+    }
+
+    if (lenientRoot) return { kind: 'skipped' };
+    return { kind: 'missing' };
+  };
+
+  for (const citation of citations) {
+    const resolution = await resolveCitation(citation);
+    if (resolution.kind === 'outside') {
+      outsideWorkspaceFiles.push(citation.path);
+      skippedCitations.add(citation);
       continue;
     }
-    if (!info.isFile()) {
-      if (lenientRoot) {
-        skippedCitations.add(citation);
-        continue;
-      }
-      missingFiles.push(citation.path);
+    if (resolution.kind === 'skipped') {
+      skippedCitations.add(citation);
       continue;
     }
+    if (resolution.kind === 'missing') {
+      missingFiles.push(resolution.detail ?? citation.path);
+      continue;
+    }
+    const { file, target: realTarget } = resolution;
     const lines = await readLines(realTarget);
     if (!lines) {
-      if (lenientRoot) {
+      if (!citation.path.includes('/') && citation.line === undefined) {
         skippedCitations.add(citation);
         continue;
       }
@@ -498,11 +574,11 @@ export async function collectAnswerEvidence(
       citation.line !== undefined
         ? Math.min(total, (citation.line_end ?? citation.line) + 10)
         : Math.min(total, 120);
-    const key = `${citation.path}:${start}:${end}`;
+    const key = `${file}:${start}:${end}`;
     if (seenFileLines.has(key)) continue;
     seenFileLines.add(key);
     rawSnippets.push({
-      file: citation.path,
+      file,
       start_line: start,
       end_line: end,
       text: snippetText(lines, start, end),
@@ -526,7 +602,9 @@ export async function collectAnswerEvidence(
   let scanTruncated = false;
 
   if (scansFiles) {
-    const files = await listWorkspaceFiles(workspacePath);
+    const indexed = citationIndex as string[] | null;
+    const files =
+      indexed !== null && indexed.length < MAX_SCAN_FILES ? indexed : await listWorkspaceFiles(workspacePath);
     if (files.length >= MAX_SCAN_FILES) scanTruncated = true;
     for (const relative of files) {
       const absolute = path.join(workspacePath, relative);
@@ -612,6 +690,7 @@ export async function collectAnswerEvidence(
     missing_files: [...new Set(missingFiles)],
     out_of_range_lines: outOfRangeLines,
     missing_routes: missingRoutes,
+    outside_workspace_files: [...new Set(outsideWorkspaceFiles)],
     files_scanned: filesScanned,
     scan_truncated: scanTruncated,
     snippets_truncated: finalized.truncated,

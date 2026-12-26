@@ -1380,6 +1380,7 @@ export const WORKBENCH_CSS = `
   --assay-pass-bg: var(--dsw-alias-state-success-tertiary, rgba(34, 160, 107, 0.14));
   --assay-fail: var(--dsw-alias-state-error-primary, #d64545);
   --assay-fail-bg: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d64545) 12%, transparent);
+  --assay-warn: var(--dsw-alias-state-warn-label, #b7791f);
   --assay-text: var(--dsw-alias-label-primary, #1f2329);
   --assay-text-2: var(--dsw-alias-label-secondary, #4e5969);
   --assay-text-3: var(--dsw-alias-label-tertiary, #86909c);
@@ -1491,30 +1492,26 @@ export const WORKBENCH_CSS = `
   box-shadow: 0 0 0 3px var(--assay-accent-bg);
 }
 .assay-settings-input:disabled { opacity: 0.65; cursor: default; }
-.assay-settings-input-wrap { position: relative; width: 100%; min-width: 0; }
-.assay-settings-input-wrap .assay-settings-input { padding-right: 40px; }
-.assay-settings-eye {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
+.assay-settings-select { cursor: pointer; padding-right: 28px; }
+.assay-settings-model-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.assay-settings-refresh {
+  appearance: none;
   height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--assay-text-3);
+  padding: 0 10px;
+  border: 1px solid var(--assay-border);
+  border-radius: 7px;
+  background: var(--assay-card);
+  color: var(--assay-text-2);
+  font-size: 12px;
+  line-height: 26px;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
-.assay-settings-eye svg { display: block; pointer-events: none; }
-.assay-settings-eye:hover:not(:disabled) { color: var(--assay-text); background: var(--assay-card); }
-.assay-settings-eye:focus-visible { outline: 2px solid var(--assay-accent); outline-offset: 1px; }
-.assay-settings-eye:disabled { opacity: 0.5; cursor: default; }
+.assay-settings-refresh:hover:not(:disabled) { border-color: var(--assay-border-strong); color: var(--assay-text); }
+.assay-settings-refresh:disabled { opacity: 0.6; cursor: default; }
+.assay-settings-refresh:focus-visible { outline: 2px solid var(--assay-accent); outline-offset: 1px; }
+.assay-settings-effective { font-size: 12px; line-height: 18px; color: var(--assay-text-2); overflow-wrap: anywhere; }
+.assay-settings-warn { font-size: 12px; line-height: 18px; color: var(--assay-warn); overflow-wrap: anywhere; }
 .assay-settings-hint { font-size: 11.5px; line-height: 17px; color: var(--assay-text-3); }
 .assay-settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .assay-settings-save,

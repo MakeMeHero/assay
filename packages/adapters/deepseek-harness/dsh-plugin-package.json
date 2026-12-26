@@ -1,6 +1,6 @@
 {
   "name": "assay-dsh-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Assay (符验) completion gate and workbench plugin for DeepSeek Harness",
   "license": "Apache-2.0",
   "type": "module",
@@ -9,8 +9,32 @@
     "index.js",
     "client.js",
     "icon.svg",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
   ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "assay",
+    "verification",
+    "agent"
+  ],
+  "engines": {
+    "node": ">=22.16.0",
+    "dsh": ">=0.3.0-0 <0.4.0-0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MakeMeHero/dsh-assay.git"
+  },
+  "homepage": "https://github.com/MakeMeHero/dsh-assay#readme",
+  "bugs": {
+    "url": "https://github.com/MakeMeHero/dsh-assay/issues"
+  },
+  "dependencies": {
+    "@makemehero008/assay": "0.3.0"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

@@ -11,6 +11,7 @@ import {
 } from '@assay/storage';
 import { loadConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
+import { protocolEnvelope } from './protocol.js';
 
 const WORKBENCH_SPEC_VERSION = '0.1.0';
 const DEFAULT_LIMIT = 100;
@@ -661,10 +662,13 @@ export async function commandWorkbenchRecord(cwd: string, parsed: ParsedArgs): P
     const result = store.upsertTurnVerification(document, { defaultProjectRoot: config.directory });
     process.stdout.write(
       `${JSON.stringify({
+        ...protocolEnvelope(),
         status: result.status,
         record_id: result.record.record_id,
         verdict: result.record.verdict,
         kind: result.record.kind,
+        missing_conditions: result.record.missing_conditions,
+        next_actions: [],
       })}\n`,
     );
     return 0;
@@ -698,7 +702,7 @@ export async function commandWorkbenchQuery(cwd: string, parsed: ParsedArgs): Pr
       now,
     });
     if (parsed.booleans.has('json')) {
-      process.stdout.write(`${JSON.stringify(result)}\n`);
+      process.stdout.write(`${JSON.stringify({ ...protocolEnvelope(), ...result })}\n`);
     } else {
       process.stdout.write(renderHumanResult(result));
     }

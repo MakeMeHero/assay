@@ -832,18 +832,18 @@ export async function readDeepSeekHarnessPluginTemplate(): Promise<DeepSeekHarne
   const packageRoot = modulePackageRoot();
   const candidates = [
     {
-      dir: path.resolve(packageRoot, '..', 'adapters', 'deepseek-harness'),
-      index: path.join('dist', 'index.js'),
-      client: path.join('dist', 'client.js'),
-      icon: 'icon.svg',
-      pkg: 'dsh-plugin-package.json',
-    },
-    {
       dir: path.join(packageRoot, 'deepseek-harness'),
       index: 'index.js',
       client: 'client.js',
       icon: 'icon.svg',
       pkg: 'package.json',
+    },
+    {
+      dir: path.resolve(packageRoot, '..', 'adapters', 'deepseek-harness'),
+      index: path.join('dist', 'index.js'),
+      client: path.join('dist', 'client.js'),
+      icon: 'icon.svg',
+      pkg: 'dsh-plugin-package.json',
     },
   ];
   for (const candidate of candidates) {

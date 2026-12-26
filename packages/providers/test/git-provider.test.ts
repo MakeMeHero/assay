@@ -99,13 +99,18 @@ test('git provider sees untracked and modified files that HEAD misses', async (t
 
   await writeFile(path.join(workspace, 'notes.txt'), 'untracked\n');
   assert.equal((await provider.collect(gitCheck({ operation: 'status', clean: true }), ctx)).result, 'FAIL');
-  assert.equal((await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expect_changed: false }), ctx)).result, 'PASS');
+  // Untracked files are real workspace changes: expect_changed=false and missing expected_changed_paths must not pass.
+  assert.equal((await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expect_changed: false }), ctx)).result, 'FAIL');
+  assert.equal(
+    (await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expected_changed_paths: ['notes.txt'] }), ctx)).result,
+    'PASS',
+  );
 
   await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 2;\n');
   const diff = await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expect_changed: true }), ctx);
   assert.equal(diff.result, 'PASS');
   const payload = diff.observations[0]?.payload as { actual: string[] };
-  assert.deepEqual(payload.actual, ['src/a.js']);
+  assert.deepEqual(payload.actual, ['notes.txt', 'src/a.js']);
 });
 
 test('git provider detects protected path changes', async (t) => {
@@ -223,4 +228,75 @@ test('protected paths in a nested workspace are reported relative to the workspa
   const payload = denied.observations[0]?.payload as { violations: string[]; diff: string };
   assert.deepEqual(payload.violations, ['maintainer-tests/baseline.test.js']);
   assert.match(payload.diff, /maintainer-tests\/baseline\.test\.js/);
+});
+
+test('protected_paths with explicit params.base catches committed test tampering', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(workspace, 'maintainer-tests', 'accept.test.js'), 'test("a", () => {});\n');
+  git(workspace, ['add', '.']);
+  git(workspace, ['commit', '-m', 'add protected test']);
+  const baseCommit = git(workspace, ['rev-parse', 'HEAD']);
+
+  const provider = new GitProvider();
+  await writeFile(path.join(workspace, 'maintainer-tests', 'accept.test.js'), 'test("weakened", () => {});\n');
+  git(workspace, ['add', '.']);
+  git(workspace, ['commit', '-m', 'weaken protected test']);
+
+  const pinned = gitCheck({ operation: 'protected_paths', paths: ['./maintainer-tests/**'], base: baseCommit });
+  const result = await provider.collect(pinned, ctx);
+  assert.equal(result.result, 'FAIL');
+  const payload = result.observations[0]?.payload as {
+    baseline: string;
+    baseline_commit: string;
+    violations: string[];
+    diff: string;
+  };
+  assert.equal(payload.baseline, baseCommit);
+  assert.equal(payload.baseline_commit, baseCommit);
+  assert.deepEqual(payload.violations, ['maintainer-tests/accept.test.js']);
+  assert.match(payload.diff, /weakened/);
+
+  const uncommitted = await provider.collect(
+    gitCheck({ operation: 'protected_paths', paths: ['./maintainer-tests/**'] }),
+    ctx,
+  );
+  assert.equal(uncommitted.result, 'PASS', 'default HEAD worktree mode cannot see commits; params.base pins the baseline');
+
+  assert.equal((await provider.collect(pinned, ctx)).result, 'FAIL');
+  await writeFile(path.join(workspace, 'maintainer-tests', 'extra.test.js'), 'new file\n');
+  const withUntracked = await provider.collect(pinned, ctx);
+  assert.equal(withUntracked.result, 'FAIL');
+  assert.deepEqual(
+    (withUntracked.observations[0]?.payload as { untracked_violations: string[] }).untracked_violations,
+    ['maintainer-tests/extra.test.js'],
+  );
+});
+
+test('protected_paths with params.base rejects an invalid revision as UNKNOWN NO_GIT_BASELINE', async (t) => {
+  const { ctx } = await setup(t);
+  const provider = new GitProvider();
+  const result = await provider.collect(
+    gitCheck({ operation: 'protected_paths', paths: ['src/**'], base: 'does-not-exist-ref' }),
+    ctx,
+  );
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.observations[0]?.collection_error?.code, 'NO_GIT_BASELINE');
+  assert.throws(
+    () => provider.validate(gitCheck({ operation: 'protected_paths', paths: ['src/**'], base: '--stat' })),
+    /params\.base/,
+  );
+});
+
+test('status, diff and protected_paths handle paths with spaces and non-ASCII names', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  const rel = 'src/测试 模块.js';
+  await writeFile(path.join(workspace, rel), 'export const v = 1;\n');
+  const diff = await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expect_changed: false }), ctx);
+  assert.equal(diff.result, 'FAIL');
+  assert.deepEqual((diff.observations[0]?.payload as { actual: string[] }).actual, [rel]);
+  const denied = await provider.collect(gitCheck({ operation: 'protected_paths', paths: ['src/**'] }), ctx);
+  assert.equal(denied.result, 'FAIL');
+  assert.deepEqual((denied.observations[0]?.payload as { violations: string[] }).violations, [rel]);
 });

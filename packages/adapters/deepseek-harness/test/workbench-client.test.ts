@@ -754,58 +754,65 @@ test('client bundle source avoids host-only imports and keeps the required modul
   assert.match(code, /id:\s*"assay-dsh-plugin"/);
   assert.match(code, /plugins\.bundle\.config/);
   assert.match(code, /api\/assay-settings/);
-  assert.match(code, /assay-settings-eye/);
+  assert.match(code, /assay-settings-refresh/);
+  assert.match(code, /settings\.effortLabel/);
   assert.doesNotMatch(code, /@deepseek-ai\/dsh-client-ui-primitives/);
   assert.doesNotMatch(code, /require\("node:/);
 });
 
-test('settings form validation requires connectivity fields only when external judge is enabled', () => {
-  const base: AssaySettingsSaveInput = { useExternalJudge: false, baseUrl: '', apiKey: '', model: '' };
-  assert.deepEqual(validateSettingsForm(base, false), { ok: true });
+test('settings form validation accepts DSH model selections and rejects malformed ones', () => {
+  const base: AssaySettingsSaveInput = { useExternalJudge: false, selection: null };
+  assert.deepEqual(validateSettingsForm(base), { ok: true });
 
   const enabled: AssaySettingsSaveInput = {
     useExternalJudge: true,
-    baseUrl: 'https://judge.example/v1',
-    apiKey: 'sk-test',
-    model: 'judge-model',
+    selection: { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'high' },
   };
-  assert.deepEqual(validateSettingsForm(enabled, false), { ok: true });
-  assert.deepEqual(validateSettingsForm({ ...enabled, apiKey: '' }, true), { ok: true });
+  assert.deepEqual(validateSettingsForm(enabled), { ok: true });
+  assert.deepEqual(validateSettingsForm({ useExternalJudge: true, selection: null }), { ok: true });
 
-  const invalidUrl = validateSettingsForm({ ...enabled, baseUrl: 'ftp://judge.example' }, false);
-  assert.equal(invalidUrl.ok, false);
-  assert.equal(!invalidUrl.ok && invalidUrl.code, 'invalid-url');
-  assert.equal(validateSettingsForm({ ...enabled, baseUrl: 'https://u:p@judge.example' }, false).ok, false);
-  const missingModel = validateSettingsForm({ ...enabled, model: '  ' }, false);
-  assert.equal(!missingModel.ok && missingModel.code, 'missing-model');
-  const missingKey = validateSettingsForm({ ...enabled, apiKey: ' ' }, false);
-  assert.equal(!missingKey.ok && missingKey.code, 'missing-api-key');
+  const invalid = validateSettingsForm({
+    useExternalJudge: true,
+    selection: { provider: ' ', model: 'deepseek-chat' },
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(!invalid.ok && invalid.code, 'invalid-request');
 });
 
-test('settings errors are localized and settings fields only style when external judge is enabled', () => {
+test('settings errors are localized and the settings page styles the model catalog controls', () => {
   const t = createFallbackTranslate(zh);
   assert.equal(
-    formatSettingsError({ code: 'connectivity-failed', message: 'HTTP 401: bad key' }, t),
-    '连通性校验失败：HTTP 401: bad key',
+    formatSettingsError({ code: 'connectivity-failed', message: '模型未返回有效内容' }, t),
+    '模型连通性校验失败：模型未返回有效内容',
   );
-  assert.equal(formatSettingsError({ code: 'invalid-url' }, t), 'URL 必须是有效的 http(s) 地址，且不能包含用户名或密码。');
-  assert.equal(formatSettingsError({ code: 'missing-api-key' }, t), '请填写 API Key。');
+  assert.equal(
+    formatSettingsError({ code: 'missing-model' }, t),
+    '请选择符验模型，或先在 DSH 设置中配置默认模型。',
+  );
+  assert.equal(
+    formatSettingsError({ code: 'model-not-found' }, t),
+    '所选模型不在 DSH 当前可选模型列表中，请刷新列表后重新选择。',
+  );
+  assert.equal(
+    formatSettingsError({ code: 'catalog-unavailable', message: 'offline' }, t),
+    '暂时无法读取 DSH 可选模型列表：offline',
+  );
   assert.match(WORKBENCH_CSS, /\.assay-settings-root/);
   assert.match(WORKBENCH_CSS, /\.assay-settings-switch\.is-on/);
   assert.match(WORKBENCH_CSS, /\.assay-settings-input:focus/);
-  assert.match(WORKBENCH_CSS, /\.assay-settings-input-wrap/);
-  assert.match(WORKBENCH_CSS, /\.assay-settings-eye/);
-  assert.match(WORKBENCH_CSS, /padding-right: 40px/);
-  assert.equal(t('settings.apiKeyShow'), '明文显示 API Key');
-  assert.equal(t('settings.apiKeyHide'), '隐藏 API Key');
+  assert.match(WORKBENCH_CSS, /\.assay-settings-select/);
+  assert.match(WORKBENCH_CSS, /\.assay-settings-refresh/);
+  assert.match(WORKBENCH_CSS, /\.assay-settings-warn/);
+  assert.equal(t('settings.modelsRefresh'), '刷新模型列表');
+  assert.equal(t('settings.effortLabel'), '推理强度（可选）');
 });
 
-test('settings API key input toggles password visibility through the eye button', () => {
+test('settings page renders a DSH model select with refresh and reasoning effort controls', () => {
   const source = readFileSync(path.join(here, '..', 'src', 'client', 'SettingsPage.tsx'), 'utf8');
-  assert.match(source, /type=\{showApiKey \? 'text' : 'password'\}/);
-  assert.match(source, /className="assay-settings-input-wrap"/);
-  assert.match(source, /className="assay-settings-eye"/);
-  assert.match(source, /aria-pressed=\{showApiKey\}/);
-  assert.match(source, /settings\.apiKeyShow/);
-  assert.match(source, /settings\.apiKeyHide/);
+  assert.match(source, /className="assay-settings-input assay-settings-select"/);
+  assert.match(source, /settings\.modelsRefresh/);
+  assert.match(source, /settings\.effortLabel/);
+  assert.match(source, /settings\.effectiveModel/);
+  assert.match(source, /decodeModelVal/);
+  assert.doesNotMatch(source, /apiKey/);
 });

@@ -154,6 +154,7 @@ function syntheticWorkbenchPayload(root: string, name: string, spec: SyntheticSp
     },
   ];
   return {
+    protocol_version: '1.0',
     spec_version: '0.1.0',
     generated_at: '2026-12-20T12:00:00.000Z',
     project: { root, name },

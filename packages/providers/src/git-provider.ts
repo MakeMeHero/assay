@@ -28,23 +28,26 @@ function gitEnv(): Record<string, string> {
   return env;
 }
 
-function parseStatusPaths(output: string): string[] {
-  const paths = new Set<string>();
-  for (const line of output.split(/\r?\n/)) {
-    if (line.trim().length < 4) continue;
-    let rest = line.slice(3).trim();
-    if (rest.startsWith('"') && rest.endsWith('"')) {
-      rest = rest.slice(1, -1).replaceAll('\\"', '"').replaceAll('\\\\', '\\');
-    }
-    if (rest.includes(' -> ')) {
-      const [from, to] = rest.split(' -> ');
-      if (from) paths.add(normalizeGitPath(from));
-      if (to) paths.add(normalizeGitPath(to));
-    } else {
-      paths.add(normalizeGitPath(rest));
+// Porcelain v1 with -z emits raw (unquoted) paths separated by NUL, avoiding core.quotepath
+// octal escaping and newline/space splitting bugs. In -z rename entries are "XY new\0old\0".
+function parseStatusPorcelainZ(output: string): { all: string[]; untracked: string[] } {
+  const tokens = output.split('\0');
+  const all = new Set<string>();
+  const untracked = new Set<string>();
+  for (let index = 0; index < tokens.length; index += 1) {
+    const entry = tokens[index];
+    if (!entry || entry.length < 4) continue;
+    const xy = entry.slice(0, 2);
+    const rest = normalizeGitPath(entry.slice(3));
+    all.add(rest);
+    if (xy.includes('?')) untracked.add(rest);
+    if (xy.includes('R') || xy.includes('C')) {
+      const source = tokens[index + 1];
+      if (source) all.add(normalizeGitPath(source));
+      index += 1;
     }
   }
-  return [...paths].sort();
+  return { all: [...all].sort(), untracked: [...untracked].sort() };
 }
 
 function normalizeGitPath(value: string): string {
@@ -57,12 +60,11 @@ function stripRepoPrefix(paths: string[], prefix: string): string[] {
   return paths.map((item) => (item.startsWith(normalized) ? item.slice(normalized.length) : item));
 }
 
-function parseUntrackedPaths(output: string): string[] {
-  const untracked = output
-    .split(/\r?\n/)
-    .filter((line) => line.length >= 4 && line.slice(0, 2).includes('?'))
-    .join('\n');
-  return parseStatusPaths(untracked);
+function parseNameOnlyZ(output: string): string[] {
+  return output
+    .split('\0')
+    .filter((item) => item.length > 0)
+    .map(normalizeGitPath);
 }
 
 function normalizeProtectedPrefix(prefix: string): string {
@@ -70,18 +72,6 @@ function normalizeProtectedPrefix(prefix: string): string {
     .replace(/^\.\//, '')
     .replace(/\/\*\*$/, '')
     .replace(/\/+$/, '');
-}
-
-function parseNameStatus(output: string): string[] {
-  const paths = new Set<string>();
-  for (const line of output.split(/\r?\n/)) {
-    const parts = line.split('\t');
-    if (parts.length >= 2) {
-      const target = parts.at(-1);
-      if (target) paths.add(normalizeGitPath(target.trim()));
-    }
-  }
-  return [...paths].sort();
 }
 
 function pathsUnder(paths: string[], prefixes: string[]): string[] {
@@ -112,7 +102,9 @@ export class GitProvider implements EvidenceProvider {
       supported_platforms: ['win32', 'darwin', 'linux'],
       limits: [
         'HEAD does not cover uncommitted or untracked files; use status/protected_paths',
-        'quoted/exotic Git path encodings are best-effort in P0',
+        'diff unions git diff --name-only against base with untracked files so new uncommitted files are treated as changes',
+        'protected_paths defaults to worktree status against HEAD; pass params.base (task-start commit) to also catch committed changes after the baseline',
+        'path lists use -z NUL-delimited output so spaces, quotes and non-ASCII paths are not mangled by core.quotepath',
         'workspace_fingerprint is reserved and null in P0',
       ],
     };
@@ -133,6 +125,9 @@ export class GitProvider implements EvidenceProvider {
       if (typeof check.params.base !== 'string' || check.params.base.length === 0) {
         throw new ProviderConfigError('diff check requires params.base');
       }
+      if (check.params.base.startsWith('-')) {
+        throw new ProviderConfigError('diff params.base must be a git revision, not a flag');
+      }
       const expectedPaths = check.params.expected_changed_paths;
       const hasPaths = Array.isArray(expectedPaths);
       const hasBoolean = typeof check.params.expect_changed === 'boolean';
@@ -144,6 +139,12 @@ export class GitProvider implements EvidenceProvider {
       }
     }
     if (operation === 'protected_paths') {
+      if (
+        check.params.base !== undefined &&
+        (typeof check.params.base !== 'string' || check.params.base.length === 0 || check.params.base.startsWith('-'))
+      ) {
+        throw new ProviderConfigError('protected_paths params.base must be a non-empty git revision, not a flag');
+      }
       const paths = check.params.paths;
       if (!Array.isArray(paths) || paths.length === 0 || paths.some((item: unknown) => typeof item !== 'string')) {
         throw new ProviderConfigError('protected_paths requires a non-empty paths array');
@@ -166,19 +167,21 @@ export class GitProvider implements EvidenceProvider {
     const argsByOperation: Record<string, string[]> = {
       head: ['rev-parse', 'HEAD'],
       branch: ['rev-parse', '--abbrev-ref', 'HEAD'],
-      status: ['status', '--porcelain=v1', '--untracked-files=all'],
+      status: ['status', '--porcelain=v1', '-z', '--untracked-files=all'],
     };
 
+    const explicitBase = typeof check.params.base === 'string' ? check.params.base : null;
     let args: string[];
     if (argsByOperation[operation]) args = argsByOperation[operation];
-    else if (operation === 'diff') args = ['diff', '--name-status', '--no-renames', check.params.base as string, '--'];
-    else args = ['status', '--porcelain=v1', '--untracked-files=all'];
+    else if (operation === 'diff') args = ['diff', '--name-only', '--no-renames', '-z', check.params.base as string, '--'];
+    else args = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
 
     let baselineCommit: string | null = null;
     if (operation === 'protected_paths') {
+      const baseRef = explicitBase ?? 'HEAD';
       const headResult = await runProcess({
         command: 'git',
-        args: ['rev-parse', '--verify', 'HEAD'],
+        args: explicitBase ? ['rev-parse', '--verify', `${explicitBase}^{commit}`] : ['rev-parse', '--verify', 'HEAD'],
         cwd: workspace,
         env: gitEnv(),
         timeoutMs: check.timeout_seconds * 1000,
@@ -195,12 +198,12 @@ export class GitProvider implements EvidenceProvider {
         return this.output(ctx, check, {
           result: 'UNKNOWN',
           execution_status: headResult.timedOut ? 'TIMED_OUT' : 'PROVIDER_ERROR',
-          reason: 'NO_GIT_BASELINE: protected_paths requires a Git baseline (HEAD)',
+          reason: `NO_GIT_BASELINE: protected_paths requires a Git baseline (${baseRef})`,
           collection_error: {
             code: headResult.timedOut ? 'TIMED_OUT' : 'NO_GIT_BASELINE',
             message: (headResult.stderr || 'no Git baseline commit is available').slice(0, 2000),
           },
-          payload: { operation, baseline: 'HEAD', baseline_commit: null },
+          payload: { operation, baseline: baseRef, baseline_commit: null },
         });
       }
       baselineCommit = headResult.stdout.trim();
@@ -280,6 +283,38 @@ export class GitProvider implements EvidenceProvider {
       repoPrefix = prefixResult.stdout.trim();
     }
 
+    let untrackedPaths: string[] = [];
+    if (operation === 'diff') {
+      const statusResult = await runProcess({
+        command: 'git',
+        args: ['status', '--porcelain=v1', '-z', '--untracked-files=all'],
+        cwd: workspace,
+        env: gitEnv(),
+        timeoutMs: check.timeout_seconds * 1000,
+        signal: ctx.signal,
+        maxOutputBytes: 262144,
+        trustedPathLookup: true,
+      });
+      if (
+        statusResult.spawnError ||
+        statusResult.timedOut ||
+        statusResult.aborted ||
+        statusResult.exitCode !== 0
+      ) {
+        return this.output(ctx, check, {
+          result: 'UNKNOWN',
+          execution_status: statusResult.timedOut ? 'TIMED_OUT' : 'PROVIDER_ERROR',
+          reason: 'git status failed while collecting untracked paths for diff',
+          collection_error: {
+            code: statusResult.timedOut ? 'TIMED_OUT' : 'GIT_ERROR',
+            message: (statusResult.stderr || 'git status failed').slice(0, 2000),
+          },
+          payload: { operation, base: check.params.base, exit_code: statusResult.exitCode },
+        });
+      }
+      untrackedPaths = parseStatusPorcelainZ(statusResult.stdout).untracked;
+    }
+
     return await this.assertOperation(
       ctx,
       check,
@@ -288,6 +323,7 @@ export class GitProvider implements EvidenceProvider {
       workspace,
       repoPrefix,
       baselineCommit,
+      untrackedPaths,
     );
   }
 
@@ -299,6 +335,7 @@ export class GitProvider implements EvidenceProvider {
     workspace: string,
     repoPrefix: string,
     baselineCommit: string | null,
+    untrackedPaths: string[],
   ): Promise<CheckOutput> {
     const stdout = result.stdout.trim();
 
@@ -313,7 +350,7 @@ export class GitProvider implements EvidenceProvider {
     }
 
     if (operation === 'status') {
-      const paths = stripRepoPrefix(parseStatusPaths(result.stdout), repoPrefix);
+      const paths = stripRepoPrefix(parseStatusPorcelainZ(result.stdout).all, repoPrefix);
       const expectedClean = check.params.clean !== false;
       const clean = paths.length === 0;
       return this.output(ctx, check, {
@@ -325,7 +362,9 @@ export class GitProvider implements EvidenceProvider {
     }
 
     if (operation === 'diff') {
-      const paths = stripRepoPrefix(parseNameStatus(result.stdout), repoPrefix);
+      const tracked = stripRepoPrefix(parseNameOnlyZ(result.stdout), repoPrefix);
+      const untracked = stripRepoPrefix(untrackedPaths, repoPrefix);
+      const paths = [...new Set([...tracked, ...untracked])].sort();
       if (Array.isArray(check.params.expected_changed_paths)) {
         const expected = [...new Set((check.params.expected_changed_paths as string[]).map(normalizeGitPath))].sort();
         const actual = JSON.stringify(paths);
@@ -359,7 +398,54 @@ export class GitProvider implements EvidenceProvider {
     baselineCommit: string | null,
     prefixes: string[],
   ): Promise<CheckOutput> {
-    const paths = stripRepoPrefix(parseStatusPaths(result.stdout), repoPrefix);
+    const baselineLabel = typeof check.params.base === 'string' ? check.params.base : 'HEAD';
+    const explicitBaseCommit = typeof check.params.base === 'string' ? baselineCommit : null;
+    const statusParsed = parseStatusPorcelainZ(result.stdout);
+    const statusPaths = stripRepoPrefix(statusParsed.all, repoPrefix);
+    const untracked = stripRepoPrefix(statusParsed.untracked, repoPrefix).filter(
+      (item) => pathsUnder([item], prefixes).length > 0,
+    );
+
+    // With an explicit base commit, compare commit-to-worktree diff so committed tampering
+    // after the task baseline is caught alongside staged, unstaged and untracked changes.
+    let paths = statusPaths;
+    if (explicitBaseCommit) {
+      const baseDiff = await runProcess({
+        command: 'git',
+        args: ['diff', '--name-only', '--no-renames', '-z', explicitBaseCommit, '--'],
+        cwd: workspace,
+        env: gitEnv(),
+        timeoutMs: check.timeout_seconds * 1000,
+        signal: ctx.signal,
+        maxOutputBytes: 262144,
+        trustedPathLookup: true,
+      });
+      if (
+        baseDiff.spawnError ||
+        baseDiff.timedOut ||
+        baseDiff.aborted ||
+        baseDiff.exitCode !== 0
+      ) {
+        return this.output(ctx, check, {
+          result: 'UNKNOWN',
+          execution_status: baseDiff.timedOut ? 'TIMED_OUT' : 'PROVIDER_ERROR',
+          reason: `DIFF_UNAVAILABLE: git diff against base failed: ${(baseDiff.stderr || 'unknown error').slice(0, 500)}`,
+          collection_error: {
+            code: baseDiff.timedOut ? 'TIMED_OUT' : 'DIFF_UNAVAILABLE',
+            message: (baseDiff.stderr || 'protected path base diff is unavailable').slice(0, 2000),
+          },
+          payload: {
+            operation: 'protected_paths',
+            baseline: baselineLabel,
+            baseline_commit: baselineCommit,
+            protected_paths: prefixes,
+          },
+        });
+      }
+      const baseDiffPaths = stripRepoPrefix(parseNameOnlyZ(baseDiff.stdout), repoPrefix);
+      paths = [...new Set([...statusPaths, ...baseDiffPaths])].sort();
+    }
+
     const touched = pathsUnder(paths, prefixes);
     if (touched.length === 0) {
       return this.output(ctx, check, {
@@ -368,22 +454,21 @@ export class GitProvider implements EvidenceProvider {
         reason: 'no protected path changed',
         payload: {
           operation: 'protected_paths',
-          baseline: 'HEAD',
+          baseline: baselineLabel,
           baseline_commit: baselineCommit,
           protected_paths: prefixes,
           changed_paths: [],
           violations: [],
           untracked_violations: [],
           diff: null,
-          head_limitation: 'worktree status includes staged, unstaged and untracked files',
+          head_limitation: explicitBaseCommit
+            ? 'explicit base compares commit diff plus untracked files; untracked files present before baseline are not distinguished without a snapshot'
+            : 'default HEAD worktree status cannot see committed changes; set params.base to pin a task-start commit',
           workspace: path.basename(workspace),
         },
       });
     }
 
-    const untracked = stripRepoPrefix(parseUntrackedPaths(result.stdout), repoPrefix).filter(
-      (item) => pathsUnder([item], prefixes).length > 0,
-    );
     const diffResult = await runProcess({
       command: 'git',
       args: [
@@ -392,7 +477,7 @@ export class GitProvider implements EvidenceProvider {
         '--no-color',
         '--no-ext-diff',
         '--unified=3',
-        'HEAD',
+        explicitBaseCommit ?? 'HEAD',
         '--',
         ...touched,
       ],
@@ -419,7 +504,7 @@ export class GitProvider implements EvidenceProvider {
         },
         payload: {
           operation: 'protected_paths',
-          baseline: 'HEAD',
+          baseline: baselineLabel,
           baseline_commit: baselineCommit,
           protected_paths: prefixes,
           changed_paths: paths.slice(0, 500),
@@ -437,7 +522,7 @@ export class GitProvider implements EvidenceProvider {
       reason: `protected paths changed: ${touched.join(', ')}`,
       payload: {
         operation: 'protected_paths',
-        baseline: 'HEAD',
+        baseline: baselineLabel,
         baseline_commit: baselineCommit,
         protected_paths: prefixes,
         changed_paths: paths.slice(0, 500),
@@ -445,7 +530,9 @@ export class GitProvider implements EvidenceProvider {
         untracked_violations: untracked,
         diff: diffText.text.slice(0, 65536),
         diff_truncated: truncated,
-        head_limitation: 'worktree status includes staged, unstaged and untracked files',
+        head_limitation: explicitBaseCommit
+          ? 'explicit base compares commit diff plus untracked files'
+          : 'default HEAD worktree status cannot see committed changes; set params.base to pin a task-start commit',
         workspace: path.basename(workspace),
       },
       redacted: diffText.redacted,

@@ -2,18 +2,48 @@ import { createFallbackTranslate, zh, type Translate } from './locales';
 
 export const ASSAY_SETTINGS_ENDPOINT = 'api/assay-settings';
 
+export interface ModelSelection {
+  provider: string;
+  model: string;
+  reasoningEffort?: string;
+}
+
+export interface JudgeReasoningMeta {
+  efforts: Array<{ id: string; name: string }>;
+  defaultEffort: string;
+}
+
+export interface JudgeCatalogModel {
+  id: string;
+  name: string;
+  description: string;
+  reasoning: JudgeReasoningMeta | null;
+}
+
+export interface JudgeCatalogGroup {
+  id: string;
+  name: string;
+  models: JudgeCatalogModel[];
+}
+
+export interface JudgeCatalogFailure {
+  id: string;
+  name: string;
+  message: string;
+}
+
 export interface AssaySettingsView {
   useExternalJudge: boolean;
-  baseUrl: string;
-  model: string;
-  apiKeyConfigured: boolean;
+  selection: ModelSelection | null;
+  defaultSelection: ModelSelection | null;
+  groups: JudgeCatalogGroup[];
+  failures: JudgeCatalogFailure[];
+  catalogError: string;
 }
 
 export interface AssaySettingsSaveInput {
   useExternalJudge: boolean;
-  baseUrl: string;
-  apiKey: string;
-  model: string;
+  selection: ModelSelection | null;
 }
 
 export interface AssaySettingsSaveResult {
@@ -23,7 +53,7 @@ export interface AssaySettingsSaveResult {
 
 export interface SettingsValidationError {
   ok: false;
-  code: 'invalid-url' | 'missing-model' | 'missing-api-key';
+  code: 'invalid-request';
   message: string;
 }
 
@@ -59,13 +89,69 @@ function errorMessageOf(error: unknown, fallback: string): string {
   return fallback;
 }
 
+export function normalizeModelSelectionValue(value: unknown): ModelSelection | null {
+  if (!isRecord(value)) return null;
+  const provider = typeof value.provider === 'string' ? value.provider.trim() : '';
+  const model = typeof value.model === 'string' ? value.model.trim() : '';
+  if (provider.length === 0 || model.length === 0) return null;
+  const out: ModelSelection = { provider, model };
+  if (typeof value.reasoningEffort === 'string' && value.reasoningEffort.trim().length > 0) {
+    out.reasoningEffort = value.reasoningEffort.trim();
+  }
+  return out;
+}
+
+function normalizeReasoningValue(value: unknown): JudgeReasoningMeta | null {
+  if (!isRecord(value) || !Array.isArray(value.efforts)) return null;
+  const efforts = value.efforts
+    .filter((item): item is Record<string, unknown> => isRecord(item) && typeof item.id === 'string' && item.id.length > 0)
+    .map((item) => ({
+      id: item.id as string,
+      name: typeof item.name === 'string' && item.name.length > 0 ? item.name : (item.id as string),
+    }));
+  if (efforts.length === 0) return null;
+  return { efforts, defaultEffort: typeof value.defaultEffort === 'string' ? value.defaultEffort : '' };
+}
+
+function normalizeGroups(value: unknown): JudgeCatalogGroup[] {
+  if (!Array.isArray(value)) return [];
+  const groups: JudgeCatalogGroup[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry) || typeof entry.id !== 'string' || entry.id.length === 0) continue;
+    const models = (Array.isArray(entry.models) ? entry.models : [])
+      .filter((m): m is Record<string, unknown> => isRecord(m) && typeof m.id === 'string' && m.id.length > 0)
+      .map((m) => ({
+        id: m.id as string,
+        name: typeof m.name === 'string' && m.name.length > 0 ? m.name : (m.id as string),
+        description: typeof m.description === 'string' ? m.description : '',
+        reasoning: normalizeReasoningValue(m.reasoning),
+      }));
+    if (models.length > 0) {
+      groups.push({
+        id: entry.id,
+        name: typeof entry.name === 'string' && entry.name.length > 0 ? entry.name : entry.id,
+        models,
+      });
+    }
+  }
+  return groups;
+}
+
 function normalizeView(value: unknown): AssaySettingsView {
   if (!isRecord(value)) throw new AssaySettingsRequestError('invalid-response', 'invalid settings response');
   return {
     useExternalJudge: value.useExternalJudge === true,
-    baseUrl: typeof value.baseUrl === 'string' ? value.baseUrl : '',
-    model: typeof value.model === 'string' ? value.model : '',
-    apiKeyConfigured: value.apiKeyConfigured === true,
+    selection: normalizeModelSelectionValue(value.selection),
+    defaultSelection: normalizeModelSelectionValue(value.defaultSelection),
+    groups: normalizeGroups(value.groups),
+    failures: Array.isArray(value.failures)
+      ? value.failures.filter(isRecord).map((item) => ({
+          id: typeof item.id === 'string' ? item.id : '',
+          name: typeof item.name === 'string' ? item.name : '',
+          message: typeof item.message === 'string' ? item.message : '',
+        }))
+      : [],
+    catalogError: typeof value.catalogError === 'string' ? value.catalogError : '',
   };
 }
 
@@ -118,28 +204,59 @@ export async function saveAssaySettings(
   return { value, ...(connectivity === undefined ? {} : { connectivity }) };
 }
 
+export function encodeModelVal(provider: string, model: string): string {
+  return JSON.stringify([provider, model]);
+}
+
+export function decodeModelVal(value: string): { provider: string; model: string } | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 2 &&
+      typeof parsed[0] === 'string' &&
+      typeof parsed[1] === 'string' &&
+      parsed[0].length > 0 &&
+      parsed[1].length > 0
+    ) {
+      return { provider: parsed[0], model: parsed[1] };
+    }
+  } catch {
+    // fall through to null for malformed option values
+  }
+  return null;
+}
+
+export function findCatalogModel(
+  groups: readonly JudgeCatalogGroup[],
+  provider: string,
+  model: string,
+): JudgeCatalogModel | null {
+  for (const group of groups) {
+    if (group.id !== provider) continue;
+    const found = group.models.find((item) => item.id === model);
+    if (found !== undefined) return found;
+  }
+  return null;
+}
+
+export function formatModelOption(model: JudgeCatalogModel): string {
+  return model.name && model.name !== model.id ? `${model.name}（${model.id}）` : model.id;
+}
+
+export function formatSelectionText(sel: ModelSelection | null, groups: readonly JudgeCatalogGroup[]): string {
+  if (sel === null) return '';
+  const base = `${sel.provider}/${sel.model}`;
+  const found = findCatalogModel(groups, sel.provider, sel.model);
+  return found !== null && found.name && found.name !== found.id ? `${base} · ${found.name}` : base;
+}
+
 export function validateSettingsForm(
   input: AssaySettingsSaveInput,
-  apiKeyConfigured: boolean,
 ): { ok: true } | SettingsValidationError {
   if (!input.useExternalJudge) return { ok: true };
-  const baseUrl = input.baseUrl.trim();
-  let validUrl = baseUrl.length > 0;
-  if (validUrl) {
-    try {
-      const url = new URL(baseUrl);
-      validUrl =
-        (url.protocol === 'http:' || url.protocol === 'https:') &&
-        url.username.length === 0 &&
-        url.password.length === 0;
-    } catch {
-      validUrl = false;
-    }
-  }
-  if (!validUrl) return { ok: false, code: 'invalid-url', message: 'URL must be a valid http(s) URL without credentials' };
-  if (input.model.trim().length === 0) return { ok: false, code: 'missing-model', message: 'model is required' };
-  if (input.apiKey.trim().length === 0 && !apiKeyConfigured) {
-    return { ok: false, code: 'missing-api-key', message: 'API key is required' };
+  if (input.selection !== null && normalizeModelSelectionValue(input.selection) === null) {
+    return { ok: false, code: 'invalid-request', message: 'invalid selection' };
   }
   return { ok: true };
 }
@@ -153,16 +270,14 @@ export function formatSettingsError(
     ? error.message.trim()
     : undefined;
   switch (code) {
-    case 'invalid-url':
-      return t('settings.error.invalidUrl');
     case 'missing-model':
       return t('settings.error.missingModel');
-    case 'missing-api-key':
-      return t('settings.error.missingApiKey');
-    case 'invalid-api-key':
-      return t('settings.error.invalidApiKey');
+    case 'model-not-found':
+      return t('settings.error.modelNotFound');
+    case 'catalog-unavailable':
+      return t('settings.error.catalogUnavailable', { detail: detail ?? t('error.unknown') });
     case 'invalid-request':
-      return t('settings.error.invalidRequest');
+      return detail === undefined ? t('settings.error.invalidRequest') : t('settings.error.invalidRequestDetail', { detail });
     case 'connectivity-failed':
       return t('settings.error.connectivity', { detail: detail ?? t('error.unknown') });
     case 'save-failed':

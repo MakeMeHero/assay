@@ -237,7 +237,7 @@ One command runs `init → compile Pack → lint → freeze → smoke run` and w
 **2. Restart Claude Code to activate**
 
 - The Stop hook verifies automatically when Claude claims completion: `PASS` releases; under `enforce`, `FAILED` returns only the missing conditions for the same session to fix; `UNKNOWN` goes to a human (default `audit` records without blocking).
-- The skill asks the agent to call `assay_answer_verify` before every reply to check that the reply satisfies the question (read-only Q&A included). **No API key is required by default**: a two-step flow asks the same model in a fresh isolated conversation to judge, then submits `judgment` to get the verdict, and the final reply ends with the fixed 2-column, 3-row verification table (the only verification table in the reply). Optionally configure a server-side `judge` in `assay.config.json` (API key in `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`) for isolated/independent model judging.
+- The skill asks the agent to call `assay_answer_verify` before every reply to check that the reply satisfies the question (read-only Q&A included). **No API key is required by default**: a two-step flow asks the same model in a fresh isolated conversation to judge, then submits `judgment` to get the verdict, and the final reply ends with the fixed 2-column verification table (one row per basis point; the only verification table in the reply). Optionally configure a server-side `judge` in `assay.config.json` (API key in `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`) for isolated/independent model judging.
 
 **3. Check status and run a manual verification**
 

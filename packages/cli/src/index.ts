@@ -15,6 +15,7 @@ import { commandOnboard } from './commands-onboard.js';
 import { commandAnswerVerify } from './commands-answer.js';
 import { commandHostSetup } from './commands-host.js';
 import { cliPackageVersion, isHookHostId } from './hosts.js';
+import { protocolEnvelope } from './protocol.js';
 import { commandManual, commandStart, commandStatus, renderHome } from './commands-start.js';
 import {
   commandEvidenceShow,
@@ -243,7 +244,13 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     return 0;
   }
   if (argv[0] === '--version' || argv[0] === 'version') {
-    process.stdout.write(`assay ${cliPackageVersion()}\n`);
+    if (argv.includes('--json')) {
+      process.stdout.write(
+        `${JSON.stringify({ ...protocolEnvelope(), cli_version: cliPackageVersion() })}\n`,
+      );
+    } else {
+      process.stdout.write(`assay ${cliPackageVersion()}\n`);
+    }
     return 0;
   }
 
@@ -251,16 +258,16 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   if (command === 'host') {
     const subcommand = argv[1];
     if (!subcommand || subcommand === '--help' || subcommand === '-h') {
-      process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force] [--cli-path <path>]\n');
+      process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force] [--cli-path <path>] [--json]\n');
       return subcommand ? 0 : 3;
     }
     if (subcommand === 'setup') {
       const parsed = parseOptions(argv.slice(2), {
-        boolean: ['help', 'write', 'global', 'force'],
+        boolean: ['help', 'write', 'global', 'force', 'json'],
         allowed: ['host', 'cli-path'],
       });
       if (parsed.booleans.has('help')) {
-        process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force] [--cli-path <path>]\n');
+        process.stdout.write('Usage: assay host setup --host <id[,id]> [--write] [--global] [--force] [--cli-path <path>] [--json]\n');
         return 0;
       }
       if (parsed.positionals.length > 0) throw new UsageError('host setup takes options only');
@@ -333,9 +340,9 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
   }
 
   if (command === 'doctor') {
-    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose', 'judge'], allowed: ['host'] });
+    const parsed = parseOptions(argv.slice(1), { boolean: ['help', 'verbose', 'judge', 'json'], allowed: ['host'] });
     if (parsed.booleans.has('help')) {
-      process.stdout.write('Usage: assay doctor [--verbose] [--host <name>] [--judge]\n');
+      process.stdout.write('Usage: assay doctor [--verbose] [--host <name>] [--judge] [--json]\n');
       return 0;
     }
     if (parsed.positionals.length > 0) throw new UsageError('assay doctor takes no positional arguments');

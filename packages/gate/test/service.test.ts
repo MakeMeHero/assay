@@ -402,10 +402,10 @@ test('answer footer summarizes long points into complete sentences without ellip
       },
     ],
   });
-  const detailCell = footer.split('\n').find((line) => line.startsWith('| 判定依据 |'));
-  assert.ok(detailCell);
-  const points = detailCell.replace(/^\| 判定依据 \| /, '').replace(/ \|$/, '').split('<br>');
-  assert.ok(points.length >= 1 && points.length <= 5);
+  assert.doesNotMatch(footer, /<br>/);
+  const detailRows = footer.split('\n').filter((line) => /^\| (?:判定依据 )?\| \d+\. /.test(line));
+  assert.ok(detailRows.length >= 1 && detailRows.length <= 5);
+  const points = detailRows.map((line) => line.replace(/^\| (?:判定依据 )?\| /, '').replace(/ \|$/, ''));
   points.forEach((rawPoint, index) => {
     assert.match(rawPoint, /^\d+\. /);
     const point = rawPoint.replace(/^\d+\. /, '');
@@ -414,7 +414,7 @@ test('answer footer summarizes long points into complete sentences without ellip
     assert.ok(point.length <= max, `point too long (${point.length}): ${point}`);
     assert.match(point, /。$/, `point must be a complete sentence: ${point}`);
   });
-  assert.doesNotMatch(detailCell, /…|\.\.\./);
+  assert.doesNotMatch(detailRows.join('\n'), /…|\.\.\./);
   for (const point of points) {
     assert.doesNotMatch(point, /(?:并且|而且|但是|因为|所以|将|把|压缩到|超过|确认)$/);
   }
@@ -493,13 +493,17 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
       '| --- | --- |',
       '| 验证结果 | PASS |',
       '| 条件验证 | 引用检查 PASS；语义检查 PASS |',
-      '| 判定依据 | 1. 问题：用户列表是什么接口。<br>2. 回复：接口是 GET /api/users，见 src/users.ts:1。<br>3. 引用：引用的文件与接口均在工作区真实存在。<br>4. 语义：通过，接口和参数与代码一致。<br>5. 结论：回复满足用户问题。 |',
+      '| 判定依据 | 1. 问题：用户列表是什么接口。 |',
+      '|  | 2. 回复：接口是 GET /api/users，见 src/users.ts:1。 |',
+      '|  | 3. 引用：引用的文件与接口均在工作区真实存在。 |',
+      '|  | 4. 语义：通过，接口和参数与代码一致。 |',
+      '|  | 5. 结论：回复满足用户问题。 |',
     ].join('\n'),
   );
-  const detailCell = passed.footer_markdown.split('\n').find((line) => line.startsWith('| 判定依据 |'));
-  assert.ok(detailCell);
-  const footerPoints = detailCell.replace(/^\| 判定依据 \| /, '').replace(/ \|$/, '').split('<br>');
-  assert.ok(footerPoints.length >= 1 && footerPoints.length <= 5);
+  assert.doesNotMatch(passed.footer_markdown, /<br>/);
+  const detailRows = passed.footer_markdown.split('\n').filter((line) => /^\| (?:判定依据 )?\| \d+\. /.test(line));
+  assert.ok(detailRows.length >= 1 && detailRows.length <= 5);
+  const footerPoints = detailRows.map((line) => line.replace(/^\| (?:判定依据 )?\| /, '').replace(/ \|$/, ''));
   footerPoints.forEach((rawPoint, index) => {
     assert.match(rawPoint, /^\d+\. /);
     const point = rawPoint.replace(/^\d+\. /, '');
@@ -508,7 +512,7 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
     assert.ok(point.length <= max, `point too long (${point.length}): ${point}`);
     assert.match(point, /。$/, `point must be complete: ${point}`);
   });
-  assert.doesNotMatch(detailCell, /…|\.\.\./);
+  assert.doesNotMatch(detailRows.join('\n'), /…|\.\.\./);
   const semanticEvidence = project.store.listEvidenceForRun(passed.run_id).filter((item) => item.provider === 'llm_judge');
   assert.equal(semanticEvidence.length, 1);
   assert.equal(semanticEvidence[0]?.provenance, 'HOST_OBSERVED');
@@ -543,7 +547,9 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
   assert.equal(failed.verdict.verdict, 'FAILED');
   assert.equal(failed.independence, 'same_model_host_isolated');
   assert.match(failed.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 FAIL \|/);
-  assert.match(failed.footer_markdown, /4\. 语义：未通过，回答没有说明分页默认值。<br>5\. 结论：回复未满足用户问题。/);
+  assert.match(failed.footer_markdown, /\|  \| 4\. 语义：未通过，回答没有说明分页默认值。 \|/);
+  assert.match(failed.footer_markdown, /\|  \| 5\. 结论：回复未满足用户问题。 \|/);
+  assert.doesNotMatch(failed.footer_markdown, /<br>/);
   assert.doesNotMatch(failed.footer_markdown, /JUDGE_FAIL|缺失条件|…|\.\.\./);
 });
 
@@ -652,7 +658,9 @@ test('answer gate keeps host judgment UNKNOWN when PASS cites no valid evidence'
     /JUDGE_PASS_WITHOUT_EVIDENCE/,
   );
   assert.match(noRefs.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 UNKNOWN \|/);
-  assert.match(noRefs.footer_markdown, /4\. 语义：无法确认：评审称通过但缺证据引用。<br>5\. 结论：无法判断是否满足用户问题。/);
+  assert.match(noRefs.footer_markdown, /\|  \| 4\. 语义：无法确认：评审称通过但缺证据引用。 \|/);
+  assert.match(noRefs.footer_markdown, /\|  \| 5\. 结论：无法判断是否满足用户问题。 \|/);
+  assert.doesNotMatch(noRefs.footer_markdown, /<br>/);
   assert.doesNotMatch(noRefs.footer_markdown, /JUDGE_PASS_WITHOUT_EVIDENCE|缺失条件|…|\.\.\./);
 
   const badRef = await runAnswerGate({
@@ -706,10 +714,10 @@ test('answer gate finalizes FAILED without a judge when cited references are mis
   assert.equal(result.independence, null);
   assert.match(result.footer_markdown, /\| 条件验证 \| 引用检查 FAIL；语义检查 UNKNOWN \|/);
   assert.match(result.footer_markdown, /2\. 回复：接口是 GET \/api\/nope，见 src\/users\.ts:99。/);
-  assert.match(
-    result.footer_markdown,
-    /3\. 引用：未通过，引用的行号超出文件范围等2项。<br>4\. 语义：无法确认：未配置评审模型。<br>5\. 结论：回复未满足用户问题。/,
-  );
+  assert.match(result.footer_markdown, /\|  \| 3\. 引用：未通过，引用的行号超出文件范围等2项。 \|/);
+  assert.match(result.footer_markdown, /\|  \| 4\. 语义：无法确认：未配置评审模型。 \|/);
+  assert.match(result.footer_markdown, /\|  \| 5\. 结论：回复未满足用户问题。 \|/);
+  assert.doesNotMatch(result.footer_markdown, /<br>/);
   assert.doesNotMatch(result.footer_markdown, /ANSWER_REFERENCE_NOT_FOUND|JUDGE_NOT_CONFIGURED|缺失条件|…|\.\.\./);
 });
 

@@ -25,6 +25,7 @@ import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
 import { cliQuotedCommand, findProjectPack, installGitHook, resolveCliInvocation } from './hosts.js';
+import { nextActionsOf, protocolEnvelope } from './protocol.js';
 
 function numberFlag(parsed: ParsedArgs, name: string): number | undefined {
   const raw = parsed.flags.get(name);
@@ -139,10 +140,13 @@ export async function commandGateRun(cwd: string, parsed: ParsedArgs): Promise<n
   if (parsed.booleans.has('json')) {
     process.stdout.write(
       `${JSON.stringify({
+        ...protocolEnvelope(),
         run_id: result.run_id,
         completion_request_id: result.completion_request.completion_request_id,
         reused: result.reused,
         verdict: decision.verdict,
+        missing_conditions: decision.feedback.missing_conditions,
+        next_actions: nextActionsOf(decision.feedback),
         workspace_fingerprint: result.verdict.evidence_scope.workspace_fingerprint,
         decision,
       })}\n`,

@@ -104,21 +104,38 @@ function readWorkspacePatterns(workspace: string): string[] {
   }
 }
 
+const PROJECT_TEST_DIRS = ['test', 'tests', '__tests__', 'spec', 'src'];
+
 function projectTestFiles(workspace: string): { files: string[]; packageDirs: string[] } {
   const found = new Set<string>();
   const packageDirs = new Set<string>();
-  for (const dir of ['test', 'tests', 'src']) {
+  for (const dir of PROJECT_TEST_DIRS) {
     for (const file of listFiles(workspace, dir, TEST_FILE)) found.add(file);
+  }
+  // Root-level *.test.* / *.spec.* files are common in small projects and must not be skipped.
+  for (const entry of readdirSync(workspace, { withFileTypes: true })) {
+    if (entry.isFile() && TEST_FILE.test(entry.name)) found.add(entry.name);
   }
   for (const pattern of readWorkspacePatterns(workspace)) {
     for (const packageDir of expandWorkspacePattern(workspace, pattern)) {
       packageDirs.add(packageDir);
-      for (const dir of ['test', 'tests', 'src']) {
+      for (const dir of PROJECT_TEST_DIRS) {
         for (const file of listFiles(workspace, `${packageDir}/${dir}`, TEST_FILE)) found.add(file);
       }
     }
   }
   return { files: [...found].sort(), packageDirs: [...packageDirs].sort() };
+}
+
+function configFingerprintFiles(workspace: string): string[] {
+  const patterns = [
+    /^tsconfig(?:\..+)?\.json$/i,
+    /^(?:vite|vitest|jest|rollup|webpack)\.config\.[cm]?[jt]s$/i,
+  ];
+  return readdirSync(workspace, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && (patterns.some((re) => re.test(entry.name)) || entry.name === 'pack.yaml'))
+    .map((entry) => entry.name)
+    .sort();
 }
 
 export function compilePackTemplate(input: CompileInput): CompileResult {
@@ -156,25 +173,36 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   const maintainerTests = [...maintainerTestFiles, ...maintainerEntryScripts];
   const projectTestsResult = projectTestFiles(workspace);
   const projectTests = projectTestsResult.files;
-  const testFiles = maintainerTests.length > 0 ? maintainerTests : projectTests;
-  const profileName = maintainerTests.length > 0 ? 'maintainer-acceptance' : 'project-tests';
-  const typescriptTests = testFiles.some((file) => /\.(ts|mts|cts)$/i.test(file));
+  const hasMaintainerSuite = maintainerTests.length > 0;
+  // Never drop project tests when maintainer tests exist: run maintainer acceptance in
+  // check-acceptance and project regression tests in a separate required profile/check.
+  const acceptanceFiles = hasMaintainerSuite ? maintainerTests : projectTests;
+  const testFiles = [...new Set([...maintainerTests, ...projectTests])].sort();
+  const profileName = hasMaintainerSuite ? 'maintainer-acceptance' : 'project-tests';
+  const typescriptTests = acceptanceFiles.some((file) => /\.(ts|mts|cts)$/i.test(file));
+  const projectTypescriptTests = projectTests.some((file) => /\.(ts|mts|cts)$/i.test(file));
 
-  const profile: TestProfile = {
+  const makeTestProfile = (files: string[], ts: boolean): TestProfile => ({
     command: 'node',
     args: [
-      ...(typescriptTests ? ['--import', 'tsx'] : []),
+      ...(ts ? ['--import', 'tsx'] : []),
       '--test',
       '--test-reporter=tap',
       `--test-reporter-destination=${REPORT_PATH}`,
-      ...testFiles,
+      ...files,
     ],
     env: {},
-    timeout_seconds: typescriptTests ? 240 : 90,
+    timeout_seconds: ts ? 240 : 90,
     allow_network: false,
-    min_tests: testFiles.length > 0 ? testFiles.length : 1,
+    min_tests: files.length > 0 ? files.length : 1,
     report: { format: 'tap', path: REPORT_PATH, required: true },
-  };
+  });
+
+  const profile = makeTestProfile(acceptanceFiles, typescriptTests);
+  const runBothSuites = hasMaintainerSuite && projectTests.length > 0;
+  const profiles: Record<string, TestProfile> = runBothSuites
+    ? { [profileName]: profile, 'project-tests': makeTestProfile(projectTests, projectTypescriptTests) }
+    : { [profileName]: profile };
 
   const criteria: Criterion[] = [
     {
@@ -196,6 +224,24 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       required: true,
     },
   ];
+  if (runBothSuites) {
+    criteria.push({
+      id: 'c-project-regression',
+      description: '项目自身测试通过（回归保护，不被维护者验收套件替代）',
+      required: true,
+      check_ids: ['check-project-tests'],
+    });
+    checks.push({
+      id: 'check-project-tests',
+      criterion_id: 'c-project-regression',
+      provider: 'test',
+      params: { profile: 'project-tests', expected_exit_code: 0 },
+      expected_result: 'PASS',
+      timeout_seconds: projectTypescriptTests ? 300 : 120,
+      side_effect: 'TEST_SIDE_EFFECTS',
+      required: true,
+    });
+  }
   const invariants: Criterion[] = [];
   const lockfiles = firstExisting(workspace, [
     'package-lock.json',
@@ -241,11 +287,14 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     });
   }
 
+  const rootTestFiles = projectTests.filter((file) => !file.includes('/'));
   const include = [
-    ...firstExisting(workspace, ['src', 'test', 'tests', 'maintainer-tests']).map((dir) => `${dir}/**`),
+    ...firstExisting(workspace, ['src', 'test', 'tests', '__tests__', 'spec', 'maintainer-tests']).map((dir) => `${dir}/**`),
+    ...rootTestFiles,
     ...projectTestsResult.packageDirs.map((dir) => `${dir}/**`),
     'package.json',
     ...lockfiles,
+    ...configFingerprintFiles(workspace),
   ];
   const lockfilePolicy = input.forbid_lockfile_changes && lockfiles.length > 0
     ? 'protected_invariant'
@@ -281,7 +330,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     contract_id: `${input.task_id}-contract`,
     goal_revision: input.goal_revision,
     scope: {
-      include: [...include],
+      include: [...new Set(include)],
       exclude: ['node_modules/**'],
     },
     fingerprint: {
@@ -292,7 +341,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     criteria,
     invariants,
     checks,
-    providers: { test: { profiles: { [profileName]: profile } } },
+    providers: { test: { profiles } },
     evidence_policy: { max_payload_bytes: 1048576, retention: 'digest_and_payload' },
     adversarial_cases: [],
     policy: { max_concurrency: 1, mode: 'audit', allow_self_reported_pass: false },

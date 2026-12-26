@@ -370,3 +370,96 @@ test('a fingerprint scope that matches no files fails closed', async (t) => {
   assert.equal(result.execution_status, 'NOT_RUN');
   assert.equal(result.observations[0]?.collection_error?.code, 'FINGERPRINT_EMPTY_SCOPE');
 });
+
+test('TAP not ok with # TODO honors the directive instead of reporting FAIL', async (t) => {
+  const spec = profile({
+    args: [...tapRun, 'test/todo.test.mjs'],
+    min_tests: 1,
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'todo.test.mjs'),
+    "import { test } from 'node:test'; test('passes', () => {}); test('known issue', { todo: true }, () => { throw new Error('todo'); });\n",
+  );
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'PASS');
+  assert.equal(result.execution_status, 'COMPLETED');
+  const payload = result.observations[0]?.payload as {
+    report: { summary: { failures: number; todo: number; cases: Array<{ case: string; status: string }> } };
+  };
+  assert.equal(payload.report.summary.failures, 0);
+  assert.equal(payload.report.summary.todo, 1);
+  assert.deepEqual(payload.report.summary.cases.find((item) => item.case === 'known issue'), {
+    suite: '',
+    case: 'known issue',
+    status: 'skipped',
+  });
+});
+
+test('an all-TODO TAP suite counts zero verified executed tests as vacuous', async (t) => {
+  const spec = profile({
+    args: [...tapRun, 'test/alltodo.test.mjs'],
+    min_tests: 1,
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'alltodo.test.mjs'),
+    "import { test } from 'node:test'; test('todo only', { todo: true }, () => { throw new Error('todo'); });\n",
+  );
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+  assert.equal(result.observations[0]?.collection_error?.code, 'VACUOUS_TEST_REPORT');
+});
+
+test('nested describe suites use summary test counts rather than root plan minus inner skipped', async (t) => {
+  const spec = profile({
+    args: [...tapRun, 'test/suite.test.mjs'],
+    min_tests: 1,
+  });
+  const { workspace, ctx } = await setup(t, spec);
+  await writeFile(
+    path.join(workspace, 'test', 'suite.test.mjs'),
+    "import { describe, test } from 'node:test'; describe('suite', () => { for (let i = 0; i < 5; i++) test('skip' + i, { skip: true }, () => {}); test('real', () => {}); });\n",
+  );
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'PASS');
+  const payload = result.observations[0]?.payload as { report: { summary: { tests: number; skipped: number } } };
+  assert.equal(payload.report.summary.tests, 6);
+  assert.equal(payload.report.summary.skipped, 5);
+});
+
+test('failures past 1MB in a TAP report are never silently truncated away', async (t) => {
+  const script =
+    "const fs = require('node:fs');" +
+    "const tap = 'TAP version 13\\n' + 'ok 1 - pad\\n'.repeat(95000) + 'not ok 50001 - REAL FAILURE\\n# fail 1\\n';" +
+    "fs.writeFileSync('report.tap', tap); process.exit(0)";
+  const spec = profile({ args: ['-e', script] });
+  const { ctx } = await setup(t, spec);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'FAIL');
+  assert.equal(result.execution_status, 'COMPLETED');
+});
+
+test('reports above the hard byte limit fail closed as UNKNOWN REPORT_TOO_LARGE', async (t) => {
+  const script = "require('node:fs').writeFileSync('report.tap', '# pad\\n'.repeat(6000000) + 'ok 1 - x\\n1..1\\n'); process.exit(0)";
+  const spec = profile({ args: ['-e', script] });
+  const { ctx } = await setup(t, spec);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'PROVIDER_ERROR');
+  assert.equal(result.observations[0]?.collection_error?.code, 'REPORT_TOO_LARGE');
+});
+
+test('a touched future-dated pre-existing report cannot be reused when the runner writes none', async (t) => {
+  const spec = profile({ args: ['-e', 'process.exit(0)'] });
+  const { workspace, ctx } = await setup(t, spec);
+  const report = path.join(workspace, 'report.tap');
+  await writeFile(report, 'TAP version 13\n1..1\nok 1 - stale\n# fail 0\n');
+  const future = new Date(Date.now() + 3600 * 1000);
+  await utimes(report, future, future);
+  const result = await new TestProvider().collect(testCheck(), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.execution_status, 'NOT_RUN');
+  assert.equal(result.observations[0]?.collection_error?.code, 'STALE_REPORT');
+});

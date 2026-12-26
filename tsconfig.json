@@ -15,6 +15,7 @@
     { "path": "packages/enterprise" },
     { "path": "packages/mcp" },
     { "path": "packages/adapters/contract" },
+    { "path": "packages/adapters/runtime" },
     { "path": "packages/adapters/hook-host" },
     { "path": "packages/adapters/mock-host" },
     { "path": "packages/adapters/claude-code" },

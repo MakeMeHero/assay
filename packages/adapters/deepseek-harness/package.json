@@ -6,5 +6,8 @@
   "description": "Assay (符验) completion gate adapter for DeepSeek Harness (dsh)",
   "type": "module",
   "main": "dist/index.js",
-  "types": "dist/index.d.ts"
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "@assay/adapter-runtime": "0.1.0"
+  }
 }

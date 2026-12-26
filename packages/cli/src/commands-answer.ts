@@ -4,6 +4,7 @@ import { ConfigError, loadConfig, parseJudgeConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
+import { nextActionsOf, protocolEnvelope } from './protocol.js';
 import { runAnswerGate } from '@assay/gate';
 
 async function readStdin(): Promise<string> {
@@ -176,7 +177,11 @@ function writeSkippedOutput(parsed: ParsedArgs, preflight: Extract<AnswerVerifyP
   if (parsed.booleans.has('json')) {
     process.stdout.write(
       `${JSON.stringify({
+        ...protocolEnvelope(),
         status: 'SKIPPED',
+        verdict: 'UNKNOWN',
+        missing_conditions: [],
+        next_actions: [SKIP_NEXT],
         code: preflight.code,
         reason: preflight.reason,
         ...(preflight.workspace === undefined ? {} : { workspace: preflight.workspace }),
@@ -198,7 +203,12 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
     }
     if (parsed.booleans.has('json')) {
       process.stdout.write(
-        `${JSON.stringify({ status: 'READY', workspace: preflight.workspace, config: preflight.config })}\n`,
+        `${JSON.stringify({
+          ...protocolEnvelope(),
+          status: 'READY',
+          workspace: preflight.workspace,
+          config: preflight.config,
+        })}\n`,
       );
       return 0;
     }
@@ -264,7 +274,11 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
     if (parsed.booleans.has('json')) {
       process.stdout.write(
         `${JSON.stringify({
+          ...protocolEnvelope(),
           status: result.status,
+          verdict: 'UNKNOWN',
+          missing_conditions: [],
+          next_actions: [result.next],
           completion_request_id: result.completion_request_id,
           judge_request: result.judge_request,
           next: result.next,
@@ -284,11 +298,14 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
   if (parsed.booleans.has('json')) {
     process.stdout.write(
       `${JSON.stringify({
+        ...protocolEnvelope(),
         status: 'FINAL',
         run_id: result.run_id,
         completion_request_id: result.completion_request_id,
         reused: result.reused,
         verdict: decision.verdict,
+        missing_conditions: decision.feedback.missing_conditions,
+        next_actions: nextActionsOf(decision.feedback),
         workspace_fingerprint: result.verdict.evidence_scope.workspace_fingerprint,
         independence: result.independence,
         decision,

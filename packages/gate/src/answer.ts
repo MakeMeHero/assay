@@ -381,15 +381,15 @@ export function buildAnswerFooter(input: {
     ),
     completePoint('结论', conclusion, POINT_DEFAULT_MAX_CHARS, '已给出最终判定结论'),
   ];
-  const detail = points
-    .map((point, index) => escapePoint(`${index + 1}. ${point}`))
-    .join('<br>');
+  const detailRows = points.map(
+    (point, index) => `| ${index === 0 ? '判定依据' : ''} | ${escapePoint(`${index + 1}. ${point}`)} |`,
+  );
   return [
     '| Assay 回复验证 | 结果 |',
     '| --- | --- |',
     `| 验证结果 | ${input.verdict} |`,
     `| 条件验证 | ${escapeCell(basis)} |`,
-    `| 判定依据 | ${detail} |`,
+    ...detailRows,
   ].join('\n');
 }
 

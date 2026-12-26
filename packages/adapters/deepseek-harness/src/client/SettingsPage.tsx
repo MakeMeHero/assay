@@ -1,19 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createFallbackTranslate, zh, type Translate } from './locales';
 import {
   AssaySettingsRequestError,
+  decodeModelVal,
   describeSettingsError,
+  encodeModelVal,
   fetchAssaySettings,
+  findCatalogModel,
+  formatModelOption,
+  formatSelectionText,
   formatSettingsError,
   saveAssaySettings,
   validateSettingsForm,
   type AssaySettingsSaveInput,
   type AssaySettingsView,
+  type JudgeCatalogFailure,
+  type JudgeCatalogGroup,
+  type ModelSelection,
 } from './settings-helpers';
 
 export interface AssaySettingsPageProps {
   view?: string;
   t?: Translate;
+}
+
+interface SettingsCatalogState {
+  groups: JudgeCatalogGroup[];
+  defaultSelection: ModelSelection | null;
+  failures: JudgeCatalogFailure[];
+  catalogError: string;
 }
 
 const FALLBACK_T = createFallbackTranslate(zh);
@@ -24,62 +39,90 @@ function isAbortError(error: unknown): boolean {
   return record.name === 'AbortError' || record.code === 'ABORT_ERR';
 }
 
+function catalogFromView(view: AssaySettingsView): SettingsCatalogState {
+  return {
+    groups: view.groups,
+    defaultSelection: view.defaultSelection,
+    failures: view.failures,
+    catalogError: view.catalogError,
+  };
+}
+
 export function AssaySettingsPage(props: AssaySettingsPageProps) {
   const t = props.t ?? FALLBACK_T;
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
   const [useExternalJudge, setUseExternalJudge] = useState(false);
-  const [baseUrl, setBaseUrl] = useState('');
-  const [model, setModel] = useState('');
-  const [apiKey, setApiKey] = useState('');
-  const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
-  const [showApiKey, setShowApiKey] = useState(false);
+  const [selection, setSelection] = useState<ModelSelection | null>(null);
+  const [catalog, setCatalog] = useState<SettingsCatalogState>({
+    groups: [],
+    defaultSelection: null,
+    failures: [],
+    catalogError: '',
+  });
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const mountedRef = useRef(true);
 
   const applyView = (view: AssaySettingsView): void => {
     setUseExternalJudge(view.useExternalJudge);
-    setBaseUrl(view.baseUrl);
-    setModel(view.model);
-    setApiKeyConfigured(view.apiKeyConfigured);
-    setApiKey('');
-    setShowApiKey(false);
+    setSelection(view.selection);
+    setCatalog(catalogFromView(view));
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     let cancelled = false;
     setStatus('loading');
     setLoadError('');
     fetchAssaySettings(controller?.signal)
       .then((view) => {
-        if (cancelled) return;
+        if (cancelled || !mountedRef.current) return;
         applyView(view);
         setFeedback(null);
         setStatus('ready');
       })
       .catch((error: unknown) => {
-        if (cancelled || isAbortError(error)) return;
+        if (cancelled || !mountedRef.current || isAbortError(error)) return;
         setLoadError(describeSettingsError(error, t('settings.error.load')));
         setStatus('error');
       });
     return () => {
       cancelled = true;
+      mountedRef.current = false;
       controller?.abort();
     };
   }, [reloadToken]);
 
+  const handleRefreshModels = async (): Promise<void> => {
+    if (saving || catalogLoading) return;
+    setCatalogLoading(true);
+    setFeedback(null);
+    try {
+      const view = await fetchAssaySettings();
+      if (!mountedRef.current) return;
+      setCatalog(catalogFromView(view));
+      const total = view.groups.reduce((sum, group) => sum + group.models.length, 0);
+      setFeedback({ kind: 'success', text: t('settings.modelsRefreshed', { count: total }) });
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setFeedback({
+        kind: 'error',
+        text: t('settings.error.loadModels', { detail: describeSettingsError(error, t('error.unknown')) }),
+      });
+    } finally {
+      if (mountedRef.current) setCatalogLoading(false);
+    }
+  };
+
   const handleSubmit = async (event: { preventDefault(): void }): Promise<void> => {
     event.preventDefault();
     if (saving) return;
-    const input: AssaySettingsSaveInput = {
-      useExternalJudge,
-      baseUrl: baseUrl.trim(),
-      apiKey: apiKey.trim(),
-      model: model.trim(),
-    };
-    const validation = validateSettingsForm(input, apiKeyConfigured);
+    const input: AssaySettingsSaveInput = { useExternalJudge, selection };
+    const validation = validateSettingsForm(input);
     if (!validation.ok) {
       setFeedback({ kind: 'error', text: formatSettingsError(validation, t) });
       return;
@@ -88,6 +131,7 @@ export function AssaySettingsPage(props: AssaySettingsPageProps) {
     setFeedback(null);
     try {
       const result = await saveAssaySettings(input);
+      if (!mountedRef.current) return;
       applyView(result.value);
       const detail = result.connectivity?.detail;
       setFeedback({
@@ -97,6 +141,7 @@ export function AssaySettingsPage(props: AssaySettingsPageProps) {
           : t('settings.saved'),
       });
     } catch (error) {
+      if (!mountedRef.current) return;
       if (error instanceof AssaySettingsRequestError) {
         setFeedback({ kind: 'error', text: formatSettingsError({ code: error.code, message: error.message }, t) });
       } else {
@@ -109,7 +154,7 @@ export function AssaySettingsPage(props: AssaySettingsPageProps) {
         });
       }
     } finally {
-      setSaving(false);
+      if (mountedRef.current) setSaving(false);
     }
   };
 
@@ -138,6 +183,59 @@ export function AssaySettingsPage(props: AssaySettingsPageProps) {
     );
   }
 
+  const groups = catalog.groups;
+  const selectionKey = selection !== null ? encodeModelVal(selection.provider, selection.model) : '';
+  const defText = catalog.defaultSelection !== null
+    ? formatSelectionText(catalog.defaultSelection, groups)
+    : t('settings.defaultModelUnset');
+  const effective = selection ?? catalog.defaultSelection;
+  const selectedModelEntry = selection !== null
+    ? findCatalogModel(groups, selection.provider, selection.model)
+    : null;
+  const efforts = selectedModelEntry !== null && selectedModelEntry.reasoning !== null
+    ? selectedModelEntry.reasoning.efforts
+    : [];
+  const defaultEffort = selectedModelEntry !== null && selectedModelEntry.reasoning !== null
+    ? selectedModelEntry.reasoning.defaultEffort
+    : '';
+  const totalModels = groups.reduce((sum, group) => sum + group.models.length, 0);
+  const modelOptions = [
+    <option key="__default__" value="">
+      {t('settings.modelDefault', { model: defText })}
+    </option>,
+    ...groups.map((group) => (
+      <optgroup
+        key={group.id}
+        label={group.name !== group.id ? `${group.name} · ${group.id}` : group.name}
+      >
+        {group.models.map((m) => (
+          <option key={`${group.id}:${m.id}`} value={encodeModelVal(group.id, m.id)}>
+            {formatModelOption(m)}
+          </option>
+        ))}
+      </optgroup>
+    )),
+  ];
+  if (selection !== null && selectedModelEntry === null) {
+    modelOptions.push(
+      <option key="__saved_missing__" value={selectionKey}>
+        {t('settings.savedNotInCatalog', { model: `${selection.provider}/${selection.model}` })}
+      </option>,
+    );
+  }
+  const effortOptions = [
+    <option key="__effort_default__" value="">
+      {defaultEffort
+        ? `${t('settings.effortDefault')}（${defaultEffort}）`
+        : t('settings.effortDefault')}
+    </option>,
+    ...efforts.map((eff) => (
+      <option key={eff.id} value={eff.id}>
+        {eff.name !== eff.id ? `${eff.name}（${eff.id}）` : eff.name}
+      </option>
+    )),
+  ];
+
   return (
     <form className="assay-settings-root" data-assay-settings="ready" onSubmit={handleSubmit} noValidate>
       <div className="assay-settings-header">
@@ -161,7 +259,6 @@ export function AssaySettingsPage(props: AssaySettingsPageProps) {
           className={`assay-settings-switch${useExternalJudge ? ' is-on' : ''}`}
           disabled={saving}
           onClick={() => {
-            if (useExternalJudge) setShowApiKey(false);
             setUseExternalJudge(!useExternalJudge);
             setFeedback(null);
           }}
@@ -171,98 +268,87 @@ export function AssaySettingsPage(props: AssaySettingsPageProps) {
       </div>
       {useExternalJudge ? (
         <div className="assay-settings-fields" data-assay-settings-fields="1">
-          <label className="assay-settings-field" htmlFor="assay-settings-url">
-            <span className="assay-settings-label">{t('settings.urlLabel')}</span>
-            <input
-              id="assay-settings-url"
-              className="assay-settings-input"
-              type="url"
-              value={baseUrl}
-              placeholder={t('settings.urlPlaceholder')}
-              autoComplete="off"
-              spellCheck={false}
-              disabled={saving}
-              onChange={(event: any) => {
-                setBaseUrl(event.target.value);
-                setFeedback(null);
-              }}
-            />
-            <span className="assay-settings-hint">{t('settings.urlHint')}</span>
-          </label>
           <div className="assay-settings-field">
-            <label className="assay-settings-label" htmlFor="assay-settings-api-key">
-              {t('settings.apiKeyLabel')}
-            </label>
-            <div className="assay-settings-input-wrap">
-              <input
-                id="assay-settings-api-key"
-                className="assay-settings-input"
-                type={showApiKey ? 'text' : 'password'}
-                value={apiKey}
-                placeholder={apiKeyConfigured ? t('settings.apiKeySavedPlaceholder') : t('settings.apiKeyPlaceholder')}
-                autoComplete="off"
-                spellCheck={false}
-                disabled={saving}
-                onChange={(event: any) => {
-                  setApiKey(event.target.value);
-                  setFeedback(null);
-                }}
-              />
+            <div className="assay-settings-model-head">
+              <label htmlFor="assay-settings-model" className="assay-settings-label">
+                {t('settings.modelLabel')}
+              </label>
               <button
                 type="button"
-                className="assay-settings-eye"
-                aria-label={showApiKey ? t('settings.apiKeyHide') : t('settings.apiKeyShow')}
-                aria-pressed={showApiKey}
-                title={showApiKey ? t('settings.apiKeyHide') : t('settings.apiKeyShow')}
-                disabled={saving}
-                onClick={() => setShowApiKey((value) => !value)}
+                className="assay-settings-refresh"
+                disabled={saving || catalogLoading}
+                onClick={handleRefreshModels}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  {showApiKey ? (
-                    <>
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </>
-                  ) : (
-                    <>
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </>
-                  )}
-                </svg>
+                {catalogLoading ? t('settings.modelsRefreshing') : t('settings.modelsRefresh')}
               </button>
             </div>
-            <span className="assay-settings-hint">
-              {apiKeyConfigured ? t('settings.apiKeySavedHint') : t('settings.apiKeyHint')}
-            </span>
-          </div>
-          <label className="assay-settings-field" htmlFor="assay-settings-model">
-            <span className="assay-settings-label">{t('settings.modelLabel')}</span>
-            <input
+            {catalogLoading && groups.length === 0 ? (
+              <span className="assay-settings-hint" role="status">{t('settings.modelsLoading')}</span>
+            ) : null}
+            <select
               id="assay-settings-model"
-              className="assay-settings-input"
-              type="text"
-              value={model}
-              placeholder={t('settings.modelPlaceholder')}
-              autoComplete="off"
-              spellCheck={false}
-              disabled={saving}
+              className="assay-settings-input assay-settings-select"
+              value={selectionKey}
+              disabled={saving || catalogLoading}
               onChange={(event: any) => {
-                setModel(event.target.value);
+                const value = String(event.target.value ?? '');
+                setSelection(value ? decodeModelVal(value) : null);
                 setFeedback(null);
               }}
-            />
-          </label>
+            >
+              {modelOptions}
+            </select>
+            <span className="assay-settings-hint">
+              {t('settings.modelHint', { count: totalModels, groups: groups.length })}
+            </span>
+            {effective !== null ? (
+              <div className="assay-settings-effective">
+                {t('settings.effectiveModel', { model: formatSelectionText(effective, groups) })}
+              </div>
+            ) : null}
+            {!catalogLoading && groups.length === 0 ? (
+              <div className="assay-settings-warn" role="status">{t('settings.noModelsHint')}</div>
+            ) : null}
+            {catalog.catalogError ? (
+              <div className="assay-settings-warn" role="alert">
+                {t('settings.catalogError', { detail: catalog.catalogError })}
+              </div>
+            ) : null}
+            {catalog.failures.length > 0 ? (
+              <div className="assay-settings-warn">
+                {t('settings.providerFailures', {
+                  detail: catalog.failures
+                    .slice(0, 3)
+                    .map((f) => `${f.name || f.id} (${f.message})`)
+                    .join('; '),
+                })}
+              </div>
+            ) : null}
+          </div>
+          {selection !== null && efforts.length > 0 ? (
+            <label className="assay-settings-field" htmlFor="assay-settings-effort">
+              <span className="assay-settings-label">{t('settings.effortLabel')}</span>
+              <select
+                id="assay-settings-effort"
+                className="assay-settings-input assay-settings-select"
+                value={selection.reasoningEffort ?? ''}
+                disabled={saving || catalogLoading}
+                onChange={(event: any) => {
+                  const effort = String(event.target.value ?? '').trim();
+                  setSelection((prev) => prev === null
+                    ? null
+                    : {
+                        provider: prev.provider,
+                        model: prev.model,
+                        ...(effort ? { reasoningEffort: effort } : {}),
+                      });
+                  setFeedback(null);
+                }}
+              >
+                {effortOptions}
+              </select>
+            </label>
+          ) : null}
         </div>
       ) : null}
       <div className="assay-settings-actions">

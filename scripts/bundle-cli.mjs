@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,8 +86,18 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
+  alias: await workspaceAliases(),
   logLevel: 'info',
 });
-await copyFile(path.join(dshAdapterDir, 'dsh-plugin-package.json'), path.join(dshTarget, 'package.json'));
+// The shipped plugin manifest pins the exact CLI version it is bundled next to.
+const dshManifest = JSON.parse(await readFile(path.join(dshAdapterDir, 'dsh-plugin-package.json'), 'utf8'));
+const cliManifest = JSON.parse(await readFile(path.join(cliDir, 'package.json'), 'utf8'));
+if (process.env.ASSAY_PLUGIN_VERSION) dshManifest.version = process.env.ASSAY_PLUGIN_VERSION;
+dshManifest.dependencies = {
+  ...(dshManifest.dependencies ?? {}),
+  '@makemehero008/assay': cliManifest.version,
+};
+await writeFile(path.join(dshTarget, 'package.json'), `${JSON.stringify(dshManifest, null, 2)}\n`, 'utf8');
 await copyFile(path.join(dshAdapterDir, 'cordis.patch.yml'), path.join(dshTarget, 'cordis.patch.yml'));
+await copyFile(path.join(dshAdapterDir, 'icon.svg'), path.join(dshTarget, 'icon.svg'));
 await buildDshClient();

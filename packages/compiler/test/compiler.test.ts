@@ -66,12 +66,14 @@ test('maintainer entry scripts are used when the suite has no test-pattern files
     workspace: root,
   });
   assert.ok(result.pack);
-  // Only scripts are executable test entries; data and documentation files are never passed to node --test.
-  assert.deepEqual(result.coverage.test_files, ['maintainer-tests/run-cases.mjs']);
+  // Only scripts are executable test entries in maintainer-tests; data/docs are never passed to node --test.
+  // Project tests run in their own profile instead of being dropped.
+  assert.deepEqual(result.coverage.test_files, ['maintainer-tests/run-cases.mjs', 'test/unit.test.js']);
   const profile = result.pack.providers.test?.profiles['maintainer-acceptance'];
   assert.ok(profile);
   assert.deepEqual(profile.args.slice(3), ['maintainer-tests/run-cases.mjs']);
   assert.equal(profile.min_tests, 1);
+  assert.ok(result.pack.providers.test?.profiles['project-tests']);
   assert.ok(!result.pack.unverifiable?.some((item) => item.id === 'u-test-discovery'));
   assert.equal(result.coverage.maintainer_tests_protected, true);
 });
@@ -300,4 +302,67 @@ test('model-assisted draft fails closed on invalid provider parameters', async (
   assert.equal(result.pack, null);
   assert.equal(result.coverage.model_assisted, true);
   assert.ok(result.issues.some((issue) => issue.path === '/checks/1/params'));
+});
+
+test('maintainer tests never replace project tests and fingerprint covers configs and extra test dirs', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  for (const [rel, content] of [
+    ['maintainer-tests/accept.test.js', "import { test } from 'node:test'; test('m', () => {});\n"],
+    ['test/project.test.js', "import { test } from 'node:test'; test('p', () => {});\n"],
+    ['__tests__/hidden.test.js', "import { test } from 'node:test'; test('h', () => {});\n"],
+    ['spec/spec.test.js', "import { test } from 'node:test'; test('s', () => {});\n"],
+    ['root.test.js', "import { test } from 'node:test'; test('r', () => {});\n"],
+  ] as const) {
+    await mkdir(path.join(root, path.dirname(rel)), { recursive: true });
+    await writeFile(path.join(root, rel), content, 'utf8');
+  }
+  for (const name of ['tsconfig.json', 'tsconfig.build.json', 'vite.config.ts', 'pack.yaml']) {
+    await writeFile(path.join(root, name), '{}\n', 'utf8');
+  }
+
+  const result = compilePackTemplate({
+    task_id: 'both-suites',
+    goal: '维护者验收与项目回归同时通过',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  const pack = result.pack;
+  assert.deepEqual(result.coverage.test_files, [
+    '__tests__/hidden.test.js',
+    'maintainer-tests/accept.test.js',
+    'root.test.js',
+    'spec/spec.test.js',
+    'test/project.test.js',
+  ]);
+  const maintainerProfile = pack.providers.test?.profiles['maintainer-acceptance'];
+  const projectProfile = pack.providers.test?.profiles['project-tests'];
+  assert.ok(maintainerProfile && projectProfile);
+  assert.ok(maintainerProfile.args.includes('maintainer-tests/accept.test.js'));
+  assert.ok(!maintainerProfile.args.includes('test/project.test.js'));
+  assert.ok(projectProfile.args.includes('test/project.test.js'));
+  assert.ok(projectProfile.args.includes('__tests__/hidden.test.js'));
+  assert.ok(projectProfile.args.includes('spec/spec.test.js'));
+  assert.ok(projectProfile.args.includes('root.test.js'));
+  assert.equal(projectProfile.min_tests, 4);
+
+  const regressionCriterion = pack.criteria.find((item) => item.id === 'c-project-regression');
+  assert.equal(regressionCriterion?.required, true);
+  const projectCheck = pack.checks.find((item) => item.id === 'check-project-tests');
+  assert.equal(projectCheck?.required, true);
+  assert.equal(projectCheck?.params.profile, 'project-tests');
+
+  for (const included of [
+    'src/**',
+    '__tests__/**',
+    'spec/**',
+    'root.test.js',
+    'tsconfig.json',
+    'tsconfig.build.json',
+    'vite.config.ts',
+    'pack.yaml',
+  ]) {
+    assert.ok(pack.fingerprint?.include.includes(included), `fingerprint missing ${included}`);
+  }
 });
