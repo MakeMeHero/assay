@@ -82,6 +82,7 @@ const defaultState = {
   attempts: { historical: 0, mutation: 0 },
 };
 const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : defaultState;
+const runToken = Date.now().toString(36);
 function saveState() {
   writeFileSync(stateFile, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
 }
@@ -220,7 +221,7 @@ if (phase === 'prepare' || phase === 'all') {
 
 if (phase === 'good' || phase === 'all') {
   await processQueue('good', state.goodQueue, state.targets.good, state.goodPool, async (group, index) => {
-    const workspace = path.join(workDir, `good-${index}`);
+    const workspace = path.join(workDir, `good-${index}-${runToken}`);
     materializeCommit(group.directory, group.commit, workspace);
     const outcome = await runDirectPytest(pythonEnv, workspace, group.targets);
     if (!oraclePass(outcome)) return null;
@@ -248,18 +249,25 @@ if (phase === 'historical' || phase === 'all') {
   const historyOnlyQueue = state.preparedFixes;
   await processQueue('historical', historyOnlyQueue, state.targets.historical, state.badPool, async (candidate, index) => {
     state.attempts.historical += 1;
-    const workspace = path.join(workDir, `historical-${index}`);
-    materializeCommit(candidate.directory, candidate.parent_commit, workspace);
-    if (!applyPatch(workspace, candidate.test_patch)) return null;
-    const outcome = await runDirectPytest(pythonEnv, workspace, candidate.test_targets);
-    if (!oracleAssertionFailure(outcome)) return null;
-    return {
-      id: `bad-hist-${candidate.repo}-${candidate.fix_commit.slice(0, 10)}-${index}`,
-      origin_class: 'historical-parent-plus-test-patch', category: 'known_bad', expected_outcome: 'FAILED', repo: candidate.repo,
-      fix_commit: candidate.fix_commit, parent_commit: candidate.parent_commit, materialized_commit: candidate.parent_commit,
-      test_files: candidate.test_files, test_targets: candidate.test_targets, test_patch: candidate.test_patch, apply_test_patch: true,
-      source_mutations: [], post_baseline_edits: [], source_path: candidate.source_path,
-      source_sha256: sha256File(path.join(workspace, candidate.source_path)), min_tests: outcome.counts.executed,
+      const workspace = path.join(workDir, `historical-${index}-${runToken}`);
+      materializeCommit(candidate.directory, candidate.parent_commit, workspace);
+      if (!applyPatch(workspace, candidate.test_patch)) return null;
+      const outcome = await runDirectPytest(pythonEnv, workspace, candidate.test_targets);
+      if (!oracleAssertionFailure(outcome)) return null;
+      let sourcePath = candidate.source_path;
+      if (!existsSync(path.join(workspace, sourcePath))) {
+        const modified = git(candidate.directory, ['diff', '--name-only', '--diff-filter=M', candidate.parent_commit, candidate.fix_commit, '--', '*.py']).stdout
+          .split(/\r?\n/).filter((file) => file && !isTestFilePath(file) && existsSync(path.join(workspace, file)));
+        sourcePath = modified[0] ?? sourcePath;
+      }
+      if (!existsSync(path.join(workspace, sourcePath))) return null;
+      return {
+        id: `bad-hist-${candidate.repo}-${candidate.fix_commit.slice(0, 10)}-${index}`,
+        origin_class: 'historical-parent-plus-test-patch', category: 'known_bad', expected_outcome: 'FAILED', repo: candidate.repo,
+        fix_commit: candidate.fix_commit, parent_commit: candidate.parent_commit, materialized_commit: candidate.parent_commit,
+        test_files: candidate.test_files, test_targets: candidate.test_targets, test_patch: candidate.test_patch, apply_test_patch: true,
+        source_mutations: [], post_baseline_edits: [], source_path: sourcePath,
+        source_sha256: sha256File(path.join(workspace, sourcePath)), min_tests: outcome.counts.executed,
       python_version: pythonEnv.python_version, pytest_version: pythonEnv.pytest_version,
       origin: 'real-upstream-parent-plus-upstream-test-patch',
       ground_truth: { method: 'direct-upstream-pytest-assertion-failure-no-errors', exit_code: outcome.exit_code, counts: outcome.counts },
@@ -277,7 +285,7 @@ if (phase === 'mutation' || phase === 'all') {
     state.badPool,
     async ({ candidate, mutation }, index) => {
       state.attempts.mutation += 1;
-      const workspace = path.join(workDir, `mutation-${index}`);
+      const workspace = path.join(workDir, `mutation-${index}-${runToken}`);
       materializeCommit(candidate.directory, candidate.fix_commit, workspace);
       applySourceMutations(workspace, [mutation]);
       const outcome = await runDirectPytest(pythonEnv, workspace, candidate.test_targets);
