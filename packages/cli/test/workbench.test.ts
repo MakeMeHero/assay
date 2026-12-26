@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createAssayEvent, eventIdFor, type VerdictState } from '@assay/core';
@@ -36,7 +36,7 @@ function run(cwd: string, args: string[], input?: string): CliResult {
 
 async function setupProject(t: TestContext): Promise<{ root: string; project: string }> {
   if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
-  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-workbench-'));
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'assay-workbench-')));
   const project = path.join(root, 'project');
   await mkdir(project, { recursive: true });
   t.after(async () => {
