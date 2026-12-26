@@ -208,6 +208,20 @@ export function extractTestTargets(repoDir, parent, child, testFiles) {
 }
 
 export function applyPatch(workspace, patchText) {
+  if (!patchText || !patchText.trim()) return true;
+  // Anchor git to this workspace's own repository before applying. Without an
+  // inner .git, `git apply` inside an enclosing repository exits 0 yet leaves
+  // the target directory untouched.
+  if (!existsSync(path.join(workspace, '.git'))) {
+    const init = spawnSync('git', ['init', '--quiet'], { cwd: workspace, encoding: 'utf8', timeout: 60000, shell: false });
+    if (init.status !== 0) return false;
+  }
+  const targets = [...new Set([...patchText.matchAll(/^diff --git a\/[^\r\n]+ b\/([^\r\n]+)\r?$/gm)].map((match) => match[1]))];
+  const readTarget = (rel) => {
+    const file = path.join(workspace, rel);
+    return existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
+  };
+  const before = new Map(targets.map((rel) => [rel, readTarget(rel)]));
   const result = spawnSync('git', ['apply', '--whitespace=nowarn', '-'], {
     cwd: workspace,
     input: patchText,
@@ -216,7 +230,9 @@ export function applyPatch(workspace, patchText) {
     maxBuffer: 16 * 1024 * 1024,
     shell: false,
   });
-  return result.status === 0;
+  if (result.status !== 0) return false;
+  if (targets.length > 0 && !targets.some((rel) => Buffer.compare(before.get(rel), readTarget(rel)) !== 0)) return false;
+  return true;
 }
 
 export function safeJoin(workspace, relative) {

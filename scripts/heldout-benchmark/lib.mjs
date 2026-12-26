@@ -230,7 +230,7 @@ export function buildExecutionPack(sample, pythonCommand, pythonEnv = {}) {
             command: pythonCommand,
             args: [
               '-c',
-              'import os,sys,pytest;ws=os.environ["ASSAY_WORKSPACE"];sys.path[:0]=[os.path.join(ws,"src"),ws];raise SystemExit(pytest.main(sys.argv[1:]))',
+              'import os,sys;ws=os.environ["ASSAY_WORKSPACE"];sys.path[:0]=[os.path.join(ws,"src"),ws];import pytest;raise SystemExit(pytest.main(sys.argv[1:]))',
               '-o',
               'addopts=',
               ...(sample.test_targets ?? sample.test_files),

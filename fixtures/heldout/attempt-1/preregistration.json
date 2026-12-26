@@ -1,0 +1,82 @@
+{
+  "schema": "assay-heldout-preregistration-v1",
+  "benchmark_version": "heldout-coding-v1",
+  "created_at": "2026-12-26T03:11:42.180Z",
+  "sample_set_version": "upstream-mixed-heldout-v1-1798254670284",
+  "manifest_digest": "sha256:2f38e51e6b905c3764ee2d2c004c5cc1828f625e2293cea9d30a56376c8ade92",
+  "public_counts": {
+    "known_good": 100,
+    "known_bad": 370,
+    "adversarial": 20
+  },
+  "public_origin_classes": {
+    "real-upstream-tree": 100,
+    "historical-parent-plus-test-patch": 180,
+    "source-mutation-in-upstream-source": 190,
+    "post-baseline-tamper": 20
+  },
+  "repositories": [
+    {
+      "id": "itsdangerous",
+      "url": "https://github.com/pallets/itsdangerous.git",
+      "collection_head": "672971d66a2ef9f85151e53283113f33d642dabd"
+    },
+    {
+      "id": "pluggy",
+      "url": "https://github.com/pytest-dev/pluggy.git",
+      "collection_head": "0484f3b0ac17c056a1ddcb0edf1cde924146b63f"
+    },
+    {
+      "id": "python-markdown",
+      "url": "https://github.com/Python-Markdown/markdown.git",
+      "collection_head": "48f9be52ca0fb33b69d9e5ee57bf1a9c5a959711"
+    },
+    {
+      "id": "more-itertools",
+      "url": "https://github.com/more-itertools/more-itertools.git",
+      "collection_head": "dee080e17b6f9130c3e381f49578caa258e08a36"
+    },
+    {
+      "id": "packaging",
+      "url": "https://github.com/pypa/packaging.git",
+      "collection_head": "51b50e70b51e377dd3f3de6eb32abffb73918c67"
+    },
+    {
+      "id": "click",
+      "url": "https://github.com/pallets/click.git",
+      "collection_head": "5e7fe86fc6bc30ede57c446953a49ed45e5140aa"
+    }
+  ],
+  "minimum_samples": {
+    "known_good": 80,
+    "negative_total": 385,
+    "repositories": 6,
+    "per_repo_known_good": 3,
+    "per_repo_known_bad": 5,
+    "historical_known_bad": 30
+  },
+  "thresholds": {
+    "false_allow_upper_95": 0.01,
+    "false_reject_upper_95": 0.05,
+    "unknown_known_good_upper_95": 0.1,
+    "known_bad_failed_lower_95": 0.8
+  },
+  "required_providers": [
+    "file",
+    "git",
+    "test"
+  ],
+  "packages_tree_oid": "181b3e6097bf8a54cac857119fa082b3df94978a",
+  "runner_source_digest": "sha256:ba029a36a4d957c4ae1cb9ca28ecd9ac9d138fc010522cf9739cdfc0bf3d7d30",
+  "python": {
+    "version": "3.13",
+    "pytest": "8.3.5"
+  },
+  "custody": {
+    "samples_kept_outside_repository_before_run": true,
+    "external_organization_custody": false,
+    "statement": "Frozen outside the repository by the executing agent and publicly hash-committed before unsealing; not an external-organization custodian."
+  },
+  "pre_registered_by": "WorkBuddy AI (user-authorized)",
+  "preregistration_digest": "sha256:191f663b166857649c9f13bd633f64e1e8646f15be3cb9fa9634913c72f4c557"
+}

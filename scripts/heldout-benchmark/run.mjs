@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { newId } from '@assay/core';
@@ -73,7 +74,12 @@ const startedAt = new Date().toISOString();
 const attemptId = newId('heldout');
 appendFileSync(journalFile, `${JSON.stringify({ event: 'STARTED', attempt_id: attemptId, at: startedAt, manifest_digest: manifestDigest(manifest), preregistration_digest: preRegistration.preregistration_digest, prereg_commit: preregCommit || null, head_commit: headCommit })}\n`, 'utf8');
 
-const workRoot = path.join(path.dirname(outFile), `.assay-heldout-work-${attemptId}`);
+const requestedWorkRoot = path.resolve(option('--work-root', path.join(os.tmpdir(), 'assay-heldout-runs')));
+const workRoot = path.join(requestedWorkRoot, attemptId);
+const relativeWork = path.relative(REPO_ROOT, workRoot);
+if (relativeWork === '' || (!relativeWork.startsWith('..') && !path.isAbsolute(relativeWork))) {
+  throw new Error(`work root must be outside repository to avoid outer git apply context: ${workRoot}`);
+}
 mkdirSync(workRoot, { recursive: true });
 const results = new Array(manifest.samples.length);
 let cursor = 0;
@@ -184,6 +190,8 @@ const report = {
     python_command: pythonEnv.command,
     python_env: pythonEnv.env,
     concurrency,
+    work_root: workRoot,
+    work_root_outside_repository: true,
     runner: 'Assay Verifier + first-party File/Git/Test providers',
   },
   minimum_samples: preRegistration.minimum_samples,

@@ -111,6 +111,41 @@ test('changed test targets resolve both class methods and top-level functions to
   ]);
 });
 
+test('applyPatch inside an outer git repository changes target files and rejects no-op patches', (t) => {
+  const outer = mkdtempSync(path.join(os.tmpdir(), 'assay-outer-git-'));
+  t.after(() => rmSync(outer, { recursive: true, force: true }));
+  const git = (cwd: string, args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  git(outer, ['init', '--quiet']);
+  const sub = path.join(outer, 'inner-workspace');
+  require('node:fs').mkdirSync(sub);
+  git(sub, ['init', '--quiet']);
+  git(sub, ['config', 'user.email', 'test@example.com']);
+  git(sub, ['config', 'user.name', 'Test']);
+  writeFileSync(path.join(sub, 'test_a.py'), 'def test_old():\n    assert True\n');
+  git(sub, ['add', '.']);
+  git(sub, ['commit', '--quiet', '-m', 'parent']);
+  const parent = git(sub, ['rev-parse', 'HEAD']);
+  writeFileSync(path.join(sub, 'test_a.py'), 'def test_old():\n    assert True\n\ndef test_added():\n    assert 1 == 2\n');
+  git(sub, ['add', '.']);
+  git(sub, ['commit', '--quiet', '-m', 'child']);
+  const child = git(sub, ['rev-parse', 'HEAD']);
+  const diff = git(sub, ['diff', parent, child, '--', 'test_a.py']);
+  // Remove inner git metadata and restore parent content to reproduce an extracted parent archive inside an outer repo.
+  require('node:fs').renameSync(path.join(sub, '.git'), path.join(outer, 'saved-inner-git'));
+  writeFileSync(path.join(sub, 'test_a.py'), 'def test_old():\n    assert True\n');
+  const source = require('../../../scripts/heldout-benchmark/git-source.mjs') as { applyPatch(dir: string, text: string): boolean };
+  assert.equal(source.applyPatch(sub, `${diff}\n`), true);
+  assert.ok(require('node:fs').readFileSync(path.join(sub, 'test_a.py'), 'utf8').includes('test_added'));
+  assert.equal(source.applyPatch(sub, 'diff --git a/missing.py b/missing.py\n--- a/missing.py\n+++ b/missing.py\n@@ -1 +1 @@\n-x\n+y\n'), false);
+});
+
+test('execution Pack bootstrap prepends workspace src before importing pytest', () => {
+  const pack = lib.buildExecutionPack(sample('s-order', 'known_good'), '/venv/bin/python');
+  const profile = (pack.providers.test?.profiles?.acceptance ?? {}) as { args?: string[] };
+  const script = profile.args?.[1] ?? '';
+  assert.ok(script.indexOf('sys.path[:0]') >= 0 && script.indexOf('sys.path[:0]') < script.indexOf('import pytest'));
+});
+
 test('Wilson upper bound uses the pre-registered 385-sample floor for the 1% claim', () => {
   assert.ok((lib.wilsonInterval(0, 300).upper ?? 1) > 0.01);
   assert.ok((lib.wilsonInterval(0, 385).upper ?? 1) <= 0.01);

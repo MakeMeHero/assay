@@ -67,6 +67,7 @@ const targetBad = Number(option('--bad', '370'));
 const historicalTarget = Math.min(Number(option('--historical-bad', '40')), targetBad);
 const targetAdversarial = Number(option('--adversarial', '20'));
 const concurrency = Math.max(1, Math.min(12, Number(option('--concurrency', '8'))));
+const seed = Number(option('--seed', '20261226'));
 const pythonEnv = ensurePytestEnvironment({ basePython: option('--python', process.env.ASSAY_PYTHON) });
 
 const defaultState = {
@@ -110,6 +111,7 @@ async function processQueue(kind, queue, target, pool, worker, maxBatches = Infi
 }
 
 if (phase === 'prepare' || phase === 'all') {
+  state.seed = seed;
   const repositories = UPSTREAM_REPOSITORIES.map((spec) => {
     const directory = ensureRepository(reposDir, spec);
     const head = git(directory, ['rev-parse', 'HEAD']).stdout.trim();
@@ -127,7 +129,7 @@ if (phase === 'prepare' || phase === 'all') {
   const goodGroups = roundRobin(repositories.map((repo) => {
     const baseWorkspace = path.join(outDir, 'harvest-bases', repo.id);
     if (!existsSync(baseWorkspace)) materializeCommit(repo.directory, repo.head, baseWorkspace);
-    const nodeIds = seededShuffle(collectPytestNodeIds(pythonEnv, baseWorkspace));
+    const nodeIds = seededShuffle(collectPytestNodeIds(pythonEnv, baseWorkspace), seed);
     const groups = [];
     for (let i = 0; i + 1 < nodeIds.length; i += 3) groups.push(nodeIds.slice(i, i + 2));
     return groups.map((targets) => ({
@@ -137,7 +139,7 @@ if (phase === 'prepare' || phase === 'all') {
   }));
   state.goodQueue = goodGroups.slice(0, Math.max(targetGood * 12, 1000));
 
-  const orderedFixRows = roundRobin(repositories.map((repo) => repo.commitRows.map((row) => ({ repo, row }))));
+  const orderedFixRows = roundRobin(repositories.map((repo, index) => seededShuffle(repo.commitRows, seed + index).map((row) => ({ repo, row }))));
   const preparedFixes = [];
   let prepCursor = 0;
   await Promise.all(Array.from({ length: 16 }, async () => {
@@ -343,6 +345,7 @@ if (phase === 'finalize' || phase === 'all') {
       mutation_bad_accepted: state.badPool.filter((item) => item.origin_class === 'source-mutation-in-upstream-source').length,
       attempts: state.attempts,
       cursors: state.cursors,
+      seed: state.seed ?? seed,
       seed_rule: 'deterministic seeded scope ordering + round-robin upstream candidates; stopping at pre-declared quotas before sealing',
     },
     python: { version: pythonEnv.python_version, pytest: pythonEnv.pytest_version },

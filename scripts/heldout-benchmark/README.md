@@ -24,6 +24,12 @@
 - runner 异常数必须为 0，每个结果必须包含 File/Git/Test 三类执行证据，Pack digest 与样本 recipe digest 必须匹配；
 - 历史缺陷负样本单独报告误放率，达到预注册的最小历史样本数。
 
+## 多尝试纪律与历史归档
+
+每一次正式预注册只允许一次盲测，报告独占创建。若失败，原报告与 manifest、journal、预注册快照永久归档在 `fixtures/heldout/attempt-N/`，不得删除或覆盖。失败根因修复后，必须升级 runner 版本摘要、使用新种子采集新样本集并生成新的公开预注册 commit，重跑结果只写入新的报告路径。
+
+当前归档：`attempt-1/`（预注册 commit `ac4667a7cfe33dfcd5fbb7d0f7113bced67fd82a`）是一次真实未通过的盲测（误放 9/390、known_bad→FAILED 191/370），根因为 benchmark 适配器两个缺陷：工作区位于外层 Git 仓库内且 `git apply` 前未初始化内部 `.git`，以及 Python bootstrap 在 `sys.path` 前插 `src` 之前先 `import pytest` 导致 site-packages 的未变异 `pluggy` 被预加载。Assay 自身的 `VACUOUS_TEST_REPORT` 红线正确拦截了因此产生的 0 tests 工作区。后续修复包括：内部 `.git` 锚定 + patch 前后目标文件变化校验、工作区强制在仓库外、`sys.path` 先插入再 `import pytest`，并补了回归单测。离线复核历史 attempt 时在对应预注册 commit 的 `git worktree` 下运行当时的 `verify.mjs --integrity-only`（避免用新版 `buildExecutionPack` 重算旧报告 Pack 摘要），复核结果见各 `verification-proof.json`。
+
 ## 正式流程
 
 ### 1. 提交 runner 代码并记录代码树

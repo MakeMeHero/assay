@@ -41,6 +41,8 @@ if (commit) {
   gitIssues.push('PREREGISTRATION_COMMIT_MISSING');
 }
 
-const ok = result.ok && gitIssues.length === 0;
-console.log(JSON.stringify({ ok, verification_issues: result.issues, git_issues: gitIssues, preregistration_commit: commit, metrics: report.metrics, counts: report.counts }, null, 2));
+const integrityOnly = process.argv.includes('--integrity-only');
+const integrityOk = result.issues.length === 0 && gitIssues.length === 0;
+const ok = integrityOnly ? integrityOk : result.ok && gitIssues.length === 0;
+console.log(JSON.stringify({ ok, integrity_ok: integrityOk, metrics_ok: result.ok, mode: integrityOnly ? 'INTEGRITY_ONLY' : 'STRICT_METRICS_AND_INTEGRITY', verification_issues: result.issues, git_issues: gitIssues, preregistration_commit: commit, metrics: report.metrics, counts: report.counts }, null, 2));
 process.exit(ok ? 0 : 1);

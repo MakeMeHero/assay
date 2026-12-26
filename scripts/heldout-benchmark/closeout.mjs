@@ -271,6 +271,24 @@ const p0Items = [
       formal_report_ok: report.ok,
       offline_verification: offline,
       custody_and_blinding: report.custody_and_blinding,
+      prior_attempts_disclosed: existsSync(path.join(REPO_ROOT, 'fixtures', 'heldout', 'attempt-1', 'real-report.json'))
+        ? (() => {
+            const firstReport = JSON.parse(readFileSync(path.join(REPO_ROOT, 'fixtures', 'heldout', 'attempt-1', 'real-report.json'), 'utf8'));
+            return [{
+              attempt: 1,
+              preregistration_commit: firstReport.preregistration?.commit,
+              preregistration_github_url: firstReport.preregistration?.github_url,
+              archive_directory: 'fixtures/heldout/attempt-1/',
+              attempt_id: firstReport.attempt_id,
+              started_at: firstReport.started_at,
+              finished_at: firstReport.finished_at,
+              ok: firstReport.ok,
+              counts: firstReport.counts,
+              metrics: firstReport.metrics,
+              disposition: 'Preserved unchanged and publicly archived as FAILED. Root causes of that failure were benchmark adapter defects (git apply inside an outer git repository before workspace git init, and importing pytest before prepending workspace/src which preloaded unmutated site-packages pluggy); subsequent formal run used new runner version and a new random seed with a fresh pre-registration. No report was overwritten or re-run on the same manifest.',
+            }];
+          })()
+        : [],
       limitations: [
         `Negative samples mix ${report.distribution.origin_class?.['historical-parent-plus-test-patch'] ?? 0} real upstream historical assertion failures and ${report.distribution.origin_class?.['source-mutation-in-upstream-source'] ?? 0} explicit source line mutations; counts are separated in distribution.origin_class and neither is mislabelled as the other.`,
         'Labels are produced by direct upstream pytest (not Assay) on fixed commits of external public repositories, not by a separate external benchmark custodian.',

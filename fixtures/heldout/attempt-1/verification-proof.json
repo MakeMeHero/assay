@@ -1,0 +1,10 @@
+{
+  "verified_at": "2026-12-26T03:45:45.868Z",
+  "verification_mode": "WORKTREE_AT_PREREG_COMMIT",
+  "worktree_commit": "ac4667a7cfe33dfcd5fbb7d0f7113bced67fd82a",
+  "integrity_ok": true,
+  "metrics_ok": false,
+  "verification_issues": [],
+  "git_issues": [],
+  "note": "Verified using lib.mjs/runner code from the original preregistration commit ac4667a in a separate git worktree so attempt-1 pack digests and runner digest are checked against original code. Metrics failed as recorded."
+}
