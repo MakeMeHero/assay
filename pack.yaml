@@ -73,11 +73,13 @@ providers:
           - packages/adapters/hook-host/test/consistency.test.ts
           - packages/adapters/mock-host/test/mock-host.test.ts
           - packages/adapters/qoder-cn/test/adapter.test.ts
+          - packages/adapters/runtime/test/runtime.test.ts
           - packages/adapters/workbuddy/test/adapter.test.ts
           - packages/cli/test/cli.test.ts
           - packages/cli/test/git-hook.test.ts
           - packages/cli/test/hosts-invocation.test.ts
           - packages/cli/test/hosts.test.ts
+          - packages/cli/test/protocol.test.ts
           - packages/cli/test/report-v1.test.ts
           - packages/cli/test/shadow.test.ts
           - packages/cli/test/workbench.test.ts
@@ -136,7 +138,7 @@ policy:
   max_concurrency: 1
   mode: audit
   allow_self_reported_pass: false
-digest: sha256:42f951c28a686e28247606b013bfc10790f0f390c22fd56a22657a3b826bcd1a
+digest: sha256:009c43bc164b7a9e2aa872502f6c79b992e41f7a06e01968da52e570e1790e0f
 status: frozen
 approved_by: WorkBuddy AI (user-authorized)
 approved_at: 2026-12-26T01:26:27.000Z

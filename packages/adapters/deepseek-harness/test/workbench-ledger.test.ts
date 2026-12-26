@@ -281,6 +281,7 @@ function makeLedgerCli(
         return {
           code: verdictExit(existing.decision.verdict),
           stdout: `${JSON.stringify({
+            protocol_version: '1.0',
             run_id: existing.runId,
             completion_request_id: completionRequestId,
             reused: true,
@@ -296,6 +297,7 @@ function makeLedgerCli(
       return {
         code: verdictExit(decision.verdict),
         stdout: `${JSON.stringify({
+          protocol_version: '1.0',
           run_id: runId,
           completion_request_id: completionRequestId,
           reused: false,
@@ -312,6 +314,7 @@ function makeLedgerCli(
         return {
           code: 0,
           stdout: `${JSON.stringify({
+            protocol_version: '1.0',
             status: 'FINAL',
             verdict: 'PASS',
             run_id: 'run_answer_1',
@@ -327,6 +330,7 @@ function makeLedgerCli(
       return {
         code: 0,
         stdout: `${JSON.stringify({
+          protocol_version: '1.0',
           status: 'JUDGE_REQUIRED',
           completion_request_id: 'crq_pending',
           judge_request: {},
@@ -569,7 +573,7 @@ test('skipped answer verification is recorded as SKIPPED without blocking the tu
       if (args[0] === 'answer' && args[1] === 'verify') {
         return {
           code: 0,
-          stdout: `${JSON.stringify({ status: 'SKIPPED', code: 'CONFIG_NOT_FOUND', reason: 'assay.config.json not found' })}\n`,
+          stdout: `${JSON.stringify({ protocol_version: '1.0', status: 'SKIPPED', code: 'CONFIG_NOT_FOUND', reason: 'assay.config.json not found' })}\n`,
           stderr: '',
         };
       }

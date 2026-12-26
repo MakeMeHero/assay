@@ -224,6 +224,7 @@ function fakeCli(scenario: FakeScenario = 'pass', answerBehaviour: AnswerBehavio
         return {
           code: verdictExit(existing.decision.verdict),
           stdout: `${JSON.stringify({
+            protocol_version: '1.0',
             run_id: existing.runId,
             completion_request_id: completionRequestId,
             reused: true,
@@ -241,6 +242,7 @@ function fakeCli(scenario: FakeScenario = 'pass', answerBehaviour: AnswerBehavio
       return {
         code: verdictExit(decision.verdict),
         stdout: `${JSON.stringify({
+          protocol_version: '1.0',
           run_id: runId,
           completion_request_id: completionRequestId,
           reused: false,
@@ -254,23 +256,35 @@ function fakeCli(scenario: FakeScenario = 'pass', answerBehaviour: AnswerBehavio
       state.answerCalls += 1;
       state.answerInputs.push(inputText ?? '');
       const answerInput = JSON.parse(inputText ?? '{}') as Record<string, unknown>;
-      if (answerInput.judge !== undefined) {
+      if (answerInput.judgment !== undefined) {
         return {
           code: 0,
-          stdout: `${JSON.stringify({ status: 'FINAL', verdict: 'PASS', run_id: 'run_answer_judge_1' })}\n`,
+          stdout: `${JSON.stringify({ protocol_version: '1.0', status: 'FINAL', verdict: 'PASS', run_id: 'run_answer_judge_1' })}\n`,
           stderr: '',
         };
       }
       if (state.answerBehaviour === 'pass') {
         return {
           code: 0,
-          stdout: `${JSON.stringify({ status: 'VERIFIED', verdict: 'PASS', run_id: 'run_answer_1' })}\n`,
+          stdout: `${JSON.stringify({ protocol_version: '1.0', status: 'VERIFIED', verdict: 'PASS', run_id: 'run_answer_1' })}\n`,
           stderr: '',
         };
       }
       return {
         code: 0,
-        stdout: `${JSON.stringify({ status: 'JUDGE_REQUIRED', verdict: 'UNKNOWN', run_id: 'run_answer_pending' })}\n`,
+        stdout: `${JSON.stringify({
+          protocol_version: '1.0',
+          status: 'JUDGE_REQUIRED',
+          verdict: 'UNKNOWN',
+          run_id: 'run_answer_pending',
+          judge_request: {
+            prompt_version: 'answer-judge-v2',
+            system_prompt: 'You are an independent reply reviewer.',
+            user_prompt: 'Review the reply against the evidence.',
+            evidence_digest: 'sha256:test',
+            allowed_refs: ['E1'],
+          },
+        })}\n`,
         stderr: '',
       };
     }
@@ -365,6 +379,7 @@ function makeRuntime(
   config: DshConfig | null,
   logs: string[] = [],
   workbenchDir?: string,
+  extra: Partial<DshRuntime> = {},
 ): DshRuntime {
   return {
     now: () => '2026-12-19T00:00:00.000Z',
@@ -372,6 +387,7 @@ function makeRuntime(
     runAssay: runner,
     logger: makeLogger(logs),
     ...(workbenchDir === undefined ? {} : { workbenchDir }),
+    ...extra,
   };
 }
 
@@ -384,6 +400,7 @@ async function executeTurn(options: {
   answerBehaviour?: AnswerBehaviour;
   turn?: number;
   workbenchDir?: string;
+  runtimeExtra?: Partial<DshRuntime>;
 } = {}) {
   const turn = options.turn ?? 1;
   const config = options.config === null ? null : makeConfig(options.config ?? {});
@@ -396,7 +413,7 @@ async function executeTurn(options: {
     cli.state.stored.set(`${event.event_id}:${event.idempotency_key}`, 'sha256:tampered');
   }
   const logs: string[] = [];
-  const runtime = makeRuntime(cli.runner, config, logs, options.workbenchDir);
+  const runtime = makeRuntime(cli.runner, config, logs, options.workbenchDir, options.runtimeExtra);
   const outcome = await handleTurnStopping({ agent: agentState.agent, turn }, runtime);
   return { outcome, state: cli.state, agent: agentState.agent, steered: agentState.steered, config, logs };
 }
@@ -625,7 +642,22 @@ test('read-only turns run only the answer lane and never run the project Pack ga
   assert.equal(pending.outcome.answer?.status, 'JUDGE_REQUIRED');
 });
 
-test('external judge settings are forwarded to assay answer verify only when enabled', async (t: TestContext) => {
+function fakeJudgeLlm(replies: string[]) {
+  const calls: Array<Record<string, unknown>> = [];
+  const llm = {
+    stream(input: Record<string, unknown>) {
+      calls.push(input);
+      const text = replies.shift() ?? '';
+      return (async function* () {
+        yield { type: 'text-delta', text };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      })();
+    },
+  };
+  return { llm, calls };
+}
+
+test('DSH judge settings drive the JUDGE_REQUIRED round-trip only when enabled', async (t: TestContext) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'assay-dsh-judge-'));
   t.after(() => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -635,54 +667,105 @@ test('external judge settings are forwarded to assay answer verify only when ena
     dir,
     {
       useExternalJudge: true,
-      baseUrl: 'https://judge.example/v1/',
-      model: 'judge-model',
-      apiKey: 'sk-plugin-secret',
+      selection: { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'high' },
     },
     '2026-12-20T00:00:00.000Z',
   );
-
+  const judge = fakeJudgeLlm([JSON.stringify({ result: 'PASS', reason: '与代码一致', evidence_refs: ['E1'] })]);
   const enabled = await executeTurn({
     scenario: 'pass',
     answerBehaviour: 'judge_required',
     config: { answer_verify: true },
     events,
     workbenchDir: dir,
+    runtimeExtra: { getLlm: () => judge.llm },
   });
   assert.equal(enabled.outcome.read_only, true);
   assert.equal(enabled.state.gateCalls, 0);
-  assert.equal(enabled.state.answerCalls, 1);
+  assert.equal(enabled.state.answerCalls, 2);
   assert.equal(enabled.outcome.answer?.verdict, 'PASS');
-  const input = JSON.parse(enabled.state.answerInputs[0] ?? '{}') as Record<string, unknown>;
-  assert.deepEqual(input.judge, {
-    provider: 'openai-compatible',
-    base_url: 'https://judge.example/v1',
-    model: 'judge-model',
-    api_key: 'sk-plugin-secret',
+  const firstInput = JSON.parse(enabled.state.answerInputs[0] ?? '{}') as Record<string, unknown>;
+  assert.equal(firstInput.judgment, undefined);
+  const secondInput = JSON.parse(enabled.state.answerInputs[1] ?? '{}') as Record<string, unknown>;
+  assert.deepEqual(secondInput.judgment, {
+    result: 'PASS',
+    reason: '与代码一致',
+    evidence_refs: ['E1'],
+    evidence_digest: 'sha256:test',
+    model: 'deepseek/deepseek-chat',
   });
-  assert.equal(enabled.logs.some((line) => line.includes('sk-plugin-secret')), false);
+  assert.equal(judge.calls.length, 1);
+  assert.equal(judge.calls[0]?.provider, 'deepseek');
+  assert.equal(judge.calls[0]?.model, 'deepseek-chat');
+  assert.equal(judge.calls[0]?.reasoningEffort, 'high');
+  assert.equal(judge.calls[0]?.system, 'You are an independent reply reviewer.');
 
   writeExternalJudgeSettings(
     dir,
-    {
-      useExternalJudge: false,
-      baseUrl: 'https://judge.example/v1',
-      model: 'judge-model',
-      apiKey: 'sk-plugin-secret',
-    },
+    { useExternalJudge: false, selection: { provider: 'deepseek', model: 'deepseek-chat' } },
     '2026-12-20T00:01:00.000Z',
   );
+  const disabledJudge = fakeJudgeLlm([]);
   const disabled = await executeTurn({
     scenario: 'pass',
     answerBehaviour: 'judge_required',
     config: { answer_verify: true },
     events,
     workbenchDir: dir,
+    runtimeExtra: { getLlm: () => disabledJudge.llm },
   });
   assert.equal(disabled.state.answerCalls, 1);
   assert.equal(disabled.outcome.answer?.status, 'JUDGE_REQUIRED');
+  assert.equal(disabledJudge.calls.length, 0);
   const disabledInput = JSON.parse(disabled.state.answerInputs[0] ?? '{}') as Record<string, unknown>;
-  assert.equal(disabledInput.judge, undefined);
+  assert.equal(disabledInput.judgment, undefined);
+});
+
+test('DSH judge failures degrade to SKIPPED and never claim PASS', async (t: TestContext) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'assay-dsh-judge-fail-'));
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  });
+  const events = sessionEvents({ mutating: false, question: '用户列表是什么接口', answer: 'GET /api/users' });
+  writeExternalJudgeSettings(dir, { useExternalJudge: true, selection: null }, '2026-12-20T00:00:00.000Z');
+
+  const noService = await executeTurn({
+    scenario: 'pass',
+    answerBehaviour: 'judge_required',
+    config: { answer_verify: true },
+    events,
+    workbenchDir: dir,
+  });
+  assert.equal(noService.outcome.answer?.status, 'SKIPPED');
+  assert.equal(noService.outcome.answer?.code, 'JUDGE_SERVICE_UNAVAILABLE');
+  assert.equal(noService.state.answerCalls, 1);
+
+  const missingModel = await executeTurn({
+    scenario: 'pass',
+    answerBehaviour: 'judge_required',
+    config: { answer_verify: true },
+    events,
+    workbenchDir: dir,
+    runtimeExtra: { getLlm: () => fakeJudgeLlm([]).llm, getModelSelection: () => null },
+  });
+  assert.equal(missingModel.outcome.answer?.code, 'JUDGE_MODEL_MISSING');
+
+  const badJudge = fakeJudgeLlm(['not json', 'still not json']);
+  const callFailed = await executeTurn({
+    scenario: 'pass',
+    answerBehaviour: 'judge_required',
+    config: { answer_verify: true },
+    events,
+    workbenchDir: dir,
+    runtimeExtra: {
+      getLlm: () => badJudge.llm,
+      getModelSelection: () => ({ provider: 'deepseek', model: 'deepseek-chat' }),
+    },
+  });
+  assert.equal(callFailed.outcome.answer?.status, 'SKIPPED');
+  assert.equal(callFailed.outcome.answer?.code, 'JUDGE_CALL_FAILED');
+  assert.equal(callFailed.state.answerCalls, 1);
+  assert.equal(badJudge.calls.length, 2);
 });
 
 test('unavailable answer verification skips fail-open with a short timeout, caches the skip and never steers', async () => {
@@ -737,7 +820,7 @@ test('answer verification timeout and SKIPPED JSON fail open without steering', 
       {
         result: {
           code: 0,
-          stdout: `${JSON.stringify({ status: 'SKIPPED', code: 'CONFIG_NOT_FOUND', reason: 'assay.config.json not found' })}\n`,
+          stdout: `${JSON.stringify({ protocol_version: '1.0', status: 'SKIPPED', code: 'CONFIG_NOT_FOUND', reason: 'assay.config.json not found' })}\n`,
           stderr: '',
         },
         expectedCode: 'CONFIG_NOT_FOUND',
@@ -887,5 +970,9 @@ test('config loading reads the project config and rejects broken files without t
   assert.equal(logs.some((line) => line.startsWith('warn:Assay: cannot load')), true);
 
   writeFileSync(file, JSON.stringify({ mode: 'enforce' }), 'utf8');
-  assert.equal(loadDshConfig(root), null);
+  const bundledDefault = loadDshConfig(root);
+  assert.ok(bundledDefault);
+  assert.equal(bundledDefault?.assay_cli, '');
+  assert.equal(bundledDefault?.assay_command, null);
+  assert.equal(bundledDefault?.project_root, root);
 });

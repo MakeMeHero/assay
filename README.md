@@ -214,7 +214,9 @@ packages/
 ├─ providers/        File · Git · Test · HTTP · Browser · DB · API · K8s
 ├─ compiler / qualification / gate / regression / credential
 ├─ enterprise / sdk / mcp / cli
-└─ adapters/         claude-code · hermes · codex · cursor · workbuddy · qoder-cn · deepseek-harness · hook-host · mock-host · contract
+└─ adapters/         claude-code · hermes · codex · cursor · workbuddy · qoder-cn · deepseek-harness
+                     runtime（Host Bridge） · hook-host · mock-host · contract
+scripts/release.mjs  统一发布：CLI → 固定依赖该版本的 DSH 插件 → 同步 dsh-assay 发布物
 ```
 
 </details>
@@ -264,7 +266,7 @@ npx -y @makemehero008/assay start --host all --yes
 - **Cursor**：Stop hook 合并写入项目 `.cursor/hooks.json`（`--global` 写 `~/.cursor/hooks.json`，使用 `followup_message` 续跑，`loop_limit=5`；`aborted`/`error` 不进入门禁），MCP 写入 `.cursor/mcp.json`。
 - **WorkBuddy**：hooks（Claude Code 同构）合并写入 `~/.workbuddy/settings.json`，保留其余设置；MCP 写入 `~/.workbuddy/mcp.json`，需在自定义连接器中批准。
 - **Qoder CN**：L2 hook 适配器；hooks 默认写入项目 `.qoder/settings.json`，`--global` 写入 `~/.qoder-cn/settings.json`；MCP 写入 `~/.qoder-cn/mcp.json`。
-- **DeepSeek Harness** 会安装 Cordis 插件（`$DSH_HOME/plugins/assay`，包含宿主插件 `index.js`、Web 客户端 `client.js`、`icon.svg`）、项目配置 `.assay/deepseek-harness.json` 与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）。从项目根目录用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动，即可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
+- **DeepSeek Harness**：推荐直接安装插件 `dsh plugin --profile web add assay-dsh-plugin`（或 `github:MakeMeHero/dsh-assay`）。插件 `package.json` 固定依赖同版本的 `@makemehero008/assay`，DSH 安装插件时会自动带上完整引擎，不需要另装全局 CLI；项目配置 `.assay/deepseek-harness.json` 中的 `assay_cli` / `assay_command` 仍可覆盖 CLI 路径。`assay host setup --host deepseek-harness --write` 仍会安装 Cordis 插件（`$DSH_HOME/plugins/assay`）、项目配置与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）；用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动同样可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
 
 - 聚合本机检测到的所有 `.assay` 项目台账（兼容旧版 `runs`，旧版记录可以查看详情但不可跳转）；
 - 展示验证次数、成功率、失败/未知占比、平均耗时，以及每日趋势、状态分布、项目分布、失败原因 Top 和活动热力图；
@@ -275,6 +277,55 @@ npx -y @makemehero008/assay start --host all --yes
 隔离环境 E2E 证据与已知限制见[DeepSeek Harness 工作台验收记录](doc/DeepSeekHarness工作台验收记录.md)，第一梯队宿主真实环境核实情况与未验证原因见[第一梯队宿主接入验收记录](doc/第一梯队宿主接入验收记录.md)。
 
 各宿主的安装内容、会话内用法与限制见[符验使用手册](符验使用手册.html)。
+
+### 宿主适配器与 Host Bridge
+
+**边界**：验证决策只在 Assay 引擎里做一次，每个宿主适配器只负责“翻译”。
+
+```text
+Claude Code / Codex / Cursor / Qoder CN / WorkBuddy / Hermes / DeepSeek Harness
+                              │
+                    薄适配器（每种宿主一个）
+          探测宿主 · 安装配置 · 翻译事件 · 回放结果 · 宿主 UI
+                              │
+                 Assay Host Bridge（@assay/adapter-runtime）
+        解析 CLI · 进程/超时/JSON · 版本检查 · judge 往返 · 失败关闭
+                              │
+                    Assay 引擎（compiler / gate / runtime / storage / providers / evidence）
+```
+
+依赖方向固定为 **宿主插件 → 适配器 → Host Bridge → 引擎 / CLI**；引擎不反向依赖任何宿主 SDK。适配器永远不自己判定 `PASS`：超时、解析失败、协议版本不兼容、缺少配置都映射为 `UNKNOWN`、跳过验证或拒绝，并交回人工复核。
+
+**机器协议**（`protocol_version: 1.0`，适配器只解析 JSON，不解析给人看的文本）：
+
+| 命令 | 固定字段 |
+|---|---|
+| `assay gate run ... --json` | `protocol_version` · `verdict` · `missing_conditions` · `next_actions` · `run_id` · `decision` |
+| `assay answer verify ... --json [--optional]` | `protocol_version` · `status`（`FINAL` / `JUDGE_REQUIRED` / `SKIPPED`） · `verdict` · `missing_conditions` · `next_actions` · `judge_request` |
+| `assay workbench record/query ... --json` | `protocol_version` · `record_id` / `records` · `verdict` · `missing_conditions` · `next_actions` |
+| `assay host setup --host <id> [--write] --json` | `protocol_version` · `ok` · `dry_run` · `hosts[]` · `actions[]` · `errors[]` |
+| `assay doctor [--host <id>] --json` | `protocol_version` · `cli_version` · `ok` · `probe` / `providers` · `result` · `exit_code` |
+| `assay version --json` | `protocol_version` · `cli_version` |
+
+`JUDGE_REQUIRED` 协议：引擎返回 `judge_request`（`system_prompt` / `user_prompt` / `evidence_digest` / `allowed_refs`），宿主模型输出严格 JSON 判定 `{ result, reason, evidence_refs }`，再作为 `judgment` 回传 `assay answer verify`，由引擎校验摘要并记账。Host Bridge 负责该往返的解析、重试一次与失败降级。
+
+**CLI 解析顺序**：项目配置覆盖（`.assay/<host>.json` 的 `assay_cli` / `assay_command`）→ 插件自带的固定版本（如 DSH 插件的 `@makemehero008/assay` 依赖）→ `PATH`。解析不到或 `version --json` 协议不兼容时失败关闭。
+
+**发布流水线**：`node scripts/release.mjs` 先构建并跑完整测试与打包校验，再按固定顺序发布 `@makemehero008/assay` → 构建并发布依赖该精确版本的 `assay-dsh-plugin` → 把生成物（`index.js`、`client.js`、`package.json`、`cordis.patch.yml`、`icon.svg`、`README.md`、`LICENSE`）同步进 `dsh-assay` 发布仓库。`dsh-assay` 不再手改；`--dry-run` 只做本地校验与暂存，`--publish` / `--sync-dsh` / `--commit-dsh` / `--push-dsh` 按需开启。
+
+**分宿主支持状态**（以 `assay doctor --host <id>` 输出为准）：
+
+| 状态 | 宿主 | 说明 |
+|---|---|---|
+| 已验证 | Claude Code、Hermes | 有实机验收记录，计入发布承诺 |
+| 契约通过、待实机验证 | Codex（Desktop 入口待验）、Cursor、WorkBuddy、Qoder CN、DeepSeek Harness | 同一套 `@assay/adapter-contract` 场景通过（normal-pass、failed-return、unknown-review、hook-missing、duplicate-completion、payload-conflict、gate-fault、unsupported-version 等），宿主状态仍为 `unverified` |
+| 社区报告 / L1 接入 | Trae CN | 仅接入配置，不承诺强制阻断 |
+
+**新增一个宿主**只需三件事，验证算法、证据、台账、Provider 与报告格式直接复用：
+
+1. 新建 `packages/adapters/<host>/`，用 `@assay/adapter-runtime` 解析 CLI、调用 `gate run --json` / `answer verify --json`、映射 `verdict` 到宿主动作；不要复制进程调用、JSON 解析、超时或 judge 往返逻辑。
+2. 在 `packages/adapters/contract` 的同一套场景下跑通该适配器，并在 `packages/cli/src/hosts.ts` 的宿主目录登记探测/安装信息与真实支持状态；需要 hook 回调的宿主再加 `assay hook <host>` 入口。
+3. 如有宿主专属界面（如 DSH 的工作台/设置页），放在该适配器目录内，只消费引擎查询结果，不自行计算结果；需要独立发布的宿主插件走 `scripts/release.mjs` 的“先引擎后插件”顺序。
 
 **常用命令：**
 

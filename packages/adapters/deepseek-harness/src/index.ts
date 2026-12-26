@@ -21,11 +21,19 @@
  * and never claims a completion was verified.
  */
 
-import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import {
+  HOST_PROTOCOL_VERSION,
+  isProtocolCompatible,
+  parseLastJsonLine,
+  resolveAssayCli,
+  runAssayCli,
+  runJudgeRoundTrip,
+  type ResolvedAssayCli,
+} from '@assay/adapter-runtime';
 
 export const name = 'assay-deepseek-harness';
 export const inject = [] as const;
@@ -43,6 +51,9 @@ const ASSAY_SETTINGS_ROUTE_PATH = '/api/assay-settings';
 const WORKBENCH_PROJECTS_FILE = 'projects.json';
 const JUDGE_SETTINGS_FILE = 'judge-settings.json';
 const JUDGE_PROBE_TIMEOUT_MS = 15000;
+const JUDGE_CALL_TIMEOUT_MS = 60000;
+const JUDGE_MAX_TOKENS = 8192;
+const JUDGE_PROBE_MAX_TOKENS = 2048;
 const WORKBENCH_MAX_PROJECTS = 100;
 const WORKBENCH_QUESTION_PREVIEW_CHARS = 500;
 const WORKBENCH_SUMMARY_CHARS = 500;
@@ -125,6 +136,10 @@ export interface DshRuntime {
   logger: DshLogger;
   workbenchDir?: string;
   explicitConfigPath?: string;
+  getLlm?: () => unknown;
+  getModelController?: () => unknown;
+  getModelSelection?: () => unknown;
+  judgeTimeoutMs?: number;
 }
 
 export interface DshContentBlock {
@@ -253,6 +268,7 @@ export interface DshPluginConfig {
   project_root?: string;
   workbench_dir?: string;
   dsh_home?: string;
+  judge_timeout_ms?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -285,21 +301,6 @@ function defaultLogger(): DshLogger {
     info: (message) => console.info(message),
     warn: (message) => console.warn(message),
   };
-}
-
-function lastNonEmptyLine(text: string): string | null {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
-  return lines.length > 0 ? (lines[lines.length - 1] as string) : null;
-}
-
-function parseLastJsonLine(stdout: string): unknown {
-  const line = lastNonEmptyLine(stdout);
-  if (line === null) return null;
-  try {
-    return JSON.parse(line) as unknown;
-  } catch {
-    return null;
-  }
 }
 
 function versionTuple(value: string): number[] | null {
@@ -366,9 +367,6 @@ export function loadDshConfig(cwd: string, explicitPath?: string, logger: DshLog
     const mode = String(raw.mode ?? 'audit');
     if (mode !== 'audit' && mode !== 'enforce') throw new Error('mode must be audit or enforce');
     const assayCli = typeof raw.assay_cli === 'string' ? raw.assay_cli : '';
-    if (assayCli.length === 0 && assayCommand === null) {
-      throw new Error('assay_cli or assay_command is required');
-    }
     const timeout = Number(raw.timeout_seconds ?? DEFAULT_TIMEOUT_SECONDS);
     const answerTimeout = Number(raw.answer_verify_timeout_seconds ?? DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS);
     const str = (value: unknown, fallback: string): string =>
@@ -492,18 +490,56 @@ export function writeWorkbenchProjectRegistry(
   return merged;
 }
 
+export interface ModelSelection {
+  provider: string;
+  model: string;
+  reasoningEffort?: string;
+}
+
+export interface JudgeReasoningMeta {
+  efforts: Array<{ id: string; name: string }>;
+  defaultEffort: string;
+}
+
+export interface JudgeCatalogModel {
+  id: string;
+  name: string;
+  description: string;
+  reasoning: JudgeReasoningMeta | null;
+}
+
+export interface JudgeCatalogGroup {
+  id: string;
+  name: string;
+  models: JudgeCatalogModel[];
+}
+
+export interface JudgeCatalogFailure {
+  id: string;
+  name: string;
+  message: string;
+}
+
+export interface JudgeModelCatalog {
+  groups: JudgeCatalogGroup[];
+  defaultSelection: ModelSelection | null;
+  failures: JudgeCatalogFailure[];
+  catalogError: string;
+}
+
 export interface ExternalJudgeSettings {
   useExternalJudge: boolean;
-  baseUrl: string;
-  model: string;
-  apiKey: string;
+  selection: ModelSelection | null;
 }
 
 export interface ExternalJudgeSettingsView {
   useExternalJudge: boolean;
-  baseUrl: string;
-  model: string;
-  apiKeyConfigured: boolean;
+  selection: ModelSelection | null;
+  defaultSelection: ModelSelection | null;
+  effectiveSelection: ModelSelection | null;
+  groups: JudgeCatalogGroup[];
+  failures: JudgeCatalogFailure[];
+  catalogError: string;
 }
 
 export interface JudgeProbeResult {
@@ -513,36 +549,236 @@ export interface JudgeProbeResult {
   host?: string;
 }
 
+export interface DshLlmStreamInput {
+  provider: string;
+  model: string;
+  reasoningEffort?: string;
+  system?: string;
+  messages: Array<{ role: string; content: Array<{ type: 'text'; text: string }> }>;
+  maxTokens?: number;
+  signal: AbortSignal;
+}
+
+export interface DshLlmLike {
+  stream(input: DshLlmStreamInput): AsyncIterable<unknown>;
+  listProviders?(): Promise<unknown> | unknown;
+  listModels?(providerId: string): Promise<unknown> | unknown;
+  resolveModelInfo?(providerId: string, modelId: string): Promise<unknown> | unknown;
+}
+
+export interface JudgeCatalogDeps {
+  getLlm?: () => unknown;
+  getModelController?: () => unknown;
+  getModelSelection?: () => unknown;
+}
+
+export interface DshJudgeVerdict {
+  result: 'PASS' | 'FAIL' | 'UNKNOWN';
+  reason: string;
+  evidence_refs: string[];
+}
+
+export interface DshJudgeJudgment extends DshJudgeVerdict {
+  evidence_digest: string;
+  model: string;
+}
+
 const DEFAULT_EXTERNAL_JUDGE_SETTINGS: ExternalJudgeSettings = {
   useExternalJudge: false,
-  baseUrl: '',
-  model: '',
-  apiKey: '',
+  selection: null,
 };
 
 function judgeSettingsFilePath(workbenchDir: string): string {
   return path.join(path.resolve(workbenchDir), JUDGE_SETTINGS_FILE);
 }
 
-function normalizeJudgeBaseUrl(raw: string): { ok: true; value: string } | { ok: false } {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) return { ok: false };
-  try {
-    const url = new URL(trimmed);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return { ok: false };
-    if (url.username || url.password) return { ok: false };
-  } catch {
-    return { ok: false };
+export function normalizeModelSelection(value: unknown): ModelSelection | null {
+  if (!isRecord(value)) return null;
+  const provider = typeof value.provider === 'string' ? value.provider.trim() : '';
+  const model = typeof value.model === 'string' ? value.model.trim() : '';
+  if (provider.length === 0 || model.length === 0 || provider.length > 200 || model.length > 300) return null;
+  const out: ModelSelection = { provider, model };
+  if (typeof value.reasoningEffort === 'string' && value.reasoningEffort.trim().length > 0) {
+    out.reasoningEffort = value.reasoningEffort.trim().slice(0, 100);
   }
-  return { ok: true, value: trimmed.replace(/\/+$/, '') };
+  return out;
 }
 
-function publicExternalJudgeSettings(settings: ExternalJudgeSettings): ExternalJudgeSettingsView {
+function safeInvoke<T>(fn: () => T, fallback: T): T {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
+}
+
+async function safeAsyncInvoke<T>(fn: () => Promise<T> | T): Promise<T | null> {
+  try {
+    return await fn();
+  } catch {
+    return null;
+  }
+}
+
+function catalogModelInGroups(
+  groups: readonly JudgeCatalogGroup[],
+  sel: ModelSelection | null,
+): JudgeCatalogModel | null {
+  if (sel === null) return null;
+  for (const group of groups) {
+    if (group.id !== sel.provider) continue;
+    const found = group.models.find((item) => item.id === sel.model);
+    if (found !== undefined) return found;
+  }
+  return null;
+}
+
+function normalizeReasoningMeta(reasoning: unknown): JudgeReasoningMeta | null {
+  if (!isRecord(reasoning) || !Array.isArray(reasoning.efforts) || reasoning.efforts.length === 0) return null;
+  const efforts = reasoning.efforts
+    .filter((entry): entry is Record<string, unknown> => isRecord(entry) && typeof entry.id === 'string' && entry.id.length > 0)
+    .map((entry) => ({
+      id: entry.id as string,
+      name: typeof entry.name === 'string' && entry.name.length > 0 ? entry.name : (entry.id as string),
+    }));
+  if (efforts.length === 0) return null;
   return {
-    useExternalJudge: settings.useExternalJudge,
-    baseUrl: settings.baseUrl,
-    model: settings.model,
-    apiKeyConfigured: settings.apiKey.length > 0,
+    efforts,
+    defaultEffort: typeof reasoning.defaultEffort === 'string' ? reasoning.defaultEffort : '',
+  };
+}
+
+export async function buildJudgeModelCatalog(deps: JudgeCatalogDeps = {}): Promise<JudgeModelCatalog> {
+  const defaultFromAgent =
+    typeof deps.getModelSelection === 'function'
+      ? normalizeModelSelection(safeInvoke(deps.getModelSelection, null))
+      : null;
+  const modelController =
+    typeof deps.getModelController === 'function' ? safeInvoke(deps.getModelController, null) : null;
+  let catalogErr = '';
+  if (isRecord(modelController) && typeof modelController.catalog === 'function') {
+    try {
+      const rawCatalog: unknown = await (modelController.catalog as () => unknown)();
+      if (isRecord(rawCatalog) && Array.isArray(rawCatalog.groups)) {
+        const groups = rawCatalog.groups
+          .map((group): JudgeCatalogGroup | null => {
+            if (!isRecord(group) || typeof group.id !== 'string' || group.id.length === 0) return null;
+            const models = (Array.isArray(group.models) ? group.models : [])
+              .map((model): JudgeCatalogModel | null => {
+                if (!isRecord(model) || typeof model.id !== 'string' || model.id.length === 0) return null;
+                return {
+                  id: model.id,
+                  name: typeof model.name === 'string' && model.name.length > 0 ? model.name : model.id,
+                  description: typeof model.description === 'string' ? model.description : '',
+                  reasoning: normalizeReasoningMeta(model.reasoning),
+                };
+              })
+              .filter((model): model is JudgeCatalogModel => model !== null);
+            if (models.length === 0) return null;
+            return {
+              id: group.id,
+              name: typeof group.name === 'string' && group.name.length > 0 ? group.name : group.id,
+              models,
+            };
+          })
+          .filter((group): group is JudgeCatalogGroup => group !== null);
+        return {
+          groups,
+          defaultSelection: normalizeModelSelection(rawCatalog.default) ?? defaultFromAgent,
+          failures: Array.isArray(rawCatalog.failures)
+            ? rawCatalog.failures.filter(isRecord).map((failure) => ({
+                id: String(failure.id ?? ''),
+                name: String(failure.name ?? failure.id ?? ''),
+                message: String(failure.message ?? ''),
+              }))
+            : [],
+          catalogError: '',
+        };
+      }
+    } catch (error) {
+      catalogErr = describeError(error);
+    }
+  }
+  const llm = typeof deps.getLlm === 'function' ? safeInvoke(deps.getLlm, null) : null;
+  if (isRecord(llm) && typeof llm.listProviders === 'function' && typeof llm.listModels === 'function') {
+    try {
+      const rawProviders: unknown = await (llm.listProviders as () => unknown)();
+      const groups: JudgeCatalogGroup[] = [];
+      const failures: JudgeCatalogFailure[] = [];
+      for (const provider of Array.isArray(rawProviders) ? rawProviders : []) {
+        if (!isRecord(provider) || typeof provider.id !== 'string' || provider.id.length === 0) continue;
+        const providerId = provider.id;
+        const providerName =
+          typeof provider.name === 'string' && provider.name.length > 0 ? provider.name : providerId;
+        try {
+          const rawModels: unknown = await (llm.listModels as (id: string) => unknown)(providerId);
+          if (Array.isArray(rawModels) && rawModels.length > 0) {
+            const entries: JudgeCatalogModel[] = [];
+            for (const model of rawModels) {
+              if (!isRecord(model) || typeof model.id !== 'string' || model.id.length === 0) continue;
+              const modelId = model.id;
+              let reasoning: JudgeReasoningMeta | null = null;
+              if (typeof llm.resolveModelInfo === 'function') {
+                const resolved = await safeAsyncInvoke(() =>
+                  (llm.resolveModelInfo as (p: string, m: string) => unknown)(providerId, modelId),
+                );
+                if (isRecord(resolved)) reasoning = normalizeReasoningMeta(resolved.reasoning);
+              }
+              entries.push({
+                id: modelId,
+                name: typeof model.name === 'string' && model.name.length > 0 ? model.name : modelId,
+                description: typeof model.description === 'string' ? model.description : '',
+                reasoning,
+              });
+            }
+            if (entries.length > 0) {
+              groups.push({ id: providerId, name: providerName, models: entries });
+            }
+          }
+        } catch (error) {
+          failures.push({ id: providerId, name: providerName, message: describeError(error) });
+        }
+      }
+      return { groups, defaultSelection: defaultFromAgent, failures, catalogError: '' };
+    } catch (error) {
+      catalogErr = catalogErr || describeError(error);
+    }
+  }
+  return {
+    groups: [],
+    defaultSelection: defaultFromAgent,
+    failures: [],
+    catalogError: catalogErr || 'DSH 模型目录服务暂不可用',
+  };
+}
+
+async function resolveEffectiveJudgeSelection(
+  settings: ExternalJudgeSettings | null,
+  deps: JudgeCatalogDeps = {},
+): Promise<ModelSelection | null> {
+  if (settings?.selection) return settings.selection;
+  if (typeof deps.getModelSelection === 'function') {
+    const current = normalizeModelSelection(safeInvoke(deps.getModelSelection, null));
+    if (current) return current;
+  }
+  const catalog = await buildJudgeModelCatalog(deps);
+  return catalog.defaultSelection;
+}
+
+function publicExternalJudgeSettings(
+  settings: ExternalJudgeSettings,
+  catalog: Partial<JudgeModelCatalog> = {},
+): ExternalJudgeSettingsView {
+  const groups = Array.isArray(catalog.groups) ? catalog.groups : [];
+  const defaultSelection = normalizeModelSelection(catalog.defaultSelection);
+  return {
+    useExternalJudge: settings.useExternalJudge === true,
+    selection: settings.selection ?? null,
+    defaultSelection,
+    effectiveSelection: settings.selection ?? defaultSelection,
+    groups,
+    failures: Array.isArray(catalog.failures) ? catalog.failures : [],
+    catalogError: typeof catalog.catalogError === 'string' ? catalog.catalogError : '',
   };
 }
 
@@ -554,9 +790,7 @@ export function readExternalJudgeSettings(workbenchDir: string): ExternalJudgeSe
     if (!isRecord(raw)) return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
     return {
       useExternalJudge: raw.use_external_judge === true,
-      baseUrl: typeof raw.base_url === 'string' ? raw.base_url.trim() : '',
-      model: typeof raw.model === 'string' ? raw.model.trim() : '',
-      apiKey: typeof raw.api_key === 'string' ? raw.api_key.trim() : '',
+      selection: normalizeModelSelection(raw.model_selection),
     };
   } catch {
     return { ...DEFAULT_EXTERNAL_JUDGE_SETTINGS };
@@ -566,9 +800,7 @@ export function readExternalJudgeSettings(workbenchDir: string): ExternalJudgeSe
 export function loadExternalJudgeSettings(workbenchDir: string): ExternalJudgeSettings | null {
   const settings = readExternalJudgeSettings(workbenchDir);
   if (!settings.useExternalJudge) return null;
-  const baseUrl = normalizeJudgeBaseUrl(settings.baseUrl);
-  if (!baseUrl.ok || settings.model.length === 0 || settings.apiKey.length === 0) return null;
-  return { ...settings, baseUrl: baseUrl.value };
+  return settings;
 }
 
 export function writeExternalJudgeSettings(
@@ -582,10 +814,8 @@ export function writeExternalJudgeSettings(
   const temp = path.join(dir, `.judge-settings.${process.pid}.${randomUUID()}.tmp`);
   const document = {
     spec_version: '0.1.0',
-    use_external_judge: settings.useExternalJudge,
-    base_url: settings.baseUrl,
-    model: settings.model,
-    api_key: settings.apiKey,
+    use_external_judge: settings.useExternalJudge === true,
+    model_selection: normalizeModelSelection(settings.selection),
     updated_at: updatedAt,
   };
   writeFileSync(temp, `${JSON.stringify(document, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
@@ -601,141 +831,258 @@ export function writeExternalJudgeSettings(
   }
 }
 
-export async function probeExternalJudge(
-  settings: { baseUrl: string; model: string; apiKey: string },
-  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
-): Promise<JudgeProbeResult> {
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? JUDGE_PROBE_TIMEOUT_MS;
-  const baseUrl = normalizeJudgeBaseUrl(settings.baseUrl);
-  if (!baseUrl.ok) return { ok: false, message: 'URL 不是有效的 http(s) 地址' };
-  let host: string;
-  try {
-    host = new URL(baseUrl.value).host;
-  } catch {
-    host = '';
+async function callDshModelText(
+  llm: DshLlmLike,
+  selection: ModelSelection,
+  input: { system?: string; user: string; suffix?: string; maxTokens?: number },
+  options: { timeoutMs?: number } = {},
+): Promise<{ text: string; finish: Record<string, unknown> | null }> {
+  if (!llm || typeof llm.stream !== 'function') {
+    throw new Error('DSH 模型服务（ctx.llm）不可用');
   }
+  const timeoutMs =
+    Number.isFinite(options.timeoutMs) && (options.timeoutMs as number) > 0
+      ? (options.timeoutMs as number)
+      : JUDGE_CALL_TIMEOUT_MS;
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, timeoutMs);
-  try {
-    let response: Response;
+  const runOnce = async (effort: string | undefined): Promise<{ text: string; finish: Record<string, unknown> | null }> => {
+    let text = '';
+    let finish: Record<string, unknown> | null = null;
     try {
-      response = await fetchImpl(`${baseUrl.value}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${settings.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: settings.model,
-          temperature: 0,
-          max_tokens: 16,
-          messages: [
-            { role: 'system', content: 'You are a connectivity probe. Reply with OK.' },
-            { role: 'user', content: 'ping' },
-          ],
-        }),
+      const stream = llm.stream({
+        provider: selection.provider,
+        model: selection.model,
+        ...(effort !== undefined ? { reasoningEffort: effort } : {}),
+        ...(input.system ? { system: input.system } : {}),
+        messages: [{ role: 'user', content: [{ type: 'text', text: `${input.user}${input.suffix ?? ''}` }] }],
+        maxTokens: input.maxTokens,
         signal: controller.signal,
       });
+      for await (const chunk of stream) {
+        if (!isRecord(chunk)) continue;
+        if (chunk.type === 'text-delta' && typeof chunk.text === 'string') text += chunk.text;
+        else if (chunk.type === 'finish') finish = isRecord(chunk.reason) ? chunk.reason : null;
+      }
     } catch (error) {
-      const message = timedOut ? `请求超时（${timeoutMs}ms）` : `网络请求失败：${describeError(error)}`;
-      return { ok: false, message, ...(host.length > 0 ? { host } : {}) };
+      if (timedOut || controller.signal.aborted) {
+        throw Object.assign(new Error(`请求超时（${timeoutMs}ms）`), { code: 'JUDGE_TIMEOUT' });
+      }
+      throw error;
     }
-    const text = await response.text().catch(() => '');
-    if (!response.ok) {
-      const detail = text.replace(/\s+/g, ' ').trim().slice(0, 200);
-      return {
-        ok: false,
-        status: response.status,
-        message: `HTTP ${String(response.status)}${detail.length > 0 ? `：${detail}` : ''}`,
-        ...(host.length > 0 ? { host } : {}),
-      };
+    if (finish && (finish.kind === 'error' || finish.kind === 'aborted')) {
+      const failure = isRecord(finish.failure) ? finish.failure : {};
+      const detail =
+        typeof failure.message === 'string' && failure.message.length > 0
+          ? failure.message
+          : `模型调用中断：${String(finish.kind)}`;
+      throw Object.assign(new Error(timedOut ? `请求超时（${timeoutMs}ms）` : detail), {
+        code: timedOut ? 'JUDGE_TIMEOUT' : String(failure.code || ''),
+      });
     }
-    let payload: unknown;
+    if (controller.signal.aborted) {
+      throw Object.assign(new Error(timedOut ? `请求超时（${timeoutMs}ms）` : '模型请求已取消'), {
+        code: timedOut ? 'JUDGE_TIMEOUT' : 'ABORTED',
+      });
+    }
+    return { text, finish };
+  };
+  try {
+    const effort =
+      typeof selection.reasoningEffort === 'string' && selection.reasoningEffort.length > 0
+        ? selection.reasoningEffort
+        : undefined;
     try {
-      payload = JSON.parse(text) as unknown;
-    } catch {
-      return {
-        ok: false,
-        status: response.status,
-        message: '接口返回的不是有效 JSON',
-        ...(host.length > 0 ? { host } : {}),
-      };
+      return await runOnce(effort);
+    } catch (error) {
+      const code = (error as { code?: unknown } | null)?.code;
+      if (
+        effort !== undefined &&
+        (code === 'UNSUPPORTED_REASONING_EFFORT' || /does not support reasoning effort/i.test(describeError(error)))
+      ) {
+        return await runOnce(undefined);
+      }
+      throw error;
     }
-    if (!isRecord(payload) || !Array.isArray(payload.choices) || payload.choices.length === 0) {
-      return {
-        ok: false,
-        status: response.status,
-        message: '接口响应缺少 choices',
-        ...(host.length > 0 ? { host } : {}),
-      };
-    }
-    return {
-      ok: true,
-      status: response.status,
-      message: `model=${settings.model}${host.length > 0 ? ` host=${host}` : ''}`,
-      ...(host.length > 0 ? { host } : {}),
-    };
   } finally {
     clearTimeout(timer);
   }
 }
 
-function parseJudgeSettingsSave(
+export async function probeExternalJudge(
+  settings: unknown,
+  options: { llm?: unknown; getLlm?: () => unknown; timeoutMs?: number } = {},
+): Promise<JudgeProbeResult> {
+  const selection = normalizeModelSelection(
+    isRecord(settings) && 'selection' in settings ? settings.selection : settings,
+  );
+  if (!selection) return { ok: false, message: '未指定有效的 DSH 模型' };
+  const llm = options.llm ?? (typeof options.getLlm === 'function' ? safeInvoke(options.getLlm, null) : null);
+  if (!isRecord(llm) || typeof llm.stream !== 'function') {
+    return { ok: false, message: 'DSH 模型服务（ctx.llm）不可用' };
+  }
+  const timeoutMs = options.timeoutMs ?? JUDGE_PROBE_TIMEOUT_MS;
+  try {
+    const out = await callDshModelText(
+      llm as unknown as DshLlmLike,
+      selection,
+      {
+        system: 'You are a connectivity probe. Reply with OK.',
+        user: 'ping',
+        maxTokens: JUDGE_PROBE_MAX_TOKENS,
+      },
+      { timeoutMs },
+    );
+    const reply = out.text.trim();
+    if (reply.length === 0) {
+      return { ok: false, message: '模型未返回有效内容（可能输出被截断或仅包含推理内容）' };
+    }
+    return {
+      ok: true,
+      status: 200,
+      message: `${selection.provider}/${selection.model} · reply=${reply.slice(0, 60)}`,
+      host: selection.provider,
+    };
+  } catch (error) {
+    return { ok: false, message: describeError(error) };
+  }
+}
+
+export async function runDshJudgeForRequest(
+  llm: DshLlmLike,
+  selection: ModelSelection,
+  judgeRequest: unknown,
+  options: { timeoutMs?: number } = {},
+): Promise<DshJudgeJudgment> {
+  const timeoutMs = options.timeoutMs ?? JUDGE_CALL_TIMEOUT_MS;
+  const judgment = await runJudgeRoundTrip({
+    request: judgeRequest,
+    model: `${selection.provider}/${selection.model}`,
+    maxTokens: JUDGE_MAX_TOKENS,
+    callModel: async ({ system, user, suffix, maxTokens }) => {
+      const out = await callDshModelText(
+        llm,
+        selection,
+        { system, user, suffix, maxTokens },
+        { timeoutMs },
+      );
+      return out.text;
+    },
+  });
+  return {
+    result: judgment.result === 'FAILED' ? 'FAIL' : judgment.result,
+    reason: judgment.reason,
+    evidence_refs: judgment.evidence_refs,
+    evidence_digest: judgment.evidence_digest,
+    model: judgment.model,
+  };
+}
+
+type ParseJudgeSettingsSaveResult =
+  | {
+      ok: true;
+      value: ExternalJudgeSettings;
+      effectiveSelection: ModelSelection | null;
+      catalog: JudgeModelCatalog | null;
+    }
+  | { ok: false; code: string; message: string; status?: number };
+
+async function parseJudgeSettingsSave(
   raw: unknown,
   existing: ExternalJudgeSettings,
-): { ok: true; value: ExternalJudgeSettings } | { ok: false; code: string; message: string } {
+  deps: JudgeCatalogDeps = {},
+): Promise<ParseJudgeSettingsSaveResult> {
   if (!isRecord(raw) || typeof raw.useExternalJudge !== 'boolean') {
     return { ok: false, code: 'invalid-request', message: 'settings.useExternalJudge must be a boolean' };
   }
   if (!raw.useExternalJudge) {
     return {
       ok: true,
-      value: {
-        useExternalJudge: false,
-        baseUrl: existing.baseUrl,
-        model: existing.model,
-        apiKey: existing.apiKey,
-      },
+      value: { useExternalJudge: false, selection: existing.selection },
+      effectiveSelection: null,
+      catalog: null,
     };
   }
-  const rawBaseUrl = typeof raw.baseUrl === 'string' ? raw.baseUrl.trim() : '';
-  const rawModel = typeof raw.model === 'string' ? raw.model.trim() : '';
-  const rawApiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '';
-  const apiKey = rawApiKey.length > 0 ? rawApiKey : existing.apiKey;
-  const baseUrl = normalizeJudgeBaseUrl(rawBaseUrl.length > 0 ? rawBaseUrl : existing.baseUrl);
-  if (!baseUrl.ok) {
-    return { ok: false, code: 'invalid-url', message: 'URL must be a valid http(s) URL without credentials' };
+  const rawSel = raw.selection !== undefined ? raw.selection : raw.modelSelection;
+  let selection: ModelSelection | null = null;
+  if (rawSel !== undefined && rawSel !== null && rawSel !== '') {
+    selection = normalizeModelSelection(rawSel);
+    if (!selection) {
+      return {
+        ok: false,
+        code: 'invalid-request',
+        message: 'selection must be { provider, model, reasoningEffort? } or null',
+      };
+    }
   }
-  const model = rawModel.length > 0 ? rawModel : existing.model;
-  if (model.length === 0) return { ok: false, code: 'missing-model', message: 'model is required' };
-  if (apiKey.length === 0) return { ok: false, code: 'missing-api-key', message: 'API key is required' };
-  if (/[\r\n]/.test(apiKey)) return { ok: false, code: 'invalid-api-key', message: 'API key must be a single line' };
-  return {
-    ok: true,
-    value: { useExternalJudge: true, baseUrl: baseUrl.value, model, apiKey },
-  };
+  const catalog = await buildJudgeModelCatalog(deps);
+  if (selection) {
+    if (catalog.groups.length === 0 && catalog.catalogError) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'catalog-unavailable',
+        message: `暂时无法读取 DSH 可选模型列表：${catalog.catalogError}`,
+      };
+    }
+    const found = catalogModelInGroups(catalog.groups, selection);
+    if (!found) {
+      return {
+        ok: false,
+        code: 'model-not-found',
+        message: `所选模型不在 DSH 当前可选模型列表中：${selection.provider}/${selection.model}`,
+      };
+    }
+    if (selection.reasoningEffort) {
+      const efforts = found.reasoning !== null && Array.isArray(found.reasoning.efforts) ? found.reasoning.efforts : [];
+      if (!efforts.some((item) => item.id === selection.reasoningEffort)) {
+        return {
+          ok: false,
+          code: 'invalid-request',
+          message: `所选推理强度不适用于该模型：${selection.reasoningEffort}`,
+        };
+      }
+    }
+  }
+  const effectiveSelection = selection ?? catalog.defaultSelection;
+  if (!effectiveSelection) {
+    return {
+      ok: false,
+      code: 'missing-model',
+      message: '未找到 DSH 默认模型，请先显式选择符验模型或在 DSH 设置中配置默认模型',
+    };
+  }
+  return { ok: true, value: { useExternalJudge: true, selection }, effectiveSelection, catalog };
 }
 
 export interface AssaySettingsHandlerOptions {
   runtime?: DshRuntime;
   workbenchDir?: string;
   now?: () => string;
-  fetchImpl?: typeof fetch;
   probeTimeoutMs?: number;
+  getLlm?: () => unknown;
+  getModelController?: () => unknown;
+  getModelSelection?: () => unknown;
 }
 
 export function createAssaySettingsHandler(
-  options: AssaySettingsHandlerOptions,
+  options: AssaySettingsHandlerOptions = {},
 ): (request: WorkbenchHttpRequest) => Promise<Response> {
   const workbenchDir = path.resolve(
     options.workbenchDir ?? options.runtime?.workbenchDir ?? resolveWorkbenchDir(),
   );
   const now = options.now ?? options.runtime?.now ?? (() => new Date().toISOString());
+  const deps: JudgeCatalogDeps = {
+    getLlm: options.getLlm ?? options.runtime?.getLlm,
+    getModelController: options.getModelController ?? options.runtime?.getModelController,
+    getModelSelection: options.getModelSelection ?? options.runtime?.getModelSelection,
+  };
+  const resolveLlm = (): unknown =>
+    typeof deps.getLlm === 'function' ? safeInvoke(deps.getLlm, null) : null;
   return async (request: WorkbenchHttpRequest): Promise<Response> => {
     if (typeof request?.method === 'string' && request.method.toUpperCase() !== 'POST') {
       return workbenchErrorResponse(405, 'method-not-allowed', 'only POST is supported');
@@ -753,26 +1100,25 @@ export function createAssaySettingsHandler(
       return workbenchErrorResponse(400, 'invalid-request', 'request body must be a JSON object');
     }
     if (rawBody.action === 'load') {
+      const settings = readExternalJudgeSettings(workbenchDir);
+      const catalog = await buildJudgeModelCatalog(deps);
       return workbenchJsonResponse(200, {
         ok: true,
-        value: publicExternalJudgeSettings(readExternalJudgeSettings(workbenchDir)),
+        value: publicExternalJudgeSettings(settings, catalog),
       });
     }
     if (rawBody.action !== 'save') {
       return workbenchErrorResponse(400, 'invalid-request', 'action must be "load" or "save"');
     }
-    const parsed = parseJudgeSettingsSave(rawBody.settings, readExternalJudgeSettings(workbenchDir));
-    if (!parsed.ok) return workbenchErrorResponse(400, parsed.code, parsed.message);
+    const parsed = await parseJudgeSettingsSave(rawBody.settings, readExternalJudgeSettings(workbenchDir), deps);
+    if (!parsed.ok) return workbenchErrorResponse(parsed.status ?? 400, parsed.code, parsed.message);
     const next = parsed.value;
     let connectivity: { ok: true; detail: string } | undefined;
     if (next.useExternalJudge) {
-      const probe = await probeExternalJudge(
-        { baseUrl: next.baseUrl, model: next.model, apiKey: next.apiKey },
-        {
-          ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
-          ...(options.probeTimeoutMs === undefined ? {} : { timeoutMs: options.probeTimeoutMs }),
-        },
-      );
+      const probe = await probeExternalJudge(parsed.effectiveSelection, {
+        llm: resolveLlm(),
+        ...(options.probeTimeoutMs === undefined ? {} : { timeoutMs: options.probeTimeoutMs }),
+      });
       if (!probe.ok) return workbenchErrorResponse(400, 'connectivity-failed', probe.message);
       connectivity = { ok: true, detail: probe.message };
     }
@@ -781,9 +1127,10 @@ export function createAssaySettingsHandler(
     } catch (error) {
       return workbenchErrorResponse(500, 'save-failed', describeError(error));
     }
+    const catalog = parsed.catalog ?? (await buildJudgeModelCatalog(deps));
     return workbenchJsonResponse(200, {
       ok: true,
-      value: publicExternalJudgeSettings(next),
+      value: publicExternalJudgeSettings(next, catalog),
       ...(connectivity === undefined ? {} : { connectivity }),
     });
   };
@@ -804,78 +1151,36 @@ function registerSessionProject(runtime: DshRuntime, config: DshConfig, cwd: str
   }
 }
 
-function quoteWindowsArg(value: string): string {
-  return /[\s"]/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
-}
-
-function runProcess(
-  command: string[],
-  cwd: string,
-  inputText: string | null,
-  timeoutMs: number,
-): Promise<AssayProcessResult> {
-  return new Promise((resolve) => {
-    const [bin, ...args] = command;
-    if (!bin) {
-      resolve({ code: null, stdout: '', stderr: '', error: 'empty Assay command' });
-      return;
-    }
-    let child;
-    try {
-      const needsCmdShim = process.platform === 'win32' && bin !== 'node' && !/\.exe$/i.test(bin);
-      if (needsCmdShim) {
-        const line = [bin, ...args].map(quoteWindowsArg).join(' ');
-        child = spawn(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', line], {
-          cwd,
-          stdio: ['pipe', 'pipe', 'pipe'],
-          windowsHide: true,
-        });
-      } else {
-        child = spawn(bin, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-      }
-    } catch (error) {
-      resolve({ code: null, stdout: '', stderr: '', error: describeError(error) });
-      return;
-    }
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    const finish = (result: AssayProcessResult): void => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(result);
-    };
-    const timer = setTimeout(() => {
-      try {
-        child.kill();
-      } catch {
-        // Best-effort kill; the settled guard keeps the first result.
-      }
-      finish({ code: null, stdout, stderr, error: `timeout after ${timeoutMs}ms` });
-    }, timeoutMs);
-    child.stdout?.on('data', (chunk: Buffer | string) => {
-      stdout += String(chunk);
-    });
-    child.stderr?.on('data', (chunk: Buffer | string) => {
-      stderr += String(chunk);
-    });
-    child.once('error', (error: Error) => {
-      finish({ code: null, stdout, stderr, error: error.message });
-    });
-    child.once('close', (code: number | null) => {
-      finish({ code, stdout, stderr });
-    });
-    try {
-      child.stdin?.end(inputText ?? undefined);
-    } catch {
-      // A process that exits before reading stdin still settles via close/error.
-    }
+/**
+ * Resolve the Assay CLI for a DSH project config: explicit project config
+ * override first, then the CLI bundled with this plugin (pinned dependency),
+ * then `assay` on PATH. Returns null when none is available.
+ */
+export function resolveDshAssayCli(
+  config: Pick<DshConfig, 'assay_cli' | 'assay_command' | 'node' | 'project_root'>,
+  options: { adapterDir?: string; env?: NodeJS.ProcessEnv } = {},
+): ResolvedAssayCli | null {
+  const override =
+    config.assay_cli.length > 0 || config.assay_command !== null
+      ? { assay_cli: config.assay_cli, assay_command: config.assay_command, node: config.node }
+      : null;
+  return resolveAssayCli({
+    projectRoot: config.project_root,
+    hostId: HOST,
+    projectConfig: override ?? {},
+    ...(options.adapterDir === undefined ? {} : { adapterDir: options.adapterDir }),
+    ...(options.env === undefined ? {} : { env: options.env }),
   });
 }
 
 export function createNodeRuntime(
-  options: Partial<DshRuntime> & { explicitConfigPath?: string; workbenchDir?: string; dshHome?: string } = {},
+  options: Partial<DshRuntime> & {
+    explicitConfigPath?: string;
+    workbenchDir?: string;
+    dshHome?: string;
+    adapterDir?: string;
+    env?: NodeJS.ProcessEnv;
+  } = {},
 ): DshRuntime {
   const logger = options.logger ?? defaultLogger();
   const workbenchDir =
@@ -889,17 +1194,33 @@ export function createNodeRuntime(
       ((cwd) => loadDshConfig(cwd, explicitConfigPath, logger)),
     runAssay:
       options.runAssay ??
-      ((config, args, inputText, runOptions) => {
-        const prefix = config.assay_command ?? [config.node, config.assay_cli];
-        return runProcess(
-          [...prefix, ...args],
-          config.project_root,
-          inputText ?? null,
-          runOptions?.timeoutMs ?? config.timeout_seconds * 1000,
-        );
+      (async (config, args, inputText, runOptions) => {
+        const cli = resolveDshAssayCli(config, {
+          ...(options.adapterDir === undefined ? {} : { adapterDir: options.adapterDir }),
+          ...(options.env === undefined ? {} : { env: options.env }),
+        });
+        if (cli === null) {
+          return {
+            code: null,
+            stdout: '',
+            stderr: '',
+            error:
+              'Assay CLI not found: set assay_cli/assay_command in .assay/deepseek-harness.json, install the plugin dependency, or put assay on PATH',
+          };
+        }
+        return runAssayCli(cli, args, {
+          cwd: config.project_root,
+          ...(inputText === undefined || inputText === null ? {} : { inputText }),
+          timeoutMs: runOptions?.timeoutMs ?? config.timeout_seconds * 1000,
+          ...(options.env === undefined ? {} : { env: options.env }),
+        });
       }),
     logger,
     workbenchDir,
+    getLlm: options.getLlm ?? (() => undefined),
+    getModelController: options.getModelController ?? (() => undefined),
+    getModelSelection: options.getModelSelection ?? (() => null),
+    ...(options.judgeTimeoutMs === undefined ? {} : { judgeTimeoutMs: options.judgeTimeoutMs }),
     ...(explicitConfigPath === undefined ? {} : { explicitConfigPath }),
   };
 }
@@ -1235,6 +1556,12 @@ async function runGate(
     runtime.logger.warn(`Assay: gate tool error (exit ${String(result.code)}), 未强制/未验证`);
     return null;
   }
+  if (!isProtocolCompatible(parsed)) {
+    runtime.logger.warn(
+      `Assay: gate response protocol ${String(parsed.protocol_version ?? '<none>')} is incompatible with host bridge ${HOST_PROTOCOL_VERSION}; 未强制/未验证`,
+    );
+    return null;
+  }
   return parsed as GateResponse;
 }
 
@@ -1261,7 +1588,67 @@ function rememberAnswerSkip(config: DshConfig, code: string, reason: string): vo
   });
 }
 
-async function runAnswerGate(
+type InvokeAnswerVerifyResult =
+  | { ok: true; parsed: Record<string, unknown> }
+  | { ok: false; code: string; reason: string; cachedSkip: boolean };
+
+async function invokeAnswerVerifyCli(
+  runtime: DshRuntime,
+  config: DshConfig,
+  payload: Record<string, unknown>,
+  timeoutMs: number,
+): Promise<InvokeAnswerVerifyResult> {
+  let result: AssayProcessResult;
+  try {
+    result = await runtime.runAssay(
+      config,
+      ['answer', 'verify', '--workspace', config.workspace, '--json', '--optional'],
+      JSON.stringify(payload),
+      { timeoutMs },
+    );
+  } catch (error) {
+    return { ok: false, code: 'CLI_UNAVAILABLE', reason: describeError(error), cachedSkip: true };
+  }
+  if (result.error) {
+    const code = /timeout/i.test(result.error) ? 'CLI_TIMEOUT' : 'CLI_UNAVAILABLE';
+    return { ok: false, code, reason: result.error, cachedSkip: true };
+  }
+  if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    return {
+      ok: false,
+      code: 'CLI_UNAVAILABLE',
+      reason: detail.length > 0 ? detail : `answer verification exited with code ${String(result.code)}`,
+      cachedSkip: true,
+    };
+  }
+  const parsed = parseLastJsonLine(result.stdout);
+  if (!isRecord(parsed)) {
+    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
+    return {
+      ok: false,
+      code: 'CLI_UNAVAILABLE',
+      reason: detail.length > 0 ? detail : 'answer verification produced no JSON',
+      cachedSkip: true,
+    };
+  }
+  if (!isProtocolCompatible(parsed)) {
+    return {
+      ok: false,
+      code: 'PROTOCOL_INCOMPATIBLE',
+      reason: `answer verify protocol ${String(parsed.protocol_version ?? '<none>')} is incompatible with host bridge ${HOST_PROTOCOL_VERSION}`,
+      cachedSkip: false,
+    };
+  }
+  if (typeof parsed.status === 'string' && parsed.status.toUpperCase() === 'SKIPPED') {
+    const code = typeof parsed.code === 'string' && parsed.code.length > 0 ? parsed.code : 'SKIPPED';
+    const reason = typeof parsed.reason === 'string' && parsed.reason.length > 0 ? parsed.reason : code;
+    return { ok: false, code, reason, cachedSkip: true };
+  }
+  return { ok: true, parsed };
+}
+
+export async function runAnswerGate(
   runtime: DshRuntime,
   config: DshConfig,
   question: string,
@@ -1278,68 +1665,66 @@ async function runAnswerGate(
     }
     answerGateSkipCache.delete(cacheKey);
   }
-  const externalJudge = runtime.workbenchDir === undefined ? null : loadExternalJudgeSettings(runtime.workbenchDir);
-  const payload: Record<string, unknown> = {
-    question,
-    answer,
-    completion_request_id: completionRequestId,
-    ...(externalJudge === null
-      ? {}
-      : {
-          judge: {
-            provider: 'openai-compatible',
-            base_url: externalJudge.baseUrl,
-            model: externalJudge.model,
-            api_key: externalJudge.apiKey,
-          },
-        }),
-  };
+  const dshJudgeSettings = runtime.workbenchDir === undefined ? null : loadExternalJudgeSettings(runtime.workbenchDir);
   const configuredTimeout = config.answer_verify_timeout_seconds;
   const timeoutMs =
     (Number.isFinite(configuredTimeout) && configuredTimeout > 0
       ? configuredTimeout
       : DEFAULT_ANSWER_VERIFY_TIMEOUT_SECONDS) * 1000;
-  let result: AssayProcessResult;
-  try {
-    result = await runtime.runAssay(
+  const basePayload: Record<string, unknown> = {
+    question,
+    answer,
+    completion_request_id: completionRequestId,
+  };
+  const handleCliFailure = (failure: Extract<InvokeAnswerVerifyResult, { ok: false }>): Record<string, unknown> => {
+    if (failure.cachedSkip) rememberAnswerSkip(config, failure.code, failure.reason);
+    runtime.logger.warn(`Assay: answer verification skipped (${failure.code}), 未验证: ${failure.reason}`);
+    return answerSkippedRecord(failure.code, failure.reason);
+  };
+  const first = await invokeAnswerVerifyCli(runtime, config, basePayload, timeoutMs);
+  if (!first.ok) return handleCliFailure(first);
+  let parsed = first.parsed;
+  if (parsed.status === 'JUDGE_REQUIRED' && dshJudgeSettings !== null) {
+    const judgeDeps: JudgeCatalogDeps = {
+      getLlm: () => (typeof runtime.getLlm === 'function' ? runtime.getLlm() : undefined),
+      getModelController: () =>
+        typeof runtime.getModelController === 'function' ? runtime.getModelController() : undefined,
+      getModelSelection: () =>
+        typeof runtime.getModelSelection === 'function' ? runtime.getModelSelection() : null,
+    };
+    const llm = safeInvoke(judgeDeps.getLlm as () => unknown, null);
+    const selection = await safeAsyncInvoke(() => resolveEffectiveJudgeSelection(dshJudgeSettings, judgeDeps));
+    if (!llm || !selection) {
+      const code = !llm ? 'JUDGE_SERVICE_UNAVAILABLE' : 'JUDGE_MODEL_MISSING';
+      const reason = !llm
+        ? 'DSH 模型服务（ctx.llm）不可用'
+        : '未找到可用的 DSH 符验模型或默认模型';
+      runtime.logger.warn(`Assay: DSH judge unavailable (${code}), 未验证: ${reason}`);
+      return answerSkippedRecord(code, reason);
+    }
+    let judgment: DshJudgeJudgment;
+    try {
+      judgment = await runDshJudgeForRequest(
+        llm as DshLlmLike,
+        selection,
+        parsed.judge_request,
+        { ...(runtime.judgeTimeoutMs === undefined ? {} : { timeoutMs: runtime.judgeTimeoutMs }) },
+      );
+    } catch (error) {
+      const reason = describeError(error);
+      runtime.logger.warn(
+        `Assay: DSH judge model call failed (${selection.provider}/${selection.model}), 未验证: ${reason}`,
+      );
+      return answerSkippedRecord('JUDGE_CALL_FAILED', reason);
+    }
+    const second = await invokeAnswerVerifyCli(
+      runtime,
       config,
-      ['answer', 'verify', '--workspace', config.workspace, '--json', '--optional'],
-      JSON.stringify(payload),
-      { timeoutMs },
+      { ...basePayload, judgment },
+      timeoutMs,
     );
-  } catch (error) {
-    const reason = describeError(error);
-    rememberAnswerSkip(config, 'CLI_UNAVAILABLE', reason);
-    runtime.logger.warn(`Assay: answer verification unavailable, skipped (未验证): ${reason}`);
-    return answerSkippedRecord('CLI_UNAVAILABLE', reason);
-  }
-  if (result.error) {
-    const code = /timeout/i.test(result.error) ? 'CLI_TIMEOUT' : 'CLI_UNAVAILABLE';
-    rememberAnswerSkip(config, code, result.error);
-    runtime.logger.warn(`Assay: answer verification unavailable (${code}), skipped (未验证): ${result.error}`);
-    return answerSkippedRecord(code, result.error);
-  }
-  if (result.code !== 0 && result.code !== 1 && result.code !== 2) {
-    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
-    const reason = detail.length > 0 ? detail : `answer verification exited with code ${String(result.code)}`;
-    rememberAnswerSkip(config, 'CLI_UNAVAILABLE', reason);
-    runtime.logger.warn(`Assay: answer verification unavailable (exit ${String(result.code)}), skipped (未验证): ${reason}`);
-    return answerSkippedRecord('CLI_UNAVAILABLE', reason);
-  }
-  const parsed = parseLastJsonLine(result.stdout);
-  if (!isRecord(parsed)) {
-    const detail = (result.stderr || result.stdout).trim().slice(0, 300);
-    const reason = detail.length > 0 ? detail : 'answer verification produced no JSON';
-    rememberAnswerSkip(config, 'CLI_UNAVAILABLE', reason);
-    runtime.logger.warn(`Assay: answer verification produced no JSON, skipped (未验证): ${reason}`);
-    return answerSkippedRecord('CLI_UNAVAILABLE', reason);
-  }
-  if (typeof parsed.status === 'string' && parsed.status.toUpperCase() === 'SKIPPED') {
-    const code = typeof parsed.code === 'string' && parsed.code.length > 0 ? parsed.code : 'SKIPPED';
-    const reason = typeof parsed.reason === 'string' && parsed.reason.length > 0 ? parsed.reason : code;
-    rememberAnswerSkip(config, code, reason);
-    runtime.logger.warn(`Assay: answer verification skipped (${code}), 未验证: ${reason}`);
-    return answerSkippedRecord(code, reason);
+    if (!second.ok) return handleCliFailure(second);
+    parsed = second.parsed;
   }
   answerGateSkipCache.delete(cacheKey);
   if (parsed.status === 'JUDGE_REQUIRED') {
@@ -2171,7 +2556,20 @@ async function queryWorkbenchProject(
       data: null,
     };
   }
-  const payload = parseCliWorkbenchPayload(parseLastJsonLine(result.stdout));
+  const parsedPayload = parseLastJsonLine(result.stdout);
+  if (isRecord(parsedPayload) && !isProtocolCompatible(parsedPayload)) {
+    return {
+      root: project.root,
+      name: project.name,
+      ok: false,
+      error: {
+        code: 'PROTOCOL_INCOMPATIBLE',
+        message: `workbench query protocol ${String(parsedPayload.protocol_version ?? '<none>')} is incompatible with host bridge ${HOST_PROTOCOL_VERSION}`,
+      },
+      data: null,
+    };
+  }
+  const payload = parseCliWorkbenchPayload(parsedPayload);
   if (payload === null) {
     return {
       root: project.root,
@@ -2576,9 +2974,29 @@ export function apply(ctx: CordisContextLike, config: DshPluginConfig = {}): voi
     ...(config.workbench_dir === undefined ? {} : { workbenchDir: config.workbench_dir }),
     ...(config.dsh_home === undefined ? {} : { dshHome: config.dsh_home }),
   });
+  const getHostService = (serviceName: string): unknown => {
+    try {
+      if (typeof ctx.get === 'function') {
+        const service = ctx.get(serviceName);
+        if (service !== undefined && service !== null) return service;
+      }
+      return (ctx as unknown as Record<string, unknown>)[serviceName];
+    } catch {
+      return safeInvoke(() => (ctx as unknown as Record<string, unknown>)[serviceName], undefined);
+    }
+  };
   const runtime = createNodeRuntime({
     ...(explicitConfigPath === undefined ? {} : { explicitConfigPath }),
     workbenchDir,
+    getLlm: () => getHostService('llm'),
+    getModelController: () => getHostService('modelController'),
+    getModelSelection: () => {
+      const service = getHostService('agentDefaultModel');
+      return isRecord(service) && typeof service.currentSelection === 'function'
+        ? (service.currentSelection as () => unknown)()
+        : null;
+    },
+    ...(config.judge_timeout_ms === undefined ? {} : { judgeTimeoutMs: config.judge_timeout_ms }),
   });
   const fallbackConfig = resolveApplyFallbackConfig(explicitConfigPath, runtime);
   const projectRoot = config.project_root ?? fallbackConfig?.project_root ?? null;

@@ -267,6 +267,7 @@ test('host setup --host deepseek-harness --write installs the Cordis plugin, con
   const pluginJs = await readFile(path.join(home, '.dsh/plugins/assay/index.js'), 'utf8');
   assert.match(pluginJs, /agent\/turn-stopping/);
   assert.match(pluginJs, /steer/);
+  assert.doesNotMatch(pluginJs, /from ['"]@assay\/adapter-runtime['"]/);
   const pluginClient = await readFile(path.join(home, '.dsh/plugins/assay/client.js'), 'utf8');
   assert.match(pluginClient, /__ModuleLoader__\.load/);
   assert.match(pluginClient, /id:\s*"assay-dsh-plugin"/);

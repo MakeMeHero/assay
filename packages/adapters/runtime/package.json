@@ -1,0 +1,10 @@
+{
+  "name": "@assay/adapter-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Shared Assay Host Bridge for host adapters: CLI resolution, JSON protocol client, judge round-trip and failure-closed verdict mapping",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}

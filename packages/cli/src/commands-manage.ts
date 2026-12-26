@@ -12,7 +12,9 @@ import { StorageError, Store } from '@assay/storage';
 import { loadConfig, findConfigPath, writeDefaultConfig, ConfigError, type ResolvedConfig } from './config.js';
 import { requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { describeConfig, printIssues, resolveWorkspace } from './support.js';
+import { protocolEnvelope } from './protocol.js';
 import {
+  cliPackageVersion,
   deepseekHarnessHome,
   expandPathTemplate,
   findHostSetupSpec,
@@ -40,9 +42,13 @@ export async function commandInit(cwd: string): Promise<number> {
 }
 
 export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<number> {
+  const json = parsed.booleans.has('json');
   const hostName = parsed.flags.get('host');
-  if (hostName) return await commandHostDoctor(cwd, hostName);
-  if (parsed.booleans.has('judge')) return await commandJudgeDoctor(cwd);
+  if (hostName) return await commandHostDoctor(cwd, hostName, json);
+  if (parsed.booleans.has('judge')) return await commandJudgeDoctor(cwd, json);
+  const out = (line: string): void => {
+    if (!json) process.stdout.write(line);
+  };
   let config: ResolvedConfig | null = null;
   let configError: string | null = null;
   try {
@@ -51,20 +57,23 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
     configError = error instanceof ConfigError ? error.message : String(error);
   }
 
-  process.stdout.write(`Assay doctor\n  node:     ${process.version}\n  platform: ${process.platform}/${process.arch}\n`);
-  if (config) process.stdout.write(`${describeConfig(config)}\n`);
-  else process.stdout.write(`  config:   FAIL (${configError ?? 'not found'})\n`);
+  out(`Assay doctor\n  node:     ${process.version}\n  platform: ${process.platform}/${process.arch}\n`);
+  if (config) out(`${describeConfig(config)}\n`);
+  else out(`  config:   FAIL (${configError ?? 'not found'})\n`);
 
   let databaseOk = false;
+  let databaseDetail = 'not checked (config unavailable)';
   if (config) {
     try {
       const store = new Store(config.database);
       const integrity = store.db.pragma('integrity_check', { simple: true });
       databaseOk = integrity === 'ok';
+      databaseDetail = databaseOk ? 'ok' : String(integrity);
       store.close();
-      process.stdout.write(`  database: ${databaseOk ? 'ok' : String(integrity)}\n`);
+      out(`  database: ${databaseDetail}\n`);
     } catch (error) {
-      process.stdout.write(`  database: FAIL (${(error as Error).message})\n`);
+      databaseDetail = `FAIL (${(error as Error).message})`;
+      out(`  database: ${databaseDetail}\n`);
     }
   }
 
@@ -74,53 +83,127 @@ export async function commandDoctor(cwd: string, parsed: ParsedArgs): Promise<nu
     const health = await provider.health();
     rows.push({ name, available: health.available, details: health.details });
   }
-  process.stdout.write('\nProviders:\n');
+  out('\nProviders:\n');
   const core = new Set<string>(CORE_PROVIDER_NAMES);
   for (const row of rows) {
     const label = core.has(row.name) ? '     ' : ' opt ';
-    process.stdout.write(`  ${row.available ? 'ok  ' : 'FAIL'}${label}${row.name.padEnd(12)} ${row.details}\n`);
+    out(`  ${row.available ? 'ok  ' : 'FAIL'}${label}${row.name.padEnd(12)} ${row.details}\n`);
   }
 
   if (parsed.booleans.has('verbose')) {
-    process.stdout.write('\nCapabilities:\n');
+    out('\nCapabilities:\n');
     for (const [name, provider] of providers) {
-      process.stdout.write(`${name}: ${JSON.stringify(provider.capabilities(), null, 2)}\n`);
+      out(`${name}: ${JSON.stringify(provider.capabilities(), null, 2)}\n`);
     }
   } else {
-    process.stdout.write('\nRun "assay doctor --verbose" for provider capabilities.\n');
+    out('\nRun "assay doctor --verbose" for provider capabilities.\n');
   }
 
   const allAvailable = rows.filter((row) => core.has(row.name)).every((row) => row.available);
-  return config && databaseOk && allAvailable ? 0 : 3;
+  const exitCode = config && databaseOk && allAvailable ? 0 : 3;
+  if (json) {
+    process.stdout.write(
+      `${JSON.stringify({
+        ...protocolEnvelope(),
+        cli_version: cliPackageVersion(),
+        ok: exitCode === 0,
+        node: process.version,
+        platform: `${process.platform}/${process.arch}`,
+        config: config
+          ? { ok: true, path: config.path, directory: config.directory, database: config.database }
+          : { ok: false, error: configError ?? 'not found' },
+        database: { ok: databaseOk, detail: databaseDetail },
+        providers: rows.map((row) => ({ ...row, core: core.has(row.name) })),
+        ...(parsed.booleans.has('verbose')
+          ? {
+              capabilities: Object.fromEntries(
+                [...providers].map(([name, provider]) => [name, provider.capabilities()]),
+              ),
+            }
+          : {}),
+        exit_code: exitCode,
+      })}\n`,
+    );
+  }
+  return exitCode;
 }
 
-export async function commandJudgeDoctor(cwd: string): Promise<number> {
+export async function commandJudgeDoctor(cwd: string, json = false): Promise<number> {
+  const out = (line: string): void => {
+    if (!json) process.stdout.write(line);
+  };
   let config: ResolvedConfig;
   try {
     config = loadConfig(cwd);
   } catch (error) {
-    process.stdout.write(`Assay doctor --judge\n  judge: not configured (${(error as Error).message})\n`);
+    out(`Assay doctor --judge\n  judge: not configured (${(error as Error).message})\n`);
+    if (json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          ...protocolEnvelope(),
+          cli_version: cliPackageVersion(),
+          ok: false,
+          configured: false,
+          error: (error as Error).message,
+          exit_code: 3,
+        })}\n`,
+      );
+    }
     return 3;
   }
   const judge = config.judge;
   if (!judge) {
-    process.stdout.write(
+    out(
       'Assay doctor --judge\n  judge: not configured (answer verification uses the same-model fresh-conversation host judge; add a "judge" block to assay.config.json for server-side isolated judging)\n',
     );
+    if (json) {
+      process.stdout.write(
+        `${JSON.stringify({
+          ...protocolEnvelope(),
+          cli_version: cliPackageVersion(),
+          ok: false,
+          configured: false,
+          exit_code: 3,
+        })}\n`,
+      );
+    }
     return 3;
   }
   const key = resolveJudgeApiKey(judge);
   const probe = await probeJudge(judge);
-  process.stdout.write('Assay doctor --judge\n');
-  process.stdout.write(`  provider:     ${judge.provider}\n`);
-  process.stdout.write(`  base_url:     ${judge.base_url}\n`);
-  process.stdout.write(`  model:        ${judge.model}\n`);
-  process.stdout.write(`  independence: ${judge.independence ?? 'same_model_isolated'}\n`);
-  process.stdout.write(`  prompt:       ${judge.prompt_version ?? 'answer-judge-v2'}\n`);
-  process.stdout.write(
+  out('Assay doctor --judge\n');
+  out(`  provider:     ${judge.provider}\n`);
+  out(`  base_url:     ${judge.base_url}\n`);
+  out(`  model:        ${judge.model}\n`);
+  out(`  independence: ${judge.independence ?? 'same_model_isolated'}\n`);
+  out(`  prompt:       ${judge.prompt_version ?? 'answer-judge-v2'}\n`);
+  out(
     `  key:          ${key.key ? `ok (source=${key.source}; env=${key.env_name}; file=${key.file})` : `missing (set ${key.env_name} or create ${key.file})`}\n`,
   );
-  process.stdout.write(`  probe:        ${probe.ok ? 'ok' : 'FAIL'} (${probe.detail})\n`);
+  out(`  probe:        ${probe.ok ? 'ok' : 'FAIL'} (${probe.detail})\n`);
+  if (json) {
+    process.stdout.write(
+      `${JSON.stringify({
+        ...protocolEnvelope(),
+        cli_version: cliPackageVersion(),
+        ok: probe.ok,
+        configured: true,
+        provider: judge.provider,
+        base_url: judge.base_url,
+        model: judge.model,
+        independence: judge.independence ?? 'same_model_isolated',
+        prompt_version: judge.prompt_version ?? 'answer-judge-v2',
+        key: {
+          present: key.key,
+          source: key.source,
+          env_name: key.env_name,
+          file: key.file,
+        },
+        probe: { ok: probe.ok, detail: probe.detail },
+        exit_code: probe.ok ? 0 : 3,
+      })}\n`,
+    );
+  }
   return probe.ok ? 0 : 3;
 }
 
@@ -306,16 +389,24 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
     let dshConfig = false;
     try {
       const document = JSON.parse(readFileSync(configFile, 'utf8')) as Record<string, unknown>;
-      dshConfig =
-        typeof document.project_root === 'string' &&
-        (typeof document.assay_cli === 'string' || Array.isArray(document.assay_command));
+      const cliFieldOk =
+        document.assay_cli === undefined || document.assay_cli === null || typeof document.assay_cli === 'string';
+      const commandFieldOk =
+        document.assay_command === undefined ||
+        document.assay_command === null ||
+        (Array.isArray(document.assay_command) &&
+          document.assay_command.length > 0 &&
+          document.assay_command.every((part) => typeof part === 'string' && part.length > 0));
+      dshConfig = typeof document.project_root === 'string' && cliFieldOk && commandFieldOk;
     } catch {
       // missing or invalid config
     }
     checks.push({
       label: 'deepseek_harness_config',
       ok: dshConfig,
-      detail: dshConfig ? configFile : 'missing or invalid .assay/deepseek-harness.json',
+      detail: dshConfig
+        ? configFile
+        : 'missing or invalid .assay/deepseek-harness.json (assay_cli/assay_command are optional overrides; the plugin falls back to its bundled Assay CLI or PATH)',
     });
     const patchFile = path.join(projectRoot, '.assay', 'deepseek-harness.patch.yml');
     let patchOk = false;
@@ -394,7 +485,10 @@ async function claudeProjectHookConfigured(projectRoot: string): Promise<boolean
  * machine. Unverified hosts keep 待核实 in the capability cells and are never
  * reported as released.
  */
-async function commandHostDoctor(cwd: string, hostName: string): Promise<number> {
+async function commandHostDoctor(cwd: string, hostName: string, json = false): Promise<number> {
+  const out = (line: string): void => {
+    if (!json) process.stdout.write(line);
+  };
   const entry = findHostCatalogEntry(hostName);
   if (!entry) {
     throw new UsageError(`--host must be one of: ${HOST_CATALOG.map((item) => item.host).join(', ')}`);
@@ -406,11 +500,15 @@ async function commandHostDoctor(cwd: string, hostName: string): Promise<number>
       ? isHostVersionSupported(probe.version, range)
       : null;
   const projectHook = entry.host === 'claude-code' ? await claudeProjectHookConfigured(cwd) : null;
+  const surfaces: Array<{ id: string; installed: boolean; version: string | null; error: string | null }> = [];
+  const probeError = probe.error
+    ? String(probe.error).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200)
+    : null;
 
-  process.stdout.write(`Assay doctor --host ${entry.host}\n`);
-  process.stdout.write(`  platform:     ${entry.display_name}\n`);
-  process.stdout.write(`  status:       ${entry.status}\n`);
-  process.stdout.write(`  probe:        ${
+  out(`Assay doctor --host ${entry.host}\n`);
+  out(`  platform:     ${entry.display_name}\n`);
+  out(`  status:       ${entry.status}\n`);
+  out(`  probe:        ${
       probe.installed
         ? probe.version
           ? `installed ${probe.version}`
@@ -422,60 +520,98 @@ async function commandHostDoctor(cwd: string, hostName: string): Promise<number>
           }`
     }\n`);
   if (range) {
-    process.stdout.write(`  supported:    >=${range.min} <${range.max_exclusive}\n`);
+    out(`  supported:    >=${range.min} <${range.max_exclusive}\n`);
   }
   if (entry.surfaces && entry.surfaces.length > 0) {
     for (const surface of entry.surfaces) {
       const surfaceProbe = probeHost({ ...entry, probe: surface.probe });
+      const surfaceError = surfaceProbe.error
+        ? String(surfaceProbe.error).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200)
+        : null;
       const label = surfaceProbe.installed
         ? surfaceProbe.version
           ? `installed ${surfaceProbe.version}`
           : 'installed (version unknown)'
-        : `not installed${surfaceProbe.error ? ` (${String(surfaceProbe.error).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200)})` : ''}`;
-      process.stdout.write(`  surface ${surface.id.padEnd(7)} ${label}\n`);
+        : `not installed${surfaceProbe.error ? ` (${surfaceError})` : ''}`;
+      out(`  surface ${surface.id.padEnd(7)} ${label}\n`);
+      surfaces.push({
+        id: surface.id,
+        installed: surfaceProbe.installed,
+        version: surfaceProbe.version ?? null,
+        error: surfaceError,
+      });
     }
   }
   if (entry.verified_at) {
-    process.stdout.write(
+    out(
       `  verified:     ${entry.verified_host_versions.join(', ') || '<none>'} at ${entry.verified_at}\n`,
     );
   }
-  if (withinRange !== null) process.stdout.write(`  version_ok:   ${withinRange ? 'yes' : 'no'}\n`);
-  if (projectHook !== null) process.stdout.write(`  project_hook: ${projectHook ? 'configured' : 'missing'}\n`);
+  if (withinRange !== null) out(`  version_ok:   ${withinRange ? 'yes' : 'no'}\n`);
+  if (projectHook !== null) out(`  project_hook: ${projectHook ? 'configured' : 'missing'}\n`);
   const readiness = hostReadinessChecks(cwd, entry.host);
   if (readiness.length > 0) {
-    process.stdout.write('\n  readiness:\n');
+    out('\n  readiness:\n');
     for (const item of readiness) {
-      process.stdout.write(`    ${item.ok ? 'ok  ' : 'FAIL'} ${item.label}: ${item.detail}\n`);
+      out(`    ${item.ok ? 'ok  ' : 'FAIL'} ${item.label}: ${item.detail}\n`);
     }
   }
-  process.stdout.write(`\n${HOST_MATRIX_HEADER}\n`);
-  process.stdout.write(
+  out(`\n${HOST_MATRIX_HEADER}\n`);
+  out(
     `${entry.display_name} | ${entry.recommended_level} | ${entry.source_changes} | ${entry.auto_event_collection} | ` +
       `${entry.can_block_stop} | ${entry.can_resume_same_context} | ${entry.degradation} | ${entry.maintenance_cost}\n`,
   );
-  process.stdout.write(`\n  note:         ${entry.note}\n`);
+  out(`\n  note:         ${entry.note}\n`);
 
+  let resultCode = 'ok';
+  let resultMessage = 'ok';
+  let exitCode = 0;
   if (entry.status !== 'released') {
-    process.stdout.write('  result:       未发布：能力未实机核实，不进入发布承诺\n');
-    return 3;
+    resultCode = 'unreleased';
+    resultMessage = '未发布：能力未实机核实，不进入发布承诺';
+    exitCode = 3;
+  } else if (!probe.installed) {
+    resultCode = 'host-not-installed';
+    resultMessage = '不可用：宿主未安装';
+    exitCode = 3;
+  } else if (range && probe.version === null) {
+    resultCode = 'version-unknown';
+    resultMessage = '版本未知：无法确认宿主在声明范围内，不视为已核实';
+    exitCode = 3;
+  } else if (withinRange === false) {
+    resultCode = 'version-refused';
+    resultMessage = `拒绝加载：版本 ${probe.version ?? '<unknown>'} 超出声明范围，请升级 Assay 适配器或宿主`;
+    exitCode = 3;
   }
-  if (!probe.installed) {
-    process.stdout.write('  result:       不可用：宿主未安装\n');
-    return 3;
-  }
-  if (range && probe.version === null) {
-    process.stdout.write('  result:       版本未知：无法确认宿主在声明范围内，不视为已核实\n');
-    return 3;
-  }
-  if (withinRange === false) {
+  out(`  result:       ${resultMessage}\n`);
+  if (json) {
     process.stdout.write(
-      `  result:       拒绝加载：版本 ${probe.version ?? '<unknown>'} 超出声明范围，请升级 Assay 适配器或宿主\n`,
+      `${JSON.stringify({
+        ...protocolEnvelope(),
+        cli_version: cliPackageVersion(),
+        ok: exitCode === 0,
+        host: entry.host,
+        display_name: entry.display_name,
+        status: entry.status,
+        probe: {
+          installed: probe.installed,
+          version: probe.version ?? null,
+          error: probeError,
+        },
+        supported: range ? { min: range.min, max_exclusive: range.max_exclusive } : null,
+        surfaces,
+        verified: entry.verified_at
+          ? { versions: entry.verified_host_versions, at: entry.verified_at }
+          : null,
+        version_ok: withinRange,
+        project_hook: projectHook,
+        readiness,
+        result: { code: resultCode, message: resultMessage },
+        exit_code: exitCode,
+      })}\n`,
     );
-    return 3;
   }
-  process.stdout.write('  result:       ok\n');
-  return 0;
+  return exitCode;
 }
 
 async function lintWorkspace(cwd: string, parsed: ParsedArgs): Promise<{
