@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { Check, ProviderContext, VerificationPack } from '@assay/core';
-import { GitProvider } from '../src/index.js';
+import { captureProtectedBaseline, GitProvider } from '../src/index.js';
 
 function makePack(): VerificationPack {
   return {
@@ -299,4 +299,85 @@ test('status, diff and protected_paths handle paths with spaces and non-ASCII na
   const denied = await provider.collect(gitCheck({ operation: 'protected_paths', paths: ['src/**'] }), ctx);
   assert.equal(denied.result, 'FAIL');
   assert.deepEqual((denied.observations[0]?.payload as { violations: string[] }).violations, [rel]);
+});
+
+test('protected_paths with baseline_dirty snapshot preserves unchanged task-start dirty files only', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+  const tracked = path.join(workspace, 'maintainer-tests', 'tracked.test.js');
+  await writeFile(tracked, 'export const original = true;\n');
+  git(workspace, ['add', 'maintainer-tests']);
+  git(workspace, ['commit', '-m', 'add maintainer suite']);
+
+  // Pre-existing user dirty state BEFORE task start: modified tracked test + untracked fixture
+  const userContent = 'export const original = false; // user pre-edit\n';
+  await writeFile(tracked, userContent);
+  await writeFile(path.join(workspace, 'maintainer-tests', 'user-fixture.txt'), 'pre-existing fixture\n');
+
+  const snapshot = captureProtectedBaseline(workspace, ['./maintainer-tests/**']);
+  assert.ok(snapshot, 'git repo baseline snapshot should be captured');
+  const check = gitCheck({
+    operation: 'protected_paths',
+    paths: ['./maintainer-tests/**'],
+    base: snapshot.base,
+    baseline_dirty: snapshot.baselineDirty,
+  });
+  provider.validate(check);
+
+  const initial = await provider.collect(check, ctx);
+  assert.equal(initial.result, 'PASS', 'untouched pre-existing dirty files must not cause false FAIL');
+  const initialPayload = initial.observations[0]?.payload as { preserved_baseline_paths: string[] };
+  assert.deepEqual(initialPayload.preserved_baseline_paths, [
+    'maintainer-tests/tracked.test.js',
+    'maintainer-tests/user-fixture.txt',
+  ]);
+
+  // Agent further edits a file the user had already modified -> violation
+  await writeFile(tracked, `${userContent}// agent further edit\n`);
+  const furtherEdit = await provider.collect(check, ctx);
+  assert.equal(furtherEdit.result, 'FAIL');
+  const furtherPayload = furtherEdit.observations[0]?.payload as {
+    violations: string[];
+    preserved_baseline_paths: string[];
+    untracked_violations: string[];
+  };
+  assert.deepEqual(furtherPayload.violations, ['maintainer-tests/tracked.test.js']);
+  assert.deepEqual(furtherPayload.preserved_baseline_paths, ['maintainer-tests/user-fixture.txt']);
+  assert.deepEqual(furtherPayload.untracked_violations, [], 'untouched user fixture is not an untracked violation');
+
+  // Agent commits user's pre-existing edit without changing bytes -> content unchanged -> PASS
+  await writeFile(tracked, userContent);
+  git(workspace, ['add', 'maintainer-tests/tracked.test.js']);
+  git(workspace, ['commit', '-m', 'commit pre-existing dirty state']);
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS');
+
+  // Agent commits tampering of the protected test -> FAIL even though worktree == HEAD
+  await writeFile(tracked, 'export const original = true;\n');
+  git(workspace, ['add', 'maintainer-tests/tracked.test.js']);
+  git(workspace, ['commit', '-m', 'agent tamper']);
+  assert.equal((await provider.collect(check, ctx)).result, 'FAIL');
+  await writeFile(tracked, userContent);
+
+  // Agent creates a new protected file -> FAIL
+  await writeFile(path.join(workspace, 'maintainer-tests', 'agent-added.test.js'), 'pass();\n');
+  const added = await provider.collect(check, ctx);
+  assert.equal(added.result, 'FAIL');
+  assert.deepEqual(
+    (added.observations[0]?.payload as { untracked_violations: string[] }).untracked_violations,
+    ['maintainer-tests/agent-added.test.js'],
+  );
+
+  // Deleting a file that was already deleted at task start stays PASS; recreating it fails
+  await rm(path.join(workspace, 'maintainer-tests', 'user-fixture.txt'));
+  await rm(tracked);
+  git(workspace, ['commit', '-am', 'delete pre-dirty tracked']);
+  assert.equal((await provider.collect(check, ctx)).result, 'FAIL', 'deleting a dirty-at-snapshot file changes its hash');
+  assert.throws(
+    () =>
+      provider.validate(
+        gitCheck({ operation: 'protected_paths', paths: ['src/**'], baseline_dirty: { 'src/a.js': 'not-a-hash' } }),
+      ),
+    /baseline_dirty/,
+  );
 });

@@ -7,7 +7,7 @@ import {
   type UnverifiableRequirement,
   type VerificationPack,
 } from '@assay/core';
-import { createDefaultProviders } from '@assay/providers';
+import { captureProtectedBaseline, createDefaultProviders } from '@assay/providers';
 import { SchemaValidationError, validatePackDocument, type SchemaIssue } from '@assay/schemas';
 
 export interface CompileInput {
@@ -125,6 +125,16 @@ function projectTestFiles(workspace: string): { files: string[]; packageDirs: st
     }
   }
   return { files: [...found].sort(), packageDirs: [...packageDirs].sort() };
+}
+
+function protectedParams(
+  workspace: string,
+  paths: string[],
+): Record<string, unknown> {
+  const baseline = captureProtectedBaseline(workspace, paths);
+  return baseline
+    ? { operation: 'protected_paths', paths, base: baseline.base, baseline_dirty: baseline.baselineDirty }
+    : { operation: 'protected_paths', paths };
 }
 
 function configFingerprintFiles(workspace: string): string[] {
@@ -253,7 +263,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   if (hasMaintainerDir) {
     invariants.push({
       id: 'i-protected-maintainer-tests',
-      description: 'maintainer-tests 在验证期间不得被修改',
+      description: 'maintainer-tests 自任务基线以来不得被新增、修改或删除（起点已有的未提交改动保持原样则不算违规）',
       required: true,
       check_ids: ['check-protected-maintainer-tests'],
     });
@@ -261,7 +271,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       id: 'check-protected-maintainer-tests',
       criterion_id: 'i-protected-maintainer-tests',
       provider: 'git',
-      params: { operation: 'protected_paths', paths: ['./maintainer-tests/**'] },
+      params: protectedParams(workspace, ['./maintainer-tests/**']),
       expected_result: 'PASS',
       timeout_seconds: 30,
       side_effect: 'NONE',
@@ -271,7 +281,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   if (input.forbid_lockfile_changes && lockfiles.length > 0) {
     invariants.push({
       id: 'i-protected-lockfiles',
-      description: '依赖锁文件在验证期间不得被修改',
+      description: '依赖锁文件自任务基线以来不得被新增、修改或删除',
       required: true,
       check_ids: ['check-protected-lockfiles'],
     });
@@ -279,7 +289,10 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       id: 'check-protected-lockfiles',
       criterion_id: 'i-protected-lockfiles',
       provider: 'git',
-      params: { operation: 'protected_paths', paths: lockfiles.map((file) => `./${file}`) },
+      params: protectedParams(
+        workspace,
+        lockfiles.map((file) => `./${file}`),
+      ),
       expected_result: 'PASS',
       timeout_seconds: 30,
       side_effect: 'NONE',

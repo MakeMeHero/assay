@@ -1,4 +1,5 @@
 export * from './file-provider.js';
+export * from './git-baseline.js';
 export * from './git-provider.js';
 export * from './answer-evidence.js';
 export * from './answer-provider.js';
