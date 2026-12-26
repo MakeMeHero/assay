@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/pr
 import { appendFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computePackDigest, type VerificationPack } from '@assay/core';
+import { computePackDigest, sha256, type VerificationPack } from '@assay/core';
 import { createDefaultProviders, LlmJudgeProvider } from '@assay/providers';
 import { loadPackFile } from '@assay/schemas';
 import { Store } from '@assay/storage';
@@ -565,7 +565,11 @@ test('answer gate refuses a host judgment after its cited workspace evidence cha
   const pending = await runAnswerGate(base);
   if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
 
-  await writeFile(path.join(project.workspace, 'src/users.ts'), "export const listUsersRoute = '/api/users-v2';\n", 'utf8');
+  await writeFile(
+    path.join(project.workspace, 'src/users.ts'),
+    "export const listUsersRoute = '/api/users-v2'; export const legacyListUsers = '/api/users';\n",
+    'utf8',
+  );
   const result = await runAnswerGate({
     ...base,
     completionRequestId: pending.completion_request_id,
@@ -807,4 +811,59 @@ test('answer gate fails closed when the judge call errors or returns non-JSON', 
   );
   assert.match(unusable.footer_markdown, /评审输出无法使用/);
   assert.doesNotMatch(unusable.footer_markdown, /JUDGE_OUTPUT_UNUSABLE/);
+});
+
+test('answer gate rejects host judgment that was never issued by stage 1, and footer fallback is UNKNOWN', async (t) => {
+  const project = await answerSetup(t, false);
+  const base = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    store: project.store,
+  };
+  // Compute what evidence_digest would be by issuing stage 1 for a different answer first,
+  // then submitting a judgment for the target answer that never went through stage 1.
+  const pending = await runAnswerGate(base);
+  if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+  const unrelatedDigest = sha256('never-issued-stage-1');
+  const forged = await runAnswerGate({
+    ...base,
+    completionRequestId: 'forged-stage2',
+    judgment: {
+      result: 'PASS',
+      reason: '直接自报 PASS，未经过第一阶段发行',
+      evidence_refs: ['E1'],
+      evidence_digest: unrelatedDigest,
+    },
+  });
+  if (forged.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(forged.verdict.verdict, 'UNKNOWN');
+  const semantic = forged.report?.checks.find((item) => item.check_id === 'check-answer-satisfaction');
+  assert.equal(semantic?.result, 'UNKNOWN');
+  assert.match(semantic?.reason ?? '', /JUDGE_STAGE_NOT_ISSUED/);
+  assert.match(forged.footer_markdown, /未找到匹配的第一阶段评审请求/);
+
+  // After real stage 1 issuance the same flow still passes.
+  const valid = await runAnswerGate({
+    ...base,
+    judgment: {
+      result: 'PASS',
+      reason: '接口与代码一致',
+      evidence_refs: ['E1'],
+      evidence_digest: pending.judge_request.evidence_digest,
+    },
+  });
+  if (valid.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(valid.verdict.verdict, 'PASS');
+  assert.equal(pending.judge_request.evidence_digest !== unrelatedDigest, true);
+
+  const fallbackFooter = buildAnswerFooter({
+    verdict: 'UNKNOWN',
+    question: 'q',
+    answer: 'a',
+    checks: [],
+    missing: [],
+  });
+  assert.match(fallbackFooter, /\| 条件验证 \| 引用检查 UNKNOWN；语义检查 UNKNOWN \|/);
 });

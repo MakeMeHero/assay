@@ -17,7 +17,7 @@ import {
   type ProviderObservation,
 } from '@assay/core';
 import { ProviderConfigError, ProviderPermissionError } from '@assay/runtime';
-import { isPrivateAddress, normalizeOrigin, sanitizeUrl, evaluatePointer } from './http-provider.js';
+import { assertNotPrivateUrl, normalizeOrigin, sanitizeUrl, evaluatePointer } from './http-provider.js';
 
 export type BrowserSessionMode = 'fresh' | 'reuse';
 
@@ -623,12 +623,7 @@ async function fetchBackend(
   if (new URL(url).protocol === 'http:' && !config.allow_insecure_http) {
     throw new ProviderPermissionError('insecure backend http is not allowed');
   }
-  if (!config.allow_private) {
-    const host = new URL(url).hostname;
-    if (host === 'localhost' || isPrivateAddress(host)) {
-      throw new ProviderPermissionError(`private backend address blocked: ${host}`);
-    }
-  }
+  await assertNotPrivateUrl(new URL(url), config.allow_private === true, 'backend address');
   const response = await fetch(url, {
     method: 'GET',
     redirect: 'error',

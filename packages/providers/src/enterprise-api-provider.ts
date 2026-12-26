@@ -11,7 +11,7 @@ import {
   type ProviderObservation,
 } from '@assay/core';
 import { ProviderConfigError, ProviderPermissionError } from '@assay/runtime';
-import { evaluatePointer, isPrivateAddress, normalizeOrigin, sanitizeUrl } from './http-provider.js';
+import { assertNotPrivateUrl, evaluatePointer, normalizeOrigin, sanitizeUrl } from './http-provider.js';
 
 interface EnterpriseApiParams {
   url: string;
@@ -51,9 +51,7 @@ async function fetchJson(
   if (parsed.protocol === 'http:' && !config.allow_insecure_http) {
     throw new ProviderPermissionError('insecure http is not allowed');
   }
-  if (!config.allow_private && (parsed.hostname === 'localhost' || isPrivateAddress(parsed.hostname))) {
-    throw new ProviderPermissionError(`private address blocked: ${parsed.hostname}`);
-  }
+  await assertNotPrivateUrl(parsed, config.allow_private === true, 'address');
   const tokenEnv = config.auth_token_env;
   const token = tokenEnv ? process.env[tokenEnv] : undefined;
   if (tokenEnv && !token) {

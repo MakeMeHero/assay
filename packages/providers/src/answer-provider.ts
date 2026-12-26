@@ -25,10 +25,12 @@ export interface AnswerReferencesEvaluation {
 export async function evaluateAnswerReferences(
   workspace: string,
   answerPayload: AnswerVerificationPayload,
+  options: { strict_outside_workspace?: boolean } = {},
 ): Promise<AnswerReferencesEvaluation> {
   const result = await collectAnswerEvidence(workspace, answerPayload.answer, {
     include_snippets: false,
     max_evidence_chars: 0,
+    strict_outside_workspace: options.strict_outside_workspace === true,
   });
   const violations = [
     ...result.missing_files.map((item) => `missing file: ${item}`),
@@ -145,7 +147,7 @@ export class AnswerProvider implements EvidenceProvider {
     };
   }
 
-  async collect(_check: Check, ctx: ProviderContext): Promise<CheckOutput> {
+  async collect(check: Check, ctx: ProviderContext): Promise<CheckOutput> {
     const payload = ctx.answer;
     if (!payload) {
       const obs = observation(ctx, 'answer:references', {
@@ -159,7 +161,9 @@ export class AnswerProvider implements EvidenceProvider {
         observations: [obs],
       };
     }
-    const evaluation = await evaluateAnswerReferences(ctx.workspace, payload);
+    const evaluation = await evaluateAnswerReferences(ctx.workspace, payload, {
+      strict_outside_workspace: check.params.strict_outside_workspace === true,
+    });
     const obs = observation(ctx, 'answer:references', evaluation.payload);
     return {
       result: evaluation.result,

@@ -219,3 +219,52 @@ test('suggestions map stale evidence and missing git baseline to actionable text
     /超时/,
   );
 });
+test('criterion with one passing and one failing required check never appears in verified section', () => {
+  const basePack = pack();
+  const extended = {
+    ...basePack,
+    criteria: basePack.criteria.map((criterion) =>
+      criterion.id === 'c-pass'
+        ? { ...criterion, check_ids: ['check-pass', 'check-fail-same'] }
+        : criterion,
+    ),
+    checks: [
+      ...basePack.checks,
+      {
+        ...basePack.checks[1]!,
+        id: 'check-fail-same',
+        criterion_id: 'c-pass',
+      },
+    ],
+  };
+  const model = buildReportV1({
+    run: {
+      run_id: 'run_1',
+      task_id: 'report-task',
+      goal_revision: 1,
+      pack_id: 'report-pack',
+      pack_revision: 3,
+      pack_digest: `sha256:${'a'.repeat(64)}`,
+      mode: 'enforce',
+      started_at: '2026-01-01T00:00:00Z',
+      finished_at: '2026-01-01T00:00:02Z',
+    },
+    pack: extended,
+    verdict: verdict(),
+    checks: [
+      check({ check_id: 'check-pass' }),
+      check({ check_id: 'check-fail-same', result: 'FAIL', reason: 'failing half of criterion' }),
+      check({ check_id: 'check-fail', result: 'FAIL', reason: 'file does not exist' }),
+      check({
+        check_id: 'check-self',
+        result: 'UNKNOWN',
+        execution_status: 'NOT_RUN',
+        evidence: [evidence({ evidence_id: 'ev_self2', self_reported: true, provenance: 'SELF_REPORTED', independently_observed: false })],
+      }),
+    ],
+    overrides: [],
+  });
+  assert.ok(!model.sections.verified.some((item) => item.criterion_id === 'c-pass'));
+  assert.ok(model.sections.failedOrUnknown.some((item) => item.check_id === 'check-fail-same'));
+  assert.deepEqual(model.sections.failedOrUnknown.filter((item) => item.criterion_id === 'c-pass').length, 1);
+});

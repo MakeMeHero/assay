@@ -33,7 +33,8 @@ const FORBIDDEN = [
   'COMMIT',
   'ROLLBACK',
   'SAVEPOINT',
-  'RELEASE',
+  // RELEASE is a statement-start command already unreachable under the ^(SELECT|WITH)
+  // anchor and single-statement guard; keeping it as a bare token blocked columns named "release".
 ];
 
 export function stripSqlLiterals(sql: string): string {

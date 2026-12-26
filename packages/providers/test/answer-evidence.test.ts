@@ -289,3 +289,36 @@ test('collectAnswerEvidence reports non-repository workspaces without failing', 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('route claims ignore pure comments, enforce HTTP method and match segment boundaries', async (t) => {
+  const dir = await makeWorkspace({
+    'src/server.ts': [
+      '// removed: /api/commented',
+      'app.post(\'/api/admin/users\', createUser);',
+      'app.get(\'/api/users-old\', listOld);',
+      'app.delete(\'/api/admin/roles/:id\', removeRole);',
+      '',
+    ].join('\n'),
+  });
+  try {
+    const bad = await collectAnswerEvidence(
+      dir,
+      '已实现 `DELETE /api/commented`，还有 `DELETE /api/admin/users` 以及 `DELETE /api/users`。',
+    );
+    assert.deepEqual(bad.missing_routes.sort(), ['/api/admin/users', '/api/commented', '/api/users']);
+
+    const ok = await collectAnswerEvidence(dir, '角色删除接口是 `DELETE /api/admin/roles/:id`。');
+    assert.deepEqual(ok.missing_routes, []);
+
+    // Boundary: /api/users should match parameterized or exact route, but not /api/users-old above
+    const boundaryDir = await makeWorkspace({ 'src/server.ts': "app.get('/api/users-old', h);\n" });
+    try {
+      const partial = await collectAnswerEvidence(boundaryDir, '接口 `GET /api/users` 已存在。');
+      assert.deepEqual(partial.missing_routes, ['/api/users']);
+    } finally {
+      await rm(boundaryDir, { recursive: true, force: true });
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

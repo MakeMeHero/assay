@@ -342,6 +342,8 @@ export interface ProviderContext {
   answer?: AnswerVerificationPayload;
   judge?: JudgeConfig;
   hostJudgment?: AnswerJudgment;
+  /** True when the gate verified a prior stage-1 JUDGE_REQUIRED issuance; false when explicitly rejected. */
+  hostJudgmentIssued?: boolean;
 }
 
 export interface ProviderHealth {

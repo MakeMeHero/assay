@@ -228,13 +228,13 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
       }
       const relative = (relativeDir ? `${relativeDir}/${dirent.name}` : dirent.name).normalize('NFC');
       const absolute = path.join(directory, dirent.name);
-      if (dirent.isDirectory()) {
-        if (BUILTIN_IGNORED_DIR_NAMES.has(dirent.name) || isExcluded(relative)) continue;
-        await walk(absolute, relative);
-        continue;
-      }
-      if (!shouldInclude(relative) || isExcluded(relative)) continue;
       if (dirent.isSymbolicLink()) {
+        // Directory symlinks/junctions have dirent.isDirectory() === false and their link node itself
+        // does not match child globs like "dir/**". Record them and their coverage gap whenever they
+        // sit on the path of an include pattern so the scope blind spot is never silent.
+        const linkInScope =
+          shouldInclude(relative) || include.some((pattern) => pattern.startsWith(`${relative}/`));
+        if (!linkInScope || isExcluded(relative)) continue;
         const target = await readlink(absolute);
         coverageGaps.add(`SYMLINK_NOT_FOLLOWED:${relative}`);
         addEntry(relative, {
@@ -244,6 +244,12 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
         });
         continue;
       }
+      if (dirent.isDirectory()) {
+        if (BUILTIN_IGNORED_DIR_NAMES.has(dirent.name) || isExcluded(relative)) continue;
+        await walk(absolute, relative);
+        continue;
+      }
+      if (!shouldInclude(relative) || isExcluded(relative)) continue;
       if (dirent.isFile()) {
         const before = await lstat(absolute);
         if (!before.isFile()) {

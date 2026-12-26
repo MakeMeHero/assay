@@ -68,6 +68,7 @@ export interface VerifierOptions {
   answer?: AnswerVerificationPayload;
   judge?: JudgeConfig;
   hostJudgment?: AnswerJudgment;
+  hostJudgmentIssued?: boolean;
 }
 
 export interface VerificationOutcome {
@@ -102,7 +103,6 @@ function classifyError(error: unknown): { status: ExecutionStatus; code: string 
   if (code === 'EACCES' || code === 'EPERM') {
     return { status: 'PERMISSION_DENIED', code: 'PERMISSION_DENIED' };
   }
-  if (/timed out|timeout/i.test(message)) return { status: 'TIMED_OUT', code: 'TIMED_OUT' };
   return { status: 'PROVIDER_ERROR', code: 'PROVIDER_ERROR' };
 }
 
@@ -248,6 +248,7 @@ export class Verifier {
       ...(this.options.answer ? { answer: this.options.answer } : {}),
       ...(this.options.judge ? { judge: this.options.judge } : {}),
       ...(this.options.hostJudgment ? { hostJudgment: this.options.hostJudgment } : {}),
+      ...(this.options.hostJudgmentIssued !== undefined ? { hostJudgmentIssued: this.options.hostJudgmentIssued } : {}),
     };
   }
 

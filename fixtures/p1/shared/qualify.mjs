@@ -113,6 +113,7 @@ try {
       false_accept_max_ratio: manifest.thresholds.false_accept_max_ratio,
       false_reject_max_ratio: manifest.thresholds.false_reject_max_ratio,
       unknown_max_ratio_correct: manifest.thresholds.unknown_max_ratio_correct,
+      wrong_unknown_max_ratio: manifest.thresholds.wrong_unknown_max_ratio ?? 0,
     },
   });
 

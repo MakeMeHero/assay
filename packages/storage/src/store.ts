@@ -2354,4 +2354,35 @@ export class Store {
     });
     return { run, pack, checks, verdict: this.getVerdict(runId) };
   }
+
+  recordAnswerJudgeRequest(input: {
+    evidence_digest: string;
+    question_digest: string;
+    answer_digest: string;
+    completion_request_id: string;
+  }): void {
+    this.db
+      .prepare(
+        `INSERT INTO answer_judge_requests (evidence_digest, question_digest, answer_digest, completion_request_id, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(evidence_digest) DO NOTHING`,
+      )
+      .run(
+        input.evidence_digest,
+        input.question_digest,
+        input.answer_digest,
+        input.completion_request_id,
+        this.now(),
+      );
+  }
+
+  hasAnswerJudgeRequest(evidenceDigest: string, questionDigest: string, answerDigest: string): boolean {
+    const row = this.db
+      .prepare(
+        `SELECT 1 AS ok FROM answer_judge_requests
+         WHERE evidence_digest = ? AND question_digest = ? AND answer_digest = ?`,
+      )
+      .get(evidenceDigest, questionDigest, answerDigest) as { ok: number } | undefined;
+    return row?.ok === 1;
+  }
 }

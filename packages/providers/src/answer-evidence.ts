@@ -14,6 +14,7 @@ export interface AnswerFileCitation {
 export interface AnswerRouteClaim {
   raw: string;
   token: string;
+  method?: string;
 }
 
 export interface AnswerEvidenceSnippet {
@@ -73,7 +74,7 @@ const ROUTE_FILE_PATTERN = new RegExp(`\\.(?:${FILE_EXTENSIONS})$`, 'i');
 // Filesystem locations that can appear in code spans but are never HTTP routes.
 const FILESYSTEM_PATH_PREFIX = /^\/(?:dev|proc|sys|tmp|var|usr|etc|opt|home|Users|mnt|media|srv|run|bin|sbin|lib|boot)\//;
 const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/;
-const METHOD_ROUTE_PATTERN = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[A-Za-z0-9_\-./{}:]+)/g;
+const METHOD_ROUTE_PATTERN = /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[A-Za-z0-9_\-./{}:]+)/g;
 const CODE_SPAN_PATTERN = /`([^`\n]{1,200})`/g;
 const IGNORED_DIRS = new Set(['node_modules', '.git', '.assay', 'dist', 'coverage', '.next', 'tmp', '.tmp']);
 const IGNORED_SYMBOLS = new Set([
@@ -169,21 +170,71 @@ function isCodeSpanRouteClaim(token: string): boolean {
 function extractRouteClaims(text: string, spans: string[]): AnswerRouteClaim[] {
   const claims: AnswerRouteClaim[] = [];
   const seen = new Set<string>();
-  const add = (raw: string, token: string): void => {
+  const add = (raw: string, token: string, method?: string): void => {
     if (!ROUTE_PATTERN.test(token) || token.length < 2) return;
     if (ROUTE_FILE_PATTERN.test(token)) return;
-    if (seen.has(token)) return;
-    seen.add(token);
-    claims.push({ raw, token });
+    const key = `${method ?? ''}:${token}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    claims.push({ raw, token, ...(method ? { method } : {}) });
   };
   for (const span of spans) {
-    if (isCodeSpanRouteClaim(span)) add(`\`${span}\``, span);
+    if (isCodeSpanRouteClaim(span)) {
+      const withMethod = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(.+)$/i.exec(span);
+      if (withMethod) add(`\`${span}\``, withMethod[2] ?? '', (withMethod[1] ?? '').toUpperCase());
+      else add(`\`${span}\``, span);
+    }
   }
   for (const match of text.matchAll(METHOD_ROUTE_PATTERN)) {
-    const token = match[1] ?? '';
-    add(match[0], token);
+    const token = match[2] ?? '';
+    add(match[0], token, match[1]);
   }
   return claims;
+}
+
+function isPureCommentLine(line: string): boolean {
+  const trimmed = line.trimStart();
+  if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('<!--')) return true;
+  if (/^\*(?:\s|$)/.test(trimmed)) return true;
+  if (trimmed.startsWith('#') && !trimmed.includes('(') && !trimmed.includes('=')) return true;
+  return false;
+}
+
+function lineMatchesRouteNeedle(line: string, needle: string): boolean {
+  let from = 0;
+  while (from <= line.length) {
+    const at = line.indexOf(needle, from);
+    if (at === -1) return false;
+    const before = at > 0 ? line[at - 1] : '';
+    const afterIdx = at + needle.length;
+    const after = afterIdx < line.length ? line[afterIdx] : '';
+    if (!/[A-Za-z0-9_]/.test(before ?? '') && !/[A-Za-z0-9_-]/.test(after ?? '')) return true;
+    from = at + 1;
+  }
+  return false;
+}
+
+function methodVerbsInLine(line: string): Set<string> {
+  const verbs = new Set<string>();
+  for (const m of line.matchAll(/\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g)) verbs.add(m[1] ?? '');
+  for (const m of line.matchAll(/\.(get|post|put|patch|delete|head|options)\s*\(/gi)) verbs.add((m[1] ?? '').toUpperCase());
+  for (const m of line.matchAll(/\bmethod\s*:\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]/gi)) {
+    verbs.add((m[1] ?? '').toUpperCase());
+  }
+  return verbs;
+}
+
+function windowMethodVerbs(lines: string[], lineIndex: number, codeLine: boolean[]): Set<string> {
+  const own = methodVerbsInLine(lines[lineIndex] ?? '');
+  if (own.size > 0) return own;
+  // Bare path string on its own line (e.g. multiline route config): use nearest preceding code line only.
+  for (let i = lineIndex - 1; i >= Math.max(0, lineIndex - 3); i -= 1) {
+    if (!codeLine[i]) continue;
+    const above = (lines[i] ?? '').trim();
+    if (!above) continue;
+    return methodVerbsInLine(above);
+  }
+  return own;
 }
 
 function extractSymbols(spans: string[], citations: AnswerFileCitation[], routes: AnswerRouteClaim[]): string[] {
@@ -629,10 +680,17 @@ export async function collectAnswerEvidence(
       totalBytes += buffer.length;
       if (buffer.subarray(0, 4096).includes(0)) continue;
       const lines = buffer.toString('utf8').split(/\r?\n/);
+      const codeLine = lines.map((line) => !isPureCommentLine(line));
       for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index] ?? '';
+        if (!codeLine[index]) continue;
         for (const route of routeNeedles) {
-          if (line.includes(route.needle)) {
+          if (!lineMatchesRouteNeedle(line, route.needle)) continue;
+          if (route.claim.method) {
+            const verbs = windowMethodVerbs(lines, index, codeLine);
+            if (verbs.size > 0 && !verbs.has(route.claim.method)) continue;
+          }
+          {
             routeFound.set(route.claim.token, true);
             if (includeSnippets && rawSnippets.length < MAX_SNIPPETS) {
               const start = Math.max(1, index - 2);
