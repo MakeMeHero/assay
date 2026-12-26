@@ -366,3 +366,58 @@ test('maintainer tests never replace project tests and fingerprint covers config
     assert.ok(pack.fingerprint?.include.includes(included), `fingerprint missing ${included}`);
   }
 });
+test('compiled protected_paths checks pin task-start base commit and pre-dirty content snapshot', async (t) => {
+  const { execFileSync } = await import('node:child_process');
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'accept.test.js'), 'test\n', 'utf8');
+  await writeFile(path.join(root, 'package-lock.json'), '{"lockfileVersion":3}\n', 'utf8');
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init', '-b', 'main');
+  git('config', 'user.email', 'test@assay.local');
+  git('config', 'user.name', 'Test');
+  git('add', '.');
+  git('commit', '-m', 'init');
+  const headCommit = git('rev-parse', 'HEAD');
+
+  // Dirty protected file BEFORE compilePackTemplate runs
+  await writeFile(path.join(root, 'maintainer-tests', 'accept.test.js'), '// pre-existing local edit\n', 'utf8');
+
+  const result = compilePackTemplate({
+    task_id: 'git-baseline-pin',
+    goal: 'pin baseline',
+    goal_revision: 1,
+    workspace: root,
+    forbid_lockfile_changes: true,
+  });
+  assert.ok(result.pack, JSON.stringify(result.issues));
+  const maintainerCheck = result.pack.checks.find((item) => item.id === 'check-protected-maintainer-tests');
+  assert.ok(maintainerCheck);
+  assert.equal(maintainerCheck.params.base, headCommit);
+  const dirty = maintainerCheck.params.baseline_dirty as Record<string, string | null>;
+  assert.match(dirty['maintainer-tests/accept.test.js'] ?? '', /^sha256:[0-9a-f]{64}$/);
+
+  const lockCheck = result.pack.checks.find((item) => item.id === 'check-protected-lockfiles');
+  assert.ok(lockCheck);
+  assert.equal(lockCheck.params.base, headCommit);
+});
+
+test('compiled protected_paths checks fall back to worktree mode outside Git repositories', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'accept.test.js'), 'test\n', 'utf8');
+  const result = compilePackTemplate({
+    task_id: 'no-git-fallback',
+    goal: 'no git fallback',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  const check = result.pack.checks.find((item) => item.id === 'check-protected-maintainer-tests');
+  assert.ok(check);
+  assert.equal(check.params.base, undefined);
+  assert.equal(check.params.baseline_dirty, undefined);
+});

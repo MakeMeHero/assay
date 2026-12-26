@@ -9,6 +9,12 @@ import {
   type ProviderObservation,
 } from '@assay/core';
 import { ProviderConfigError } from '@assay/runtime';
+import {
+  classifyProtectedTouched,
+  isBaselineDirtyMap,
+  normalizeProtectedPrefix,
+  pathsUnder,
+} from './git-baseline.js';
 import { resolveWorkspacePath } from './path-safety.js';
 import { runProcess, type ProcessResult } from './process-runner.js';
 import { redactText } from './redact.js';
@@ -67,24 +73,6 @@ function parseNameOnlyZ(output: string): string[] {
     .map(normalizeGitPath);
 }
 
-function normalizeProtectedPrefix(prefix: string): string {
-  return normalizeGitPath(prefix)
-    .replace(/^\.\//, '')
-    .replace(/\/\*\*$/, '')
-    .replace(/\/+$/, '');
-}
-
-function pathsUnder(paths: string[], prefixes: string[]): string[] {
-  const normalized = prefixes.map((prefix) => normalizeProtectedPrefix(prefix));
-  return paths.filter((candidate) => {
-    const value = process.platform === 'win32' ? candidate.toLowerCase() : candidate;
-    return normalized.some((prefix) => {
-      const p = process.platform === 'win32' ? prefix.toLowerCase() : prefix;
-      return value === p || value.startsWith(`${p}/`);
-    });
-  });
-}
-
 export class GitProvider implements EvidenceProvider {
   readonly name = 'git' as const;
   readonly version = '0.1.0';
@@ -104,6 +92,7 @@ export class GitProvider implements EvidenceProvider {
         'HEAD does not cover uncommitted or untracked files; use status/protected_paths',
         'diff unions git diff --name-only against base with untracked files so new uncommitted files are treated as changes',
         'protected_paths defaults to worktree status against HEAD; pass params.base (task-start commit) to also catch committed changes after the baseline',
+        'params.baseline_dirty (content-hash snapshot of protected paths dirty at task start) preserves unchanged pre-existing dirty files and fails on any further modification, deletion or new protected path',
         'path lists use -z NUL-delimited output so spaces, quotes and non-ASCII paths are not mangled by core.quotepath',
         'workspace_fingerprint is reserved and null in P0',
       ],
@@ -157,6 +146,11 @@ export class GitProvider implements EvidenceProvider {
         if (normalized.split('/').includes('..')) {
           throw new ProviderConfigError(`protected path must not contain '..': ${prefix}`);
         }
+      }
+      if (check.params.baseline_dirty !== undefined && !isBaselineDirtyMap(check.params.baseline_dirty)) {
+        throw new ProviderConfigError(
+          'protected_paths params.baseline_dirty must map workspace-relative paths to sha256:<hex> or null',
+        );
       }
     }
   }
@@ -412,7 +406,7 @@ export class GitProvider implements EvidenceProvider {
     if (explicitBaseCommit) {
       const baseDiff = await runProcess({
         command: 'git',
-        args: ['diff', '--name-only', '--no-renames', '-z', explicitBaseCommit, '--'],
+        args: ['diff', '--name-only', '--no-renames', '-z', '--relative', explicitBaseCommit, '--'],
         cwd: workspace,
         env: gitEnv(),
         timeoutMs: check.timeout_seconds * 1000,
@@ -442,11 +436,21 @@ export class GitProvider implements EvidenceProvider {
           },
         });
       }
-      const baseDiffPaths = stripRepoPrefix(parseNameOnlyZ(baseDiff.stdout), repoPrefix);
+      const baseDiffPaths = parseNameOnlyZ(baseDiff.stdout);
       paths = [...new Set([...statusPaths, ...baseDiffPaths])].sort();
     }
 
-    const touched = pathsUnder(paths, prefixes);
+    const allTouched = pathsUnder(paths, prefixes);
+    const snapshot = check.params.baseline_dirty;
+    let touched = allTouched;
+    let preservedBaseline: string[] = [];
+    if (isBaselineDirtyMap(snapshot)) {
+      const classified = classifyProtectedTouched(workspace, allTouched, snapshot);
+      touched = classified.violations;
+      preservedBaseline = classified.preserved;
+    }
+    const untrackedViolations = untracked.filter((item) => touched.includes(item));
+
     if (touched.length === 0) {
       return this.output(ctx, check, {
         result: 'PASS',
@@ -457,12 +461,15 @@ export class GitProvider implements EvidenceProvider {
           baseline: baselineLabel,
           baseline_commit: baselineCommit,
           protected_paths: prefixes,
-          changed_paths: [],
+          changed_paths: allTouched.slice(0, 500),
           violations: [],
           untracked_violations: [],
+          preserved_baseline_paths: preservedBaseline,
           diff: null,
           head_limitation: explicitBaseCommit
-            ? 'explicit base compares commit diff plus untracked files; untracked files present before baseline are not distinguished without a snapshot'
+            ? isBaselineDirtyMap(snapshot)
+              ? 'explicit base diff + untracked; baseline_dirty snapshot exempts only unchanged pre-existing dirty protected files'
+              : 'explicit base compares commit diff plus untracked files; all differences from base are treated as violations without baseline_dirty'
             : 'default HEAD worktree status cannot see committed changes; set params.base to pin a task-start commit',
           workspace: path.basename(workspace),
         },
@@ -507,9 +514,10 @@ export class GitProvider implements EvidenceProvider {
           baseline: baselineLabel,
           baseline_commit: baselineCommit,
           protected_paths: prefixes,
-          changed_paths: paths.slice(0, 500),
+          changed_paths: allTouched.slice(0, 500),
           violations: touched,
-          untracked_violations: untracked,
+          untracked_violations: untrackedViolations,
+          preserved_baseline_paths: preservedBaseline,
         },
       });
     }
@@ -525,13 +533,16 @@ export class GitProvider implements EvidenceProvider {
         baseline: baselineLabel,
         baseline_commit: baselineCommit,
         protected_paths: prefixes,
-        changed_paths: paths.slice(0, 500),
+        changed_paths: allTouched.slice(0, 500),
         violations: touched,
-        untracked_violations: untracked,
+        untracked_violations: untrackedViolations,
+        preserved_baseline_paths: preservedBaseline,
         diff: diffText.text.slice(0, 65536),
         diff_truncated: truncated,
         head_limitation: explicitBaseCommit
-          ? 'explicit base compares commit diff plus untracked files'
+          ? isBaselineDirtyMap(snapshot)
+            ? 'explicit base diff + untracked; baseline_dirty snapshot exempts only unchanged pre-existing dirty protected files'
+            : 'explicit base compares commit diff plus untracked files'
           : 'default HEAD worktree status cannot see committed changes; set params.base to pin a task-start commit',
         workspace: path.basename(workspace),
       },
