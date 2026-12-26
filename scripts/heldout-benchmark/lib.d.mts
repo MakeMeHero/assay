@@ -1,0 +1,18 @@
+export const BENCHMARK_VERSION: string;
+export const SCHEMA_VERSION: string;
+export const HERE: string;
+export const REPO_ROOT: string;
+export const RUNNER_FILES: string[];
+export const REQUIRED_PROVIDERS: string[];
+export function sha256Text(value: string): string;
+export function sha256File(file: string): string;
+export function manifestDigest(manifest: Record<string, unknown>): string;
+export function preregistrationDigest(preregistration: Record<string, unknown>): string;
+export function runnerSourceDigest(): string;
+export function wilsonInterval(successes: number, trials: number): { lower: number | null; upper: number | null };
+export function summarizeBenchmark(manifest: any, results: any[], thresholds: any): any;
+export function buildExecutionPack(sample: any, pythonCommand: string, pythonEnv?: Record<string, string>): any;
+export function makePreregistration(input: any): any;
+export function verifyPreregistration(input: any): { ok: boolean; issues: string[] };
+export function reportMetricsPass(summary: Record<string, unknown>): boolean;
+export function verifyReport(input: any): { ok: boolean; issues: string[]; expected_ok: boolean };

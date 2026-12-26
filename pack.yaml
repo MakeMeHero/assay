@@ -1,58 +1,28 @@
 spec_version: 0.2.0
 pack_id: assay-pack
-revision: 2
+revision: 4
 task_id: assay
 task_goal: 完成本次任务后，仓库测试通过且无回归
-contract_id: assay-contract-r2
+contract_id: assay-contract-r4
 goal_revision: 1
 scope:
   include:
-    - packages/adapters/**
-    - packages/adapters/claude-code/**
-    - packages/adapters/contract/**
-    - packages/adapters/hermes/**
-    - packages/adapters/mock-host/**
-    - packages/cli/**
-    - packages/compiler/**
-    - packages/core/**
-    - packages/credential/**
-    - packages/enterprise/**
-    - packages/gate/**
-    - packages/mcp/**
-    - packages/providers/**
-    - packages/qualification/**
-    - packages/regression/**
-    - packages/runtime/**
-    - packages/schemas/**
-    - packages/sdk/**
-    - packages/storage/**
+    - packages/**
+    - scripts/**
     - package.json
     - package-lock.json
+    - tsconfig.json
+    - tsconfig.base.json
   exclude:
     - node_modules/**
 fingerprint:
   include:
-    - packages/adapters/**
-    - packages/adapters/claude-code/**
-    - packages/adapters/contract/**
-    - packages/adapters/hermes/**
-    - packages/adapters/mock-host/**
-    - packages/cli/**
-    - packages/compiler/**
-    - packages/core/**
-    - packages/credential/**
-    - packages/enterprise/**
-    - packages/gate/**
-    - packages/mcp/**
-    - packages/providers/**
-    - packages/qualification/**
-    - packages/regression/**
-    - packages/runtime/**
-    - packages/schemas/**
-    - packages/sdk/**
-    - packages/storage/**
+    - packages/**
+    - scripts/**
     - package.json
     - package-lock.json
+    - tsconfig.json
+    - tsconfig.base.json
   exclude:
     - .assay-compiled.tap
 unverifiable:
@@ -92,17 +62,30 @@ providers:
           - --test-reporter=tap
           - --test-reporter-destination=.assay-compiled.tap
           - packages/adapters/claude-code/test/adapter.test.ts
+          - packages/adapters/codex/test/adapter.test.ts
           - packages/adapters/contract/test/contract.test.ts
+          - packages/adapters/cursor/test/adapter.test.ts
+          - packages/adapters/deepseek-harness/test/contract.test.ts
+          - packages/adapters/deepseek-harness/test/settings-host.test.ts
+          - packages/adapters/deepseek-harness/test/workbench-client.test.ts
+          - packages/adapters/deepseek-harness/test/workbench-host.test.ts
+          - packages/adapters/deepseek-harness/test/workbench-ledger.test.ts
+          - packages/adapters/hook-host/test/consistency.test.ts
           - packages/adapters/mock-host/test/mock-host.test.ts
+          - packages/adapters/qoder-cn/test/adapter.test.ts
+          - packages/adapters/workbuddy/test/adapter.test.ts
           - packages/cli/test/cli.test.ts
           - packages/cli/test/git-hook.test.ts
           - packages/cli/test/hosts-invocation.test.ts
           - packages/cli/test/hosts.test.ts
           - packages/cli/test/report-v1.test.ts
           - packages/cli/test/shadow.test.ts
+          - packages/cli/test/workbench.test.ts
           - packages/compiler/test/compiler.test.ts
           - packages/core/test/core.test.ts
           - packages/core/test/events.test.ts
+          - packages/core/test/heldout-benchmark.test.ts
+          - packages/core/test/self-pack.test.ts
           - packages/credential/test/credential.test.ts
           - packages/enterprise/test/enterprise.test.ts
           - packages/gate/test/events.test.ts
@@ -110,6 +93,8 @@ providers:
           - packages/gate/test/service.test.ts
           - packages/gate/test/shadow.test.ts
           - packages/mcp/test/mcp.test.ts
+          - packages/providers/test/answer-evidence.test.ts
+          - packages/providers/test/answer-judge.test.ts
           - packages/providers/test/browser-provider.test.ts
           - packages/providers/test/database-provider.test.ts
           - packages/providers/test/enterprise-api-provider.test.ts
@@ -126,6 +111,7 @@ providers:
           - packages/regression/test/samples.test.ts
           - packages/regression/test/scenario.test.ts
           - packages/runtime/test/fingerprint.test.ts
+          - packages/runtime/test/python-environment.test.ts
           - packages/runtime/test/runtime.test.ts
           - packages/schemas/test/credential-schema.test.ts
           - packages/schemas/test/event.test.ts
@@ -133,10 +119,11 @@ providers:
           - packages/schemas/test/schemas.test.ts
           - packages/sdk/test/sdk.test.ts
           - packages/storage/test/storage.test.ts
+          - packages/storage/test/workbench.test.ts
         env: {}
         timeout_seconds: 240
         allow_network: false
-        min_tests: 42
+        min_tests: 400
         report:
           format: tap
           path: .assay-compiled.tap
@@ -149,7 +136,7 @@ policy:
   max_concurrency: 1
   mode: audit
   allow_self_reported_pass: false
-digest: sha256:34ed14e2614ea6785a47cea8a6f2c1298a95d4a9c6f5552fe36aed7185e03669
+digest: sha256:42f951c28a686e28247606b013bfc10790f0f390c22fd56a22657a3b826bcd1a
 status: frozen
-approved_by: xingchen.li
-approved_at: 2026-12-15T01:58:45.648Z
+approved_by: WorkBuddy AI (user-authorized)
+approved_at: 2026-12-26T01:26:27.000Z

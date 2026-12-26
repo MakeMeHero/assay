@@ -1,0 +1,78 @@
+# Assay 独立隐藏 Coding 基准（pre-commit → blind run → verify）
+
+这套工具用于评估“真实项目中的误放、误拒、UNKNOWN 与可检测失败”，与 `fixtures/p7/benchmark/` 的公开合成集严格分开。
+
+## 诚实边界
+
+- 样本代码与测试来自 6 个外部开源仓库的固定 commit。
+- ground truth 由**直接调用 pytest** 产生，不用 Assay 标签。
+- 负样本明确分层并分别公开数量：
+  - `historical-parent-plus-test-patch`：真实上游 parent + 仅上游测试补丁，直接 pytest 纯断言失败；
+  - `source-mutation-in-upstream-source`：对修复后的真实上游源码做明确行级变异，直接 pytest 纯断言失败。**它是源码变异，不冒充历史缺陷。**
+- 已知正确集来自冻结上游代码树的不同 pytest `nodeid` 组合；对抗集对 Git baseline 后的受保护内容做修改。
+- 样本集在仓库外生成和保管，正式执行前只把摘要、数量、分层配比、源码摘要、Python 版本和门槛提交到公开 GitHub commit。正式 runner 拒绝覆盖已有报告，并核对预注册 commit 早于开跑时间。
+- 这不是“外部机构托管”的样本：生成与执行者仍是当前授权代理。报告和预注册都会显式写出 `external_organization_custody=false`。
+
+## 指标与门槛（预注册后不可修改）
+
+所有区间均为 Wilson 95% 区间：
+
+- `false_allow`（known_bad + adversarial → PASS）上界 `≤ 1%`，且负样本总数至少 385（`0/385` 的 Wilson 上界才低于 1%，`0/300` 约为 1.26%）；
+- `false_reject`（known_good → FAILED）上界 `≤ 5%`；
+- `unknown_known_good` 上界 `≤ 10%`；
+- `known_bad → FAILED` 下界 `≥ 80%`，防止把大量真实失败转成 UNKNOWN 后刷低误放；
+- runner 异常数必须为 0，每个结果必须包含 File/Git/Test 三类执行证据，Pack digest 与样本 recipe digest 必须匹配；
+- 历史缺陷负样本单独报告误放率，达到预注册的最小历史样本数。
+
+## 正式流程
+
+### 1. 提交 runner 代码并记录代码树
+
+先保证 `packages/` 源码、runner 文件通过测试并已推送到 GitHub。runner 会锁定 `HEAD:packages` 的 Git tree OID 和 `RUNNER_FILES` 的 SHA-256 摘要。
+
+### 2. 在仓库外采集并封存私有样本
+
+```bash
+npm run benchmark:heldout:collect -- \
+  --out /external/path/private-heldout \
+  --repos /external/path/upstream-repos \
+  --good 100 --bad 370 --historical-bad 60 --adversarial 20
+```
+
+私有目录包含 expected labels；在公开预注册 commit 之前不得提交或解封。自动程序不会递归批量删除这些工作区（安全沙箱限制，也便于审计），目录位置由操作者显式管理和清理。
+
+### 3. 生成并公开预注册承诺
+
+```bash
+npm run benchmark:heldout:prereg -- \
+  --manifest /external/path/private-heldout/manifest.json \
+  --out fixtures/heldout/preregistration.json
+```
+
+仅提交 `fixtures/heldout/preregistration.json`，推送到 GitHub。不要同时提交私有 manifest 或样本报告。
+
+### 4. 单次盲测
+
+```bash
+PREREG_COMMIT=$(git rev-parse HEAD)
+npm run benchmark:heldout:run -- \
+  --manifest /external/path/private-heldout/manifest.json \
+  --repos /external/path/upstream-repos \
+  --prereg fixtures/heldout/preregistration.json \
+  --prereg-commit "$PREREG_COMMIT" \
+  --out fixtures/heldout/real-report.json \
+  --journal /external/path/heldout-journal.jsonl \
+  --concurrency 4
+```
+
+运行期间每 25 条只报告完成进度，不输出 verdict。报告用独占创建写入，已存在即失败。
+
+### 5. 解封后公开归档与离线复核
+
+跑完后才能把私有 `manifest.json` 复制为 `fixtures/heldout/manifest.json`（此时它已经公开，**永远不能再称为隐藏集**）。然后运行：
+
+```bash
+npm run benchmark:heldout:verify
+```
+
+离线 verifier 会核对预注册 Git commit 内容、commit 时间与祖先关系、runner 源码摘要、样本 manifest 摘要、所有结果 recipe/Pack digest、类别和分层配比、Wilson 区间重算、最小样本数以及 `ok` 标志。若正式盲测未达到预注册门槛，原报告也必须归档并判失败；修复后必须重新采集新版本并重新预注册，不能覆盖旧结果重跑冒充首次盲测。

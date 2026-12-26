@@ -300,6 +300,7 @@ See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.h
 ```bash
 npm run setup            # npm ci + build + npm link
 npm test
+npm run check:self-pack  # build + verify root Pack covers every test file and min_tests baseline
 npm run verify:platform  # build + tests + P0–P7 DoD + demo
 ```
 

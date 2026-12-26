@@ -3,20 +3,62 @@ name: Assay verification
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  assay:
-    runs-on: ubuntu-latest
+  tests:
+    name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: Assay CI
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Run full test suite
+        run: npm run test:only
+      - name: Check root Pack coverage
+        run: node scripts/self-pack-check.mjs
+      - name: Verify publishable CLI package
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '22'
+        run: npm run verify:package
+
+  self-pack:
+    name: Self Pack and CI dogfood
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Lint root Pack
+        run: node packages/cli/dist/index.js pack lint pack.yaml --workspace .
+      - name: Run root Pack through Assay
+        run: node packages/cli/dist/index.js pack run --pack pack.yaml --workspace . --mode audit
+      - name: Run existing Assay CI fixture gate
         run: |
           node packages/cli/dist/index.js ci \
             --pack fixtures/p1/packs/clean.yaml \
@@ -30,3 +72,26 @@ jobs:
         with:
           name: assay-junit
           path: assay-junit.xml
+          if-no-files-found: ignore
+      - name: Publish self Pack TAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assay-self-pack-tap
+          path: .assay-compiled.tap
+          if-no-files-found: ignore
+
+  # Keep the historical check context name stable for branch protection rules.
+  gate:
+    name: assay
+    if: always()
+    needs: [tests, self-pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all verification jobs to succeed
+        env:
+          TESTS_RESULT: ${{ needs.tests.result }}
+          SELF_PACK_RESULT: ${{ needs.self-pack.result }}
+        run: |
+          test "$TESTS_RESULT" = "success" && test "$SELF_PACK_RESULT" = "success"

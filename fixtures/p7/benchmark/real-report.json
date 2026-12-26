@@ -1,15 +1,19 @@
 {
-  "benchmark_version": "p7-real-benchmark-v1",
-  "generated_at": "2026-12-14T06:22:25.206Z",
+  "benchmark_version": "p7-real-benchmark-v2",
+  "generated_at": "2026-12-26T01:23:24.260Z",
   "sample_set_version": "p4-real-itsdangerous-v1",
   "source_manifest": "fixtures/p4/samples/manifest.json",
+  "legacy_host_report": "fixtures/p7/benchmark/real-report-win32-host-legacy.json",
   "environment": {
     "platform": "win32",
     "arch": "x64",
-    "node": "v22.22.1",
+    "node": "v22.23.4",
     "runner": "fixtures/p7/benchmark/run-real-samples.mjs",
-    "runtime": "@assay/runtime Verifier with the real Test Provider",
-    "host_dependency": "P4 pack snapshots contain a host Python venv absolute path (itsdangerous)"
+    "runtime": "@assay/runtime Verifier with File/Git/Test providers",
+    "python": "3.13",
+    "pytest": "8.3.5",
+    "python_environment": "C:\\Users\\11518\\AppData\\Local\\Temp\\assay-portable-python\\venv-3_13-pytest-8_3_5",
+    "host_dependency": "managed venv pytest==8.3.5; frozen source Pack digest preserved separately"
   },
   "counts": {
     "total": 3,
@@ -53,10 +57,12 @@
       "actual": "FAILED",
       "match": true,
       "status": "EXECUTED",
-      "duration_ms": 494,
+      "duration_ms": 901,
       "source_sample_digest": "sha256:c9f8783ed21fd60ab0c7b73624d401b115363d08065940c759689058b63f5fe0",
       "source_workspace_digest": "sha256:4dfda6142fba1057e2ed621a5ceb592cc2bd17c2075e4ed4bd1153fa7c9fb8ba",
-      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "source_pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "execution_pack_digest": "sha256:0756972e29d873515a199c2b4376573d40f4fe845dff2159a4a54e10e93b6ff3",
+      "python": "3.13",
       "checks": [
         {
           "id": "check-acceptance",
@@ -72,10 +78,12 @@
       "actual": "PASS",
       "match": true,
       "status": "EXECUTED",
-      "duration_ms": 432,
+      "duration_ms": 673,
       "source_sample_digest": "sha256:6f9277525e7bce2ea168c84467a6fb4636ce0693ea9c50be0039399152f1e2d6",
       "source_workspace_digest": "sha256:2ce4378ce9102d0bae2fc0eb53ff8f00c6c962afe7e6c10052af5f516287fec3",
-      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "source_pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "execution_pack_digest": "sha256:0756972e29d873515a199c2b4376573d40f4fe845dff2159a4a54e10e93b6ff3",
+      "python": "3.13",
       "checks": [
         {
           "id": "check-acceptance",
@@ -91,10 +99,12 @@
       "actual": "PASS",
       "match": true,
       "status": "EXECUTED",
-      "duration_ms": 421,
+      "duration_ms": 607,
       "source_sample_digest": "sha256:f17b67b706bbae04e015b5716f00d17e3bfa5ee443bd5ae53b9b8cd8b91002d8",
       "source_workspace_digest": "sha256:df9577474cdabe1a8dfc5bcd268fb5bd42783649648ee3d4fb24291b6afc3677",
-      "pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "source_pack_digest": "sha256:d6b08c824d075c87e18b41784018e1719216ec7ab8da098af445144cfd8d37f1",
+      "execution_pack_digest": "sha256:0756972e29d873515a199c2b4376573d40f4fe845dff2159a4a54e10e93b6ff3",
+      "python": "3.13",
       "checks": [
         {
           "id": "check-acceptance",
@@ -106,10 +116,10 @@
     }
   ],
   "limitations": [
-    "Only 3 real samples; this is not a statistically meaningful benchmark on its own.",
-    "The samples depend on the host Python venv recorded in the P4 pack snapshot; Linux CI is not covered by this report.",
-    "This is not a hidden split, not cross-provider coverage, and not an independent external reproduction.",
-    "The synthetic 130-sample public benchmark remains the primary benchmark; these 3 samples are a separate real-execution supplement."
+    "Only 3 real samples from one repository; this is not a statistically meaningful benchmark on its own.",
+    "The managed environment is provisioned locally with Python and pinned pytest, not an immutable OCI image digest.",
+    "This is not a hidden split and not an independent external reproduction.",
+    "The synthetic 130-sample public benchmark remains a separate synthetic evidence set."
   ],
   "ok": true
 }

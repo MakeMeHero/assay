@@ -350,30 +350,27 @@ if (!only || only === 'benchmark') {
     '--report',
     'fixtures/p7/benchmark/report-linux.json',
   ]);
-  const isWindows = process.platform === 'win32';
-  let realChild = {
-    id: 'benchmark-real',
-    ok: true,
-    skipped: true,
-    reason: 'P4 real samples depend on the Windows host Python venv recorded in their Pack snapshots.',
-  };
+  const realReportRelative = process.platform === 'win32'
+    ? 'fixtures/p7/benchmark/real-report.json'
+    : `fixtures/p7/benchmark/real-report-${process.platform}.json`;
+  const realChild = runChild('benchmark-real', [
+    'fixtures/p7/benchmark/run-real-samples.mjs',
+    '--out',
+    realReportRelative,
+  ]);
   let realBenchmark = null;
-  if (isWindows) {
-    realChild = runChild('benchmark-real', ['fixtures/p7/benchmark/run-real-samples.mjs']);
-    try {
-      realBenchmark = readJson('fixtures/p7/benchmark/real-report.json');
-    } catch {
-      realBenchmark = null;
-    }
+  try {
+    realBenchmark = readJson(realReportRelative);
+  } catch {
+    realBenchmark = null;
   }
   const realOk =
-    !isWindows ||
-    (realChild.ok &&
-      realBenchmark !== null &&
-      realBenchmark.ok === true &&
-      realBenchmark.counts.total === 3 &&
-      realBenchmark.metrics.expected_match_rate.value === 1 &&
-      realBenchmark.metrics.false_allow_rate.value === 0);
+    realChild.ok &&
+    realBenchmark !== null &&
+    realBenchmark.ok === true &&
+    realBenchmark.counts.total === 3 &&
+    realBenchmark.metrics.expected_match_rate.value === 1 &&
+    realBenchmark.metrics.false_allow_rate.value === 0;
   const ok =
     child.ok &&
     canonicalVerification.ok &&
@@ -430,7 +427,7 @@ if (!only || only === 'benchmark') {
         : null,
     },
     real_sample_policy:
-      'Synthetic 130-sample public benchmark + 3 real itsdangerous samples (Windows host only). Real samples are a separate supplement; they are not a hidden split, not cross-provider coverage, and not an independent external reproduction.',
+      'Synthetic 130-sample public benchmark + 3 real itsdangerous samples executed in a managed Python venv on the current platform. Real samples are a separate supplement; they are not a hidden split and not an independent external reproduction.',
   };
   steps.push({ id: 'benchmark', ok });
 }

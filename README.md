@@ -300,6 +300,7 @@ npx -y @makemehero008/assay start --host all --yes
 ```bash
 npm run setup            # npm ci + build + npm link
 npm test
+npm run check:self-pack  # build + 校验根 Pack 覆盖全部测试文件及 min_tests 基线
 npm run verify:platform  # build + tests + P0–P7 DoD + demo
 ```
 
