@@ -162,7 +162,8 @@ export function summarizeBenchmark(manifest, results, thresholds) {
 
 export function buildExecutionPack(sample, pythonCommand, pythonEnv = {}) {
   const reportPath = '.assay-heldout/results.xml';
-  const include = ['src/**', 'tests/**', 'pyproject.toml', 'setup.cfg', 'setup.py', 'package.json'];
+  const testTopDirs = [...new Set((sample.test_files ?? []).map((file) => file.split('/')[0]).filter(Boolean))].map((dir) => `${dir}/**`);
+  const include = [...new Set(['src/**', 'tests/**', ...testTopDirs, 'pyproject.toml', 'setup.cfg', 'setup.py', 'package.json'])];
   const exclude = [
     '**/__pycache__/**',
     '**/*.pyc',

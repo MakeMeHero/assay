@@ -4,7 +4,7 @@
 
 ## 诚实边界
 
-- 样本代码与测试来自 6 个外部开源仓库的固定 commit。
+- 样本代码与测试来自 6 个外部开源仓库（itsdangerous、pluggy、python-markdown、more-itertools、packaging、click）的固定 commit；兼容仓库使用 `test/`、`tests/` 或 `testing/` 作为测试目录，且每个样本的运行 Pack 会把对应测试目录纳入指纹与受保护范围。
 - ground truth 由**直接调用 pytest** 产生，不用 Assay 标签。
 - 负样本明确分层并分别公开数量：
   - `historical-parent-plus-test-patch`：真实上游 parent + 仅上游测试补丁，直接 pytest 纯断言失败；

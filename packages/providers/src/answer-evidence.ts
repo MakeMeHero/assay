@@ -63,7 +63,7 @@ const FILE_EXTENSIONS =
 const DOT_FILE_NAMES = 'gitignore|gitattributes|gitmodules|npmrc|editorconfig|env(?:\\.[A-Za-z0-9_]+)?';
 const PATH_SEGMENT = '[\\p{L}\\p{N}_@.~+\\-]+';
 const CITATION_PATTERN = new RegExp(
-  `(?<![\\p{L}\\p{N}_@./\\\\~-])((?:[A-Za-z]:[\\\\/])?(?:\\.{1,2}[\\\\/])?(?:${PATH_SEGMENT}[\\\\/])*(?:${PATH_SEGMENT}\\.(?:${FILE_EXTENSIONS})|\\.(?:${DOT_FILE_NAMES})))(?::(\\d+)(?:-(\\d+))?)?`,
+  `(?<![\\p{L}\\p{N}_@./\\\\~-])((?:[A-Za-z]:[\\\\/]|/)?(?:\\.{1,2}[\\\\/])?(?:${PATH_SEGMENT}[\\\\/])*(?:${PATH_SEGMENT}\\.(?:${FILE_EXTENSIONS})|\\.(?:${DOT_FILE_NAMES})))(?::(\\d+)(?:-(\\d+))?)?`,
   'gu',
 );
 const ROUTE_PATTERN = /^\/[A-Za-z0-9_\-./{}:]+$/;

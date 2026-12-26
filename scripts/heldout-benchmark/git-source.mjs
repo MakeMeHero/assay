@@ -276,6 +276,11 @@ export function materializeSample(sample, reposDir, workspace, options = {}) {
   return { source_sha256: sourceHash };
 }
 
+export function isTestFilePath(file) {
+  const normalized = String(file).replaceAll('\\', '/');
+  return /(?:^|\/)(?:tests?|testing)\//.test(normalized) && /(?:^|\/)test[^/]*\.py$/.test(normalized);
+}
+
 export function collectPytestNodeIds(pythonEnv, workspace) {
   const result = run(pythonEnv.command, ['-m', 'pytest', '-o', 'addopts=', '--collect-only', '-q'], {
     cwd: workspace,
@@ -283,7 +288,7 @@ export function collectPytestNodeIds(pythonEnv, workspace) {
     timeoutMs: 120000,
     allowError: true,
   });
-  return [...new Set(result.stdout.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.startsWith('tests/') && line.includes('::')))].sort();
+  return [...new Set(result.stdout.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.includes('::') && isTestFilePath(line.split('::')[0])).map((line) => line.replaceAll('\\', '/')))].sort();
 }
 
 export function parseJunitCounts(text) {

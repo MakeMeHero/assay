@@ -116,7 +116,7 @@ export function canonicalPath(value: string): string {
   let current = lexical;
   while (true) {
     try {
-      const real = realpathSync(current);
+      const real = (realpathSync.native ?? realpathSync)(current);
       return tail.length > 0 ? path.join(real, ...tail.reverse()) : real;
     } catch {
       const parent = path.dirname(current);

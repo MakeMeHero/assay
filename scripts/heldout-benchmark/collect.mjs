@@ -9,6 +9,7 @@ import {
   applySourceMutations,
   collectPytestNodeIds,
   ensureRepository,
+  isTestFilePath,
   extractTestTargetsAsync,
   git,
   gitAsync,
@@ -112,12 +113,12 @@ if (phase === 'prepare' || phase === 'all') {
     const directory = ensureRepository(reposDir, spec);
     const head = git(directory, ['rev-parse', 'HEAD']).stdout.trim();
     const rows = git(directory, [
-      'log', head, '--format=%H%x09%P', '--no-merges', '-i', '--grep=fix', '--since=2019-01-01', '--max-count=1200',
+      'log', head, '--format=%H%x09%P', '--no-merges', '--since=2019-01-01', '--max-count=1500',
     ]).stdout.split(/\r?\n/).filter(Boolean).map((line) => {
       const [commit, parent] = line.split(/\s+/);
       return parent ? { commit, parent } : null;
     }).filter(Boolean);
-    const pythonFiles = git(directory, ['ls-files', '*.py']).stdout.split(/\r?\n/).filter((file) => file.endsWith('.py') && !file.startsWith('tests/') && !file.includes('/tests/'));
+    const pythonFiles = git(directory, ['ls-files', '*.py']).stdout.split(/\r?\n/).filter((file) => file.endsWith('.py') && !isTestFilePath(file));
     return { ...spec, directory, head, commitRows: rows, sourcePath: pythonFiles.find((file) => file.startsWith('src/')) ?? pythonFiles[0] };
   });
   state.repos = repositories.map(({ id, url, directory, head, sourcePath }) => ({ id, url, directory, head, source_path: sourcePath }));
@@ -147,8 +148,8 @@ if (phase === 'prepare' || phase === 'all') {
       try {
         const changed = (await gitAsync(repo.directory, ['diff', '--name-only', '--diff-filter=AM', row.parent, row.commit])).stdout.split(/\r?\n/).filter(Boolean);
         const allPy = changed.filter((file) => file.endsWith('.py'));
-        const testFiles = [...new Set(allPy.filter((file) => file.startsWith('tests/') && /test[^/]*\.py$/.test(file)))].sort();
-        const sourceFiles = allPy.filter((file) => !file.startsWith('tests/') && !file.startsWith('docs/') && !file.endsWith('conftest.py'));
+        const testFiles = [...new Set(allPy.filter(isTestFilePath))].sort();
+        const sourceFiles = allPy.filter((file) => !isTestFilePath(file) && !file.startsWith('docs/') && !file.endsWith('conftest.py'));
         if (testFiles.length === 0 || testFiles.length > 3 || sourceFiles.length === 0) continue;
         if (changed.includes('tests/conftest.py') || changed.includes('conftest.py')) continue;
         const patch = (await gitAsync(repo.directory, ['diff', '--binary', '--full-index', row.parent, row.commit, '--', ...testFiles])).stdout;
