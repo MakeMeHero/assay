@@ -301,8 +301,16 @@ See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.h
 npm run setup            # npm ci + build + npm link
 npm test
 npm run check:self-pack  # build + verify root Pack covers every test file and min_tests baseline
+npm run benchmark:heldout:verify # offline verification of the public pre-registration and formal report
 npm run verify:platform  # build + tests + P0–P7 DoD + demo
 ```
+
+**Self-verification and generalization evidence (2026-12-26)**:
+
+- GitHub Actions runs the full suite and self Pack dogfood on Ubuntu / Windows × Node 22 / 24, gated by the required `assay` check context on `main`.
+- The external-repository Coding benchmark follows "public pre-registration commit → single blind run → offline verification". Its formal [report](fixtures/heldout/real-report.json) on 490 samples from 6 open-source repositories (100 correct trees, 180 historical defects, 190 source mutations, 20 adversarial tampers) records false allow `0/390` (Wilson 95% upper 0.975%), false reject `0/100`, and `known_bad → FAILED` 370/370. Pre-registration commit: [`251ee0e`](https://github.com/MakeMeHero/assay/commit/251ee0e18b3a65a7d623663f2e547dced02ec86e).
+- The first pre-registered attempt ([`ac4667a`](https://github.com/MakeMeHero/assay/commit/ac4667a7cfe33dfcd5fbb7d0f7113bced67fd82a)) failed due to benchmark adapter defects; its original report is preserved unmodified in [`fixtures/heldout/attempt-1/`](fixtures/heldout/attempt-1/) and explained in [the benchmark README](scripts/heldout-benchmark/README.md).
+- Machine-readable closeout: [`fixtures/heldout/p0-closeout-report.json`](fixtures/heldout/p0-closeout-report.json). Honest boundaries: prepared and executed by an owner-authorized AI agent outside the repository with a public hash commitment and direct pytest labels; **not third-party external custody (`external_organization_custody=false`) and not a named human security review**. The unsealed manifest is public and no longer hidden.
 
 ## 📚 Documentation
 

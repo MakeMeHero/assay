@@ -158,7 +158,7 @@ const selfPackClosed = selfPackCheckRun.status === 0
 const ciClosed = ciSufficient(baselineCi) && ciSufficient(preregCi)
   && preregCi.linux_real_python_step === 'success'
   && portableRealReport.ok === true
-  && portableRealReport.metrics?.false_allow?.value === 0;
+  && portableRealReport.metrics?.false_allow_rate?.value === 0;
 const benchmarkClosed = offline.ok
   && report.ok === true
   && report.mode === 'HELD_OUT'

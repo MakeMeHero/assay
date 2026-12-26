@@ -301,8 +301,16 @@ npx -y @makemehero008/assay start --host all --yes
 npm run setup            # npm ci + build + npm link
 npm test
 npm run check:self-pack  # build + 校验根 Pack 覆盖全部测试文件及 min_tests 基线
+npm run benchmark:heldout:verify # 离线复核已公开预注册与正式盲测报告
 npm run verify:platform  # build + tests + P0–P7 DoD + demo
 ```
+
+**自验收与泛化基准证据（2026-12-26）**：
+
+- GitHub Actions 在 Ubuntu / Windows × Node 22 / 24 跑全量测试、自 Pack 覆盖检查与 `pack run` dogfood，汇总门禁名为 `assay`（`main` 分支保护要求的检查上下文）。
+- 独立外部仓库 Coding 基准采用“公开预注册 commit → 单次盲测 → 离线复核”：正式报告 [`real-report.json`](fixtures/heldout/real-report.json)在 6 个外部开源仓库的 490 个样本（100 正确树、180 真实历史缺陷、190 源码变异、20 对抗篡改）上误放 `0/390`（Wilson 95% 上界 0.975%）、误拒 `0/100`、`known_bad → FAILED` 370/370。公开预注册 commit 为 [`251ee0e`](https://github.com/MakeMeHero/assay/commit/251ee0e18b3a65a7d623663f2e547dced02ec86e)。
+- 首次预注册尝试（[`ac4667a`](https://github.com/MakeMeHero/assay/commit/ac4667a7cfe33dfcd5fbb7d0f7113bced67fd82a)）因基准适配器物化/导入缺陷未通过，原报告未覆盖，完整归档在 [`fixtures/heldout/attempt-1/`](fixtures/heldout/attempt-1/)，并在 [`scripts/heldout-benchmark/README.md`](scripts/heldout-benchmark/README.md) 说明根因与修复。
+- 机器可读关闭报告：[`fixtures/heldout/p0-closeout-report.json`](fixtures/heldout/p0-closeout-report.json)。边界如实声明：样本与指标由 AI 代理在仓库外生成、公开哈希承诺后单次执行，标签来自直接 pytest，**不是外部机构托管（`external_organization_custody=false`），也不是具名独立人类专家签字**；解封后的 manifest 已公开，不再称为隐藏集。
 
 ## 📚 文档
 
