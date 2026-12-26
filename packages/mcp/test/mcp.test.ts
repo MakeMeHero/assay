@@ -1,6 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough, Writable } from 'node:stream';
@@ -242,7 +242,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
   assert.equal(calls[0]?.question, '用户列表是什么接口，参数是什么');
   assert.match(calls[0]?.answer ?? '', /GET \/api\/users/);
   assert.equal(calls[0]?.context, '上一轮在问用户模块');
-  assert.equal(calls[0]?.workspace, ctx.cwd);
+  assert.equal(calls[0]?.workspace, realpathSync(ctx.cwd));
   assert.equal(calls[0]?.completionRequestId, 'crq-answer');
   assert.equal(calls[0]?.judgment, undefined);
   const payload = result.structuredContent as {

@@ -33,13 +33,15 @@
 ### 2. 在仓库外采集并封存私有样本
 
 ```bash
-npm run benchmark:heldout:collect -- \
-  --out /external/path/private-heldout \
-  --repos /external/path/upstream-repos \
-  --good 100 --bad 370 --historical-bad 60 --adversarial 20
+# 可分阶段断点续跑，适合单次命令时长受限的环境
+npm run benchmark:heldout:collect -- --phase prepare --out /external/path/private-heldout --repos /external/path/upstream-repos
+npm run benchmark:heldout:collect -- --phase good --out /external/path/private-heldout --repos /external/path/upstream-repos --good 100
+npm run benchmark:heldout:collect -- --phase historical --out /external/path/private-heldout --repos /external/path/upstream-repos --historical-target 180
+npm run benchmark:heldout:collect -- --phase mutation --out /external/path/private-heldout --repos /external/path/upstream-repos --bad 370 --max-batches 25
+npm run benchmark:heldout:collect -- --phase finalize --out /external/path/private-heldout --repos /external/path/upstream-repos
 ```
 
-私有目录包含 expected labels；在公开预注册 commit 之前不得提交或解封。自动程序不会递归批量删除这些工作区（安全沙箱限制，也便于审计），目录位置由操作者显式管理和清理。
+所有候选游标、配额与已接受样本池保存在仓库外私有目录的 `state.json`。历史负样本池（真实 parent + 测试补丁）优先扩充，变异负样本只补足剩余配额。私有目录包含 expected labels；在公开预注册 commit 之前不得提交或解封。自动程序不会递归批量删除这些工作区（安全沙箱限制，也便于审计），目录位置由操作者显式管理和清理。
 
 ### 3. 生成并公开预注册承诺
 

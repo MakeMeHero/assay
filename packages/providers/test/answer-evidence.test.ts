@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { collectAnswerEvidence, detectAnswerClaimDomains, summarizeClaimDomains } from '../src/index.js';
@@ -106,6 +106,22 @@ test('windows drive-letter citations resolve inside the workspace', { skip: proc
     assert.equal(result.citations[0]?.path, absolute.replaceAll('\\', '/'));
     assert.deepEqual(result.missing_files, []);
   } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('8.3-style alias workspaces and non-canonical absolute citations stay inside the real workspace', async () => {
+  const dir = await makeWorkspace({ 'README.md': '# Demo\n' });
+  const alias = path.join(path.dirname(dir), `RUNNER~1-${path.basename(dir)}`);
+  await symlink(dir, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  try {
+    const absolute = path.resolve(alias, 'README.md');
+    const result = await collectAnswerEvidence(alias, `见 ${absolute}:1，也提到 Node.js。另见 Missing.md:3。`);
+    assert.equal(result.citations.some((item) => item.path === absolute.replaceAll('\\', '/')), true);
+    assert.deepEqual(result.missing_files, ['Missing.md']);
+    assert.equal(result.snippets.length, 1);
+  } finally {
+    await unlink(alias);
     await rm(dir, { recursive: true, force: true });
   }
 });

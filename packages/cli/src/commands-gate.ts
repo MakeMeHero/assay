@@ -20,7 +20,7 @@ import { readHookAdapterConfig, type HookAdapterResult, type HookAdapterRuntime 
 import { handleQoderCnHook } from '@assay/adapter-qoder-cn';
 import { handleWorkBuddyHook } from '@assay/adapter-workbuddy';
 import { runMcpServer } from '@assay/mcp';
-import { ConfigError, findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
+import { canonicalPath, ConfigError, findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
@@ -488,8 +488,8 @@ export async function commandHookInstall(cwd: string, parsed: ParsedArgs): Promi
   const adapterConfig: ClaudeAdapterConfig = {
     spec_version: '0.1.0',
     task_id: taskId,
-    pack: path.relative(projectRoot, packPath).split(path.sep).join('/'),
-    workspace: path.relative(projectRoot, workspace).split(path.sep).join('/') || '.',
+    pack: path.relative(config.directory, canonicalPath(packPath)).split(path.sep).join('/'),
+    workspace: path.relative(config.directory, workspace).split(path.sep).join('/') || '.',
     mode,
     repo_id: parsed.flags.get('repo') ?? 'default',
     ...(installedHostVersion === undefined ? {} : { host_version: installedHostVersion }),
@@ -577,7 +577,7 @@ export async function commandGitHookInstall(cwd: string, parsed: ParsedArgs): Pr
   }
   const invocation = resolveCliInvocation({ cliPath: explicitCliPath });
   const hook = parsed.booleans.has('pre-commit') ? 'pre-commit' : 'pre-push';
-  const packRelative = path.relative(projectRoot, packPath).split(path.sep).join('/');
+  const packRelative = path.relative(config.directory, canonicalPath(packPath)).split(path.sep).join('/');
   const result = await installGitHook({
     projectRoot,
     invocation,

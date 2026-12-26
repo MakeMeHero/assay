@@ -12,11 +12,28 @@ export function isInside(root: string, target: string): boolean {
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
+/**
+ * Canonicalize a path even when the leaf does not exist yet. Resolving the nearest
+ * existing ancestor first prevents short-path/symlink aliases (for example
+ * `RUNNER~1`) from diverging from `realpath(workspace)` on missing files.
+ */
 export async function realpathOrResolve(value: string): Promise<string> {
-  try {
-    return await realpath(value);
-  } catch {
-    return path.resolve(value);
+  const lexical = path.resolve(value);
+  const tail: string[] = [];
+  let current = lexical;
+  while (true) {
+    try {
+      const real = await realpath(current);
+      return tail.length > 0 ? path.join(real, ...tail.reverse()) : real;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      const parent = path.dirname(current);
+      if (parent === current || (code !== 'ENOENT' && code !== 'ENOTDIR')) {
+        return lexical;
+      }
+      tail.push(path.basename(current));
+      current = parent;
+    }
   }
 }
 

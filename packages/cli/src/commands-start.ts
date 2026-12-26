@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Task, VerificationPack, VerdictState } from '@assay/core';
+import { isInside } from '@assay/providers';
 import { loadPackFile } from '@assay/schemas';
 import { Store, type RunRow } from '@assay/storage';
 import { commandOnboard } from './commands-onboard.js';
@@ -171,11 +172,6 @@ function displayPath(projectRoot: string, target: string): string {
 function shortDigest(digest: string | null): string {
   if (!digest) return '<none>';
   return digest.length > 16 ? `${digest.slice(0, 16)}...` : digest;
-}
-
-function isInside(root: string, target: string): boolean {
-  const relative = path.relative(root, target);
-  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
 function workspaceArgument(snapshot: ProjectSnapshot): string {

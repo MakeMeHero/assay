@@ -61,9 +61,9 @@ export interface CollectAnswerEvidenceOptions {
 const FILE_EXTENSIONS =
   'jsonl|json|tsx|ts|jsx|js|mjs|cjs|yaml|yml|md|py|go|java|kt|rb|rs|cs|php|vue|svelte|html|scss|css|sql|toml|sh|ps1|txt|log|tap|lock';
 const DOT_FILE_NAMES = 'gitignore|gitattributes|gitmodules|npmrc|editorconfig|env(?:\\.[A-Za-z0-9_]+)?';
-const PATH_SEGMENT = '[\\p{L}\\p{N}_@.-]+';
+const PATH_SEGMENT = '[\\p{L}\\p{N}_@.~+\\-]+';
 const CITATION_PATTERN = new RegExp(
-  `(?<![\\p{L}\\p{N}_@./\\\\-])((?:[A-Za-z]:[\\\\/])?(?:\\.{1,2}[\\\\/])?(?:${PATH_SEGMENT}[\\\\/])*(?:${PATH_SEGMENT}\\.(?:${FILE_EXTENSIONS})|\\.(?:${DOT_FILE_NAMES})))(?::(\\d+)(?:-(\\d+))?)?`,
+  `(?<![\\p{L}\\p{N}_@./\\\\~-])((?:[A-Za-z]:[\\\\/])?(?:\\.{1,2}[\\\\/])?(?:${PATH_SEGMENT}[\\\\/])*(?:${PATH_SEGMENT}\\.(?:${FILE_EXTENSIONS})|\\.(?:${DOT_FILE_NAMES})))(?::(\\d+)(?:-(\\d+))?)?`,
   'gu',
 );
 const ROUTE_PATTERN = /^\/[A-Za-z0-9_\-./{}:]+$/;
@@ -425,8 +425,8 @@ export async function collectAnswerEvidence(
 ): Promise<AnswerEvidenceResult> {
   const includeSnippets = options.include_snippets ?? true;
   const maxChars = options.max_evidence_chars ?? DEFAULT_MAX_EVIDENCE_CHARS;
-  const workspacePath = path.resolve(workspace);
-  const realWorkspace = await realpathOrResolve(workspacePath);
+  const realWorkspace = await realpathOrResolve(workspace);
+  const workspacePath = realWorkspace;
   const normalizedText = normalizeAnswerText(answer);
   const citations = extractCitations(normalizedText);
   const spans = extractCodeSpans(normalizedText);
@@ -442,17 +442,14 @@ export async function collectAnswerEvidence(
     const resolved = path.isAbsolute(citation.path)
       ? path.resolve(citation.path)
       : path.resolve(workspacePath, citation.path);
-    if (!isInside(workspacePath, resolved)) {
-      missingFiles.push(`${citation.path} (outside workspace)`);
-      continue;
-    }
     // Bare filenames without a directory are frequently prose like "Node.js";
     // only treat them as claims when they resolve or carry an explicit line.
     const rootLevel = !citation.path.includes('/');
     const lenientRoot = rootLevel && citation.line === undefined;
     let info;
+    let realTarget: string;
     try {
-      const realTarget = await realpathOrResolve(resolved);
+      realTarget = await realpathOrResolve(resolved);
       if (!isInside(realWorkspace, realTarget)) {
         missingFiles.push(`${citation.path} (outside workspace)`);
         continue;
@@ -474,7 +471,7 @@ export async function collectAnswerEvidence(
       missingFiles.push(citation.path);
       continue;
     }
-    const lines = await readLines(resolved);
+    const lines = await readLines(realTarget);
     if (!lines) {
       if (lenientRoot) {
         skippedCitations.add(citation);

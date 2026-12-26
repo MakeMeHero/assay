@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { ConfigError } from './config.js';
+import { canonicalPath, ConfigError } from './config.js';
 import { onePositional, parseOptions, UsageError } from './args.js';
 import {
   commandDoctor,
@@ -234,6 +234,7 @@ function printHelpFor(topic: string): void {
 }
 
 export async function main(argv: string[], cwd: string = process.cwd()): Promise<number> {
+  cwd = canonicalPath(cwd);
   if (argv.length === 0) {
     process.stdout.write(renderHome(cwd));
     return 0;

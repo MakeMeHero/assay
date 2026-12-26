@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { JudgeConfig } from '@assay/core';
 
@@ -105,6 +105,28 @@ export function findConfigPath(start: string): string | null {
   }
 }
 
+/**
+ * Resolve symlinks and Windows 8.3 short-name aliases through the nearest
+ * existing ancestor so containment and relative-path math never mix lexical and
+ * canonical path forms.
+ */
+export function canonicalPath(value: string): string {
+  const lexical = path.resolve(value);
+  const tail: string[] = [];
+  let current = lexical;
+  while (true) {
+    try {
+      const real = realpathSync(current);
+      return tail.length > 0 ? path.join(real, ...tail.reverse()) : real;
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return lexical;
+      tail.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
 export function loadConfig(start: string): ResolvedConfig {
   const configPath = findConfigPath(start);
   if (!configPath) {
@@ -128,31 +150,38 @@ export function loadConfig(start: string): ResolvedConfig {
   if (!Array.isArray(document.workspace_roots) || document.workspace_roots.length === 0) {
     throw new ConfigError('config.workspace_roots must be a non-empty array');
   }
-  const directory = path.dirname(configPath);
+  const directory = canonicalPath(path.dirname(configPath));
   const judge = parseJudgeConfig(document.judge);
   return {
-    path: configPath,
+    path: path.resolve(configPath),
     directory,
-    database: path.resolve(directory, document.database),
-    evidenceDir: path.resolve(directory, document.evidence_dir),
-    workspaceRoots: document.workspace_roots.map((root) => path.resolve(directory, root)),
+    database: canonicalPath(path.resolve(directory, document.database)),
+    evidenceDir: canonicalPath(path.resolve(directory, document.evidence_dir)),
+    workspaceRoots: document.workspace_roots.map((root) => canonicalPath(path.resolve(directory, root))),
     ...(judge ? { judge } : {}),
   };
 }
 
 export function writeDefaultConfig(cwd: string): ResolvedConfig {
-  const configPath = path.join(cwd, 'assay.config.json');
+  const rootDir = canonicalPath(cwd);
+  const configPath = path.join(rootDir, 'assay.config.json');
   if (existsSync(configPath)) {
     throw new ConfigError(`${configPath} already exists`);
   }
-  const evidenceDir = path.join(cwd, '.assay', 'evidence');
-  mkdirSync(evidenceDir, { recursive: true });
+  // Evidence stores are rejected inside a verified workspace. Keep the default
+  // store as a sibling so plain `assay init` followed by `assay pack run` works.
+  const external = path.resolve(rootDir, '..', '.assay-evidence', path.basename(rootDir) || 'project');
+  const relativeEvidence = path.relative(rootDir, external).split(path.sep).join('/');
+  if (relativeEvidence === '' || (!relativeEvidence.startsWith('..') && !path.isAbsolute(relativeEvidence))) {
+    throw new ConfigError(`cannot place default evidence directory outside project root: ${rootDir}`);
+  }
+  mkdirSync(external, { recursive: true });
   const document: ConfigDocument = {
     spec_version: '0.1.0',
     database: '.assay/assay.db',
-    evidence_dir: '.assay/evidence',
+    evidence_dir: relativeEvidence,
     workspace_roots: ['.'],
   };
   writeFileSync(configPath, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
-  return loadConfig(cwd);
+  return loadConfig(rootDir);
 }

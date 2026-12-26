@@ -5,9 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
 import { computePackDigest, type VerificationPack } from '@assay/core';
+import { isInside } from '@assay/providers';
 import { loadPackFile, validatePackDocument } from '@assay/schemas';
 import { Store } from '@assay/storage';
-import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
+import { canonicalPath, findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { commandInit, commandPackCompile, commandPackLint, commandPackRun } from './commands-manage.js';
 import { commandHookInstall } from './commands-gate.js';
 import { UsageError, type ParsedArgs } from './args.js';
@@ -38,11 +39,6 @@ function commandArgs(
     if (value !== undefined) map.set(key, value);
   }
   return { positionals, flags: map, booleans: new Set(booleans) };
-}
-
-function isInside(root: string, target: string): boolean {
-  const relative = path.relative(root, target);
-  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
 function defaultTaskId(workspace: string): string {
@@ -81,9 +77,11 @@ function defaultApprover(projectRoot: string): string {
  * the evidence store to a sibling directory before the first run.
  */
 function ensureEvidenceOutsideWorkspace(config: ResolvedConfig, workspace: string): ResolvedConfig {
-  if (!isInside(workspace, config.evidenceDir)) return config;
-  const root = path.dirname(config.path);
-  const external = path.resolve(root, '..', '.assay-evidence', path.basename(root) || 'project');
+  const evidence = canonicalPath(config.evidenceDir);
+  const insideAnyRoot = [workspace, ...config.workspaceRoots].some((root) => isInside(canonicalPath(root), evidence));
+  if (!insideAnyRoot) return config;
+  const root = config.directory;
+  const external = canonicalPath(path.resolve(root, '..', '.assay-evidence', path.basename(root) || 'project'));
   mkdirSync(external, { recursive: true });
   const document = JSON.parse(readFileSync(config.path, 'utf8')) as Record<string, unknown>;
   document.evidence_dir = path.relative(root, external).split(path.sep).join('/') || '.';
@@ -131,9 +129,11 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
     const exit = await commandInit(projectRoot);
     if (exit !== 0) return exit;
     config = loadConfig(projectRoot);
+    process.stdout.write(`onboard: config    init ${config.path} (evidence ${config.evidenceDir})\n`);
   }
   const workspace = await resolveWorkspace(workspaceArgument, projectRoot, config.workspaceRoots);
   config = ensureEvidenceOutsideWorkspace(config, workspace);
+  const workspaceRelative = path.relative(config.directory, workspace).split(path.sep).join('/') || '.';
 
   const packPath = path.resolve(projectRoot, packOption ?? out);
   let pack: VerificationPack;
@@ -187,7 +187,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
     }
     const exit = await commandPackCompile(
       projectRoot,
-      commandArgs([], { 'task-id': taskId, goal, workspace: workspaceArgument, out: outRelative }),
+      commandArgs([], { 'task-id': taskId, goal, workspace: workspaceRelative, out: outRelative }),
     );
     if (exit !== 0) return exit;
     pack = loadPackFile(packPath);
@@ -220,7 +220,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
     }
   }
 
-  const lintExit = await commandPackLint(projectRoot, commandArgs([packPath], { workspace: workspaceArgument }));
+  const lintExit = await commandPackLint(projectRoot, commandArgs([packPath], { workspace: workspaceRelative }));
   if (lintExit !== 0) return lintExit;
 
   if (pack.status !== 'frozen' && pack.status !== 'qualified') {
@@ -239,7 +239,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   if (!parsed.booleans.has('skip-run')) {
     const runExit = await commandPackRun(
       projectRoot,
-      commandArgs([], { pack: packPath, workspace: workspaceArgument }),
+      commandArgs([], { pack: packPath, workspace: workspaceRelative }),
     );
     if (runExit !== 0 && runExit !== 1 && runExit !== 2) return runExit;
     process.stdout.write(
@@ -253,7 +253,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   const hookFlags: Record<string, string | undefined> = {
     'task-id': pack.task_id,
     pack: packPath,
-    workspace: workspaceArgument,
+    workspace: workspaceRelative,
   };
   if (cliPath) hookFlags['cli-path'] = cliPath;
   const hookExit = await commandHookInstall(projectRoot, commandArgs([], hookFlags, ['write']));
@@ -294,7 +294,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
           projectRoot,
           packPath,
           taskId: pack.task_id,
-          workspace: workspaceArgument,
+          workspace: workspaceRelative,
           mode: 'audit',
           cliPath,
         });
@@ -306,7 +306,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
           projectRoot,
           packPath,
           taskId: pack.task_id,
-          workspace: workspaceArgument,
+          workspace: workspaceRelative,
           mode: 'audit',
           cliPath,
         });
@@ -323,7 +323,7 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
           projectRoot,
           packPath,
           taskId: pack.task_id,
-          workspace: workspaceArgument,
+          workspace: workspaceRelative,
           mode: 'audit',
           cliPath,
         });

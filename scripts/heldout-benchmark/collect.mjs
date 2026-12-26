@@ -93,17 +93,17 @@ function oracleAssertionFailure(outcome) {
   return outcome.exit_code === 1 && !outcome.timed_out && outcome.counts !== null && outcome.counts.failures > 0 && outcome.counts.errors === 0;
 }
 
-async function processQueue(kind, queue, target, pool, worker, maxBatches = Infinity) {
+async function processQueue(kind, queue, target, pool, worker, maxBatches = Infinity, countPool = () => pool.length) {
   let batches = 0;
-  while (pool.length < target && state.cursors[kind] < queue.length && batches < maxBatches) {
+  while (countPool() < target && state.cursors[kind] < queue.length && batches < maxBatches) {
     const start = state.cursors[kind];
     const batch = queue.slice(start, start + concurrency * 2);
     const outcomes = await Promise.all(batch.map((item, offset) => worker(item, start + offset)));
-    for (const sample of outcomes) if (pool.length < target && sample) pool.push(sample);
+    for (const sample of outcomes) if (countPool() < target && sample) pool.push(sample);
     state.cursors[kind] += batch.length;
     batches += 1;
     saveState();
-    process.stderr.write(`${kind}: pool=${pool.length}/${target}, cursor=${state.cursors[kind]}/${queue.length}\n`);
+    process.stderr.write(`${kind}: pool=${countPool()}/${target}, totalBad=${pool.length}, cursor=${state.cursors[kind]}/${queue.length}\n`);
   }
 }
 
@@ -239,6 +239,11 @@ if (phase === 'good' || phase === 'all') {
 }
 
 if (phase === 'historical' || phase === 'all') {
+  const historicalTargetOverride = option('--historical-target', undefined);
+  if (historicalTargetOverride !== undefined) {
+    state.targets.historical = Math.min(Number(historicalTargetOverride), state.targets.bad);
+  }
+  const isHistorical = (item) => item.origin_class === 'historical-parent-plus-test-patch';
   const historyOnlyQueue = state.preparedFixes;
   await processQueue('historical', historyOnlyQueue, state.targets.historical, state.badPool, async (candidate, index) => {
     state.attempts.historical += 1;
@@ -258,8 +263,9 @@ if (phase === 'historical' || phase === 'all') {
       origin: 'real-upstream-parent-plus-upstream-test-patch',
       ground_truth: { method: 'direct-upstream-pytest-assertion-failure-no-errors', exit_code: outcome.exit_code, counts: outcome.counts },
     };
-  });
-  console.error(`historical phase finished: badPool=${state.badPool.length}, historicalTarget=${state.targets.historical}`);
+  }, Number(option('--max-batches', '1000000')), () => state.badPool.filter(isHistorical).length);
+  saveState();
+  console.error(`historical phase finished: historical=${state.badPool.filter(isHistorical).length}/${state.targets.historical}, badPool=${state.badPool.length}`);
 }
 
 if (phase === 'mutation' || phase === 'all') {

@@ -2,8 +2,8 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
@@ -54,6 +54,11 @@ async function setup(t: TestContext): Promise<string> {
   return project;
 }
 
+function evidenceRoot(project: string): string {
+  const config = JSON.parse(readFileSync(path.join(project, 'assay.config.json'), 'utf8')) as { evidence_dir: string };
+  return path.resolve(project, config.evidence_dir);
+}
+
 function withStore<T>(project: string, action: (store: Store) => T): T {
   const store = new Store(path.join(project, '.assay', 'assay.db'));
   try {
@@ -73,7 +78,9 @@ test('CLI end-to-end: verdicts, exit codes, tamper detection and bound evidence'
     assert.match(init.stdout, /Initialized Assay project/);
     const config = JSON.parse(await readFile(path.join(project, 'assay.config.json'), 'utf8'));
     assert.equal(config.database, '.assay/assay.db');
-    assert.equal(config.evidence_dir, '.assay/evidence');
+    const resolvedEvidence = path.resolve(project, config.evidence_dir);
+    const relativeEvidence = path.relative(project, resolvedEvidence);
+    assert.ok(relativeEvidence.startsWith(`..${path.sep}`), `evidence must be outside workspace: ${config.evidence_dir}`);
     const second = run(project, ['init']);
     assert.equal(second.status, 3);
     const doctor = run(project, ['doctor']);
@@ -146,7 +153,7 @@ test('CLI end-to-end: verdicts, exit codes, tamper detection and bound evidence'
       return items;
     });
 
-    const evidenceStore = new EvidenceStore(path.join(project, '.assay', 'evidence'), [], 1048576);
+    const evidenceStore = new EvidenceStore(evidenceRoot(project), [], 1048576);
     for (const item of evidence) {
       await evidenceStore.readVerified(item);
     }
@@ -227,7 +234,7 @@ test('CLI end-to-end: verdicts, exit codes, tamper detection and bound evidence'
 
   await t.test('evidence payload tampering is detected and audited', () => {
     const evidence = withStore(project, (store) => store.listEvidenceForRun(passRunId)[0]!);
-    const file = path.join(project, '.assay', 'evidence', evidence.payload_ref);
+    const file = path.join(evidenceRoot(project), evidence.payload_ref);
     return readFile(file, 'utf8').then(async (original) => {
       await writeFile(file, `${original}\n`, 'utf8');
       const shown = run(project, ['evidence', 'show', evidence.evidence_id]);
@@ -559,8 +566,9 @@ test('CLI onboard installs a frozen Pack and hooks in one command', async (t) =>
     evidence_dir: string;
   };
   const evidenceDir = path.resolve(project, config.evidence_dir);
+  const relativeToProject = path.relative(project, evidenceDir);
   assert.ok(
-    !evidenceDir.startsWith(`${path.resolve(project)}${path.sep}`),
+    relativeToProject.startsWith(`..${path.sep}`) || path.isAbsolute(relativeToProject),
     `evidence directory must stay outside the workspace, got ${evidenceDir}`,
   );
 
@@ -968,7 +976,7 @@ test('assay answer verify --check/--optional fails open outside an Assay project
   assert.equal(ready.status, 0, `${ready.stdout}${ready.stderr}`);
   const readyJson = lastJson(ready.stdout);
   assert.equal(readyJson.status, 'READY');
-  assert.equal(readyJson.workspace, path.resolve(project));
+  assert.equal(readyJson.workspace, await realpath(project));
   assert.equal(existsSync(path.join(project, '.assay', 'assay.db')), false, '--check must not write the database');
 
   const outside = invoke(project, ['answer', 'verify', '--check', '--json', '--workspace', '..']);
@@ -1105,4 +1113,51 @@ test('assay answer verify accepts an inline external judge override and sends th
   assert.equal(judgeRequests, 1);
   assert.equal(lastAuthorization, 'Bearer sk-inline-override');
   assert.equal(lastModel, 'mock-judge');
+});
+
+test('assay init and start handle short-style alias paths with legacy in-workspace evidence config', async (t) => {
+  if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-alias-'));
+  const project = path.join(root, 'project');
+  const ui = path.join(project, 'ui');
+  await mkdir(path.join(ui, 'test'), { recursive: true });
+  await writeFile(path.join(ui, 'package.json'), '{"name":"ui","type":"module"}\n', 'utf8');
+  await writeFile(
+    path.join(ui, 'test', 'ok.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+    'utf8',
+  );
+  const alias = path.join(root, 'RUNNER~1');
+  await symlink(project, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  t.after(async () => {
+    await unlink(alias).catch(() => undefined);
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const init = run(alias, ['init']);
+  assert.equal(init.status, 0, `${init.stdout}${init.stderr}`);
+  const realProject = await realpath(project);
+  const configAfterInit = JSON.parse(await readFile(path.join(project, 'assay.config.json'), 'utf8'));
+  const evidenceAfterInit = path.relative(realProject, path.resolve(realProject, configAfterInit.evidence_dir));
+  assert.ok(evidenceAfterInit.startsWith(`..${path.sep}`), configAfterInit.evidence_dir);
+
+  // Simulate an existing legacy config created before init moved evidence out.
+  configAfterInit.evidence_dir = '.assay/evidence';
+  await writeFile(path.join(project, 'assay.config.json'), `${JSON.stringify(configAfterInit, null, 2)}\n`, 'utf8');
+  const start = run(alias, ['start', '--yes', '--workspace', 'ui', '--approved-by', 'Alias Test', '--no-git-hook']);
+  assert.equal(start.status, 0, `${start.stdout}${start.stderr}`);
+  const adapter = JSON.parse(await readFile(path.join(project, '.assay', 'claude-code.json'), 'utf8')) as {
+    workspace: string;
+    pack: string;
+  };
+  assert.equal(adapter.workspace, 'ui');
+  assert.equal(adapter.pack, 'pack.yaml');
+  const configAfterStart = JSON.parse(await readFile(path.join(project, 'assay.config.json'), 'utf8'));
+  const migrated = path.relative(realProject, path.resolve(realProject, configAfterStart.evidence_dir));
+  assert.ok(migrated.startsWith(`..${path.sep}`), configAfterStart.evidence_dir);
+  assert.match(start.stdout, /verdict: PASS/);
+
+  const preflight = run(alias, ['answer', 'verify', '--check', '--json']);
+  assert.equal(preflight.status, 0, `${preflight.stdout}${preflight.stderr}`);
+  assert.equal(JSON.parse(preflight.stdout.trim().split(/\r?\n/).at(-1) as string).workspace, realProject);
 });

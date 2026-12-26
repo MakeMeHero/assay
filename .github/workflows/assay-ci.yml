@@ -46,10 +46,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install dependencies
         run: npm ci
       - name: Build
@@ -58,6 +63,11 @@ jobs:
         run: node packages/cli/dist/index.js pack lint pack.yaml --workspace .
       - name: Run root Pack through Assay
         run: node packages/cli/dist/index.js pack run --pack pack.yaml --workspace . --mode audit
+      - name: Run portable real Python samples on Linux
+        run: node fixtures/p7/benchmark/run-real-samples.mjs --out "$RUNNER_TEMP/p7-real-report-linux.json"
+      - name: Verify archived held-out benchmark report
+        if: ${{ hashFiles('fixtures/heldout/real-report.json') != '' }}
+        run: node scripts/heldout-benchmark/verify.mjs
       - name: Run existing Assay CI fixture gate
         run: |
           node packages/cli/dist/index.js ci \

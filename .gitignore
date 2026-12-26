@@ -18,3 +18,4 @@ packages/cli/hermes/
 packages/cli/deepseek-harness/
 packages/cli/src/win-job-helper.cs
 packages/cli/LICENSE
+fixtures/heldout/.assay-heldout-work-*/

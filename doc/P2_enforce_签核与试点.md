@@ -59,7 +59,7 @@
 
 **缺陷副本**：`D:\Study\Code\itsdangerous-enforce-negative`，仅把 `src/itsdangerous/encoding.py` 的 `base64_encode` 改为返回空字节，测试文件未改动；该失败被 enforceable 门禁阻断。
 
-**已发现的接入约束**：`assay init` 默认把 `evidence_dir` 写入 workspace 内的 `.assay/evidence`，而 runtime 要求证据目录位于 workspace 之外，按默认配置直接运行会得到 `Evidence directory ... must be outside workspace`。试点通过把 `evidence_dir` 指向 `D:/Study/Code/.assay-evidence/<project>` 解决。真实项目接入时必须显式配置外部证据目录；该默认值问题记录为 P3 前的改进项。
+**已发现并修复的接入约束（历史记录）**：2026-12-26 之前的版本，`assay init` 默认把 `evidence_dir` 写入 workspace 内的 `.assay/evidence`，而 runtime 要求证据目录位于 workspace 之外，按默认配置直接运行会得到 `Evidence directory ... must be outside workspace`。当时试点通过把 `evidence_dir` 指向 `D:/Study/Code/.assay-evidence/<project>` 解决。**2026-12-26 起已修复默认值**：`assay init` 默认写入工作区外的 `../.assay-evidence/<project>`，`loadConfig` 统一 canonical realpath 解析，`onboard`/`start` 会自动迁移遗留的工作区内证据配置，并兼容 Windows 8.3 短路径与 realpath 混用。
 
 ---
 
