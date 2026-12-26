@@ -237,7 +237,7 @@ npx -y @makemehero008/assay start --host claude-code --goal "什么算完成，�
 **2. 重启 Claude Code 生效**
 
 - Stop Hook 在 Claude 声明完成时自动验收：`PASS` 放行，`FAILED` 只反馈缺失条件并在同会话继续修复，`UNKNOWN` 交回给人（默认 `audit` 只记录，不阻断）。
-- skill 要求每轮回复前调用 `assay_answer_verify` 验证回复是否满足本轮问题（含只读问答）：**默认无需任何 API Key**——两阶段协议先用同模型新开一次无本轮对话历史的对话评审，再提交 `judgment` 得到 verdict，并在最终回复末尾原样粘贴固定 2 列 3 行的验证表格（最终回复中只保留这一张验证表格）；可选在 `assay.config.json` 配置 `judge`（API Key 放 `ASSAY_JUDGE_API_KEY` 或 `~/.assay/judge.secret.json`）改用服务端隔离/独立模型评审。
+- skill 要求每轮回复前调用 `assay_answer_verify` 验证回复是否满足本轮问题（含只读问答）：**默认无需任何 API Key**——两阶段协议先用同模型新开一次无本轮对话历史的对话评审，再提交 `judgment` 得到 verdict，并在最终回复末尾原样粘贴固定 2 列的验证表格（判定依据逐点分行，最终回复中只保留这一张验证表格）；可选在 `assay.config.json` 配置 `judge`（API Key 放 `ASSAY_JUDGE_API_KEY` 或 `~/.assay/judge.secret.json`）改用服务端隔离/独立模型评审。
 
 **3. 查看状态与手动验证**
 

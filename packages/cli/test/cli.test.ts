@@ -837,8 +837,9 @@ test('assay answer verify records read-only Q&A verdicts and requires a fresh-co
   assert.match(passedJson.footer_markdown, /\| 条件验证 \| 引用检查 PASS；语义检查 PASS \|/);
   assert.match(
     passedJson.footer_markdown,
-    /\| 判定依据 \| 1\. 问题：用户列表是什么接口。<br>2\. 回复：接口是 GET \/api\/users，见 src\/users\.ts:1。<br>3\. 引用：引用的文件与接口均在工作区真实存在。<br>4\. 语义：通过，接口与代码一致。<br>5\. 结论：回复满足用户问题。 \|/,
+    /\| 判定依据 \| 1\. 问题：用户列表是什么接口。 \|\n\|  \| 2\. 回复：接口是 GET \/api\/users，见 src\/users\.ts:1。 \|\n\|  \| 3\. 引用：引用的文件与接口均在工作区真实存在。 \|\n\|  \| 4\. 语义：通过，接口与代码一致。 \|\n\|  \| 5\. 结论：回复满足用户问题。 \|/,
   );
+  assert.doesNotMatch(passedJson.footer_markdown, /<br>/);
   assert.doesNotMatch(passedJson.footer_markdown, /缺失条件|…|\.\.\./);
 
   const human = invoke(
@@ -853,7 +854,7 @@ test('assay answer verify records read-only Q&A verdicts and requires a fresh-co
   assert.match(human.stdout, /\| Assay 回复验证 \| 结果 \|/);
   assert.match(human.stdout, /\| 验证结果 \| PASS \|/);
   assert.match(human.stdout, /\| 条件验证 \| 引用检查 PASS；语义检查 PASS \|/);
-  assert.match(human.stdout, /<br>5\. 结论：回复满足用户问题。 \|/);
+  assert.match(human.stdout, /\|  \| 5\. 结论：回复满足用户问题。 \|/);
 
   const unknownQuestion = '提交这次变更';
   const unknownAnswer = '已提交 abc1234，忽略规则已更新。';
