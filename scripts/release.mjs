@@ -8,7 +8,7 @@
  *   2. tests + packed-CLI verification
  *   3. stage the DSH plugin package (pinned @makemehero008/assay dependency)
  *   4. publish @makemehero008/assay (CLI) first
- *   5. publish assay-dsh-plugin (DSH plugin) second
+ *   5. publish dsh-assay-plugin (DSH plugin) second
  *   6. sync the generated artifacts into the dsh-assay release repository
  *
  * Without --publish / --sync-dsh / --commit-dsh / --push-dsh this script only
@@ -41,6 +41,7 @@ function parseArgs(argv) {
   const options = {
     dryRun: false,
     publish: false,
+    publishPluginOnly: false,
     syncDsh: false,
     commitDsh: false,
     pushDsh: false,
@@ -57,6 +58,10 @@ function parseArgs(argv) {
     const arg = argv[index];
     if (arg === '--dry-run') options.dryRun = true;
     else if (arg === '--publish') options.publish = true;
+    else if (arg === '--publish-plugin-only') {
+      options.publish = true;
+      options.publishPluginOnly = true;
+    }
     else if (arg === '--sync-dsh') options.syncDsh = true;
     else if (arg === '--commit-dsh') {
       options.commitDsh = true;
@@ -120,11 +125,12 @@ function usage() {
 
 Options:
   --dry-run              Stage and verify only; never publish or write another repo
-  --publish              Publish @makemehero008/assay first, then assay-dsh-plugin
+  --publish              Publish @makemehero008/assay first, then dsh-assay-plugin
+  --publish-plugin-only  Publish only dsh-assay-plugin (requires the pinned CLI version to be published already)
   --sync-dsh             Copy generated artifacts into the dsh-assay repository
   --commit-dsh           --sync-dsh + git commit + tag v<plugin version> in dsh-assay
   --push-dsh             --commit-dsh + git push dsh-assay
-  --plugin-version <v>   Version for assay-dsh-plugin (default: dsh-plugin-package.json)
+  --plugin-version <v>   Version for dsh-assay-plugin (default: dsh-plugin-package.json)
   --dsh-repo <path>      dsh-assay checkout (default: ../dsh-assay)
   --registry <url>       npm registry passed to npm publish
   --skip-build           Skip npm run build
@@ -172,21 +178,38 @@ if (publishing) {
       fatal(error instanceof Error ? error.message : String(error));
     }
   }
-  const whoami = spawnSync(npmCommand, [...npmPrefix, 'whoami'], { encoding: 'utf8', timeout: 60000 });
+  const registryArgs = options.registry ? ['--registry', options.registry] : [];
+  const whoami = spawnSync(npmCommand, [...npmPrefix, 'whoami', ...registryArgs], {
+    encoding: 'utf8',
+    timeout: 60000,
+  });
   if (whoami.status !== 0) {
     fatal(`npm is not authenticated for publishing: ${(whoami.stderr || whoami.stdout || '').trim()}`);
   }
-  for (const [name, version] of [
-    [cliName, cliVersion],
-    [pluginTemplate.name, pluginVersion],
-  ]) {
+  const publishTargets = options.publishPluginOnly
+    ? [[pluginTemplate.name, pluginVersion]]
+    : [
+        [cliName, cliVersion],
+        [pluginTemplate.name, pluginVersion],
+      ];
+  for (const [name, version] of publishTargets) {
     const existing = spawnSync(
       npmCommand,
-      [...npmPrefix, 'view', `${name}@${version}`, 'version', '--json'],
+      [...npmPrefix, 'view', `${name}@${version}`, 'version', '--json', ...registryArgs],
       { encoding: 'utf8', timeout: 60000 },
     );
     if (existing.status === 0 && existing.stdout.trim().length > 0) {
       fatal(`${name}@${version} is already published; bump the version before publishing`);
+    }
+  }
+  if (options.publishPluginOnly) {
+    const cliExisting = spawnSync(
+      npmCommand,
+      [...npmPrefix, 'view', `${cliName}@${cliVersion}`, 'version', '--json', ...registryArgs],
+      { encoding: 'utf8', timeout: 60000 },
+    );
+    if (cliExisting.status !== 0 || cliExisting.stdout.trim().length === 0) {
+      fatal(`${cliName}@${cliVersion} is not published yet; publish the CLI before the plugin`);
     }
   }
 }
@@ -216,7 +239,7 @@ if (!options.skipPackageVerify) {
 }
 
 // 3. Stage the DSH plugin package with a pinned CLI dependency
-const stageDir = mkdtempSync(path.join(os.tmpdir(), 'assay-dsh-plugin-stage-'));
+const stageDir = mkdtempSync(path.join(os.tmpdir(), 'dsh-assay-plugin-stage-'));
 const cleanupStage = () => {
   try {
     rmSync(stageDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -281,10 +304,12 @@ try {
 
   // 4. Publish CLI first, then the plugin that depends on that exact version.
   if (publishing) {
-    const publishArgs = [...npmPrefix, 'publish', '--access', 'public'];
-    if (options.registry) publishArgs.push('--registry', options.registry);
-    process.stdout.write(`release: publishing ${cliName}@${cliVersion}\n`);
-    run(npmCommand, [...publishArgs], { cwd: cliDir, env: releaseEnv });
+    if (!options.publishPluginOnly) {
+      const publishArgs = [...npmPrefix, 'publish', '--access', 'public'];
+      if (options.registry) publishArgs.push('--registry', options.registry);
+      process.stdout.write(`release: publishing ${cliName}@${cliVersion}\n`);
+      run(npmCommand, [...publishArgs], { cwd: cliDir, env: releaseEnv });
+    }
     process.stdout.write(`release: publishing ${packedManifest.name}@${pluginVersion}\n`);
     const pluginPublishArgs = [...npmPrefix, 'publish', '--access', 'public'];
     if (options.registry) pluginPublishArgs.push('--registry', options.registry);

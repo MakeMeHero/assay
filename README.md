@@ -266,7 +266,7 @@ npx -y @makemehero008/assay start --host all --yes
 - **Cursor**：Stop hook 合并写入项目 `.cursor/hooks.json`（`--global` 写 `~/.cursor/hooks.json`，使用 `followup_message` 续跑，`loop_limit=5`；`aborted`/`error` 不进入门禁），MCP 写入 `.cursor/mcp.json`。
 - **WorkBuddy**：hooks（Claude Code 同构）合并写入 `~/.workbuddy/settings.json`，保留其余设置；MCP 写入 `~/.workbuddy/mcp.json`，需在自定义连接器中批准。
 - **Qoder CN**：L2 hook 适配器；hooks 默认写入项目 `.qoder/settings.json`，`--global` 写入 `~/.qoder-cn/settings.json`；MCP 写入 `~/.qoder-cn/mcp.json`。
-- **DeepSeek Harness**：推荐直接安装插件 `dsh plugin --profile web add assay-dsh-plugin`（或 `github:MakeMeHero/dsh-assay`）。插件 `package.json` 固定依赖同版本的 `@makemehero008/assay`，DSH 安装插件时会自动带上完整引擎，不需要另装全局 CLI；项目配置 `.assay/deepseek-harness.json` 中的 `assay_cli` / `assay_command` 仍可覆盖 CLI 路径。`assay host setup --host deepseek-harness --write` 仍会安装 Cordis 插件（`$DSH_HOME/plugins/assay`）、项目配置与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）；用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动同样可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
+- **DeepSeek Harness**：推荐直接安装插件 `dsh plugin --profile web add dsh-assay-plugin`（或 `github:MakeMeHero/dsh-assay`）。插件 `package.json` 固定依赖同版本的 `@makemehero008/assay`，DSH 安装插件时会自动带上完整引擎，不需要另装全局 CLI；项目配置 `.assay/deepseek-harness.json` 中的 `assay_cli` / `assay_command` 仍可覆盖 CLI 路径。`assay host setup --host deepseek-harness --write` 仍会安装 Cordis 插件（`$DSH_HOME/plugins/assay`）、项目配置与补丁 `.assay/deepseek-harness.patch.yml`（包含 Assay 门禁插件与 `@deepseek-ai/dsh-mcp-client`）；用 `dsh --patch .assay/deepseek-harness.patch.yml` 或 `dsh web --patch .assay/deepseek-harness.patch.yml` 启动同样可获得会话内门禁（`agent/turn-stopping` + `agent.steer`）、8 个 MCP 工具，以及由 DSH 主题 token 驱动的侧边栏「符验工作台」：
 
 - 聚合本机检测到的所有 `.assay` 项目台账（兼容旧版 `runs`，旧版记录可以查看详情但不可跳转）；
 - 展示验证次数、成功率、失败/未知占比、平均耗时，以及每日趋势、状态分布、项目分布、失败原因 Top 和活动热力图；
@@ -311,7 +311,7 @@ Claude Code / Codex / Cursor / Qoder CN / WorkBuddy / Hermes / DeepSeek Harness
 
 **CLI 解析顺序**：项目配置覆盖（`.assay/<host>.json` 的 `assay_cli` / `assay_command`）→ 插件自带的固定版本（如 DSH 插件的 `@makemehero008/assay` 依赖）→ `PATH`。解析不到或 `version --json` 协议不兼容时失败关闭。
 
-**发布流水线**：`node scripts/release.mjs` 先构建并跑完整测试与打包校验，再按固定顺序发布 `@makemehero008/assay` → 构建并发布依赖该精确版本的 `assay-dsh-plugin` → 把生成物（`index.js`、`client.js`、`package.json`、`cordis.patch.yml`、`icon.svg`、`README.md`、`LICENSE`）同步进 `dsh-assay` 发布仓库。`dsh-assay` 不再手改；`--dry-run` 只做本地校验与暂存，`--publish` / `--sync-dsh` / `--commit-dsh` / `--push-dsh` 按需开启。
+**发布流水线**：`node scripts/release.mjs` 先构建并跑完整测试与打包校验，再按固定顺序发布 `@makemehero008/assay` → 构建并发布依赖该精确版本的 `dsh-assay-plugin` → 把生成物（`index.js`、`client.js`、`package.json`、`cordis.patch.yml`、`icon.svg`、`README.md`、`LICENSE`）同步进 `dsh-assay` 发布仓库。`dsh-assay` 不再手改；`--dry-run` 只做本地校验与暂存，`--publish` / `--sync-dsh` / `--commit-dsh` / `--push-dsh` 按需开启。
 
 **分宿主支持状态**（以 `assay doctor --host <id>` 输出为准）：
 

@@ -1,6 +1,6 @@
 {
-  "name": "assay-dsh-plugin",
-  "version": "0.2.0",
+  "name": "dsh-assay-plugin",
+  "version": "0.3.0",
   "description": "Assay (符验) completion gate and workbench plugin for DeepSeek Harness",
   "license": "Apache-2.0",
   "type": "module",

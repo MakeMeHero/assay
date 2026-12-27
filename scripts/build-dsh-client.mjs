@@ -9,7 +9,7 @@ const adapterDist = path.join(adapterDir, 'dist');
 const cliTarget = path.join(root, 'packages', 'cli', 'deepseek-harness');
 const entry = path.join(adapterDir, 'src', 'client', 'index.tsx');
 const iconSource = path.join(adapterDir, 'icon.svg');
-const PLUGIN_ID = 'assay-dsh-plugin';
+const PLUGIN_ID = 'dsh-assay-plugin';
 
 function indent(code, spaces) {
   const prefix = ' '.repeat(spaces);

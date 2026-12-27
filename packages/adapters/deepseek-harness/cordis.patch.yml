@@ -3,4 +3,4 @@
 # <project>/.assay/deepseek-harness.json and are discovered from the session cwd.
 - insert:
     - id: assay-deepseek-harness
-      name: assay-dsh-plugin
+      name: dsh-assay-plugin

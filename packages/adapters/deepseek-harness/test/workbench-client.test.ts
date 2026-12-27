@@ -662,13 +662,13 @@ test('built client bundle loads through the DSH module loader and registers work
   sandbox.globalThis = sandbox;
   vm.runInNewContext(code, sandbox, { filename: bundlePath });
   assert.ok(registration, 'bundle must call window.__ModuleLoader__.load');
-  assert.equal(registration!.id, 'assay-dsh-plugin');
+  assert.equal(registration!.id, 'dsh-assay-plugin');
   const loaded = registration!.factory((id) => {
     if (id === 'react') return reactStub;
     if (id === 'react/jsx-runtime') return jsxStub;
     throw new Error(`unexpected external require: ${id}`);
   });
-  assert.equal(loaded.name, 'assay-dsh-plugin');
+  assert.equal(loaded.name, 'dsh-assay-plugin');
   assert.deepEqual(Array.from(loaded.inject), ['slots', 'locale']);
   assert.equal(typeof loaded.apply, 'function');
 
@@ -728,7 +728,7 @@ test('built client bundle loads through the DSH module loader and registers work
 
   const settings = registrations.find((entry) => entry.slot === 'plugins.bundle.config');
   assert.ok(settings, 'plugins.bundle.config entry must be registered for the bundle settings page');
-  assert.equal(settings!.options.key, 'assay-dsh-plugin');
+  assert.equal(settings!.options.key, 'dsh-assay-plugin');
   assert.equal(settings!.options.locale, 'assay.workbench');
   assert.equal(settings!.component?.name, 'AssaySettingsPage');
 
@@ -751,7 +751,7 @@ test('client bundle source avoids host-only imports and keeps the required modul
   if (!existsSync(bundlePath)) return;
   const code = readFileSync(bundlePath, 'utf8');
   assert.match(code, /__ModuleLoader__\.load\(/);
-  assert.match(code, /id:\s*"assay-dsh-plugin"/);
+  assert.match(code, /id:\s*"dsh-assay-plugin"/);
   assert.match(code, /plugins\.bundle\.config/);
   assert.match(code, /api\/assay-settings/);
   assert.match(code, /assay-settings-refresh/);

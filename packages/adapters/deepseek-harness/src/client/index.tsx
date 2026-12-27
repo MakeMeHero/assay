@@ -8,7 +8,7 @@ import { WorkbenchPage } from './WorkbenchPage';
 const PANEL_ID = 'assay-workbench';
 const FALLBACK_T = createFallbackTranslate(zh);
 
-export const name = 'assay-dsh-plugin';
+export const name = 'dsh-assay-plugin';
 export const inject = ['slots', 'locale'];
 
 export function WorkbenchIcon(props: { size?: number; active?: boolean }): unknown {
@@ -90,7 +90,7 @@ export function apply(ctx: any): void {
     slots.register(
       {
         name: 'plugins.bundle.config',
-        key: 'assay-dsh-plugin',
+        key: 'dsh-assay-plugin',
         locale: NS,
       },
       AssaySettingsPage,

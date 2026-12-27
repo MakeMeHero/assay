@@ -18,10 +18,10 @@ Assay（符验）的 DeepSeek Harness 插件：在 Agent 声明完成时调用�
 
 ### 从 npm 安装（推荐）
 
-包名是 `assay-dsh-plugin`（仓库名 `dsh-assay` 与 npm 包名不同）。npm 包为预构建产物，安装时不需要编译客户端源码；安装时会自动安装同版本的 `@makemehero008/assay` 引擎依赖：
+包名是 `dsh-assay-plugin`（仓库名 `dsh-assay` 与 npm 包名不同）。npm 包为预构建产物，安装时不需要编译客户端源码；安装时会自动安装同版本的 `@makemehero008/assay` 引擎依赖：
 
 ```bash
-dsh plugin --profile web add assay-dsh-plugin
+dsh plugin --profile web add dsh-assay-plugin
 ```
 
 ### 从 GitHub 安装（备选）
