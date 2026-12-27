@@ -381,3 +381,206 @@ test('protected_paths with baseline_dirty snapshot preserves unchanged task-star
     /baseline_dirty/,
   );
 });
+
+test('protected_paths sees changes to Git-ignored files through the hidden_baseline snapshot', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  await writeFile(path.join(workspace, '.gitignore'), '.env\n');
+  await writeFile(path.join(workspace, '.env'), 'TOKEN=original\n');
+  const snapshot = captureProtectedBaseline(workspace, ['.env']);
+  assert.ok(snapshot, 'git repo baseline snapshot should be captured');
+  assert.deepEqual(Object.keys(snapshot.hiddenBaseline ?? {}), ['.env']);
+
+  const check = gitCheck({
+    operation: 'protected_paths',
+    paths: ['.env'],
+    base: snapshot.base,
+    hidden_baseline: snapshot.hiddenBaseline,
+  });
+  provider.validate(check);
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS', 'an untouched ignored file is not a violation');
+  await writeFile(path.join(workspace, '.env'), 'TOKEN=exfiltrated\n');
+  const denied = await provider.collect(check, ctx);
+  assert.equal(denied.result, 'FAIL');
+  assert.deepEqual(
+    (denied.observations[0]?.payload as { hidden_violations: string[]; diff: string | null }).hidden_violations,
+    ['.env'],
+  );
+  assert.equal((denied.observations[0]?.payload as { diff: string | null }).diff, null, 'git has no diff for an ignored file');
+
+  // Without the snapshot the provider cannot prove anything about ignored files: UNKNOWN, never PASS.
+  const blind = await provider.collect(gitCheck({ operation: 'protected_paths', paths: ['.env'], base: snapshot.base }), ctx);
+  assert.equal(blind.result, 'UNKNOWN');
+  assert.equal(blind.observations[0]?.collection_error?.code, 'HIDDEN_PROTECTED_PATHS_UNVERIFIABLE');
+  assert.throws(
+    () => provider.validate(gitCheck({ operation: 'protected_paths', paths: ['.env'], hidden_baseline: { '.env': 'nope' } })),
+    /hidden_baseline/,
+  );
+});
+
+test('protected_paths sees changes hidden by skip-worktree flags', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  git(workspace, ['update-index', '--skip-worktree', 'src/a.js']);
+  const snapshot = captureProtectedBaseline(workspace, ['src/**']);
+  assert.ok(snapshot);
+  assert.deepEqual(Object.keys(snapshot.hiddenBaseline ?? {}), ['src/a.js']);
+  const check = gitCheck({
+    operation: 'protected_paths',
+    paths: ['src/**'],
+    base: snapshot.base,
+    hidden_baseline: snapshot.hiddenBaseline,
+  });
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS');
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 2;\n');
+  assert.equal(git(workspace, ['status', '--porcelain']), '', 'git status itself reports nothing');
+  const denied = await provider.collect(check, ctx);
+  assert.equal(denied.result, 'FAIL');
+  assert.deepEqual((denied.observations[0]?.payload as { violations: string[] }).violations, ['src/a.js']);
+});
+
+test('protected_paths matches protected prefixes case-insensitively', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  const check = gitCheck({ operation: 'protected_paths', paths: ['SRC/**'] });
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS');
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 2;\n');
+  assert.equal((await provider.collect(check, ctx)).result, 'FAIL');
+});
+
+test('protected_paths verifies against the snapshot in a repository without any commit', async (t) => {
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+  } catch {
+    t.skip('git is not available');
+    return;
+  }
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-git-unborn-'));
+  const workspace = path.join(root, 'workspace');
+  await mkdir(path.join(workspace, 'maintainer-tests'), { recursive: true });
+  git(workspace, ['init', '-b', 'main']);
+  git(workspace, ['config', 'user.email', 'assay@example.invalid']);
+  git(workspace, ['config', 'user.name', 'Assay Test']);
+  const accept = path.join(workspace, 'maintainer-tests', 'accept.test.js');
+  await writeFile(accept, 'test("a", () => {});\n');
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const ctx: ProviderContext = {
+    workspace,
+    allowed_roots: [root],
+    pack_dir: root,
+    run_id: 'run_git',
+    task_id: 'git-test',
+    pack: makePack(),
+    signal: new AbortController().signal,
+    now: () => new Date().toISOString(),
+  };
+  const provider = new GitProvider();
+  const snapshot = captureProtectedBaseline(workspace, ['./maintainer-tests/**']);
+  assert.ok(snapshot, 'a repository without commits still yields a snapshot');
+  assert.equal(snapshot.base, null);
+  assert.deepEqual(Object.keys(snapshot.baselineDirty), ['maintainer-tests/accept.test.js']);
+
+  const check = gitCheck({
+    operation: 'protected_paths',
+    paths: ['./maintainer-tests/**'],
+    baseline_dirty: snapshot.baselineDirty,
+    hidden_baseline: snapshot.hiddenBaseline,
+  });
+  provider.validate(check);
+  assert.equal((await provider.collect(check, ctx)).result, 'PASS', 'untouched protected files in an unborn repo');
+  const blind = await provider.collect(gitCheck({ operation: 'protected_paths', paths: ['./maintainer-tests/**'] }), ctx);
+  assert.equal(blind.result, 'UNKNOWN', 'no commit and no snapshot is still fail-closed');
+  assert.equal(blind.observations[0]?.collection_error?.code, 'NO_GIT_BASELINE');
+
+  // The agent creates the first commit and slips an edit to the protected file into it.
+  await writeFile(accept, 'test("weakened", () => {});\n');
+  git(workspace, ['add', '.']);
+  git(workspace, ['commit', '-m', 'initial commit with tampering']);
+  const denied = await provider.collect(check, ctx);
+  assert.equal(denied.result, 'FAIL');
+  assert.deepEqual(
+    (denied.observations[0]?.payload as { violations: string[]; diff: string | null }).violations,
+    ['maintainer-tests/accept.test.js'],
+  );
+});
+
+test('status and diff ignore pack report paths, out-of-scope artifacts and sibling directories', async (t) => {
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+  } catch {
+    t.skip('git is not available');
+    return;
+  }
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-git-monorepo-'));
+  const workspace = path.join(root, 'packages', 'foo');
+  await mkdir(path.join(workspace, 'src'), { recursive: true });
+  await mkdir(path.join(root, 'packages', 'bar'), { recursive: true });
+  git(root, ['init', '-b', 'main']);
+  git(root, ['config', 'user.email', 'assay@example.invalid']);
+  git(root, ['config', 'user.name', 'Assay Test']);
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 1;\n');
+  await writeFile(path.join(root, 'packages', 'bar', 'b.js'), 'export const b = 1;\n');
+  git(root, ['add', '.']);
+  git(root, ['commit', '-m', 'init']);
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const pack = makePack();
+  pack.fingerprint = { include: ['src/**'], exclude: [] };
+  pack.providers.test = {
+    profiles: {
+      main: {
+        command: 'node',
+        args: [],
+        env: {},
+        timeout_seconds: 1,
+        allow_network: false,
+        report: { format: 'tap', path: 'report.tap', required: true },
+      },
+    },
+  };
+  const ctx: ProviderContext = {
+    workspace,
+    allowed_roots: [root],
+    pack_dir: root,
+    run_id: 'run_git',
+    task_id: 'git-test',
+    pack,
+    signal: new AbortController().signal,
+    now: () => new Date().toISOString(),
+  };
+  const provider = new GitProvider();
+  // Sibling package change, the pack's own report and test artifacts: none is a workspace change.
+  await writeFile(path.join(root, 'packages', 'bar', 'b.js'), 'export const b = 2;\n');
+  await writeFile(path.join(workspace, 'report.tap'), 'TAP version 13\n');
+  await mkdir(path.join(workspace, '__pycache__'), { recursive: true });
+  await writeFile(path.join(workspace, '__pycache__', 'mod.pyc'), 'x');
+  await mkdir(path.join(workspace, 'reports'), { recursive: true });
+  await writeFile(path.join(workspace, 'reports', 'out.json'), '{}');
+  assert.equal((await provider.collect(gitCheck({ operation: 'status', clean: true }), ctx)).result, 'PASS');
+  assert.equal((await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expect_changed: false }), ctx)).result, 'PASS');
+
+  // In-scope changes still count.
+  await writeFile(path.join(workspace, 'src', 'a.js'), 'export const a = 2;\n');
+  assert.equal((await provider.collect(gitCheck({ operation: 'status', clean: true }), ctx)).result, 'FAIL');
+  const changed = await provider.collect(gitCheck({ operation: 'diff', base: 'HEAD', expected_changed_paths: ['src/a.js'] }), ctx);
+  assert.equal(changed.result, 'PASS');
+});
+
+test('protected_paths reports truncated git output as UNKNOWN instead of a clean result', async (t) => {
+  const { workspace, ctx } = await setup(t);
+  const provider = new GitProvider();
+  // ~3000 untracked files with long names exceed the 256KB status capture limit.
+  const dir = path.join(workspace, 'maintainer-tests');
+  await mkdir(dir, { recursive: true });
+  const longName = `${'x'.repeat(180)}.test.js`;
+  await Promise.all(
+    Array.from({ length: 1500 }, (_, index) => writeFile(path.join(dir, `${String(index).padStart(5, '0')}-${longName}`), 'x\n')),
+  );
+  const result = await provider.collect(gitCheck({ operation: 'protected_paths', paths: ['./maintainer-tests/**'] }), ctx);
+  assert.equal(result.result, 'UNKNOWN');
+  assert.equal(result.observations[0]?.collection_error?.code, 'GIT_OUTPUT_TRUNCATED');
+  assert.match(result.reason, /GIT_OUTPUT_TRUNCATED/);
+});

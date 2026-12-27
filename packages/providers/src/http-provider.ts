@@ -201,11 +201,24 @@ export class HttpProvider implements EvidenceProvider {
     }
     const method = check.params.method ?? 'GET';
     if (method !== 'GET' && method !== 'HEAD') throw new ProviderConfigError('method must be GET or HEAD');
+    if (check.params.follow_redirects !== undefined && typeof check.params.follow_redirects !== 'boolean') {
+      throw new ProviderConfigError('follow_redirects must be boolean');
+    }
+    if (check.params.json_exists_only !== undefined && typeof check.params.json_exists_only !== 'boolean') {
+      throw new ProviderConfigError('json_exists_only must be boolean');
+    }
     const expectedStatus = check.params.expected_status;
     if (expectedStatus !== undefined) {
       const values = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
       if (values.some((value) => !Number.isInteger(value) || value < 100 || value > 599)) {
         throw new ProviderConfigError('expected_status must contain HTTP status codes');
+      }
+      // Redirects are followed by default, so a 3xx expectation can only be observed when they are not.
+      if (
+        values.some((value) => value >= 300 && value < 400) &&
+        check.params.follow_redirects !== false
+      ) {
+        throw new ProviderConfigError('a 3xx expected_status requires follow_redirects: false');
       }
     }
     if (check.params.json_pointer !== undefined) {
@@ -215,9 +228,25 @@ export class HttpProvider implements EvidenceProvider {
       if (check.params.json_pointer !== '' && !check.params.json_pointer.startsWith('/')) {
         throw new ProviderConfigError('json_pointer must be empty or start with /');
       }
+      // A pointer alone only proves the field exists; {"paid": false} would satisfy "/paid".
+      if (
+        !Object.prototype.hasOwnProperty.call(check.params, 'json_expected') &&
+        check.params.json_exists_only !== true
+      ) {
+        throw new ProviderConfigError('json_pointer requires json_expected (or json_exists_only: true to assert presence only)');
+      }
     }
-    if (check.params.text_contains !== undefined && typeof check.params.text_contains !== 'string') {
-      throw new ProviderConfigError('text_contains must be a string');
+    if (check.params.text_contains !== undefined) {
+      if (typeof check.params.text_contains !== 'string') {
+        throw new ProviderConfigError('text_contains must be a string');
+      }
+      if (check.params.text_contains.trim().length === 0) {
+        throw new ProviderConfigError('text_contains must not be blank');
+      }
+    }
+    // HEAD responses carry no body, so a body assertion could never be evaluated.
+    if (method === 'HEAD' && (check.params.json_pointer !== undefined || check.params.text_contains !== undefined)) {
+      throw new ProviderConfigError('HEAD requests have no body: json_pointer and text_contains require GET');
     }
     if (
       expectedStatus === undefined &&
@@ -247,6 +276,7 @@ export class HttpProvider implements EvidenceProvider {
       ctx.pack.providers.http?.max_response_bytes ?? 1048576,
     );
     const method = (check.params.method as string | undefined) ?? 'GET';
+    const followRedirects = check.params.follow_redirects !== false;
     const started = Date.now();
     let current = initial;
     const redirects: string[] = [];
@@ -288,6 +318,20 @@ export class HttpProvider implements EvidenceProvider {
         const location = response.headers.get('location');
         if (!location) {
           throw new Error(`HTTP ${response.status} redirect has no Location header`);
+        }
+        if (!followRedirects) {
+          // The redirect itself is the observation ("the old address must 301").
+          await response.body?.cancel();
+          return {
+            status: response.status,
+            finalUrl: current.toString(),
+            body: '',
+            bodyBytes: 0,
+            bodyTruncated: false,
+            contentType: response.headers.get('content-type'),
+            durationMs: Date.now() - started,
+            redirects: [sanitizeUrl(new URL(location, current)).value],
+          };
         }
         if (redirect === maxRedirects) throw new Error(`too many redirects (max ${maxRedirects})`);
         current = new URL(location, current);
@@ -349,34 +393,86 @@ export class HttpProvider implements EvidenceProvider {
     const statusValues = expectedStatus === undefined
       ? null
       : (Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus]) as number[];
-    const checks: Array<{ name: string; pass: boolean; detail: unknown }> = [];
+    const method = (check.params.method as string | undefined) ?? 'GET';
+    const pointer = check.params.json_pointer;
+    const assertions: Array<{ name: string; pass: boolean; detail: unknown }> = [];
+    const sanitized = sanitizeUrl(new URL(result.finalUrl));
+    const payload: Record<string, unknown> = {
+      request_method: method,
+      url: sanitizeUrl(initial).value,
+      final_url: sanitized.value,
+      status: result.status,
+      duration_ms: result.durationMs,
+      content_type: result.contentType,
+      body_bytes: result.bodyBytes,
+      body_truncated: result.bodyTruncated,
+      body_sha256: `sha256:${createHash('sha256').update(result.body).digest('hex')}`,
+      redirects: result.redirects,
+      assertions,
+      credentials_used: false,
+      cookies_used: false,
+    };
+    // The observation could not reach the state the assertion is about: report UNKNOWN, never FAIL.
+    const unverifiable = (code: string, message: string): CheckOutput =>
+      this.output(ctx, check, {
+        result: 'UNKNOWN',
+        execution_status: 'COMPLETED',
+        reason: `${code}: ${message}`,
+        collection_error: { code, message },
+        payload,
+        redacted: true,
+      });
+
+    const hasBodyAssertion = typeof pointer === 'string' || typeof check.params.text_contains === 'string';
+    if (result.bodyTruncated && hasBodyAssertion) {
+      return unverifiable(
+        'RESPONSE_TRUNCATED',
+        `response body was cut at ${String(result.bodyBytes)} bytes; the assertion may target the missing part`,
+      );
+    }
+    if (result.status >= 500 && statusValues === null) {
+      return unverifiable(
+        'HTTP_SERVER_ERROR',
+        `service answered ${String(result.status)} and the check states no expected_status; a server error is not evidence about the assertion`,
+      );
+    }
+
     if (statusValues) {
-      checks.push({
+      assertions.push({
         name: 'expected_status',
         pass: statusValues.includes(result.status),
         detail: { expected: statusValues, actual: result.status },
       });
     }
 
-    let parsedJson: unknown = undefined;
-    let jsonError: string | null = null;
-    const pointer = check.params.json_pointer;
     if (typeof pointer === 'string') {
+      let parsedJson: unknown;
+      let jsonError: string | null = null;
       try {
-        parsedJson = JSON.parse(result.body) as unknown;
+        parsedJson = JSON.parse(result.body.replace(/^\uFEFF/, '')) as unknown;
       } catch (error) {
         jsonError = (error as Error).message;
       }
       if (jsonError) {
-        checks.push({ name: 'json_pointer', pass: false, detail: { pointer, error: jsonError } });
+        // A WAF, captive portal or SPA answering with HTML is not the API the pointer describes.
+        const jsonContent = result.contentType !== null && /(?:application|text)\/(?:[\w.+-]*\+)?json\b/i.test(result.contentType);
+        if (!jsonContent) {
+          return unverifiable(
+            'RESPONSE_NOT_JSON',
+            `response is not JSON (content-type ${result.contentType ?? 'unknown'}): ${jsonError}`,
+          );
+        }
+        assertions.push({ name: 'json_pointer', pass: false, detail: { pointer, error: jsonError } });
       } else {
         const resolved = evaluatePointer(parsedJson, pointer);
         const hasExpected = Object.prototype.hasOwnProperty.call(check.params, 'json_expected');
         const matches =
           resolved.found &&
-          (!hasExpected || canonicalJson(resolved.value) === canonicalJson(check.params.json_expected));
+          (check.params.json_exists_only === true ||
+            !hasExpected ||
+            canonicalJson(resolved.value) === canonicalJson(check.params.json_expected));
         const valueText = canonicalJson(resolved.value);
-        checks.push({
+        assertions.push({
           name: 'json_pointer',
           pass: matches,
           detail: {
@@ -394,34 +490,46 @@ export class HttpProvider implements EvidenceProvider {
 
     if (typeof check.params.text_contains === 'string') {
       const occurrences = result.body.split(check.params.text_contains).length - 1;
-      checks.push({
+      assertions.push({
         name: 'text_contains',
         pass: occurrences > 0,
         detail: { contains: check.params.text_contains, occurrences },
       });
     }
 
-    const passed = checks.every((item) => item.pass);
-    const sanitized = sanitizeUrl(new URL(result.finalUrl));
+    // A single-page app serves its shell for unknown routes, so a navigation label alone
+    // "proves" any hallucinated path. A page byte-identical to the site root is that shell.
+    const shellCandidate =
+      assertions.every((item) => item.pass) &&
+      typeof check.params.text_contains === 'string' &&
+      typeof pointer !== 'string' &&
+      method === 'GET' &&
+      result.status === 200 &&
+      result.redirects.length === 0 &&
+      initial.pathname !== '/' &&
+      result.contentType !== null &&
+      /text\/html\b/i.test(result.contentType);
+    if (shellCandidate) {
+      try {
+        const root = await this.request(check, ctx, new URL(`${initial.origin}/`), allowed, http.allow_private === true);
+        if (root.status === 200 && root.body === result.body) {
+          assertions.push({
+            name: 'spa_fallback',
+            pass: false,
+            detail: { root_url: sanitizeUrl(new URL(`${initial.origin}/`)).value, note: 'body identical to the site root (SPA shell)' },
+          });
+        }
+      } catch {
+        // The root comparison is a heuristic; without it the ordinary assertions stand.
+      }
+    }
+
+    const passed = assertions.every((item) => item.pass);
     return this.output(ctx, check, {
       result: passed ? 'PASS' : 'FAIL',
       execution_status: 'COMPLETED',
       reason: passed ? 'all HTTP assertions passed' : 'one or more HTTP assertions failed',
-      payload: {
-        request_method: (check.params.method as string | undefined) ?? 'GET',
-        url: sanitized.value,
-        final_url: sanitized.value,
-        status: result.status,
-        duration_ms: result.durationMs,
-        content_type: result.contentType,
-        body_bytes: result.bodyBytes,
-        body_truncated: result.bodyTruncated,
-        body_sha256: `sha256:${createHash('sha256').update(result.body).digest('hex')}`,
-        redirects: result.redirects,
-        assertions: checks,
-        credentials_used: false,
-        cookies_used: false,
-      },
+      payload,
       redacted: true,
     });
   }

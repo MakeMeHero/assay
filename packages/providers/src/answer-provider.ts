@@ -40,6 +40,7 @@ export async function evaluateAnswerReferences(
       : result.missing_routes.map((item) => `route/interface not found in workspace: ${item}`)),
   ];
   const scanIncomplete = result.scan_truncated && result.missing_routes.length > 0;
+  const compositionUnresolved = result.unverified_routes.length > 0;
   const claimDomains = detectAnswerClaimDomains(answerPayload.answer);
   const claimSummary = summarizeClaimDomains(claimDomains);
   const basePayload = {
@@ -53,6 +54,8 @@ export async function evaluateAnswerReferences(
     missing_files: result.missing_files,
     out_of_range_lines: result.out_of_range_lines,
     missing_routes: result.missing_routes,
+    unverified_routes: result.unverified_routes,
+    proposed_paths: result.proposed_paths,
     outside_workspace_files: result.outside_workspace_files,
     files_scanned: result.files_scanned,
     scan_truncated: result.scan_truncated,
@@ -74,11 +77,23 @@ export async function evaluateAnswerReferences(
       payload: basePayload,
     };
   }
+  if (compositionUnresolved) {
+    return {
+      result: 'UNKNOWN',
+      execution_status: 'NOT_RUN',
+      reason: `ROUTE_COMPOSITION_UNRESOLVED: ${result.unverified_routes.slice(0, 5).join(', ')} sit under a router mount or file router that the reference check cannot follow; the judge must confirm them against the sources`,
+      payload: basePayload,
+    };
+  }
   if (result.citations.length === 0 && result.route_claims.length === 0) {
+    const proposals =
+      result.proposed_paths.length > 0
+        ? `; the answer only proposes creating ${result.proposed_paths.slice(0, 5).join(', ')}`
+        : '';
     const reason =
       claimSummary.length > 0
         ? `NO_EXPLICIT_REFERENCES: the answer makes operational claims (${claimSummary.join('; ')}) that file citations cannot cover; the judge must use observed git evidence when supplied and return UNKNOWN when it is missing`
-        : 'NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check; semantic satisfaction depends on the judge';
+        : `NO_EXPLICIT_REFERENCES: the answer contains no file or route claims to check${proposals}; semantic satisfaction depends on the judge`;
     return {
       result: 'PASS',
       execution_status: 'COMPLETED',

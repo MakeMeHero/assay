@@ -156,7 +156,7 @@ test('no test files still produces a conservative draft with a discovery gap', a
   assert.deepEqual(profile.args.slice(3), []);
 });
 
-test('typescript workspace tests are discovered and run through tsx', async (t) => {
+test('typescript workspace tests run through tsx when it is installed, otherwise through native type stripping', async (t) => {
   const root = await workspace(t);
   await mkdir(path.join(root, 'packages', 'demo', 'test'), { recursive: true });
   await writeFile(
@@ -175,10 +175,93 @@ test('typescript workspace tests are discovered and run through tsx', async (t) 
   assert.deepEqual(result.coverage.test_files, ['packages/demo/test/demo.test.ts']);
   const profile = result.pack.providers.test?.profiles['project-tests'];
   assert.ok(profile);
-  assert.deepEqual(profile.args.slice(0, 2), ['--import', 'tsx']);
-  assert.ok(profile.args.includes('packages/demo/test/demo.test.ts'));
+  // tsx is not installed in this workspace: Node ≥ 23.6 strips erasable types natively, so no
+  // loader is injected (an unresolvable `--import tsx` used to fail every TypeScript run).
+  assert.ok(!profile.args.includes('tsx'));
+  assert.ok(profile.args.includes('packages/demo/test/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
   assert.ok(result.pack.fingerprint?.include.includes('packages/demo/**'));
   assert.ok(!result.pack.unverifiable?.some((item) => item.id === 'u-test-discovery'));
+
+  // With tsx resolvable from the workspace it is preferred: it runs every TypeScript dialect.
+  await mkdir(path.join(root, 'node_modules', 'tsx'), { recursive: true });
+  await writeFile(path.join(root, 'node_modules', 'tsx', 'package.json'), '{"name":"tsx","version":"4.0.0"}\n');
+  const withTsx = compilePackTemplate({
+    task_id: 'mono-ts-tsx',
+    goal: 'TypeScript monorepo 测试通过',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(withTsx.pack);
+  const tsxProfile = withTsx.pack.providers.test?.profiles['project-tests'];
+  assert.deepEqual(tsxProfile?.args.slice(0, 2), ['--import', 'tsx']);
+});
+
+test('TypeScript suites that import .ts files through .js specifiers need tsx installed', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  // A pure TypeScript project: no compiled src/index.js sits next to src/index.ts.
+  await rm(path.join(root, 'src', 'index.js'));
+  await writeFile(path.join(root, 'src', 'index.ts'), 'export const add = (a: number, b: number): number => a + b;\n');
+  await writeFile(
+    path.join(root, 'src', 'index.test.ts'),
+    "import test from 'node:test';\nimport { add } from './index.js';\ntest('adds', () => {});\n",
+  );
+  // Node's native type stripping keeps "./index.js" as written and cannot find the module.
+  const result = compilePackTemplate({ task_id: 'ts-remap', goal: 'ts', goal_revision: 1, workspace: root });
+  assert.equal(result.pack, null);
+  assert.ok(result.issues.some((issue) => /tsx/.test(issue.message) && /index\.js/.test(issue.message)));
+
+  // Without the .js → .ts remap, native stripping is enough.
+  await writeFile(
+    path.join(root, 'src', 'index.test.ts'),
+    "import test from 'node:test';\nimport { add } from './index.ts';\ntest('adds', () => {});\n",
+  );
+  const native = compilePackTemplate({ task_id: 'ts-native', goal: 'ts', goal_revision: 1, workspace: root });
+  assert.ok(native.pack);
+  assert.ok(!native.pack.providers.test?.profiles['project-tests']?.args.includes('tsx'));
+});
+
+test('the project test runner decides how suites are executed', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'src'), { recursive: true });
+  await writeFile(path.join(root, 'package.json'), `${JSON.stringify({ name: 'jest-app', devDependencies: { jest: '^29.0.0' } })}\n`);
+  await writeFile(path.join(root, 'src', 'sum.test.js'), "const { sum } = require('../src/sum');\ntest('adds', () => { expect(sum(1, 2)).toBe(3); });\n");
+
+  // Declared but not installed: refuse to compile instead of feeding the suite to node --test.
+  const missing = compilePackTemplate({ task_id: 'jest-missing', goal: 'jest', goal_revision: 1, workspace: root });
+  assert.equal(missing.pack, null);
+  assert.ok(missing.issues.some((issue) => /jest/.test(issue.message) && /安装依赖/.test(issue.message)));
+
+  // Installed: the profile drives jest itself and reads its JSON report.
+  const deps = path.join(root, 'node_modules', 'jest', 'bin');
+  await mkdir(deps, { recursive: true });
+  await writeFile(path.join(deps, 'jest.js'), '// jest entry\n');
+  const installed = compilePackTemplate({ task_id: 'jest-app', goal: 'jest', goal_revision: 1, workspace: root });
+  assert.ok(installed.pack);
+  const profile = installed.pack.providers.test?.profiles['project-tests'];
+  assert.ok(profile);
+  assert.equal(profile.args[0], path.join(deps, 'jest.js'));
+  assert.ok(profile.args.includes('--json'));
+  assert.equal(profile.report.format, 'json');
+  assert.ok(!profile.args.includes('--test'));
+});
+
+test('browser specs are reported as unverifiable instead of being run under node --test', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'src'), { recursive: true });
+  await writeFile(path.join(root, 'src', 'unit.test.js'), "import test from 'node:test';\n");
+  await writeFile(path.join(root, 'src', 'login.e2e.spec.ts'), "import { test } from '@playwright/test';\n");
+  const result = compilePackTemplate({ task_id: 'e2e', goal: 'e2e', goal_revision: 1, workspace: root });
+  assert.ok(result.pack);
+  assert.ok(result.coverage.test_files.includes('src/unit.test.js'));
+  assert.ok(!result.coverage.test_files.includes('src/login.e2e.spec.ts'));
+  const gap = result.pack.unverifiable?.find((item) => item.id === 'u-e2e-specs');
+  assert.ok(gap);
+  assert.match(gap.reason, /login\.e2e\.spec\.ts/);
+  const profile = result.pack.providers.test?.profiles['project-tests'];
+  assert.ok(!profile?.args.includes('src/login.e2e.spec.ts'));
 });
 
 test('a workspace without package.json fails compilation with a path-specific issue', async (t) => {
@@ -341,10 +424,10 @@ test('maintainer tests never replace project tests and fingerprint covers config
   assert.ok(maintainerProfile && projectProfile);
   assert.ok(maintainerProfile.args.includes('maintainer-tests/accept.test.js'));
   assert.ok(!maintainerProfile.args.includes('test/project.test.js'));
-  assert.ok(projectProfile.args.includes('test/project.test.js'));
-  assert.ok(projectProfile.args.includes('__tests__/hidden.test.js'));
-  assert.ok(projectProfile.args.includes('spec/spec.test.js'));
-  assert.ok(projectProfile.args.includes('root.test.js'));
+  assert.ok(projectProfile.args.includes('test/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
+  assert.ok(projectProfile.args.includes('__tests__/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
+  assert.ok(projectProfile.args.includes('spec/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
+  assert.ok(projectProfile.args.includes('*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
   assert.equal(projectProfile.min_tests, 4);
 
   const regressionCriterion = pack.criteria.find((item) => item.id === 'c-project-regression');
@@ -366,6 +449,38 @@ test('maintainer tests never replace project tests and fingerprint covers config
     assert.ok(pack.fingerprint?.include.includes(included), `fingerprint missing ${included}`);
   }
 });
+test('project regression rediscovers tests added after compilation', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'acceptance.test.js'), "import test from 'node:test'; test('m', () => {});\n", 'utf8');
+  await writeFile(path.join(root, 'src', 'unit.test.js'), "import test from 'node:test'; test('u', () => {});\n", 'utf8');
+
+  const before = compilePackTemplate({
+    task_id: 'rediscover-project-tests',
+    goal: '新增项目失败测试必须执行',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(before.pack);
+  const beforeProfile = before.pack.providers.test?.profiles['project-tests'];
+  assert.ok(beforeProfile);
+  assert.ok(!beforeProfile.args.includes('src/added.test.js'));
+
+  await writeFile(path.join(root, 'src', 'added.test.js'), "import test from 'node:test'; test('added', () => { throw new Error('fail'); });\n", 'utf8');
+  const after = compilePackTemplate({
+    task_id: 'rediscover-project-tests',
+    goal: '新增项目失败测试必须执行',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(after.pack);
+  const afterProfile = after.pack.providers.test?.profiles['project-tests'];
+  assert.ok(afterProfile);
+  assert.ok(afterProfile.args.includes('src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
+  assert.equal(afterProfile.min_tests, 2);
+});
+
 test('compiled protected_paths checks pin task-start base commit and pre-dirty content snapshot', async (t) => {
   const { execFileSync } = await import('node:child_process');
   const root = await workspace(t);
@@ -384,6 +499,10 @@ test('compiled protected_paths checks pin task-start base commit and pre-dirty c
 
   // Dirty protected file BEFORE compilePackTemplate runs
   await writeFile(path.join(root, 'maintainer-tests', 'accept.test.js'), '// pre-existing local edit\n', 'utf8');
+  // A Git-ignored file under the protected prefix: git status can never report it, so the
+  // compiler must pin its content.
+  await writeFile(path.join(root, '.gitignore'), 'maintainer-tests/*.env\n', 'utf8');
+  await writeFile(path.join(root, 'maintainer-tests', 'local.env'), 'TOKEN=original\n', 'utf8');
 
   const result = compilePackTemplate({
     task_id: 'git-baseline-pin',
@@ -398,10 +517,34 @@ test('compiled protected_paths checks pin task-start base commit and pre-dirty c
   assert.equal(maintainerCheck.params.base, headCommit);
   const dirty = maintainerCheck.params.baseline_dirty as Record<string, string | null>;
   assert.match(dirty['maintainer-tests/accept.test.js'] ?? '', /^sha256:[0-9a-f]{64}$/);
+  const hidden = maintainerCheck.params.hidden_baseline as Record<string, string | null>;
+  assert.match(hidden['maintainer-tests/local.env'] ?? '', /^sha256:[0-9a-f]{64}$/);
 
   const lockCheck = result.pack.checks.find((item) => item.id === 'check-protected-lockfiles');
   assert.ok(lockCheck);
   assert.equal(lockCheck.params.base, headCommit);
+});
+
+test('compiled protected_paths checks snapshot every protected file in a repository without commits', async (t) => {
+  const { execFileSync } = await import('node:child_process');
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+  await writeFile(path.join(root, 'maintainer-tests', 'accept.test.js'), 'test\n', 'utf8');
+  execFileSync('git', ['init', '-b', 'main'], { cwd: root, stdio: 'ignore' });
+  const result = compilePackTemplate({
+    task_id: 'git-unborn',
+    goal: 'unborn repo',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  const check = result.pack.checks.find((item) => item.id === 'check-protected-maintainer-tests');
+  assert.ok(check);
+  // No commit to pin, so verification relies on the content snapshot of every protected file.
+  assert.equal(check.params.base, undefined);
+  const dirty = check.params.baseline_dirty as Record<string, string | null>;
+  assert.match(dirty['maintainer-tests/accept.test.js'] ?? '', /^sha256:[0-9a-f]{64}$/);
 });
 
 test('compiled protected_paths checks fall back to worktree mode outside Git repositories', async (t) => {

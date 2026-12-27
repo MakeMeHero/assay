@@ -17,6 +17,36 @@ export const BUILTIN_FINGERPRINT_EXCLUDES = [
   '**/.assay/**',
   '**/tmp/**',
   '**/.tmp/**',
+  // Language toolchains rewrite these on every run (bytecode, test caches, virtualenvs,
+  // incremental build state). A test run that creates them is not a workspace change.
+  '**/__pycache__/**',
+  '**/.pytest_cache/**',
+  '**/.mypy_cache/**',
+  '**/.ruff_cache/**',
+  '**/.tox/**',
+  '**/.nox/**',
+  '**/.hypothesis/**',
+  '**/.venv/**',
+  '**/venv/**',
+  '**/.eggs/**',
+  '**/*.egg-info/**',
+  '**/*.tsbuildinfo',
+  '**/*.pyc',
+  '**/*.pyo',
+  // Build output trees at the workspace root only: a nested "src/out/" may be source.
+  'build/**',
+  'out/**',
+  'target/**',
+  '.gradle/**',
+  '.turbo/**',
+  '.parcel-cache/**',
+  '.nyc_output/**',
+  '.yarn/cache/**',
+  '.yarn/unplugged/**',
+  '**/.eslintcache',
+  '**/.stylelintcache',
+  '**/.DS_Store',
+  '**/Thumbs.db',
   '**/*.tmp',
 ];
 
@@ -29,7 +59,24 @@ const BUILTIN_IGNORED_DIR_NAMES = new Set([
   '.assay',
   'tmp',
   '.tmp',
+  '__pycache__',
+  '.pytest_cache',
+  '.mypy_cache',
+  '.ruff_cache',
+  '.tox',
+  '.nox',
+  '.hypothesis',
+  '.venv',
+  'venv',
+  '.eggs',
+  '.nyc_output',
+  '.parcel-cache',
+  '.turbo',
 ]);
+// Build output directories are ignored only when they sit directly under the workspace root.
+const BUILTIN_ROOT_IGNORED_DIR_NAMES = new Set(['build', 'out', 'target', '.gradle']);
+const BUILTIN_IGNORED_FILE_SUFFIXES = ['.tsbuildinfo', '.pyc', '.pyo'];
+const BUILTIN_IGNORED_FILE_NAMES = (name: string): boolean => name.endsWith('.egg-info');
 
 export class FingerprintError extends Error {
   readonly code: string;
@@ -153,6 +200,23 @@ export function packFingerprintScope(pack: VerificationPack): { include: string[
   };
 }
 
+/**
+ * Predicate telling whether a workspace-relative path belongs to the pack's fingerprint scope
+ * (include patterns minus pack and builtin excludes). Null when the pack has no fingerprint.
+ * Providers that observe the worktree (git status, git diff) use it so that files outside the
+ * verified artifact — test artifacts, sibling packages, build output — are not task changes.
+ */
+export function fingerprintScopeMatcher(pack: VerificationPack): ((relativePath: string) => boolean) | null {
+  const scope = packFingerprintScope(pack);
+  if (!scope) return null;
+  const includeMatchers = scope.include.map((pattern) => globToRegExp(normalizePattern(pattern)));
+  const excludeMatchers = [...BUILTIN_FINGERPRINT_EXCLUDES, ...scope.exclude]
+    .map((pattern) => globToRegExp(normalizePattern(pattern)));
+  return (relativePath) =>
+    includeMatchers.some((matcher) => matcher.test(relativePath)) &&
+    !excludeMatchers.some((matcher) => matcher.test(relativePath) || matcher.test(`${relativePath}/x`));
+}
+
 export async function computeWorkspaceFingerprint(options: FingerprintOptions): Promise<WorkspaceFingerprint> {
   const workspace = await realpathOrResolve(options.workspace);
   const roots = await Promise.all(options.allowedRoots.map(realpathOrResolve));
@@ -217,6 +281,11 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
     return `sha256:${hash.digest('hex')}`;
   };
 
+  const isIgnoredDir = (name: string, relativeDir: string): boolean =>
+    BUILTIN_IGNORED_DIR_NAMES.has(name) ||
+    BUILTIN_IGNORED_FILE_NAMES(name) ||
+    (relativeDir === '' && BUILTIN_ROOT_IGNORED_DIR_NAMES.has(name));
+
   const walk = async (directory: string, relativeDir: string): Promise<void> => {
     if (options.signal?.aborted) {
       throw new FingerprintError('ABORTED', 'fingerprint computation was cancelled');
@@ -245,7 +314,7 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
         continue;
       }
       if (dirent.isDirectory()) {
-        if (BUILTIN_IGNORED_DIR_NAMES.has(dirent.name) || isExcluded(relative)) continue;
+        if (isIgnoredDir(dirent.name, relativeDir) || isExcluded(relative)) continue;
         await walk(absolute, relative);
         continue;
       }

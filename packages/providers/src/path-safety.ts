@@ -98,15 +98,32 @@ const SENSITIVE_BASENAMES = new Set([
   'id_ed25519',
   'id_ecdsa',
 ]);
+// .env holds secrets; .env.example / .env.sample only document their shape.
+const ENV_TEMPLATE = /^\.env\.(?:example|sample|template|tmpl|dist|defaults?)$/;
+// secrets.json / secrets.yaml hold secrets; secrets.test.ts and secrets.md talk about them.
+const SECRET_CONFIG_EXTENSIONS = new Set([
+  'json',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'env',
+  'properties',
+  'conf',
+  'cfg',
+  'txt',
+  'key',
+  'pem',
+  'p12',
+  'pfx',
+  'xml',
+]);
 
 export function isSensitivePath(filePath: string): boolean {
   const base = path.basename(filePath).toLowerCase();
-  return (
-    SENSITIVE_BASENAMES.has(base) ||
-    base.startsWith('.env.') ||
-    base.endsWith('.pem') ||
-    base.endsWith('.key') ||
-    base.endsWith('.pfx') ||
-    base.startsWith('secrets.')
-  );
+  if (SENSITIVE_BASENAMES.has(base)) return true;
+  if (base.startsWith('.env.') && !ENV_TEMPLATE.test(base)) return true;
+  if (/\.(?:pem|key|pfx|p12)$/.test(base)) return true;
+  const secrets = /^secrets?\.([^.]+)$/.exec(base);
+  return secrets !== null && SECRET_CONFIG_EXTENSIONS.has(secrets[1] as string);
 }

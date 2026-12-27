@@ -9,12 +9,16 @@ export interface AnswerFileCitation {
   path: string;
   line?: number;
   line_end?: number;
+  /** The sentence proposes creating this file instead of stating that it exists. */
+  proposal?: true;
 }
 
 export interface AnswerRouteClaim {
   raw: string;
   token: string;
   method?: string;
+  /** The sentence proposes adding this route instead of stating that it exists. */
+  proposal?: true;
 }
 
 export interface AnswerEvidenceSnippet {
@@ -33,6 +37,10 @@ export interface AnswerEvidenceResult {
   missing_files: string[];
   out_of_range_lines: string[];
   missing_routes: string[];
+  /** Routes that start at a router mount the scanner cannot resolve; neither grounded nor contradicted. */
+  unverified_routes: string[];
+  /** Files and routes the answer proposes to create; they are allowed not to exist yet. */
+  proposed_paths: string[];
   outside_workspace_files: string[];
   files_scanned: number;
   scan_truncated: boolean;
@@ -59,24 +67,72 @@ export interface CollectAnswerEvidenceOptions {
   strict_outside_workspace?: boolean;
 }
 
-// Longer prefixes must come first: jsonl/json before js, tsx before ts, jsx before js.
-// Otherwise ".json" is matched as ".js" and the citation path is truncated.
+// Longer prefixes must come first: jsonl/json before js, tsx/tsv before ts, jsx before js,
+// hpp before h, cpp before c. Otherwise ".hpp" is matched as ".h" and the citation path is truncated.
 const FILE_EXTENSIONS =
-  'jsonl|json|tsx|ts|jsx|js|mjs|cjs|yaml|yml|md|py|go|java|kt|rb|rs|cs|php|vue|svelte|html|scss|css|sql|toml|sh|ps1|txt|log|tap|lock';
+  'jsonl|json|tsx|tsv|ts|jsx|js|mjs|cjs|yaml|yml|md|py|go|java|kt|rb|rs|cs|php|vue|svelte|html|scss|css|sql|toml|sh|ps1|txt|log|tap|lock|xml|svg|csv|proto|gradle|properties|ini|cfg|conf|bat|cmd|snap|hpp|hxx|cpp|cc|h|c|swift|dart|lua|pl|nix|exs|ex|erl|hs|ml';
 const DOT_FILE_NAMES = 'gitignore|gitattributes|gitmodules|npmrc|editorconfig|env(?:\\.[A-Za-z0-9_]+)?';
 const PATH_SEGMENT = '[\\p{L}\\p{N}_@.~+\\-]+';
 const CITATION_PATTERN = new RegExp(
   `(?<![\\p{L}\\p{N}_@./\\\\~-])((?:[A-Za-z]:[\\\\/]|/)?(?:\\.{1,2}[\\\\/])?(?:${PATH_SEGMENT}[\\\\/])*(?:${PATH_SEGMENT}\\.(?:${FILE_EXTENSIONS})|\\.(?:${DOT_FILE_NAMES})))(?::(\\d+)(?:-(\\d+))?)?`,
   'gu',
 );
-const ROUTE_PATTERN = /^\/[A-Za-z0-9_\-./{}:]+$/;
+const ROUTE_PATTERN = /^\/[A-Za-z0-9_\-./{}:[\]<>()*]+$/;
 const ROUTE_FILE_PATTERN = new RegExp(`\\.(?:${FILE_EXTENSIONS})$`, 'i');
 // Filesystem locations that can appear in code spans but are never HTTP routes.
 const FILESYSTEM_PATH_PREFIX = /^\/(?:dev|proc|sys|tmp|var|usr|etc|opt|home|Users|mnt|media|srv|run|bin|sbin|lib|boot)\//;
+// A bare path (no HTTP method) is a verifiable API route only under these prefixes; `/admin/users`
+// is a UI page whose existence backend sources cannot confirm or refute.
+const API_PATH_PREFIX = /^\/(?:api|apis|rest|rpc|trpc|graphql|webhooks?|v\d+|healthz?|metrics)(?:\/|$)/i;
+// Ports, line ranges and column numbers that follow a path but are not line claims.
+const PORT_RANGE = { min: 1024, max: 65535 };
+// Home and environment locations are outside the workspace by construction.
+const OUTSIDE_PATH_PREFIX = /^(?:~|\$|%)[~/$(%{A-Za-z_]/;
 const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/;
-const METHOD_ROUTE_PATTERN = /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[A-Za-z0-9_\-./{}:]+)/g;
+const METHOD_ROUTE_PATTERN = /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[A-Za-z0-9_\-./{}:[\]<>()*]+)/g;
 const CODE_SPAN_PATTERN = /`([^`\n]{1,200})`/g;
+// Scheme-less URLs ("github.com/org/repo/src/foo.ts") name files in other repositories.
+const URL_PATH_CHARS = "[^\\s)`'\"<>，。；：、！？]";
+const BARE_URL_PATTERN = new RegExp(
+  `(?<![\\w./\\\\-])(?:[A-Za-z0-9-]+\\.)+(?:com|org|net|io|dev|app|cn|co|ai|info|me|sh|so|edu|gov|tech|xyz|cc|tv|ru|jp|uk|de|fr|in|us|biz|top|site|online|cloud)(?:\\/${URL_PATH_CHARS}*)*`,
+  'gi',
+);
+const HTTP_URL_PATTERN = new RegExp(`https?:\\/\\/${URL_PATH_CHARS}+`, 'gi');
+// A sentence that proposes a file or route does not claim it exists now.
+const PROPOSAL_PATTERN =
+  /建议|推荐|不妨|考虑(?:新增|创建|添加|引入)|下一步|计划|将要|未来|尚未|还没|可以(?:新增|创建|添加|新建|引入|实现|生成|拆成|独立)|需要(?:新增|创建|添加|新建)|先(?:新增|创建|添加|新建)|再(?:新增|创建|添加|新建)|新增|创建|新建|添加|引入一个|\b(?:suggest|recommend|should|could|would|propose|plan to|to add|to create|new (?:file|route|endpoint|api|module)|let's add|let’s add|we add|we'll add)\b/i;
+// Statements that pin a reference to existing code ("鉴权逻辑在 `x.ts` 里") win over proposal
+// wording in the same sentence.
+const ASSERTIVE_PATTERN =
+  /位于|定义在|存在于|已在|已存在|现有|写在|实现在|声明在|配置在|就是|详见|在\s*`[^`]{1,200}`|\b(?:is defined|is located|exists in|lives in|currently|already)\b/i;
+const SENTENCE_BOUNDARY = /[。！？；;\n]/;
+// CJK prose glued to a path without a space: "判定在packages/gate/src/decide.ts中".
+const LEADING_CJK_RUN = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+(?=[A-Za-z0-9_.])/u;
 const IGNORED_DIRS = new Set(['node_modules', '.git', '.assay', 'dist', 'coverage', '.next', 'tmp', '.tmp']);
+// Route and symbol search only needs sources and config; lockfiles, maps and minified bundles
+// would spend the scan budget without ever defining a route.
+const SCAN_EXTENSIONS = new Set([
+  'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'go', 'java', 'kt', 'rb', 'rs', 'cs', 'php', 'vue', 'svelte', 'html',
+  'json', 'yaml', 'yml', 'toml', 'sql', 'sh', 'ps1', 'xml', 'gradle', 'properties', 'ini', 'cfg', 'conf', 'md',
+]);
+const SKIP_SCAN_FILE = /(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$|\.(?:min\.js|map)$/i;
+const ROUTE_LITERAL_PATTERN = /(["'`])(\/[A-Za-z0-9_\-./:{}*[\]<>()@]+)\1/g;
+// A route glued to a base URL inside a template literal: `${baseUrl}/chat/completions`.
+const ROUTE_TAIL_PATTERN = /(?:\$\{[^}]*\}|["'`][^'"`\n]*?)(\/[A-Za-z0-9_\-./:{}*]+)(?=["'`])/g;
+const MOUNT_PATTERNS = [
+  /\.use\(\s*(["'`])(\/[^"'`]*)\1/g,
+  /\.mount\(\s*(["'`])(\/[^"'`]*)\1/g,
+  /\.nest\(\s*(["'`])(\/[^"'`]*)\1/g,
+  /\.route\(\s*(["'`])(\/[^"'`]*)\1/g,
+  /\bprefix\s*=\s*(["'`])(\/[^"'`]*)\1/g,
+  /\burl_prefix\s*=\s*(["'`])(\/[^"'`]*)\1/g,
+  /@(?:RequestMapping|Controller|GetMapping|PostMapping)\(\s*(["'`])(\/[^"'`]*)\1/g,
+  /\bpath\s*=\s*(["'`])(\/[^"'`]*)\1/g,
+];
+// File-based routers: app/api/orders/route.ts, pages/api/orders.ts, src/routes/orders.tsx.
+const FILE_ROUTE_PATTERN =
+  /(?:^|\/)(?:app|pages\/api|src\/app|src\/pages\/api|src\/routes)\/(.+?)(?:\/route\.?[cm]?[jt]sx?|\/page\.?[cm]?[jt]sx?|\.[cm]?[jt]sx?)$/i;
+const MAX_ROUTE_DEFINITIONS = 20000;
 const IGNORED_SYMBOLS = new Set([
   'GET',
   'POST',
@@ -107,7 +163,7 @@ const IGNORED_SYMBOLS = new Set([
   'FAILED',
   'UNKNOWN',
 ]);
-const MAX_SCAN_FILES = 4000;
+const MAX_SCAN_FILES = 10000;
 const MAX_CITATION_INDEX_FILES = 20000;
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -123,29 +179,83 @@ interface RawSnippet {
 }
 
 function normalizeAnswerText(answer: string): string {
-  return answer.replace(/https?:\/\/[^\s)`'"<>]+/gi, ' ');
+  return answer.replace(HTTP_URL_PATTERN, ' ').replace(BARE_URL_PATTERN, ' ');
+}
+
+/** The sentence (prose or line) containing `index`, used to tell proposals from statements. */
+function sentenceAround(text: string, index: number): string {
+  let start = index;
+  while (start > 0 && !SENTENCE_BOUNDARY.test(text[start - 1] ?? '')) start -= 1;
+  let end = index;
+  while (end < text.length && !SENTENCE_BOUNDARY.test(text[end] ?? '')) end += 1;
+  return text.slice(start, end);
+}
+
+function isProposalContext(text: string, index: number): boolean {
+  const sentence = sentenceAround(text, index);
+  return PROPOSAL_PATTERN.test(sentence) && !ASSERTIVE_PATTERN.test(sentence);
+}
+
+// Code spans with spaces are usually commands or expressions, not paths.
+const COMMAND_WORDS = new Set([
+  'npx', 'npm', 'yarn', 'pnpm', 'bun', 'node', 'deno', 'git', 'python', 'python3', 'pip', 'pip3', 'uv', 'docker', 'cd', 'export',
+  'import', 'const', 'let', 'var', 'async', 'await', 'function', 'return', 'if', 'for', 'while', 'class', 'type', 'interface',
+  'echo', 'mkdir', 'touch', 'rm', 'cp', 'mv', 'ls', 'cat', 'curl', 'wget', 'pytest', 'jest', 'vitest', 'tsc', 'assay', 'powershell',
+  'bash', 'sh', 'cargo', 'go', 'java', 'make', 'gcc', 'run', 'use', 'see',
+]);
+const SPAN_PATH_PATTERN = /^(.+?\.[A-Za-z0-9]{1,6})(?::(\d+)(?:-(\d+))?)?$/;
+const SPAN_EXPRESSION = /(?:\s--|\s&&|\s\|\||\s\||[=(){};<>]|\$\w)/;
+
+/** A path with spaces or CJK words inside one code span: `my project 符验/src/index.js`. */
+function spanPathCandidate(span: string): { path: string; line?: number; line_end?: number } | null {
+  if (!/\s/.test(span) || span.startsWith('/') || SPAN_EXPRESSION.test(span)) return null;
+  const first = span.split(/\s/)[0]?.toLowerCase() ?? '';
+  if (COMMAND_WORDS.has(first) || first.startsWith('-') || first.startsWith('.')) return null;
+  const match = SPAN_PATH_PATTERN.exec(span);
+  const file = match?.[1];
+  if (!file || !file.includes('/') || !ROUTE_FILE_PATTERN.test(file)) return null;
+  return {
+    path: file,
+    ...(match[2] ? { line: Number(match[2]) } : {}),
+    ...(match[3] ? { line_end: Number(match[3]) } : {}),
+  };
 }
 
 function extractCitations(text: string): AnswerFileCitation[] {
   const citations: AnswerFileCitation[] = [];
   const seen = new Set<string>();
-  for (const match of text.matchAll(CITATION_PATTERN)) {
-    const rawPath = match[1] ?? '';
-    if (rawPath.length === 0) continue;
-    if (rawPath.includes('node_modules/') || rawPath.includes('://')) continue;
-    const raw = match[0];
-    const normalized = rawPath.replaceAll('\\', '/').replace(/^\.\//, '');
-    const line = match[2] ? Number(match[2]) : undefined;
-    const lineEnd = match[3] ? Number(match[3]) : undefined;
+  const push = (raw: string, normalized: string, line?: number, lineEnd?: number, index = 0): void => {
     const key = `${normalized}:${line ?? ''}:${lineEnd ?? ''}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return;
     seen.add(key);
     citations.push({
       raw,
       path: normalized,
       ...(line !== undefined && Number.isInteger(line) && line > 0 ? { line } : {}),
       ...(lineEnd !== undefined && Number.isInteger(lineEnd) && lineEnd > 0 ? { line_end: lineEnd } : {}),
+      ...(isProposalContext(text, index) ? { proposal: true as const } : {}),
     });
+  };
+  // Whole-span paths win over the fragments the path regex would carve out of them.
+  const covered: Array<[number, number]> = [];
+  for (const match of text.matchAll(CODE_SPAN_PATTERN)) {
+    const span = (match[1] ?? '').trim();
+    const candidate = spanPathCandidate(span);
+    if (!candidate) continue;
+    const start = match.index ?? 0;
+    covered.push([start, start + match[0].length]);
+    push(match[0], candidate.path.replaceAll('\\', '/').replace(/^\.\//, ''), candidate.line, candidate.line_end, start);
+  }
+  for (const match of text.matchAll(CITATION_PATTERN)) {
+    const rawPath = match[1] ?? '';
+    if (rawPath.length === 0) continue;
+    if (rawPath.includes('node_modules/') || rawPath.includes('://')) continue;
+    const index = match.index ?? 0;
+    if (covered.some(([start, end]) => index >= start && index < end)) continue;
+    const normalized = rawPath.replaceAll('\\', '/').replace(/^\.\//, '');
+    const line = match[2] ? Number(match[2]) : undefined;
+    const lineEnd = match[3] ? Number(match[3]) : undefined;
+    push(match[0], normalized, line, lineEnd, index);
   }
   return citations;
 }
@@ -160,34 +270,35 @@ function extractCodeSpans(text: string): string[] {
 }
 
 // A bare code span such as `/egm-review` is usually a slash command or a path,
-// not an HTTP route. Only multi-segment, non-filesystem spans are treated as
-// route claims; method-prefixed forms (`GET /health`) stay authoritative.
+// not an HTTP route. Only API-prefixed spans are treated as route claims;
+// method-prefixed forms (`GET /health`) stay authoritative.
 function isCodeSpanRouteClaim(token: string): boolean {
   if (FILESYSTEM_PATH_PREFIX.test(token)) return false;
-  return token.split('/').filter((segment) => segment.length > 0).length >= 2;
+  if (token.split('/').filter((segment) => segment.length > 0).length < 2) return false;
+  return API_PATH_PREFIX.test(token);
 }
 
-function extractRouteClaims(text: string, spans: string[]): AnswerRouteClaim[] {
+function extractRouteClaims(text: string): AnswerRouteClaim[] {
   const claims: AnswerRouteClaim[] = [];
   const seen = new Set<string>();
-  const add = (raw: string, token: string, method?: string): void => {
+  const add = (raw: string, token: string, index: number, method?: string): void => {
     if (!ROUTE_PATTERN.test(token) || token.length < 2) return;
     if (ROUTE_FILE_PATTERN.test(token)) return;
     const key = `${method ?? ''}:${token}`;
     if (seen.has(key)) return;
     seen.add(key);
-    claims.push({ raw, token, ...(method ? { method } : {}) });
+    claims.push({ raw, token, ...(method ? { method } : {}), ...(isProposalContext(text, index) ? { proposal: true as const } : {}) });
   };
-  for (const span of spans) {
-    if (isCodeSpanRouteClaim(span)) {
-      const withMethod = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(.+)$/i.exec(span);
-      if (withMethod) add(`\`${span}\``, withMethod[2] ?? '', (withMethod[1] ?? '').toUpperCase());
-      else add(`\`${span}\``, span);
-    }
+  for (const match of text.matchAll(CODE_SPAN_PATTERN)) {
+    const span = (match[1] ?? '').trim();
+    if (!isCodeSpanRouteClaim(span)) continue;
+    const withMethod = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(.+)$/i.exec(span);
+    if (withMethod) add(`\`${span}\``, withMethod[2] ?? '', match.index ?? 0, (withMethod[1] ?? '').toUpperCase());
+    else add(`\`${span}\``, span, match.index ?? 0);
   }
   for (const match of text.matchAll(METHOD_ROUTE_PATTERN)) {
     const token = match[2] ?? '';
-    add(match[0], token, match[1]);
+    add(match[0], token, match.index ?? 0, match[1]);
   }
   return claims;
 }
@@ -197,20 +308,6 @@ function isPureCommentLine(line: string): boolean {
   if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('<!--')) return true;
   if (/^\*(?:\s|$)/.test(trimmed)) return true;
   if (trimmed.startsWith('#') && !trimmed.includes('(') && !trimmed.includes('=')) return true;
-  return false;
-}
-
-function lineMatchesRouteNeedle(line: string, needle: string): boolean {
-  let from = 0;
-  while (from <= line.length) {
-    const at = line.indexOf(needle, from);
-    if (at === -1) return false;
-    const before = at > 0 ? line[at - 1] : '';
-    const afterIdx = at + needle.length;
-    const after = afterIdx < line.length ? line[afterIdx] : '';
-    if (!/[A-Za-z0-9_]/.test(before ?? '') && !/[A-Za-z0-9_-]/.test(after ?? '')) return true;
-    from = at + 1;
-  }
   return false;
 }
 
@@ -254,9 +351,89 @@ function extractSymbols(spans: string[], citations: AnswerFileCitation[], routes
   return symbols;
 }
 
-function routeNeedle(token: string): string {
-  const stripped = token.replace(/(?:\/:[A-Za-z0-9_]+|\/\{[^}]*\}).*$/, '');
-  return stripped.length >= 2 ? stripped : token;
+/**
+ * Normalize a route into comparable segments. Every parameter spelling (:id, {id}, <id>, [id],
+ * *...) becomes ":param"; route groups and query strings are dropped.
+ */
+function routeSegments(route: string): string[] {
+  return route
+    .split('?')[0]
+    ?.split('/')
+    .filter((segment) => segment.length > 0 && !/^\([^)]*\)$/.test(segment))
+    .map((segment) => (/^(?:[:{}<\[]|^\*$|\(\*\))/.test(segment) ? ':param' : segment)) ?? [];
+}
+
+/** A claim matches a definition when every segment is equal or a parameter on either side. */
+function routeMatches(claim: string[], definition: string[]): boolean {
+  if (claim.length === 0 || claim.length !== definition.length) return false;
+  return claim.every(
+    (segment, index) => segment === ':param' || definition[index] === ':param' || segment === definition[index],
+  );
+}
+
+/** True when the claim sits under a router mount, so a sub-router could serve it. */
+function underPrefix(prefix: string[], claim: string[]): boolean {
+  return (
+    prefix.length > 0 &&
+    prefix.length < claim.length &&
+    prefix.every((segment, index) => segment === ':param' || claim[index] === ':param' || segment === claim[index])
+  );
+}
+
+/** Exported HTTP method handlers of a file-based route module (Next.js `export function GET`). */
+function fileRouteMethods(source: string): Set<string> {
+  const verbs = new Set<string>();
+  for (const match of source.matchAll(/\bexport\s+(?:async\s+)?(?:function\*?|const|let)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g)) {
+    verbs.add(match[1] ?? '');
+  }
+  return verbs;
+}
+
+/** Route path served by a file-based router file, or null when the file is not one. */
+function fileRouteFromPath(relative: string): string[] | null {
+  const match = FILE_ROUTE_PATTERN.exec(relative);
+  if (!match) return null;
+  const rest = (match[1] ?? '').split('/').filter((segment) => segment.length > 0 && !/^\([^)]*\)$/.test(segment));
+  const segments = rest.map((segment) => (/^\[+\.\.\./.test(segment) ? '…' : /^\[.*\]$/.test(segment) ? ':param' : segment));
+  return /^(?:src\/)?pages\/api\//.test(relative) ? ['api', ...segments] : segments;
+}
+
+function fileRouteMatches(claim: string[], definition: string[]): boolean {
+  const catchAll = definition.indexOf('…');
+  if (catchAll === -1) return routeMatches(claim, definition);
+  return (
+    claim.length > catchAll &&
+    definition
+      .slice(0, catchAll)
+      .every((segment, index) => segment === ':param' || claim[index] === ':param' || segment === claim[index])
+  );
+}
+
+interface RouteSnippetWindow {
+  start_line: number;
+  end_line: number;
+}
+
+interface RouteDefinition {
+  segments: string[];
+  file: string;
+  line: number;
+  methods: Set<string>;
+  window: RouteSnippetWindow;
+}
+
+interface RouteMount {
+  segments: string[];
+  file: string;
+  line: number;
+  window: RouteSnippetWindow;
+}
+
+interface FileRoute {
+  segments: string[];
+  file: string;
+  methods: Set<string>;
+  window: RouteSnippetWindow;
 }
 
 export interface AnswerClaimDomains {
@@ -421,7 +598,10 @@ async function readLines(file: string): Promise<string[] | null> {
   try {
     const buffer = await readFile(file);
     if (buffer.subarray(0, 4096).includes(0)) return null;
-    return buffer.toString('utf8').split(/\r?\n/);
+    const lines = buffer.toString('utf8').split(/\r?\n/);
+    // A trailing newline ends the last line; it does not start another one.
+    if (lines.length > 0 && lines.at(-1) === '') lines.pop();
+    return lines;
   } catch {
     return null;
   }
@@ -484,6 +664,11 @@ function finalizeSnippets(raw: RawSnippet[], maxChars: number): { snippets: Answ
   return { snippets, truncated };
 }
 
+function isScannable(relative: string): boolean {
+  if (SKIP_SCAN_FILE.test(relative)) return false;
+  return SCAN_EXTENSIONS.has(path.extname(relative).slice(1).toLowerCase());
+}
+
 export async function collectAnswerEvidence(
   workspace: string,
   answer: string,
@@ -497,12 +682,16 @@ export async function collectAnswerEvidence(
   const normalizedText = normalizeAnswerText(answer);
   const citations = extractCitations(normalizedText);
   const spans = extractCodeSpans(normalizedText);
-  const routeClaims = extractRouteClaims(normalizedText, spans);
+  const allRouteClaims = extractRouteClaims(normalizedText);
+  // A proposed file or route is allowed not to exist yet; it is reported, never verified.
+  const proposalClaims = allRouteClaims.filter((claim) => claim.proposal === true);
+  const routeClaims = allRouteClaims.filter((claim) => claim.proposal !== true);
   const symbols = extractSymbols(spans, citations, routeClaims);
   const rawSnippets: RawSnippet[] = [];
   const missingFiles: string[] = [];
   const outOfRangeLines: string[] = [];
   const outsideWorkspaceFiles: string[] = [];
+  const proposedPaths = proposalClaims.map((claim) => claim.token);
   const seenFileLines = new Set<string>();
   const skippedCitations = new Set<AnswerFileCitation>();
   let citationIndex: string[] | null = null;
@@ -526,7 +715,10 @@ export async function collectAnswerEvidence(
   const inspectTarget = async (
     target: string,
   ): Promise<{ realTarget: string } | 'outside' | 'missing'> => {
+    // Accept both the canonical workspace and its caller-supplied alias; then verify
+    // the nearest existing ancestor as well so missing leaves cannot escape via links.
     const realTarget = await realpathOrResolve(target);
+    if (!isInside(realWorkspace, realTarget) && !isInside(workspacePath, path.resolve(target))) return 'outside';
     if (!isInside(realWorkspace, realTarget)) return 'outside';
     try {
       const info = await stat(realTarget);
@@ -536,26 +728,59 @@ export async function collectAnswerEvidence(
     }
   };
 
-  const resolveCitation = async (citation: AnswerFileCitation): Promise<CitationResolution> => {
-    const absolute = path.isAbsolute(citation.path);
-    const resolved = absolute ? path.resolve(citation.path) : path.resolve(workspacePath, citation.path);
+  const resolveCandidate = async (
+    citation: AnswerFileCitation,
+    reportedPath: string,
+    candidatePath: string,
+  ): Promise<CitationResolution | null> => {
+    const absolute = path.isAbsolute(candidatePath);
+    const resolved = absolute ? path.resolve(candidatePath) : path.resolve(workspacePath, candidatePath);
     // Bare filenames without a directory are frequently prose like "Node.js";
     // only treat them as claims when they resolve or carry an explicit line.
-    const rootLevel = !citation.path.includes('/');
+    const rootLevel = !candidatePath.includes('/');
     const lenientRoot = rootLevel && citation.line === undefined;
 
     const direct = await inspectTarget(resolved);
+    if (absolute && direct === 'missing') {
+      // Citation regexes capture only the first line number, so a real external file
+      // with :line:column suffixes must also be recognized before calling it fabricated.
+      let existingExternal: string | null = null;
+      try {
+        if ((await stat(resolved)).isFile()) existingExternal = resolved;
+      } catch {
+        // The concrete external path does not exist.
+      }
+      if (existingExternal) return { kind: 'outside' };
+      const sentence = sentenceAround(normalizedText, normalizedText.indexOf(citation.raw));
+      if (!/报错|错误|异常|stack\s*trace|\b(?:error|exception)\b/i.test(sentence)) {
+        return { kind: 'missing', detail: `${reportedPath} (outside workspace, does not exist)` };
+      }
+      return { kind: 'skipped' };
+    }
     if (direct === 'outside') {
-      if (strictOutsideWorkspace) return { kind: 'missing', detail: `${citation.path} (outside workspace)` };
+      // A quoted stack-trace location is diagnostic text rather than an evidence citation.
+      const sentence = sentenceAround(normalizedText, normalizedText.indexOf(citation.raw));
+      if (/报错|错误|异常|stack\s*trace|\b(?:error|exception)\b/i.test(sentence)) {
+        return { kind: 'skipped' };
+      }
+      if (strictOutsideWorkspace) return { kind: 'missing', detail: `${reportedPath} (outside workspace)` };
+      if (absolute) {
+        try {
+          if ((await stat(resolved)).isFile()) return { kind: 'outside' };
+        } catch {
+          // The concrete external path does not exist.
+        }
+        return { kind: 'missing', detail: `${reportedPath} (outside workspace, does not exist)` };
+      }
       return { kind: 'outside' };
     }
-    if (direct !== 'missing') return { kind: 'resolved', file: citation.path, target: direct.realTarget };
+    if (direct !== 'missing') return { kind: 'resolved', file: reportedPath, target: direct.realTarget };
 
     if (!absolute) {
       // Shorthand citations such as `hosts.ts:578-585` or `locale/en.json`
       // often name a workspace file relative to another directory. Match them
       // by path suffix before treating them as missing.
-      const matches = await suffixMatches(citation.path);
+      const matches = await suffixMatches(candidatePath);
       if (matches.length === 1) {
         const file = matches[0] as string;
         const matched = await inspectTarget(path.resolve(workspacePath, file));
@@ -579,9 +804,24 @@ export async function collectAnswerEvidence(
     }
 
     if (lenientRoot) return { kind: 'skipped' };
-    return { kind: 'missing' };
+    return null;
   };
 
+  const resolveCitation = async (citation: AnswerFileCitation): Promise<CitationResolution> => {
+    // Home and environment locations are outside the workspace by construction.
+    if (OUTSIDE_PATH_PREFIX.test(citation.path)) return { kind: 'outside' };
+    const outcomes: Array<CitationResolution | null> = [await resolveCandidate(citation, citation.path, citation.path)];
+    // CJK prose glued to the path without a space ("判定在packages/gate/src/decide.ts中"):
+    // the sentence, not the file, owns the leading run.
+    const trimmed = citation.path.replace(LEADING_CJK_RUN, '');
+    if (trimmed !== citation.path) {
+      const outcome = await resolveCandidate(citation, trimmed, trimmed);
+      if (outcome?.kind === 'resolved') citation.path = trimmed;
+      outcomes.push(outcome);
+    }
+    for (const outcome of outcomes) if (outcome !== null) return outcome;
+    return { kind: 'missing' };
+  };
   for (const citation of citations) {
     const resolution = await resolveCitation(citation);
     if (resolution.kind === 'outside') {
@@ -594,6 +834,11 @@ export async function collectAnswerEvidence(
       continue;
     }
     if (resolution.kind === 'missing') {
+      if (citation.proposal) {
+        if (!proposedPaths.includes(citation.path)) proposedPaths.push(citation.path);
+        skippedCitations.add(citation);
+        continue;
+      }
       missingFiles.push(resolution.detail ?? citation.path);
       continue;
     }
@@ -604,19 +849,28 @@ export async function collectAnswerEvidence(
         skippedCitations.add(citation);
         continue;
       }
+      if (citation.proposal) {
+        skippedCitations.add(citation);
+        continue;
+      }
       missingFiles.push(`${citation.path} (unreadable or binary)`);
       continue;
     }
     const total = lines.length;
     if (citation.line !== undefined) {
-      if (citation.line < 1 || citation.line > total) {
-        outOfRangeLines.push(`${citation.path}:${citation.line} (file has ${total} lines)`);
-        continue;
-      }
       const lineEnd = citation.line_end ?? citation.line;
-      if (lineEnd < citation.line || lineEnd > total) {
-        outOfRangeLines.push(`${citation.path}:${citation.line}-${lineEnd} (file has ${total} lines)`);
-        continue;
+      const inRange = citation.line >= 1 && lineEnd >= citation.line && lineEnd <= total;
+      if (!inRange) {
+        // ":8080" after a path is a port, not a line, when the file is too short to hold it.
+        if (citation.line_end === undefined && citation.line >= PORT_RANGE.min && citation.line <= PORT_RANGE.max) {
+          delete citation.line;
+        } else if (citation.proposal) {
+          skippedCitations.add(citation);
+          continue;
+        } else {
+          outOfRangeLines.push(`${citation.path}:${String(citation.line)}${citation.line_end ? `-${String(citation.line_end)}` : ''} (file has ${total} lines)`);
+          continue;
+        }
       }
     }
     if (!includeSnippets) continue;
@@ -636,18 +890,19 @@ export async function collectAnswerEvidence(
     });
   }
 
-  const routeNeedles = routeClaims.map((claim) => ({ claim, needle: routeNeedle(claim.token) }));
   if (includeSnippets) {
     const domains = detectAnswerClaimDomains(answer);
     rawSnippets.push(...collectGitSnippets(workspacePath, domains));
   }
-  const routeFound = new Map<string, boolean>();
   const symbolMatchers = symbols.map((symbol) => ({
     symbol,
     pattern: new RegExp(`\\b${symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`),
     matches: [] as Array<{ file: string; line: number; text: string }>,
   }));
-  const scansFiles = routeNeedles.length > 0 || symbolMatchers.length > 0;
+  const scansFiles = routeClaims.length > 0 || symbolMatchers.length > 0;
+  const routeDefinitions: RouteDefinition[] = [];
+  const routeMounts: RouteMount[] = [];
+  const fileRoutes: FileRoute[] = [];
   let filesScanned = 0;
   let totalBytes = 0;
   let scanTruncated = false;
@@ -655,9 +910,15 @@ export async function collectAnswerEvidence(
   if (scansFiles) {
     const indexed = citationIndex as string[] | null;
     const files =
-      indexed !== null && indexed.length < MAX_SCAN_FILES ? indexed : await listWorkspaceFiles(workspacePath);
-    if (files.length >= MAX_SCAN_FILES) scanTruncated = true;
+      indexed !== null && indexed.length < MAX_CITATION_INDEX_FILES ? indexed : await listWorkspaceFiles(workspacePath, MAX_CITATION_INDEX_FILES);
+    let scannable = 0;
     for (const relative of files) {
+      if (!isScannable(relative)) continue;
+      scannable += 1;
+      if (scannable > MAX_SCAN_FILES) {
+        scanTruncated = true;
+        break;
+      }
       const absolute = path.join(workspacePath, relative);
       let info;
       try {
@@ -679,29 +940,62 @@ export async function collectAnswerEvidence(
       }
       totalBytes += buffer.length;
       if (buffer.subarray(0, 4096).includes(0)) continue;
-      const lines = buffer.toString('utf8').split(/\r?\n/);
+      const text = buffer.toString('utf8');
+      const lines = text.split(/\r?\n/);
+      const fileRoute = fileRouteFromPath(relative);
+      if (fileRoute) {
+        fileRoutes.push({
+          segments: fileRoute,
+          file: relative,
+          methods: fileRouteMethods(text),
+          window: { start_line: 1, end_line: Math.min(lines.length, 30) },
+        });
+      }
       const codeLine = lines.map((line) => !isPureCommentLine(line));
       for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index] ?? '';
         if (!codeLine[index]) continue;
-        for (const route of routeNeedles) {
-          if (!lineMatchesRouteNeedle(line, route.needle)) continue;
-          if (route.claim.method) {
-            const verbs = windowMethodVerbs(lines, index, codeLine);
-            if (verbs.size > 0 && !verbs.has(route.claim.method)) continue;
-          }
-          {
-            routeFound.set(route.claim.token, true);
-            if (includeSnippets && rawSnippets.length < MAX_SNIPPETS) {
-              const start = Math.max(1, index - 2);
-              const end = Math.min(lines.length, index + 4);
-              rawSnippets.push({
+        // Route literals need a slash inside a quote; template literals may keep the slash after `${...}`.
+        if (line.includes('/') && /["'`]/.test(line)) {
+          let methods: Set<string> | null = null;
+          // The path a router is mounted at is a prefix, not a route of its own.
+          const mountLiterals = new Set<string>();
+          for (const pattern of MOUNT_PATTERNS) {
+            for (const match of line.matchAll(pattern)) {
+              mountLiterals.add(match[2] ?? '');
+              if (routeMounts.length >= MAX_ROUTE_DEFINITIONS) break;
+              routeMounts.push({
+                segments: routeSegments(match[2] ?? ''),
                 file: relative,
-                start_line: start,
-                end_line: end,
-                text: snippetText(lines, start, end),
+                line: index,
+                window: { start_line: Math.max(1, index - 2), end_line: Math.min(lines.length, index + 4) },
               });
             }
+          }
+          for (const match of line.matchAll(ROUTE_LITERAL_PATTERN)) {
+            if (routeDefinitions.length >= MAX_ROUTE_DEFINITIONS) break;
+            if (mountLiterals.has(match[2] ?? '')) continue;
+            methods ??= windowMethodVerbs(lines, index, codeLine);
+            routeDefinitions.push({
+              segments: routeSegments(match[2] ?? ''),
+              file: relative,
+              line: index,
+              methods,
+              window: { start_line: Math.max(1, index - 2), end_line: Math.min(lines.length, index + 4) },
+            });
+          }
+          for (const match of line.matchAll(ROUTE_TAIL_PATTERN)) {
+            if (routeDefinitions.length >= MAX_ROUTE_DEFINITIONS) break;
+            const literal = match[1] ?? '';
+            if (mountLiterals.has(literal) || line.includes(`'${literal}'`) || line.includes(`"${literal}"`)) continue;
+            methods ??= windowMethodVerbs(lines, index, codeLine);
+            routeDefinitions.push({
+              segments: routeSegments(literal),
+              file: relative,
+              line: index,
+              methods,
+              window: { start_line: Math.max(1, index - 2), end_line: Math.min(lines.length, index + 4) },
+            });
           }
         }
         for (const matcher of symbolMatchers) {
@@ -724,13 +1018,82 @@ export async function collectAnswerEvidence(
     }
   }
 
-  const missingRoutes = routeNeedles
-    .filter((route) => !routeFound.get(route.claim.token))
-    .map((route) => route.claim.token);
+  const methodAllowed = (claim: AnswerRouteClaim, methods: Set<string>): boolean =>
+    !claim.method || methods.size === 0 || methods.has(claim.method);
+  const snippetOf = (file: string, window: { start_line: number; end_line: number }): void => {
+    if (!includeSnippets || rawSnippets.length >= MAX_SNIPPETS) return;
+    rawSnippets.push({ file, start_line: window.start_line, end_line: window.end_line, text: '' });
+  };
+  const missingRoutes: string[] = [];
+  const unverifiedRoutes: string[] = [];
+  for (const claim of routeClaims) {
+    const claimSegments = routeSegments(claim.token);
+    const direct = routeDefinitions.find(
+      (definition) => routeMatches(claimSegments, definition.segments) && methodAllowed(claim, definition.methods),
+    );
+    const viaFile = direct
+      ? undefined
+      : fileRoutes.find(
+          (definition) => fileRouteMatches(claimSegments, definition.segments) && methodAllowed(claim, definition.methods),
+        );
+    let viaMount: { mount: RouteMount; definition: RouteDefinition } | null = null;
+    if (!direct && !viaFile) {
+      for (const mount of routeMounts) {
+        if (!underPrefix(mount.segments, claimSegments)) continue;
+        const rest = claimSegments.slice(mount.segments.length);
+        const definition = routeDefinitions.find(
+          (item) => routeMatches(rest, item.segments) && methodAllowed(claim, item.methods),
+        );
+        if (definition) {
+          viaMount = { mount, definition };
+          break;
+        }
+      }
+    }
+    const hit = direct ?? viaFile ?? viaMount?.definition;
+    if (hit) {
+      snippetOf(hit.file, hit.window);
+      if (viaMount) snippetOf(viaMount.mount.file, viaMount.mount.window);
+      continue;
+    }
+    // A known route extended with extra segments (`/api/users/:id` + `/permissions/audit-log`, or a
+    // mounted `/api` + `/orders` + `/:id`) is a hallucination of that route, not a mount the
+    // scanner failed to follow.
+    const knownProperPrefix = (prefix: string[]): boolean =>
+      prefix.length > 0 && prefix.length < claimSegments.length && underPrefix(prefix, claimSegments);
+    const extendsKnownRoute =
+      routeDefinitions.some((definition) => knownProperPrefix(definition.segments)) ||
+      fileRoutes.some((definition) => !definition.segments.includes('…') && knownProperPrefix(definition.segments)) ||
+      routeMounts.some((mount) =>
+        routeDefinitions.some((definition) => knownProperPrefix([...mount.segments, ...definition.segments])),
+      );
+    // Otherwise a path under a router mount or a file-router catch-all may be composed in a way
+    // the scanner cannot follow: that is unresolved, not contradicted.
+    const plausible =
+      !extendsKnownRoute &&
+      (routeMounts.some((mount) => underPrefix(mount.segments, claimSegments)) ||
+        fileRoutes.some((definition) => {
+          const fixed = definition.segments.filter((segment) => segment !== '…');
+          return definition.segments.includes('…') && underPrefix(fixed, claimSegments);
+        }));
+    if (plausible) unverifiedRoutes.push(claim.token);
+    else missingRoutes.push(claim.token);
+  }
+
+  // Snippets queued above carry positions only; fill them from their sources.
+  for (const snippet of rawSnippets) {
+    if (snippet.text.length > 0) continue;
+    const lines = await readLines(path.join(workspacePath, snippet.file));
+    if (!lines) continue;
+    snippet.start_line = Math.max(1, Math.min(snippet.start_line, lines.length));
+    snippet.end_line = Math.max(snippet.start_line, Math.min(lines.length, snippet.end_line));
+    snippet.text = snippetText(lines, snippet.start_line, snippet.end_line);
+  }
 
   const dedupedSnippets: RawSnippet[] = [];
   const seenSnippets = new Set<string>();
   for (const snippet of rawSnippets) {
+    if (snippet.text.length === 0) continue;
     const key = `${snippet.file}:${snippet.start_line}:${snippet.end_line}`;
     if (seenSnippets.has(key)) continue;
     seenSnippets.add(key);
@@ -747,7 +1110,9 @@ export async function collectAnswerEvidence(
     snippets: finalized.snippets,
     missing_files: [...new Set(missingFiles)],
     out_of_range_lines: outOfRangeLines,
-    missing_routes: missingRoutes,
+    missing_routes: [...new Set(missingRoutes)],
+    unverified_routes: [...new Set(unverifiedRoutes)],
+    proposed_paths: [...new Set(proposedPaths)],
     outside_workspace_files: [...new Set(outsideWorkspaceFiles)],
     files_scanned: filesScanned,
     scan_truncated: scanTruncated,

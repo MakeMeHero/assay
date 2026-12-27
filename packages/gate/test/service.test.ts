@@ -372,7 +372,8 @@ test('answer gate verifies a read-only answer with grounded evidence and a same-
   const userMessage = requests[0]?.messages.find((message) => message.role === 'user')?.content ?? '';
   assert.match(userMessage, /用户列表是什么接口，参数是什么/);
   assert.match(userMessage, /GET \/api\/users/);
-  assert.match(userMessage, /\[E1\] src\/users\.ts:1-3/);
+  // The two-line fixture no longer yields a phantom third line (trailing newline ≠ empty line).
+  assert.match(userMessage, /\[E1\] src\/users\.ts:1-2/);
   const report = project.store.getReport(result.run_id);
   assert.equal(report?.checks.length, 2);
   assert.equal(report?.checks.every((check) => check.result === 'PASS'), true);
@@ -467,7 +468,7 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
   assert.match(pending.judge_request.system_prompt, /independent reply reviewer/);
   assert.match(pending.judge_request.user_prompt, /用户列表是什么接口/);
   assert.match(pending.judge_request.user_prompt, /GET \/api\/users/);
-  assert.match(pending.judge_request.user_prompt, /\[E1\] src\/users\.ts:1-3/);
+  assert.match(pending.judge_request.user_prompt, /\[E1\] src\/users\.ts:1-2/);
   assert.equal(pending.judge_request.references.result, 'PASS');
   assert.match(pending.judge_request.evidence_digest, /^sha256:[a-f0-9]{64}$/);
   assert.match(pending.judge_request.system_prompt, /evidence_refs.*evidence_digest/);

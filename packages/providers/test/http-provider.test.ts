@@ -88,6 +88,47 @@ async function startServer(t: TestContext): Promise<{ server: Server; base: stri
       timer.unref();
       return;
     }
+    if (url.pathname === '/moved') {
+      response.writeHead(301, { location: '/ok' });
+      response.end();
+      return;
+    }
+    if (url.pathname === '/waf') {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<html><title>Checking your browser</title></html>');
+      return;
+    }
+    if (url.pathname === '/broken-json') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end('{"paid": ');
+      return;
+    }
+    if (url.pathname === '/bom') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('{"paid":true}', 'utf8')]));
+      return;
+    }
+    if (url.pathname === '/big') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ items: Array.from({ length: 6000 }, (_, index) => ({ id: index, pad: 'x'.repeat(20) })) }));
+      return;
+    }
+    if (url.pathname === '/paid') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end('{"paid":false}');
+      return;
+    }
+    // Single-page app: every unknown path serves the same shell as the root.
+    if (url.pathname === '/' || url.pathname === '/dashboard') {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<html><nav>Dashboard Settings</nav><main>Home</main></html>');
+      return;
+    }
+    if (url.pathname === '/real-dashboard') {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<html><nav>Dashboard Settings</nav><main>Dashboard content</main></html>');
+      return;
+    }
     response.writeHead(404);
     response.end();
   });
@@ -252,4 +293,78 @@ test('assertNotPrivateUrl resolves domain names instead of rejecting non-IP stri
     /private address blocked/,
   );
   await assertNotPrivateUrl(new URL('http://localhost:3000/api'), true, 'address', fakeLookup);
+});
+
+test('http configuration that cannot be evaluated is rejected up front', async (t) => {
+  const { base } = await startServer(t);
+  const pack = makePack(baseOptions(base));
+  const provider = new HttpProvider();
+  const validate = (params: Record<string, unknown>) =>
+    provider.validate(httpCheck({ url: `${base}/ok`, ...params }), { pack, workspace: '.', allowed_roots: ['.'] });
+  // A pointer alone only proves presence: {"paid": false} satisfies "/paid".
+  assert.throws(() => validate({ json_pointer: '/paid' }), /json_expected/);
+  assert.doesNotThrow(() => validate({ json_pointer: '/paid', json_expected: true }));
+  assert.doesNotThrow(() => validate({ json_pointer: '/paid', json_exists_only: true }));
+  assert.throws(() => validate({ text_contains: '   ' }), /blank/);
+  assert.throws(() => validate({ method: 'HEAD', text_contains: 'x' }), /HEAD/);
+  assert.throws(() => validate({ method: 'HEAD', json_pointer: '/a', json_expected: 1 }), /HEAD/);
+  assert.throws(() => validate({ expected_status: 301 }), /follow_redirects/);
+  assert.doesNotThrow(() => validate({ expected_status: 301, follow_redirects: false }));
+  assert.throws(() => validate({ follow_redirects: 'no' }), /follow_redirects/);
+});
+
+test('responses that do not reach the asserted state are UNKNOWN, not FAIL', async (t) => {
+  const { base } = await startServer(t);
+  const pack = makePack(baseOptions(base));
+  const provider = new HttpProvider();
+  const ctx = context(pack, base);
+  const run = (params: Record<string, unknown>) => provider.collect(httpCheck({ url: `${base}${String(params.path)}`, ...params, path: undefined }), ctx);
+
+  const waf = await run({ path: '/waf', json_pointer: '/paid', json_expected: true });
+  assert.equal(waf.result, 'UNKNOWN');
+  assert.equal(waf.observations[0]?.collection_error?.code, 'RESPONSE_NOT_JSON');
+  // A JSON endpoint that answers broken JSON is a real failure of the service.
+  const broken = await run({ path: '/broken-json', json_pointer: '/paid', json_expected: true });
+  assert.equal(broken.result, 'FAIL');
+  const maintenance = await run({ path: '/error', json_pointer: '/ok', json_expected: true });
+  assert.equal(maintenance.result, 'UNKNOWN');
+  assert.equal(maintenance.observations[0]?.collection_error?.code, 'HTTP_SERVER_ERROR');
+  // An explicit status expectation turns the same 503 into a plain FAIL.
+  const explicit = await run({ path: '/error', expected_status: 200 });
+  assert.equal(explicit.result, 'FAIL');
+  const truncated = await run({ path: '/big', json_pointer: '/items/5999/id', json_expected: 5999 });
+  assert.equal(truncated.result, 'UNKNOWN');
+  assert.equal(truncated.observations[0]?.collection_error?.code, 'RESPONSE_TRUNCATED');
+});
+
+test('HTTP provider observes redirects, BOM-prefixed JSON and SPA fallbacks faithfully', async (t) => {
+  const { base } = await startServer(t);
+  const pack = makePack(baseOptions(base));
+  const provider = new HttpProvider();
+  const ctx = context(pack, base);
+  const run = (path: string, params: Record<string, unknown> = {}) =>
+    provider.collect(httpCheck({ url: `${base}${path}`, ...params }), ctx);
+
+  const moved = await run('/moved', { expected_status: 301, follow_redirects: false });
+  assert.equal(moved.result, 'PASS');
+  assert.deepEqual(
+    (moved.observations[0]?.payload as { redirects: string[] }).redirects,
+    [`${base}/ok`],
+  );
+  assert.equal((await run('/moved', { expected_status: 200 })).result, 'PASS');
+
+  const bom = await run('/bom', { json_pointer: '/paid', json_expected: true });
+  assert.equal(bom.result, 'PASS');
+
+  // "/dashboard" is the SPA shell: byte-identical to "/", so the nav label proves nothing.
+  const shell = await run('/dashboard', { text_contains: 'Dashboard' });
+  assert.equal(shell.result, 'FAIL');
+  const names = (shell.observations[0]?.payload as { assertions: Array<{ name: string }> }).assertions.map((item) => item.name);
+  assert.deepEqual(names, ['text_contains', 'spa_fallback']);
+  // A page with its own content passes.
+  const real = await run('/real-dashboard', { text_contains: 'Dashboard' });
+  assert.equal(real.result, 'PASS');
+  // Explicit presence-only pointer is allowed and verified.
+  assert.equal((await run('/paid', { json_pointer: '/paid', json_exists_only: true })).result, 'PASS');
+  assert.equal((await run('/paid', { json_pointer: '/missing', json_exists_only: true })).result, 'FAIL');
 });

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ProcessCommand, ProcessResult } from './process-runner.js';
+import { createOutputCapture, type ProcessCommand, type ProcessResult } from './process-runner.js';
 
 const HELPER_SOURCE = fileURLToPath(new URL('../src/win-job-helper.cs', import.meta.url));
 const HELPER_CACHE_DIR = path.join(os.tmpdir(), 'assay-job-helper');
@@ -84,15 +84,12 @@ export async function runInJobObject(spec: ProcessCommand): Promise<ProcessResul
   const jobName = `assay-job-${process.pid}-${randomUUID().replaceAll('-', '')}`;
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
-  const maxOutput = spec.maxOutputBytes ?? 131072;
+  const capture = createOutputCapture(spec.maxOutputBytes ?? 131072);
 
   return await new Promise<ProcessResult>((resolve) => {
     let settled = false;
     let timedOut = false;
     let aborted = false;
-    let outputTruncated = false;
-    let stdout = '';
-    let stderr = '';
     let timer: NodeJS.Timeout | undefined;
     let hardStop: NodeJS.Timeout | undefined;
     let killRequested = false;
@@ -107,9 +104,9 @@ export async function runInJobObject(spec: ProcessCommand): Promise<ProcessResul
       resolve({
         exitCode: result.exitCode,
         exitSignal: result.exitSignal,
-        stdout,
-        stderr,
-        outputTruncated,
+        stdout: capture.text('stdout'),
+        stderr: capture.text('stderr'),
+        outputTruncated: capture.truncated,
         startedAt,
         finishedAt: new Date(finished).toISOString(),
         durationMs: finished - started,
@@ -137,20 +134,8 @@ export async function runInJobObject(spec: ProcessCommand): Promise<ProcessResul
       return;
     }
 
-    const append = (target: 'stdout' | 'stderr', chunk: Buffer): void => {
-      const current = target === 'stdout' ? stdout : stderr;
-      if (Buffer.byteLength(current, 'utf8') >= maxOutput) {
-        outputTruncated = true;
-        return;
-      }
-      const remaining = maxOutput - Buffer.byteLength(current, 'utf8');
-      const piece = chunk.length > remaining ? chunk.subarray(0, remaining) : chunk;
-      if (piece.length < chunk.length) outputTruncated = true;
-      if (target === 'stdout') stdout += piece.toString('utf8');
-      else stderr += piece.toString('utf8');
-    };
-    child.stdout?.on('data', (chunk: Buffer) => append('stdout', chunk));
-    child.stderr?.on('data', (chunk: Buffer) => append('stderr', chunk));
+    child.stdout?.on('data', (chunk: Buffer) => capture.append('stdout', chunk));
+    child.stderr?.on('data', (chunk: Buffer) => capture.append('stderr', chunk));
     child.stdin?.on('error', () => undefined);
 
     const requestKill = (): void => {
@@ -202,7 +187,8 @@ export async function runInJobObject(spec: ProcessCommand): Promise<ProcessResul
       });
     });
     child.once('close', (code, signal) => {
-      const helperFailure = code === 70 && stderr.startsWith('assay-job-helper:');
+      const helperStderr = capture.text('stderr');
+      const helperFailure = code === 70 && helperStderr.startsWith('assay-job-helper:');
       finish({
         exitCode: code,
         exitSignal: signal,
@@ -210,7 +196,7 @@ export async function runInJobObject(spec: ProcessCommand): Promise<ProcessResul
           ? {
               spawnError: {
                 code: 'JOB_OBJECT_UNAVAILABLE',
-                message: stderr.split(/\r?\n/, 1)[0] ?? 'Windows Job Object helper failed',
+                message: helperStderr.split(/\r?\n/, 1)[0] ?? 'Windows Job Object helper failed',
               },
             }
           : {}),

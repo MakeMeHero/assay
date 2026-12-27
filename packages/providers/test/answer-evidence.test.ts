@@ -197,6 +197,22 @@ test('outside-workspace citations are recorded but do not fail references by def
   }
 });
 
+test('absolute external citations cannot be swallowed by suffix matching, while quoted errors stay diagnostic', async () => {
+  const dir = await makeWorkspace({ 'notes.md': 'local notes\n' });
+  const fabricated = path.resolve(dir, '..', 'definitely-missing-notes.md').replaceAll('\\', '/');
+  try {
+    const fake = await collectAnswerEvidence(dir, `详细笔记见 \`${fabricated}\`。`);
+    assert.equal(fake.missing_files.length, 1);
+    assert.match(fake.missing_files[0] ?? '', /outside workspace, does not exist/);
+
+    const stack = await collectAnswerEvidence(dir, `报错是 \`Error at ${fabricated}:1:1\`，重新构建即可。`);
+    assert.deepEqual(stack.missing_files, []);
+    assert.deepEqual(stack.outside_workspace_files, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('slash-prefixed code spans are route claims only when they look like multi-segment routes', async () => {
   const dir = await makeWorkspace({ 'src/server.ts': "app.get('/api/users', handler);\n" });
   try {
@@ -318,6 +334,108 @@ test('route claims ignore pure comments, enforce HTTP method and match segment b
     } finally {
       await rm(boundaryDir, { recursive: true, force: true });
     }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a sentence that proposes a file or route does not claim it exists', async () => {
+  const dir = await makeWorkspace({ 'src/server.ts': "app.get('/api/users/:id', h);\n" });
+  try {
+    const proposed = await collectAnswerEvidence(
+      dir,
+      '建议新增 `src/auth/middleware.ts`，在其中实现鉴权中间件。建议新增接口 `POST /api/roles` 用于角色管理。',
+    );
+    assert.deepEqual(proposed.missing_files, []);
+    assert.deepEqual(proposed.missing_routes, []);
+    assert.deepEqual(proposed.proposed_paths.sort(), ['/api/roles', 'src/auth/middleware.ts']);
+    assert.deepEqual(proposed.route_claims, []);
+
+    const stated = await collectAnswerEvidence(dir, '鉴权逻辑在 `src/auth/middleware.ts` 里，角色接口是 `POST /api/roles`。');
+    assert.deepEqual(stated.missing_files, ['src/auth/middleware.ts']);
+    assert.deepEqual(stated.missing_routes, ['/api/roles']);
+
+    // Assertive wording wins over proposal wording in the same sentence.
+    const mixed = await collectAnswerEvidence(dir, '鉴权逻辑在 `src/auth/middleware.ts` 里，建议新增日志。');
+    assert.deepEqual(mixed.missing_files, ['src/auth/middleware.ts']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('route claims match whole paths, ignore UI paths and resolve mounted and file-based routers', async () => {
+  const dir = await makeWorkspace({
+    'server.js': "app.get('/api/users/:id', handler);\napp.use('/api', ordersRouter);\n",
+    'routes/orders.js': "router.get('/orders', list);\nrouter.post('/orders', create);\n",
+    'app/api/orders/[id]/route.ts': 'export async function GET() {}\n',
+    'pages/api/health.ts': 'export default function handler() {}\n',
+  });
+  try {
+    // A deeper path under an existing route is a hallucination, not the same route.
+    const deep = await collectAnswerEvidence(dir, '权限审计接口是 `GET /api/users/:id/permissions/audit-log`。');
+    assert.deepEqual(deep.missing_routes, ['/api/users/:id/permissions/audit-log']);
+
+    // UI pages are not API routes the backend sources could confirm.
+    const ui = await collectAnswerEvidence(dir, '登录后会跳转到 `/admin/users` 页面。');
+    assert.deepEqual(ui.route_claims, []);
+    assert.deepEqual(ui.missing_routes, []);
+
+    // Mounted router: app.use('/api') + router.get('/orders').
+    const mounted = await collectAnswerEvidence(dir, '订单列表是 `GET /api/orders`，健康检查是 `/api/health`。');
+    assert.deepEqual(mounted.missing_routes, []);
+    assert.deepEqual(mounted.unverified_routes, []);
+    assert.ok(mounted.snippets.some((snippet) => snippet.file === 'routes/orders.js'));
+    assert.ok(mounted.snippets.some((snippet) => snippet.file === 'server.js'));
+
+    // File routers: app/api/orders/[id]/route.ts exports GET only; pages/api maps under /api.
+    const files = await collectAnswerEvidence(dir, '订单详情 `GET /api/orders/:id`，健康检查 `GET /api/health`。');
+    assert.deepEqual(files.missing_routes, []);
+    const wrongMethod = await collectAnswerEvidence(dir, '订单详情 `POST /api/orders/:id`。');
+    assert.deepEqual(wrongMethod.missing_routes, ['/api/orders/:id']);
+
+    // Under a mount the scanner cannot follow, an unknown route is unresolved rather than contradicted.
+    const unresolved = await collectAnswerEvidence(dir, '未知接口 `GET /api/nope/deep`。');
+    assert.deepEqual(unresolved.missing_routes, []);
+    assert.deepEqual(unresolved.unverified_routes, ['/api/nope/deep']);
+    // A method that the mounted router does define is grounded even when the mount is ambiguous.
+    const trailingSlash = await collectAnswerEvidence(dir, '订单列表是 `GET /api/orders/`。');
+    assert.deepEqual(trailingSlash.missing_routes, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('line claims count real lines, ports are not lines, and prose around paths is tolerated', async () => {
+  const dir = await makeWorkspace({
+    'packages/gate/src/decide.ts': `${Array.from({ length: 300 }, (_, index) => `// line ${index + 1}`).join('\n')}\n`,
+    'src/dev.ts': 'export const port = 8080;\n',
+    'package-lock.json': `${Array.from({ length: 5000 }, (_, index) => `  "k${index}": ${index},`).join('\n')}\n`,
+  });
+  try {
+    const offByOne = await collectAnswerEvidence(dir, '见 `packages/gate/src/decide.ts:301`。');
+    assert.deepEqual(offByOne.out_of_range_lines, ['packages/gate/src/decide.ts:301 (file has 300 lines)']);
+    const lastLine = await collectAnswerEvidence(dir, '见 `packages/gate/src/decide.ts:300`。');
+    assert.deepEqual(lastLine.out_of_range_lines, []);
+    const big = await collectAnswerEvidence(dir, '依赖锁定见 `package-lock.json:5000`。');
+    assert.deepEqual(big.out_of_range_lines, []);
+
+    // ":8080" is a port when the file is far too short to hold that line.
+    const port = await collectAnswerEvidence(dir, '开发服务器在 `src/dev.ts:8080`。');
+    assert.deepEqual(port.out_of_range_lines, []);
+    assert.equal(port.citations.find((item) => item.path === 'src/dev.ts')?.line, undefined);
+
+    // CJK prose glued to a path without a space.
+    const glued = await collectAnswerEvidence(dir, '判定在packages/gate/src/decide.ts中，见第 3 行。');
+    assert.deepEqual(glued.missing_files, []);
+    assert.ok(glued.citations.some((item) => item.path === 'packages/gate/src/decide.ts'));
+
+    // Scheme-less URLs and home locations are not workspace files; more extensions are citable.
+    const skipped = await collectAnswerEvidence(
+      dir,
+      '参考 github.com/org/repo/src/foo.ts，密钥放 `~/.assay/judge.secret.json`，架构定义在 `docs/architecture.xml` 里。',
+    );
+    assert.deepEqual(skipped.missing_files, ['docs/architecture.xml']);
+    assert.deepEqual(skipped.outside_workspace_files, ['~/.assay/judge.secret.json']);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

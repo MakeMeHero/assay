@@ -132,9 +132,16 @@ function protectedParams(
   paths: string[],
 ): Record<string, unknown> {
   const baseline = captureProtectedBaseline(workspace, paths);
-  return baseline
-    ? { operation: 'protected_paths', paths, base: baseline.base, baseline_dirty: baseline.baselineDirty }
-    : { operation: 'protected_paths', paths };
+  if (!baseline) return { operation: 'protected_paths', paths };
+  // base is null in a repository without any commit: verification then relies on the content snapshot.
+  const params: Record<string, unknown> = {
+    operation: 'protected_paths',
+    paths,
+    baseline_dirty: baseline.baselineDirty,
+  };
+  if (baseline.base !== null) params.base = baseline.base;
+  if (baseline.hiddenBaseline !== null) params.hidden_baseline = baseline.hiddenBaseline;
+  return params;
 }
 
 function configFingerprintFiles(workspace: string): string[] {
@@ -146,6 +153,111 @@ function configFingerprintFiles(workspace: string): string[] {
     .filter((entry) => entry.isFile() && (patterns.some((re) => re.test(entry.name)) || entry.name === 'pack.yaml'))
     .map((entry) => entry.name)
     .sort();
+}
+
+const JSON_REPORT_PATH = '.assay-compiled.json';
+// Browser specs need a browser and a dev server; node --test can only report them as failures.
+const E2E_IMPORT_PATTERN =
+  /(?:from\s+|require\(\s*|import\(\s*)['"](?:@playwright\/test|playwright\/test|cypress|@cypress\/[^'"]*)['"]/;
+
+type RunnerKind = 'jest' | 'vitest' | 'mocha';
+
+interface TestRunner {
+  kind: RunnerKind;
+  /** Absolute path of the runner's Node entry script inside the workspace. */
+  entry: string;
+}
+
+const RUNNER_CANDIDATES: Array<{
+  kind: RunnerKind;
+  dependencies: string[];
+  entry: string;
+  configs: RegExp[];
+}> = [
+  {
+    kind: 'jest',
+    dependencies: ['jest'],
+    entry: 'node_modules/jest/bin/jest.js',
+    configs: [/^jest\.config\.[cm]?[jt]s$/, /^jest\.config\.json$/],
+  },
+  {
+    kind: 'vitest',
+    dependencies: ['vitest'],
+    entry: 'node_modules/vitest/vitest.mjs',
+    configs: [/^vitest\.config\.[cm]?[jt]s$/, /^vitest\.workspace\.[cm]?[jt]s$/],
+  },
+  {
+    kind: 'mocha',
+    dependencies: ['mocha'],
+    entry: 'node_modules/mocha/bin/mocha.js',
+    configs: [/^\.mocharc\.(?:c?js|ya?ml|json)$/],
+  },
+];
+
+/**
+ * Pick the test runner the project actually uses. node --test cannot execute jest, vitest or
+ * mocha suites; running them anyway turns every project into a false FAIL.
+ */
+function detectTestRunner(
+  workspace: string,
+): { runner: TestRunner | null; missing: { dependency: string; entry: string } | null } {
+  let declared = new Set<string>();
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(workspace, 'package.json'), 'utf8')) as {
+      dependencies?: unknown;
+      devDependencies?: unknown;
+    };
+    for (const section of [manifest.dependencies, manifest.devDependencies]) {
+      if (section && typeof section === 'object' && !Array.isArray(section)) {
+        for (const name of Object.keys(section)) declared.add(name);
+      }
+    }
+  } catch {
+    declared = new Set<string>();
+  }
+  const rootNames = new Set(readdirSync(workspace, { withFileTypes: true }).map((entry) => entry.name));
+  for (const candidate of RUNNER_CANDIDATES) {
+    const declaredDependency = candidate.dependencies.find((name) => declared.has(name));
+    const hasConfig = candidate.configs.some((pattern) => [...rootNames].some((name) => pattern.test(name)));
+    if (!declaredDependency && !hasConfig) continue;
+    const entry = path.join(workspace, candidate.entry);
+    if (!existsSync(entry)) {
+      return { runner: null, missing: { dependency: declaredDependency ?? candidate.dependencies[0] ?? candidate.kind, entry: candidate.entry } };
+    }
+    return { runner: { kind: candidate.kind, entry }, missing: null };
+  }
+  return { runner: null, missing: null };
+}
+
+function isE2eSpec(workspace: string, file: string): boolean {
+  try {
+    return E2E_IMPORT_PATTERN.test(readFileSync(path.join(workspace, file), 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+/** tsx executes every TypeScript dialect; Node ≥ 23.6 strips erasable types natively. */
+function typescriptLoader(workspace: string, tsFiles: string[]): { loader: string[]; needsTsx: string | null } {
+  if (existsSync(path.join(workspace, 'node_modules', 'tsx', 'package.json'))) return { loader: ['--import', 'tsx'], needsTsx: null };
+  if (process.features.typescript === false) return { loader: [], needsTsx: `Node ${process.versions.node} 不能原生运行 TypeScript` };
+  // TypeScript's ESM convention imports "./x.js" for x.ts; Node strips types but does not
+  // rewrite that specifier, so such a suite only runs under tsx.
+  for (const file of tsFiles) {
+    let source: string;
+    try {
+      source = readFileSync(path.join(workspace, file), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const match of source.matchAll(/(?:from\s+|import\(\s*|require\(\s*)['"](\.{1,2}\/[^'"]+?)\.js['"]/g)) {
+      const target = path.resolve(workspace, path.dirname(file), match[1] ?? '');
+      if (!existsSync(`${target}.js`) && existsSync(`${target}.ts`)) {
+        return { loader: [], needsTsx: `${file} 通过 ${match[1] ?? ''}.js 引用 ${match[1] ?? ''}.ts` };
+      }
+    }
+  }
+  return { loader: [], needsTsx: null };
 }
 
 export function compilePackTemplate(input: CompileInput): CompileResult {
@@ -175,14 +287,44 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   }
 
   const hasMaintainerDir = existsSync(path.join(workspace, 'maintainer-tests'));
-  const maintainerTestFiles = hasMaintainerDir ? listFiles(workspace, 'maintainer-tests') : [];
+  const detected = detectTestRunner(workspace);
+  if (detected.missing) {
+    // Without its runner every suite would be fed to node --test and fail for the wrong reason.
+    issues.push({
+      path: '/workspace/package.json',
+      message: `项目使用 ${detected.missing.dependency} 作为测试运行器，但 ${detected.missing.entry} 不存在：请先安装依赖（npm install）再编译`,
+      keyword: 'compilerTemplate',
+    });
+    return {
+      pack: null,
+      issues,
+      coverage: {
+        criteria: [],
+        unverifiable: [],
+        fingerprint_includes: [],
+        maintainer_tests_protected: hasMaintainerDir,
+        test_files: [],
+        lockfiles: [],
+        lockfile_policy: 'report_only',
+        model_assisted: false,
+      },
+    };
+  }
+  const runner = detected.runner;
+
+  // Browser specs cannot run under node --test: report them as unverifiable instead of failing.
+  const isRunnable = (file: string): boolean => runner !== null || !isE2eSpec(workspace, file);
+  const maintainerTestFiles = hasMaintainerDir ? listFiles(workspace, 'maintainer-tests').filter(isRunnable) : [];
   const maintainerEntryScripts =
     hasMaintainerDir && maintainerTestFiles.length === 0
-      ? listFiles(workspace, 'maintainer-tests', ENTRY_SCRIPT)
+      ? listFiles(workspace, 'maintainer-tests', ENTRY_SCRIPT).filter(isRunnable)
       : [];
   const maintainerTests = [...maintainerTestFiles, ...maintainerEntryScripts];
   const projectTestsResult = projectTestFiles(workspace);
-  const projectTests = projectTestsResult.files;
+  const projectTests = projectTestsResult.files.filter(isRunnable);
+  const excludedE2eSpecs = [...projectTestsResult.files, ...(hasMaintainerDir ? listFiles(workspace, 'maintainer-tests') : [])]
+    .filter((file) => !isRunnable(file))
+    .sort();
   const hasMaintainerSuite = maintainerTests.length > 0;
   // Never drop project tests when maintainer tests exist: run maintainer acceptance in
   // check-acceptance and project regression tests in a separate required profile/check.
@@ -192,27 +334,90 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   const typescriptTests = acceptanceFiles.some((file) => /\.(ts|mts|cts)$/i.test(file));
   const projectTypescriptTests = projectTests.some((file) => /\.(ts|mts|cts)$/i.test(file));
 
-  const makeTestProfile = (files: string[], ts: boolean): TestProfile => ({
-    command: 'node',
-    args: [
-      ...(ts ? ['--import', 'tsx'] : []),
-      '--test',
-      '--test-reporter=tap',
-      `--test-reporter-destination=${REPORT_PATH}`,
-      ...files,
-    ],
-    env: {},
-    timeout_seconds: ts ? 240 : 90,
-    allow_network: false,
-    min_tests: files.length > 0 ? files.length : 1,
-    report: { format: 'tap', path: REPORT_PATH, required: true },
-  });
+  // tsx runs every TypeScript dialect; Node ≥ 23.6 strips erasable types without it.
+  const tsLoader =
+    typescriptTests || projectTypescriptTests
+      ? typescriptLoader(workspace, testFiles.filter((file) => /\.(ts|mts|cts)$/i.test(file)))
+      : { loader: [], needsTsx: null };
+  const loader = tsLoader.loader;
+  if (tsLoader.needsTsx) {
+    issues.push({
+      path: '/workspace/package.json',
+      message: `TypeScript 测试需要 tsx（${tsLoader.needsTsx}）：请安装 tsx（npm i -D tsx）后再编译`,
+      keyword: 'compilerTemplate',
+    });
+    return {
+      pack: null,
+      issues,
+      coverage: {
+        criteria: [],
+        unverifiable: [],
+        fingerprint_includes: [],
+        maintainer_tests_protected: hasMaintainerDir,
+        test_files: testFiles,
+        lockfiles: [],
+        lockfile_policy: 'report_only',
+        model_assisted: false,
+      },
+    };
+  }
 
-  const profile = makeTestProfile(acceptanceFiles, typescriptTests);
-  const runBothSuites = hasMaintainerSuite && projectTests.length > 0;
-  const profiles: Record<string, TestProfile> = runBothSuites
-    ? { [profileName]: profile, 'project-tests': makeTestProfile(projectTests, projectTypescriptTests) }
-    : { [profileName]: profile };
+  const runnerEnvironment: Record<string, string> = runner?.kind === 'vitest' ? { CI: '1' } : {};
+  const projectTestArgs = (files: string[]): string[] => {
+    const e2eDirs = new Set(excludedE2eSpecs.map((file) => path.posix.dirname(file)));
+    return [...new Set(files.map((file) => {
+      const dir = path.posix.dirname(file);
+      // Do not reintroduce known browser specs into a node-only run. Other directories
+      // use Node's supported glob syntax so files added after freezing still execute.
+      return e2eDirs.has(dir)
+        ? file
+        : dir === '.'
+          ? '*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'
+          : `${dir}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}`;
+    }))].sort();
+  };
+  const makeTestProfile = (files: string[], ts: boolean, dynamic = false): TestProfile =>
+    runner
+      ? {
+          command: 'node',
+          args: [
+            runner.entry,
+            // A verification run must not change the workspace: jest --ci and vitest under CI=1
+            // refuse to write new snapshots (a missing snapshot fails the test instead).
+            ...(runner.kind === 'jest' ? ['--ci', '--json', `--outputFile=${JSON_REPORT_PATH}`, ...files] : []),
+            ...(runner.kind === 'vitest' ? ['run', '--reporter=json', `--outputFile=${JSON_REPORT_PATH}`, ...files] : []),
+            ...(runner.kind === 'mocha' ? ['--exit', '--reporter', 'json', '--reporter-option', `output=${JSON_REPORT_PATH}`, ...files] : []),
+          ],
+          env: runnerEnvironment,
+          timeout_seconds: ts ? 240 : 90,
+          allow_network: false,
+          min_tests: files.length > 0 ? files.length : 1,
+          report: { format: 'json', path: JSON_REPORT_PATH, required: true },
+        }
+      : {
+          command: 'node',
+          args: [
+            ...(ts ? loader : []),
+            '--test',
+            '--test-reporter=tap',
+            `--test-reporter-destination=${REPORT_PATH}`,
+            ...(dynamic ? projectTestArgs(files) : files),
+          ],
+          env: {},
+          timeout_seconds: ts ? 240 : 90,
+          allow_network: false,
+          min_tests: files.length > 0 ? files.length : 1,
+          report: { format: 'tap', path: REPORT_PATH, required: true },
+        };
+
+  // Rediscover runnable project tests at run time. A frozen file list otherwise lets
+  // an Agent add a failing test after task start without ever executing it. Maintainer
+  // acceptance files stay frozen and protected, but the regression suite must not.
+  const dynamicProjectTests = projectTestFiles(workspace).files.filter(isRunnable);
+  const runBothSuites = hasMaintainerSuite && dynamicProjectTests.length > 0;
+  const profiles: Record<string, TestProfile> = hasMaintainerSuite
+    ? { [profileName]: makeTestProfile(maintainerTests, typescriptTests), 'project-tests': makeTestProfile(dynamicProjectTests, projectTypescriptTests, true) }
+    : { [profileName]: makeTestProfile(dynamicProjectTests, projectTypescriptTests, true) };
 
   const criteria: Criterion[] = [
     {
@@ -300,7 +505,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     });
   }
 
-  const rootTestFiles = projectTests.filter((file) => !file.includes('/'));
+  const rootTestFiles = dynamicProjectTests.filter((file) => !file.includes('/'));
   const include = [
     ...firstExisting(workspace, ['src', 'test', 'tests', '__tests__', 'spec', 'maintainer-tests']).map((dir) => `${dir}/**`),
     ...rootTestFiles,
@@ -333,6 +538,13 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
       reason: 'node --test 将自动发现测试，min_tests 只能保守设为 1',
     });
   }
+  if (excludedE2eSpecs.length > 0) {
+    unverifiable.push({
+      id: 'u-e2e-specs',
+      description: '浏览器端到端测试未纳入执行',
+      reason: `以下 spec 依赖 Playwright/Cypress，需要浏览器与开发服务器，模板未执行：${excludedE2eSpecs.slice(0, 10).join('、')}${excludedE2eSpecs.length > 10 ? '…' : ''}`,
+    });
+  }
 
   const pack: VerificationPack = {
     spec_version: '0.2.0',
@@ -348,7 +560,7 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     },
     fingerprint: {
       include: [...new Set(include)],
-      exclude: [REPORT_PATH],
+      exclude: [REPORT_PATH, JSON_REPORT_PATH],
     },
     unverifiable,
     criteria,
