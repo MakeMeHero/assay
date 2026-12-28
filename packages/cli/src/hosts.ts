@@ -826,6 +826,8 @@ export interface DeepSeekHarnessPluginTemplate {
   iconSvg: string;
   packageJson: string;
   patchYml: string;
+  localeZh: string;
+  localeEn: string;
 }
 
 export async function readDeepSeekHarnessPluginTemplate(): Promise<DeepSeekHarnessPluginTemplate> {
@@ -848,14 +850,16 @@ export async function readDeepSeekHarnessPluginTemplate(): Promise<DeepSeekHarne
   ];
   for (const candidate of candidates) {
     try {
-      const [indexJs, clientJs, iconSvg, packageJson, patchYml] = await Promise.all([
+      const [indexJs, clientJs, iconSvg, packageJson, patchYml, localeZh, localeEn] = await Promise.all([
         readFile(path.join(candidate.dir, candidate.index), 'utf8'),
         readFile(path.join(candidate.dir, candidate.client), 'utf8'),
         readFile(path.join(candidate.dir, candidate.icon), 'utf8'),
         readFile(path.join(candidate.dir, candidate.pkg), 'utf8'),
         readFile(path.join(candidate.dir, 'cordis.patch.yml'), 'utf8'),
+        readFile(path.join(candidate.dir, 'locale', 'zh.json'), 'utf8'),
+        readFile(path.join(candidate.dir, 'locale', 'en.json'), 'utf8'),
       ]);
-      return { indexJs, clientJs, iconSvg, packageJson, patchYml };
+      return { indexJs, clientJs, iconSvg, packageJson, patchYml, localeZh, localeEn };
     } catch {
       // try next candidate
     }
@@ -902,6 +906,8 @@ export async function installDeepSeekHarnessPlugin(options: {
   const changedIcon = await writeFileIfChanged(path.join(pluginDir, 'icon.svg'), template.iconSvg);
   const changedPkg = await writeFileIfChanged(path.join(pluginDir, 'package.json'), template.packageJson);
   const changedBundlePatch = await writeFileIfChanged(path.join(pluginDir, 'cordis.patch.yml'), template.patchYml);
+  const changedLocaleZh = await writeFileIfChanged(path.join(pluginDir, 'locale', 'zh.json'), template.localeZh);
+  const changedLocaleEn = await writeFileIfChanged(path.join(pluginDir, 'locale', 'en.json'), template.localeEn);
 
   let packRelative = 'pack.yaml';
   let taskId = options.taskId ?? 'deepseek-harness-task';
@@ -974,7 +980,7 @@ export async function installDeepSeekHarnessPlugin(options: {
     pluginDir,
     configFile,
     patchFile,
-    changed: changedIndex || changedClient || changedIcon || changedPkg || changedBundlePatch || changedConfig || changedPatch,
+    changed: changedIndex || changedClient || changedIcon || changedPkg || changedBundlePatch || changedLocaleZh || changedLocaleEn || changedConfig || changedPatch,
   };
 }
 

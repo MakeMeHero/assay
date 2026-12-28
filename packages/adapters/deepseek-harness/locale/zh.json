@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "符验工作台",
+    "description": "Assay（符验）的 DeepSeek Harness 插件：在 Agent 声明完成时调用 Assay CLI 验证项目验证包，并提供本地符验工作台与其他模型符验设置界面。"
+  }
+}

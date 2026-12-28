@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,4 +100,5 @@ dshManifest.dependencies = {
 await writeFile(path.join(dshTarget, 'package.json'), `${JSON.stringify(dshManifest, null, 2)}\n`, 'utf8');
 await copyFile(path.join(dshAdapterDir, 'cordis.patch.yml'), path.join(dshTarget, 'cordis.patch.yml'));
 await copyFile(path.join(dshAdapterDir, 'icon.svg'), path.join(dshTarget, 'icon.svg'));
+await cp(path.join(dshAdapterDir, 'locale'), path.join(dshTarget, 'locale'), { recursive: true });
 await buildDshClient();

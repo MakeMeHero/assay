@@ -39,6 +39,8 @@ try {
     'deepseek-harness/icon.svg',
     'deepseek-harness/package.json',
     'deepseek-harness/cordis.patch.yml',
+    'deepseek-harness/locale/zh.json',
+    'deepseek-harness/locale/en.json',
   ]) {
     if (!files.has(required)) throw new Error(`packed package is missing ${required}`);
   }
@@ -171,7 +173,7 @@ try {
   if (!existsSync(path.join(home, '.hermes', 'plugins', 'assay', '__init__.py'))) {
     throw new Error('host setup did not install the Hermes plugin');
   }
-  for (const relative of ['index.js', 'client.js', 'icon.svg', 'package.json', 'cordis.patch.yml']) {
+  for (const relative of ['index.js', 'client.js', 'icon.svg', 'package.json', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json']) {
     if (!existsSync(path.join(home, '.dsh', 'plugins', 'assay', relative))) {
       throw new Error(`host setup did not install the DeepSeek Harness plugin (${relative})`);
     }

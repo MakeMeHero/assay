@@ -254,9 +254,21 @@ test('host setup --host deepseek-harness --write installs the Cordis plugin, con
   assert.equal(result.status, 0, result.stderr);
   assert.ok(existsSync(path.join(project, '.dsh/skills/assay/SKILL.md')));
   assert.ok(existsSync(path.join(project, '.agents/skills/assay/SKILL.md')));
-  for (const relative of ['index.js', 'client.js', 'icon.svg', 'package.json', 'cordis.patch.yml']) {
+  for (const relative of [
+    'index.js',
+    'client.js',
+    'icon.svg',
+    'package.json',
+    'cordis.patch.yml',
+    'locale/zh.json',
+    'locale/en.json',
+  ]) {
     assert.ok(existsSync(path.join(home, '.dsh/plugins/assay', relative)), `missing plugin ${relative}`);
   }
+  const pluginLocaleZh = JSON.parse(await readFile(path.join(home, '.dsh/plugins/assay/locale/zh.json'), 'utf8'));
+  assert.equal(pluginLocaleZh.meta.title, '符验工作台');
+  assert.equal(typeof pluginLocaleZh.meta.description, 'string');
+  assert.ok(pluginLocaleZh.meta.description.length > 0);
   const pluginPkg = JSON.parse(await readFile(path.join(home, '.dsh/plugins/assay/package.json'), 'utf8'));
   assert.deepEqual(pluginPkg.dsh?.bundle, { patch: './cordis.patch.yml' });
   assert.equal(pluginPkg.dsh?.client?.platform, 'web');

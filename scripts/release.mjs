@@ -254,6 +254,7 @@ try {
   }
   copyFileSync(path.join(adapterDir, 'README.md'), path.join(stageDir, 'README.md'));
   copyFileSync(path.join(root, 'LICENSE'), path.join(stageDir, 'LICENSE'));
+  cpSync(path.join(adapterDir, 'locale'), path.join(stageDir, 'locale'), { recursive: true });
   const stagedManifest = {
     ...pluginTemplate,
     version: pluginVersion,
@@ -287,6 +288,8 @@ try {
     'package.json',
     'cordis.patch.yml',
     'icon.svg',
+    'locale/zh.json',
+    'locale/en.json',
     'README.md',
     'LICENSE',
   ]) {
@@ -335,6 +338,8 @@ try {
       copyFileSync(path.join(stageDir, name), path.join(repo, name));
       copied.push(name);
     }
+    cpSync(path.join(stageDir, 'locale'), path.join(repo, 'locale'), { recursive: true, force: true });
+    copied.push('locale');
     // Keep the mirrored manifest inside the CLI package aligned with the release too.
     copyFileSync(path.join(stageDir, 'package.json'), path.join(builtDshDir, 'package.json'));
     process.stdout.write(`release: synced ${copied.join(', ')} -> ${repo}\n`);

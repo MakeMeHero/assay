@@ -1,7 +1,7 @@
 {
   "name": "dsh-assay-plugin",
   "version": "0.3.0",
-  "description": "Assay (符验) completion gate and workbench plugin for DeepSeek Harness",
+  "description": "Assay（符验）的 DeepSeek Harness 完成门禁与工作台插件",
   "license": "Apache-2.0",
   "type": "module",
   "main": "index.js",
@@ -10,6 +10,7 @@
     "client.js",
     "icon.svg",
     "cordis.patch.yml",
+    "locale/*.json",
     "README.md",
     "LICENSE"
   ],
@@ -55,6 +56,7 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   }
 }
