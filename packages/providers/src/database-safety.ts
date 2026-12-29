@@ -3,7 +3,7 @@
  *
  * SQL syntax is never treated as the security boundary. The guard exists only
  * to reject write-shaped statements before they reach the database, while the
- * connection-level controls (read-only open, query_only, statement.readonly)
+ * connection-level controls (read-only open, query_only, SQL statement guard)
  * remain the enforced boundary.
  */
 

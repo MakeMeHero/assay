@@ -343,8 +343,7 @@ Claude Code / Codex / Cursor / Qoder CN / WorkBuddy / Hermes / DeepSeek Harness
 
 **模式**：默认 `audit`，只记录不阻断；`enforce` 只对 `qualified` Pack 开放，且需要显式签核。
 
-> 🇨🇳 **中国网络**：首次安装 `better-sqlite3` 前，建议执行
-> `npm config set better_sqlite3_binary_host_mirror https://npmmirror.com/mirrors/better-sqlite3`
+> SQLite 使用 Node 内置 `node:sqlite`（Node `>=22.16.0`），无需编译或下载任何原生模块。
 
 **在仓库内开发：**
 

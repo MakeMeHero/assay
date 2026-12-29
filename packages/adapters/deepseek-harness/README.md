@@ -11,7 +11,7 @@ Assay（符验）的 DeepSeek Harness 插件：在 Agent 声明完成时调用�
 ## 环境要求
 
 - Node.js `>= 22.16.0`
-- DeepSeek Harness：声明支持 `>=0.3.0-0 <0.4.0-0`；工作台 UI 在 `0.3.0-rc.4` 实机验证
+- DeepSeek Harness：声明支持 `>=0.3.0-0 <0.5.0-0`；工作台 UI 在 `0.3.0-rc.4` 与 `0.4.0-rc.1` 实机验证
 - Assay CLI `@makemehero008/assay`：作为插件依赖自动安装同一固定版本，**不需要**另行全局安装；项目配置仍可覆盖 CLI 路径
 
 ## 安装插件
@@ -46,7 +46,7 @@ dsh plugin --profile web add github:MakeMeHero/dsh-assay
 
 ```bash
 # 使用插件自带的固定版本 CLI（无需全局安装）
-npx -y @makemehero008/assay@0.3.0 host setup --host deepseek-harness --write
+npx -y @makemehero008/assay@0.3.1 host setup --host deepseek-harness --write
 
 # 或者已经全局安装了 Assay CLI 时
 assay host setup --host deepseek-harness --write

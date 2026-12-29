@@ -27,7 +27,7 @@ import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -456,7 +456,7 @@ function makeWorkspace(directory) {
   mkdirSync(path.join(directory, 'src'), { recursive: true });
   writeFileSync(path.join(directory, 'src', 'placeholder.txt'), 'p6 database workspace\n', 'utf8');
   const dbPath = path.join(directory, 'orders.db');
-  const db = new Database(dbPath);
+  const db = new DatabaseSync(dbPath);
   const sample = readJson('samples/database.json');
   for (const statement of sample.base_seed) db.exec(`${statement};`);
   db.close();

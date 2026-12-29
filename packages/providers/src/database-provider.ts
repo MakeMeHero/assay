@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
 import { Client } from 'pg';
 import {
@@ -18,21 +17,21 @@ import { ProviderConfigError, ProviderPermissionError } from '@assay/runtime';
 import { assertReadOnlySql, isSensitiveColumn } from './database-safety.js';
 import { relativeSubject, resolveWorkspacePath } from './path-safety.js';
 
-const requireFromHere = createRequire(import.meta.url);
-
 const DATABASE_QUERY_WORKER = String.raw`
 const { parentPort, workerData } = require('node:worker_threads');
-const Database = require(workerData.betterSqlitePath);
+const { DatabaseSync } = require('node:sqlite');
 (function () {
   const input = workerData;
   const started = Date.now();
   let result = null;
   let database = null;
   try {
-    database = new Database(input.dbPath, { readonly: true, fileMustExist: true });
-    database.pragma('query_only = ON');
-    database.pragma('busy_timeout = 2000');
-    if (database.pragma('query_only', { simple: true }) !== 1) {
+    database = new DatabaseSync(input.dbPath, { readOnly: true, open: true });
+    database.exec('PRAGMA query_only = ON');
+    database.exec('PRAGMA busy_timeout = 2000');
+    const queryOnlyRow = database.prepare('PRAGMA query_only').get();
+    const queryOnlyValue = queryOnlyRow ? Object.values(queryOnlyRow)[0] : undefined;
+    if (queryOnlyValue !== 1) {
       throw new Error('query_only could not be enabled');
     }
     let writeBlocked = false;
@@ -45,7 +44,7 @@ const Database = require(workerData.betterSqlitePath);
       try { database.exec('DROP TABLE IF EXISTS assay_readonly_probe'); } catch (_error) { /* read-only */ }
     }
     const statement = database.prepare(input.sql);
-    if (!statement.readonly) {
+    if (!input.sqlReadOnly) {
       result = {
         ok: false, code: 'SQL_NOT_READONLY', message: 'prepared statement is not read-only',
         columns: [], rows: [], row_count: 0, truncated: false, write_blocked: writeBlocked,
@@ -298,25 +297,6 @@ export class DatabaseProvider implements EvidenceProvider {
         elapsed_ms: 0,
       });
     }
-    let betterSqlitePath: string;
-    try {
-      betterSqlitePath = requireFromHere.resolve('better-sqlite3');
-    } catch (error) {
-      return Promise.resolve({
-        id,
-        sql_sha256: sqlDigest,
-        ok: false,
-        code: 'SQLITE_DRIVER_UNAVAILABLE',
-        message: (error as Error).message,
-        columns: [],
-        rows: [],
-        row_count: 0,
-        truncated: false,
-        write_blocked: true,
-        sql_readonly: null,
-        elapsed_ms: 0,
-      });
-    }
     return new Promise((resolve) => {
       // Worker source is embedded so the same code runs under tsx (tests) and
       // compiled dist without extension-resolution tricks.
@@ -324,7 +304,7 @@ export class DatabaseProvider implements EvidenceProvider {
         eval: true,
         workerData: {
           dbPath,
-          betterSqlitePath,
+          sqlReadOnly: true,
           sql: query.sql,
           params: query.params ?? [],
           maxRows: profile.max_rows,

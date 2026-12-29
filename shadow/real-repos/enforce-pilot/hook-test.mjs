@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Database from 'better-sqlite3';
+import { SqliteDatabase } from '../../../packages/core/dist/index.js';
 
 /**
  * Project-level `.claude/settings.json` test for the P2 host check.
@@ -94,7 +94,7 @@ async function prepareProject() {
 }
 
 function selectHostEvents(dbPath) {
-  const db = new Database(dbPath, { readonly: true });
+  const db = new SqliteDatabase(dbPath, { readonly: true });
   try {
     const sessions = db
       .prepare('SELECT session_id, MAX(at) AS last_at FROM host_events GROUP BY session_id ORDER BY last_at DESC')

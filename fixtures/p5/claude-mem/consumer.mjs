@@ -6,10 +6,10 @@
  * against a fresh revocation snapshot and refuses revoked credentials.
  */
 import { createHash } from 'node:crypto';
-import Database from 'better-sqlite3';
 import {
   computeRevocationSnapshotDigest,
   requirementValue,
+  SqliteDatabase,
 } from '../../../packages/core/dist/index.js';
 import { assertUsableFor } from '../../../packages/credential/dist/index.js';
 
@@ -191,7 +191,7 @@ export function parseObservationRecords(text) {
 
 export class ClaudeMemObservationStore {
   constructor(dbPath, { readonly = true } = {}) {
-    this.db = new Database(
+    this.db = new SqliteDatabase(
       dbPath,
       readonly ? { readonly: true, fileMustExist: true } : {},
     );

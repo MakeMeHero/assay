@@ -1,7 +1,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createAssayEvent, type AdapterDescriptor } from '@assay/core';
@@ -925,6 +925,26 @@ test('apply registers the agent lifecycle listeners and filters subagent trees',
   assert.equal(isRootAgent(treeCtx, root), true);
   assert.equal(isRootAgent(treeCtx, child), false);
   assert.equal(isRootAgent({ on() {}, get: () => undefined }, child), true);
+
+  const subagentsTreeCtx = {
+    on() {},
+    get(name: string) {
+      if (name === 'subagents') return { rootOf: (agent: unknown) => (agent === child ? root : agent) };
+      // `agents` without rootOf mirrors real DSH where rootOf lives on `subagents`.
+      if (name === 'agents') return {};
+      return undefined;
+    },
+  };
+  assert.equal(isRootAgent(subagentsTreeCtx, root), true);
+  assert.equal(isRootAgent(subagentsTreeCtx, child), false);
+  const throwingCtx = {
+    on() {},
+    get(name: string) {
+      if (name === 'subagents') throw new Error('subagent registry unavailable');
+      return undefined;
+    },
+  };
+  assert.equal(isRootAgent(throwingCtx, child), true);
 });
 
 test('version range matching handles prerelease host versions', () => {
@@ -934,6 +954,26 @@ test('version range matching handles prerelease host versions', () => {
   assert.equal(isVersionSupported('0.4.0', range), false);
   assert.equal(isVersionSupported('0.2.9', range), false);
   assert.equal(isVersionSupported('unknown', range), false);
+
+  const dsh04Range = { min: '0.3.0', max_exclusive: '0.5.0' };
+  assert.equal(isVersionSupported('0.3.0-rc.4', dsh04Range), true);
+  assert.equal(isVersionSupported('0.4.0-rc.1', dsh04Range), true);
+  assert.equal(isVersionSupported('0.4.0', dsh04Range), true);
+  assert.equal(isVersionSupported('0.2.9', dsh04Range), false);
+  assert.equal(isVersionSupported('0.5.0', dsh04Range), false);
+  assert.equal(isVersionSupported('0.5.0-rc.1', dsh04Range), false);
+});
+
+test('dsh plugin manifest declares DSH 0.3 and 0.4 engine compatibility', () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL('../dsh-plugin-package.json', import.meta.url), 'utf8'),
+  ) as {
+    version: string;
+    engines: { dsh?: string };
+    dsh: { client: { inject: string[] } };
+  };
+  assert.equal(manifest.engines.dsh, '>=0.3.0-0 <0.5.0-0');
+  assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-plugin-manager'));
 });
 
 test('config loading reads the project config and rejects broken files without throwing', (t: TestContext) => {

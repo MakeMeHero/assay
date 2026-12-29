@@ -292,8 +292,7 @@ See the **[符验使用手册 (Chinese illustrated manual)](符验使用手册.h
 
 **Modes:** default `audit` records without blocking; `enforce` is only available for `qualified` Packs and requires explicit sign-off.
 
-> 🇨🇳 **Slow npm mirror?** Before the first `better-sqlite3` install, run
-> `npm config set better_sqlite3_binary_host_mirror https://npmmirror.com/mirrors/better-sqlite3`
+> SQLite runs on Node's built-in `node:sqlite` (Node `>=22.16.0`) with no native addon build or download.
 
 **Developing in the repository:**
 

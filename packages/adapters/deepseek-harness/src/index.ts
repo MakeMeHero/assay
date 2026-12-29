@@ -2205,6 +2205,11 @@ export interface CordisContextLike {
 
 export function isRootAgent(ctx: CordisContextLike, agent: DshAgentLike): boolean {
   try {
+    // DSH exposes rootOf on the `subagents` service; keep `agents.rootOf` as a fallback for older hosts.
+    const subagents = ctx.get?.('subagents') as { rootOf?: (value: unknown) => unknown } | undefined;
+    if (subagents && typeof subagents.rootOf === 'function') {
+      return subagents.rootOf(agent) === agent;
+    }
     const agents = ctx.get?.('agents') as { rootOf?: (value: unknown) => unknown } | undefined;
     if (agents && typeof agents.rootOf === 'function') {
       return agents.rootOf(agent) === agent;

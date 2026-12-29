@@ -9,7 +9,6 @@
   "dependencies": {
     "@assay/core": "0.1.0",
     "@assay/storage": "0.1.0",
-    "better-sqlite3": "^12.6.0",
     "pg": "^8.23.1"
   }
 }

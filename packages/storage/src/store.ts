@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import {
+  SqliteDatabase,
   canonicalJson,
   computeContractDigest,
   computeCredentialDigest,
@@ -798,13 +798,13 @@ function sameTurnVerificationValues(
 }
 
 export class Store {
-  readonly db: Database.Database;
+  readonly db: SqliteDatabase;
   private readonly now: () => string;
 
   constructor(dbPath: string, now: () => string = () => new Date().toISOString()) {
     this.now = now;
     if (dbPath !== ':memory:') mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
-    this.db = new Database(dbPath);
+    this.db = new SqliteDatabase(dbPath);
     this.db.pragma('foreign_keys = ON');
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('busy_timeout = 5000');

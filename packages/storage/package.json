@@ -7,7 +7,6 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "@assay/core": "0.1.0",
-    "better-sqlite3": "^12.6.0"
+    "@assay/core": "0.1.0"
   }
 }

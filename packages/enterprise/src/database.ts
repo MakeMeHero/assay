@@ -6,7 +6,7 @@ import { Pool, type PoolClient, type QueryResult } from 'pg';
  * SQL adapter for the enterprise control plane.
  *
  * The store's business logic is engine-agnostic. SQLite keeps the synchronous
- * better-sqlite3 connection behind a promise interface; PostgreSQL uses a pool
+ * SQLite connection behind a promise interface; PostgreSQL uses a pool
  * with connection-scoped transactions. The adapter never sees or persists
  * bearer tokens or lease plaintext.
  */
@@ -69,7 +69,7 @@ export class SqliteEnterpriseDatabase implements EnterpriseDatabase {
         throw error;
       }
     }
-    // One better-sqlite3 connection cannot host two concurrent top-level
+    // One SQLite connection cannot host two concurrent top-level
     // transactions. Queue them; nested calls use savepoints above.
     let release: () => void = () => undefined;
     const turn = new Promise<void>((resolve) => {

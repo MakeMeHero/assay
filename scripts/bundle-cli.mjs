@@ -35,7 +35,7 @@ await build({
   format: 'esm',
   target: 'node22',
   alias: await workspaceAliases(),
-  external: ['better-sqlite3', 'pg'],
+  external: ['pg'],
   banner: {
     js: "import { createRequire as __assayCreateRequire } from 'node:module'; const require = __assayCreateRequire(import.meta.url);",
   },

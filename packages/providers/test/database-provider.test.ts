@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import type { Check, DatabaseProfileConfig, ProviderContext, VerificationPack } from '@assay/core';
 import { ProviderConfigError } from '@assay/runtime';
 import { DatabaseProvider } from '../src/index.js';
@@ -14,7 +14,7 @@ function makeWorkspace(): string {
 
 function seed(directory: string): string {
   const dbPath = path.join(directory, 'orders.db');
-  const db = new Database(dbPath);
+  const db = new DatabaseSync(dbPath);
   db.exec(`
     CREATE TABLE orders (id TEXT PRIMARY KEY, state TEXT NOT NULL, amount INTEGER NOT NULL, password TEXT);
     INSERT INTO orders VALUES ('ORD-1', 'paid', 120, 'hunter2');

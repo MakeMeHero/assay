@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonicalJson, computeContractDigest, computePackDigest, sha256 } from '../src/index.js';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { SqliteDatabase, canonicalJson, computeContractDigest, computePackDigest, sha256 } from '../src/index.js';
 import type { TaskContract, VerificationPack } from '../src/index.js';
 
 function samplePack(): VerificationPack {
@@ -70,4 +73,57 @@ test('contract digest ignores approval metadata', () => {
   contract.approved_at = '2026-01-01T00:00:00Z';
   contract.digest = 'sha256:x';
   assert.equal(computeContractDigest(contract), baseline);
+});
+
+test('SqliteDatabase matches the expected pragma, constraint-code and transaction semantics', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'assay-sqlite-wrap-'));
+  const file = path.join(dir, 'nested', 'test.sqlite');
+  mkdirSync(path.dirname(file), { recursive: true });
+  try {
+    const db = new SqliteDatabase(file);
+    db.pragma('foreign_keys = ON');
+    db.pragma('journal_mode = WAL');
+    assert.equal(db.pragma('foreign_keys', { simple: true }), 1);
+    db.exec('CREATE TABLE items (id TEXT PRIMARY KEY, u TEXT UNIQUE, n INTEGER NOT NULL)');
+    const insert = db.prepare('INSERT INTO items (id, u, n) VALUES (?, ?, ?)');
+    insert.run('a', 'x', 1);
+    const row = db.prepare('SELECT * FROM items WHERE id = ?').get('a') as Record<string, unknown>;
+    assert.deepEqual(row, { id: 'a', u: 'x', n: 1 });
+    assert.equal(Object.getPrototypeOf(row), Object.prototype);
+
+    assert.throws(
+      () => insert.run('b', 'x', 2),
+      (error: unknown) => (error as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE',
+    );
+
+    const outer = db.transaction(() => {
+      insert.run('b', 'y', 2);
+      const inner = db.transaction(() => {
+        insert.run('c', 'z', 3);
+        throw new Error('rollback inner');
+      });
+      assert.throws(() => inner(), /rollback inner/);
+    });
+    outer();
+    assert.deepEqual(
+      db.prepare('SELECT id FROM items ORDER BY id').all(),
+      [{ id: 'a' }, { id: 'b' }],
+    );
+
+    assert.throws(
+      () => {
+        db.transaction(() => {
+          insert.run('c', 'w', 4);
+          throw new Error('rollback outer');
+        })();
+      },
+      /rollback outer/,
+    );
+    assert.equal((db.prepare('SELECT COUNT(*) AS c FROM items').get() as { c: number }).c, 2);
+    db.close();
+
+    assert.throws(() => new SqliteDatabase(path.join(dir, 'missing.sqlite'), { readonly: true, fileMustExist: true }));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
