@@ -46,7 +46,7 @@ dsh plugin --profile web add github:MakeMeHero/dsh-assay
 
 ```bash
 # 使用插件自带的固定版本 CLI（无需全局安装）
-npx -y @makemehero008/assay@0.3.1 host setup --host deepseek-harness --write
+npx -y @makemehero008/assay@0.3.2 host setup --host deepseek-harness --write
 
 # 或者已经全局安装了 Assay CLI 时
 assay host setup --host deepseek-harness --write
