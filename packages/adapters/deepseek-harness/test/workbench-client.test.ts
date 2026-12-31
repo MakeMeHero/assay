@@ -33,6 +33,15 @@ import {
 import { en, zh, NS, createFallbackTranslate, LOCALES } from '../src/client/locales';
 import { describeFailureReason } from '../src/client/failure-reasons';
 import {
+  actionLabelOf,
+  answerStatusLabelOf,
+  completionStatusLabelOf,
+  conditionReasonLabelOf,
+  executionStatusLabelOf,
+  expectationLabelOf,
+  hostLabelOf,
+} from '../src/client/record-labels';
+import {
   formatSettingsError,
   validateSettingsForm,
   type AssaySettingsSaveInput,
@@ -553,6 +562,43 @@ test('failure reasons render concise Chinese titles and brief explanations', () 
     assert.notEqual(enCopy.title, enCopy.detail);
     assert.ok(enCopy.title.length > 0 && enCopy.detail.length > 0);
   }
+});
+
+test('record details localize execution statuses, verdicts, metadata values and condition reasons', () => {
+  const t = createFallbackTranslate(zh);
+  assert.equal(executionStatusLabelOf('COMPLETED', t), '已完成');
+  assert.equal(executionStatusLabelOf('NOT_RUN', t), '未运行');
+  assert.equal(executionStatusLabelOf('custom_state', t), 'custom_state');
+  assert.equal(expectationLabelOf('PASS', t), '通过');
+  assert.equal(expectationLabelOf('FAIL', t), '失败');
+  assert.equal(expectationLabelOf('UNKNOWN', t), '未知');
+  assert.equal(expectationLabelOf('whatever', t), 'whatever');
+  assert.equal(answerStatusLabelOf('JUDGE_REQUIRED', t), '未评审');
+  assert.equal(answerStatusLabelOf('FINAL', t), '已完成');
+  assert.equal(actionLabelOf('allow', t), '放行');
+  assert.equal(actionLabelOf('block', t), '阻断');
+  assert.equal(completionStatusLabelOf('verified', t), '已验证');
+  assert.equal(completionStatusLabelOf('failed_unverified', t), '失败（未验证）');
+  assert.equal(completionStatusLabelOf('unknown_unverified', t), '未知（未验证）');
+  assert.equal(hostLabelOf('mcp-only', t), 'MCP 模式');
+  assert.equal(hostLabelOf('other-host', t), 'other-host');
+  assert.equal(
+    conditionReasonLabelOf('JUDGE_UNKNOWN: evidence insufficient', t),
+    '评审无法确认：现有证据不足以判定对错',
+  );
+  assert.equal(conditionReasonLabelOf('some raw error 500', t), 'some raw error 500');
+  assert.equal(t('record.answerSideJudge'), '回答未评审');
+  assert.equal(t('record.modeAuditValue'), '审计（audit）');
+  assert.equal(t('records.noProjectsHint').includes('--patch'), false);
+  assert.equal(t('settings.toggleLabel'), '启用其他模型符验');
+  assert.equal(t('charts.reasonsTitle'), '未通过原因 Top');
+  assert.equal(t('error.failedListTitle', { count: 1 }), '无法查询的项目（1）');
+  assert.equal(executionStatusLabelOf('COMPLETED', createFallbackTranslate(en)), 'Completed');
+  assert.equal(hostLabelOf('mcp-only', createFallbackTranslate(en)), 'MCP mode');
+  const pageSource = readFileSync(path.join(here, '..', 'src', 'client', 'WorkbenchPage.tsx'), 'utf8');
+  assert.doesNotMatch(pageSource, /answerSideVerdict/);
+  assert.match(pageSource, /error\.failedListTitle/);
+  assert.match(pageSource, /conditionReasonLabelOf/);
 });
 
 test('workbench styles register theme tokens and clean up safely', () => {

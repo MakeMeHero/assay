@@ -65,6 +65,15 @@ import {
 } from './icons';
 import { createFallbackTranslate, zh, type Translate } from './locales';
 import { describeFailureReason } from './failure-reasons';
+import {
+  actionLabelOf,
+  answerStatusLabelOf,
+  completionStatusLabelOf,
+  conditionReasonLabelOf,
+  executionStatusLabelOf,
+  expectationLabelOf,
+  hostLabelOf,
+} from './record-labels';
 
 export interface WorkbenchPageProps {
   t?: Translate;
@@ -188,14 +197,8 @@ function answerBadgeOf(record: WorkbenchRecord, t: Translate): AnswerBadge | nul
         : record.answer_verdict === 'FAILED'
           ? 'assay-wb-badge-failed'
           : 'assay-wb-badge-unknown';
-    if (record.kind === 'answer') {
-      return {
-        text: `${t('record.metaAnswerVerdict')}：${statusLabelOf(record.answer_verdict, t)}`,
-        className: verdictClass,
-      };
-    }
     return {
-      text: t('record.answerSideVerdict', { verdict: record.answer_verdict }),
+      text: `${t('record.metaAnswerVerdict')}：${statusLabelOf(record.answer_verdict, t)}`,
       className: verdictClass,
     };
   }
@@ -207,7 +210,7 @@ function answerBadgeOf(record: WorkbenchRecord, t: Translate): AnswerBadge | nul
   }
   if (record.answer_status !== null && record.answer_status.length > 0) {
     return {
-      text: t('record.answerSideStatus', { status: record.answer_status }),
+      text: t('record.answerSideStatus', { status: answerStatusLabelOf(record.answer_status, t) }),
       className: 'assay-wb-badge-outline',
     };
   }
@@ -652,7 +655,7 @@ function FailureReasons({ reasons, t }: { reasons: readonly FailureReason[]; t: 
                 className="assay-wb-reason-row"
                 key={reason.key}
                 data-reason-key={reason.key}
-                title={`${copy.title}：${copy.detail}\n${reason.key}`}
+                title={`${copy.title}：${copy.detail}`}
               >
                 <span className="assay-wb-reason-copy">
                   <span className="assay-wb-reason-label">{copy.title}</span>
@@ -745,30 +748,63 @@ function ActivityHeatmap({ daily, generatedAt, t }: { daily: readonly DailyBucke
   );
 }
 
+interface MetaRow {
+  label: string;
+  value: string | null;
+  raw?: string;
+}
+
 function RecordDetails({ record, t }: { record: WorkbenchRecord; t: Translate }) {
-  const rows: Array<[string, string | null]> = [
-    [t('record.metaRunId'), record.run_id],
-    [t('record.metaAnswerRunId'), record.answer_run_id],
-    [t('record.metaRequestId'), record.completion_request_id],
-    [t('record.metaSessionId'), record.session_id],
-    [t('record.metaTurn'), record.turn !== null ? String(record.turn) : null],
-    [t('record.metaSeq'), record.turn_start_seq !== null ? String(record.turn_start_seq) : null],
-    [t('record.metaAnswerVerdict'), record.answer_verdict],
-    [t('record.metaAnswerStatus'), record.answer_status],
-    [t('record.metaRecordId'), record.record_id],
-    [t('record.metaHost'), record.host],
-    [t('record.metaProject'), record.project_root.length > 0 ? record.project_root : null],
-    [t('record.metaWorkspace'), record.workspace],
-    [t('record.metaTask'), record.task_id],
-    [t('record.metaPack'), record.pack_id],
-    [t('record.metaAction'), record.action],
-    [t('record.metaCompletion'), record.completion_status],
-    [t('record.metaMode'), record.mode === 'enforce' ? t('record.modeEnforceValue') : t('record.modeAuditValue')],
-    [t('record.metaSource'), record.source === 'legacy' ? t('record.sourceLegacy') : t('record.sourceLedger')],
-    [t('record.metaCreated'), formatFullDateTime(record.created_at)],
-    [t('record.metaQuestionDigest'), record.question_digest],
+  const rows: MetaRow[] = [
+    { label: t('record.metaRunId'), value: record.run_id },
+    { label: t('record.metaAnswerRunId'), value: record.answer_run_id },
+    { label: t('record.metaRequestId'), value: record.completion_request_id },
+    { label: t('record.metaSessionId'), value: record.session_id },
+    { label: t('record.metaTurn'), value: record.turn !== null ? String(record.turn) : null },
+    { label: t('record.metaSeq'), value: record.turn_start_seq !== null ? String(record.turn_start_seq) : null },
+    {
+      label: t('record.metaAnswerVerdict'),
+      value: record.answer_verdict !== null ? statusLabelOf(record.answer_verdict, t) : null,
+      raw: record.answer_verdict ?? undefined,
+    },
+    {
+      label: t('record.metaAnswerStatus'),
+      value: record.answer_status !== null ? answerStatusLabelOf(record.answer_status, t) : null,
+      raw: record.answer_status ?? undefined,
+    },
+    { label: t('record.metaRecordId'), value: record.record_id },
+    {
+      label: t('record.metaHost'),
+      value: record.host.length > 0 ? hostLabelOf(record.host, t) : null,
+      raw: record.host.length > 0 ? record.host : undefined,
+    },
+    { label: t('record.metaProject'), value: record.project_root.length > 0 ? record.project_root : null },
+    { label: t('record.metaWorkspace'), value: record.workspace },
+    { label: t('record.metaTask'), value: record.task_id },
+    { label: t('record.metaPack'), value: record.pack_id },
+    {
+      label: t('record.metaAction'),
+      value: record.action !== null ? actionLabelOf(record.action, t) : null,
+      raw: record.action ?? undefined,
+    },
+    {
+      label: t('record.metaCompletion'),
+      value: record.completion_status !== null ? completionStatusLabelOf(record.completion_status, t) : null,
+      raw: record.completion_status ?? undefined,
+    },
+    {
+      label: t('record.metaMode'),
+      value: record.mode === 'enforce' ? t('record.modeEnforceValue') : t('record.modeAuditValue'),
+    },
+    {
+      label: t('record.metaSource'),
+      value: record.source === 'legacy' ? t('record.sourceLegacy') : t('record.sourceLedger'),
+    },
+    { label: t('record.metaCreated'), value: formatFullDateTime(record.created_at) },
+    { label: t('record.metaQuestionDigest'), value: record.question_digest },
   ];
-  const visibleRows = rows.filter((entry): entry is [string, string] => entry[1] !== null && entry[1].length > 0);
+  const visibleRows = rows.filter((row): row is { label: string; value: string; raw?: string } =>
+    row.value !== null && row.value.length > 0);
   return (
     <div className="assay-wb-details" onClick={(event: any) => event.stopPropagation()}>
       {record.summary !== null && record.summary.length > 0 ? (
@@ -784,40 +820,56 @@ function RecordDetails({ record, t }: { record: WorkbenchRecord; t: Translate })
           </div>
           <ul className="assay-wb-missing-list">
             {record.missing_conditions.map((condition, index) => {
-              const title = condition.check_id ?? condition.criterion_id ?? t('record.condition', { index: index + 1 });
+              const rawTitle = condition.check_id ?? condition.criterion_id ?? null;
+              const titleKey = rawTitle ?? t('record.condition', { index: index + 1 });
+              const titleLabel = rawTitle !== null ? describeFailureReason(rawTitle, t).title : titleKey;
               return (
-                <li className="assay-wb-missing-item" key={`${title}-${String(index)}`}>
+                <li className="assay-wb-missing-item" key={`${titleKey}-${String(index)}`}>
                   <div className="assay-wb-missing-head">
-                    <span className="assay-wb-mono">{title}</span>
+                    <span className="assay-wb-missing-title">{titleLabel}</span>
+                    {rawTitle !== null ? (
+                      <span className="assay-wb-mono assay-wb-missing-code" title={rawTitle}>{rawTitle}</span>
+                    ) : null}
                     {condition.execution_status !== undefined ? (
-                      <span className="assay-wb-badge assay-wb-badge-outline">{condition.execution_status}</span>
+                      <span className="assay-wb-badge assay-wb-badge-outline" title={condition.execution_status}>
+                        {executionStatusLabelOf(condition.execution_status, t)}
+                      </span>
                     ) : null}
                   </div>
                   {condition.reason !== undefined ? (
                     <div>
                       <span className="assay-wb-detail-k">{t('record.reason')}</span>
-                      <span className="assay-wb-details-text"> {condition.reason}</span>
+                      <span className="assay-wb-details-text" title={condition.reason}>
+                        {' '}{conditionReasonLabelOf(condition.reason, t)}
+                      </span>
                     </div>
                   ) : null}
                   {condition.expected !== undefined ? (
                     <div>
                       <span className="assay-wb-detail-k">{t('record.expected')}</span>
-                      <span className="assay-wb-details-text"> {condition.expected}</span>
+                      <span className="assay-wb-details-text" title={condition.expected}>
+                        {' '}{expectationLabelOf(condition.expected, t)}
+                      </span>
                     </div>
                   ) : null}
                   {condition.actual !== undefined ? (
                     <div>
                       <span className="assay-wb-detail-k">{t('record.actual')}</span>
-                      <span className="assay-wb-details-text"> {condition.actual}</span>
+                      <span className="assay-wb-details-text" title={condition.actual}>
+                        {' '}{expectationLabelOf(condition.actual, t)}
+                      </span>
                     </div>
                   ) : null}
                   {condition.evidence_refs !== undefined && condition.evidence_refs.length > 0 ? (
-                    <div className="assay-wb-evidence">
-                      {condition.evidence_refs.map((ref, refIndex) => (
-                        <span key={`${ref}-${String(refIndex)}`} title={ref}>
-                          {truncateText(ref, 120)}
-                        </span>
-                      ))}
+                    <div>
+                      <span className="assay-wb-detail-k">{t('record.evidence')}</span>
+                      <div className="assay-wb-evidence">
+                        {condition.evidence_refs.map((ref, refIndex) => (
+                          <span key={`${ref}-${String(refIndex)}`} title={ref}>
+                            {truncateText(ref, 120)}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   ) : null}
                 </li>
@@ -829,10 +881,15 @@ function RecordDetails({ record, t }: { record: WorkbenchRecord; t: Translate })
       <div className="assay-wb-details-section">
         <div className="assay-wb-details-section-title">{t('record.metaTitle')}</div>
         <div className="assay-wb-details-grid">
-          {visibleRows.map(([label, value]) => (
-            <div className="assay-wb-detail-row" key={label}>
-              <span className="assay-wb-detail-k">{label}</span>
-              <span className="assay-wb-detail-v">{value}</span>
+          {visibleRows.map((row) => (
+            <div className="assay-wb-detail-row" key={row.label}>
+              <span className="assay-wb-detail-k">{row.label}</span>
+              <span
+                className="assay-wb-detail-v"
+                title={row.raw !== undefined && row.raw !== row.value ? row.raw : undefined}
+              >
+                {row.value}
+              </span>
             </div>
           ))}
         </div>
@@ -1105,10 +1162,11 @@ function conciseProjectError(message: string): string {
 function FailedProjectsBanner(props: {
   failed: readonly WorkbenchProjectStatus[];
   t: Translate;
+  title: string;
 }) {
-  const { failed, t } = props;
+  const { failed, t, title } = props;
   return (
-    <Banner tone="warn" title={t('error.partialTitle', { count: failed.length })}>
+    <Banner tone="warn" title={title}>
       <ul className="assay-wb-banner-list">
         {failed.map((project) => {
           const raw = project.error?.message ?? t('error.unknown');
@@ -1135,7 +1193,11 @@ function AllProjectsFailed(props: {
   const { failed, t, onRetry } = props;
   return (
     <>
-      <FailedProjectsBanner failed={failed} t={t} />
+      <FailedProjectsBanner
+        failed={failed}
+        t={t}
+        title={t('error.failedListTitle', { count: failed.length })}
+      />
       <div className="assay-wb-state is-error" role="alert">
         <span className="assay-wb-state-icon">
           <IconAlertCircle size={26} />
@@ -1520,7 +1582,11 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
           ) : null}
 
           {data !== null && failedProjects.length > 0 && !allProjectsFailed ? (
-            <FailedProjectsBanner failed={failedProjects} t={t} />
+            <FailedProjectsBanner
+              failed={failedProjects}
+              t={t}
+              title={t('error.partialTitle', { count: failedProjects.length })}
+            />
           ) : null}
 
           {loading && data === null ? (

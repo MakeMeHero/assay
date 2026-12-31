@@ -1122,6 +1122,16 @@ export const WORKBENCH_CSS = `
   align-items: center;
   gap: 6px;
 }
+.assay-wb-missing-title {
+  color: var(--assay-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.assay-wb-missing-code {
+  color: var(--assay-text-3);
+  font-size: 11px;
+  font-weight: 400;
+}
 .assay-wb-mono {
   font-family: var(--assay-mono);
   font-size: 11.5px;
@@ -1151,6 +1161,7 @@ export const WORKBENCH_CSS = `
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  margin-top: 2px;
 }
 .assay-wb-evidence span {
   display: inline-block;
