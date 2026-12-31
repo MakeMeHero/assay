@@ -1,6 +1,6 @@
 {
   "name": "dsh-assay-plugin",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Assay（符验）的 DeepSeek Harness 完成门禁与工作台插件",
   "license": "Apache-2.0",
   "type": "module",
@@ -34,7 +34,7 @@
     "url": "https://github.com/MakeMeHero/dsh-assay/issues"
   },
   "dependencies": {
-    "@makemehero008/assay": "0.3.2"
+    "@makemehero008/assay": "0.3.3"
   },
   "dsh": {
     "bundle": {
