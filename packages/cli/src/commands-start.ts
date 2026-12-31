@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,9 +10,16 @@ import { Store, type RunRow } from '@assay/storage';
 import { commandOnboard } from './commands-onboard.js';
 import { findConfigPath, loadConfig, type ResolvedConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
-import { findProjectPack, parseHostSelection } from './hosts.js';
+import {
+  findProjectPack,
+  parseHostSelection,
+  readHostAdapterObservations,
+  type HostAdapterObservation,
+} from './hosts.js';
 
 const DEFAULT_GOAL = '完成本次任务，现有测试全部通过，且没有回归';
+const ANSWER_PACK_ID = 'assay-answer-verify';
+const ANSWER_TASK_ID = 'assay-answer';
 
 function defaultGoal(packPath: string): string {
   if (existsSync(packPath)) {
@@ -26,11 +33,7 @@ function defaultGoal(packPath: string): string {
   return DEFAULT_GOAL;
 }
 
-interface AdapterInfo {
-  pack: string | null;
-  mode: string | null;
-  workspace: string | null;
-}
+type AdapterInfo = Pick<HostAdapterObservation, 'pack' | 'mode' | 'workspace'>;
 
 interface ProjectSnapshot {
   projectRoot: string;
@@ -38,6 +41,7 @@ interface ProjectSnapshot {
   config: ResolvedConfig | null;
   configError: string | null;
   adapter: AdapterInfo;
+  adapters: HostAdapterObservation[];
   packPath: string | null;
   pack: VerificationPack | null;
   packError: string | null;
@@ -48,32 +52,6 @@ interface ProjectSnapshot {
   verdict: VerdictState | null;
   task: Task | null;
 }
-
-function readAdapter(projectRoot: string): AdapterInfo {
-  const file = path.join(projectRoot, '.assay', 'claude-code.json');
-  if (!existsSync(file)) return { pack: null, mode: null, workspace: null };
-  try {
-    const document = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-    return {
-      pack: typeof document.pack === 'string' ? document.pack : null,
-      mode: typeof document.mode === 'string' ? document.mode : null,
-      workspace: typeof document.workspace === 'string' ? document.workspace : null,
-    };
-  } catch {
-    return { pack: null, mode: null, workspace: null };
-  }
-}
-
-function hooksConfigured(projectRoot: string): boolean {
-  const settings = path.join(projectRoot, '.claude', 'settings.json');
-  if (!existsSync(settings)) return false;
-  try {
-    return readFileSync(settings, 'utf8').includes('hook claude');
-  } catch {
-    return false;
-  }
-}
-
 
 function readRuns(config: ResolvedConfig): {
   databaseError: string | null;
@@ -91,7 +69,11 @@ function readRuns(config: ResolvedConfig): {
     return { ...empty, databaseError: (error as Error).message };
   }
   try {
-    const runs = store.listRuns();
+    // Reply verification creates its own run rows; they are not task runs and
+    // must not become the "last" task verdict shown by status/home.
+    const runs = store
+      .listRuns()
+      .filter((run) => run.pack_id !== ANSWER_PACK_ID && run.task_id !== ANSWER_TASK_ID);
     const latestRun = runs.length > 0 ? (runs[runs.length - 1] as RunRow) : null;
     return {
       databaseError: null,
@@ -116,6 +98,7 @@ function inspectProject(cwd: string): ProjectSnapshot {
       config: null,
       configError: null,
       adapter: { pack: null, mode: null, workspace: null },
+      adapters: [],
       packPath: null,
       pack: null,
       packError: null,
@@ -128,7 +111,8 @@ function inspectProject(cwd: string): ProjectSnapshot {
     };
   }
   const projectRoot = path.dirname(configPath);
-  const adapter = readAdapter(projectRoot);
+  const adapters = readHostAdapterObservations(projectRoot);
+  const adapter = adapters[0] ?? { pack: null, mode: null, workspace: null };
   const packPath = findProjectPack(projectRoot, adapter.pack);
   let config: ResolvedConfig | null = null;
   let configError: string | null = null;
@@ -155,10 +139,11 @@ function inspectProject(cwd: string): ProjectSnapshot {
     config,
     configError,
     adapter,
+    adapters,
     packPath,
     pack,
     packError,
-    hooksConfigured: hooksConfigured(projectRoot),
+    hooksConfigured: adapters.some((item) => item.hookConfigured),
     ...runs,
   };
 }
@@ -193,7 +178,7 @@ export function renderHome(cwd: string): string {
   lines.push('Start here:');
   if (!snapshot.configFound) {
     lines.push('  assay start --goal "<what must be true when the task is done>"');
-    lines.push('      init + compile + freeze + smoke-run + install Claude Code hooks');
+    lines.push('      init + compile + freeze + smoke-run + install host hooks, skill and MCP');
     lines.push('  assay status');
     lines.push('  assay manual');
   } else {
@@ -268,8 +253,34 @@ export function commandStatus(cwd: string): number {
   } else {
     lines.push('  pack:      missing');
   }
+  const configuredHosts = snapshot.adapters.filter((item) => item.hookConfigured);
+  const relativeHookFile = (item: HostAdapterObservation): string => {
+    if (!item.hookFile) return 'configured';
+    const relative = path.relative(snapshot.projectRoot, item.hookFile);
+    return relative.length > 0 && !relative.startsWith('..') && !path.isAbsolute(relative)
+      ? relative.split(path.sep).join('/')
+      : item.hookFile;
+  };
+  const hooksLine =
+    configuredHosts.length === 0
+      ? 'missing'
+      : configuredHosts.length === 1 && configuredHosts[0]?.host === 'claude-code'
+        ? `ok (${configuredHosts[0].mode ?? 'audit'}) ${relativeHookFile(configuredHosts[0])}`
+        : `ok (${[...new Set(configuredHosts.map((item) => item.mode ?? 'audit'))].join('/')}) ${configuredHosts
+            .map((item) => item.host)
+            .join(', ')}`;
+  lines.push(`  hooks:     ${hooksLine}`);
+  if (snapshot.adapters.length > 0) {
+    lines.push(
+      `  hosts:     ${snapshot.adapters
+        .map((item) => `${item.host} ${item.hookConfigured ? 'hooks ok' : 'hooks missing'}`)
+        .join(', ')}`,
+    );
+  }
+  const enforceReady =
+    snapshot.adapters.some((item) => item.mode === 'enforce') && snapshot.pack?.status === 'qualified';
   lines.push(
-    `  hooks:     ${snapshot.hooksConfigured ? `ok (${snapshot.adapter.mode ?? 'audit'}) .claude/settings.json` : 'missing'}`,
+    `  blocking:  ${enforceReady ? 'yes (enforce)' : 'no — audit mode records only, does not block completion; enforce requires a qualified Pack'}`,
   );
   lines.push(`  runs:      ${snapshot.runCount} total`);
   if (snapshot.latestRun) {
@@ -295,11 +306,16 @@ export function commandStatus(cwd: string): number {
     }
   }
   if (!snapshot.hooksConfigured && snapshot.pack) {
-    lines.push(
-      `  Install hooks:   assay hook install --pack ${packArgument(snapshot)} --workspace ${workspaceArgument(snapshot)} --write`,
-    );
+    if (snapshot.adapters.some((item) => item.host === 'claude-code')) {
+      lines.push(
+        `  Install hooks:   assay hook install --pack ${packArgument(snapshot)} --workspace ${workspaceArgument(snapshot)} --write`,
+      );
+    } else {
+      lines.push('  Install hooks:   assay host setup --host <id> --write   # claude-code, qoder-cn, cursor, codex, workbuddy, deepseek-harness');
+    }
   }
-  lines.push('  Host check:      assay doctor --host claude-code');
+  const hostCheckId = snapshot.adapters[0]?.host ?? 'claude-code';
+  lines.push(`  Host check:      assay doctor --host ${hostCheckId}`);
   lines.push('  Manual:          assay manual');
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;

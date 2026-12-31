@@ -23,6 +23,7 @@ import {
   installMcpConfig,
   isHookHostId,
   parseHostSelection,
+  readHostAdapterObservations,
   resolveCliInvocation,
   verifyMcpServerEntry,
   writeSkillForHosts,
@@ -113,7 +114,17 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   const packOption = parsed.flags.get('pack');
   const out = parsed.flags.get('out') ?? 'pack.yaml';
   const force = parsed.booleans.has('force');
-  const hostIds = parseHostSelection(parsed.flags.get('host')) ?? [];
+  // When --host is given, only those hosts are configured. Without it, keep the
+  // hosts already configured in the project; a brand-new project defaults to
+  // Claude Code (no implicit Claude writes once another host is in use).
+  const selectedHosts = parseHostSelection(parsed.flags.get('host'));
+  const existingHosts = readHostAdapterObservations(projectRoot).map((item) => item.host);
+  const hostIds =
+    selectedHosts && selectedHosts.length > 0
+      ? selectedHosts
+      : existingHosts.length > 0
+        ? existingHosts
+        : ['claude-code'];
   const cliPath = parsed.flags.get('cli-path')?.trim() || undefined;
 
   if (packOption && (parsed.flags.has('goal') || parsed.flags.has('task-id') || parsed.flags.has('out') || force)) {
@@ -204,19 +215,6 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
       await writeFile(packPath, stringify(revised, { lineWidth: 0 }), 'utf8');
       pack = loadPackFile(packPath);
       process.stdout.write(`onboard: pack      revision ${previousPack.revision} -> ${revision}\n`);
-      if (goalChanged) {
-        const store = new Store(config.database);
-        try {
-          const existingTask = store.getTask(pack.task_id);
-          if (existingTask && existingTask.goal_revision === previousPack.goal_revision) {
-            store.updateTaskGoal(pack.task_id, pack.task_goal, pack.goal_revision, 'assay-cli');
-          }
-        } catch {
-          // the smoke run reports any remaining task state conflict
-        } finally {
-          store.close();
-        }
-      }
     }
   }
 
@@ -231,6 +229,34 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
     process.stdout.write(`onboard: freeze    digest=${pack.digest}\n`);
   } else {
     process.stdout.write(`onboard: freeze    already ${pack.status} (${pack.digest})\n`);
+  }
+  // Update task state only after lint + freeze succeeded, so a failed freeze
+  // cannot leave the task pointing at a goal whose Pack is still a draft. This
+  // covers both generated Packs and hand-written Packs passed with --pack.
+  {
+    const store = new Store(config.database);
+    try {
+      const existingTask = store.getTask(pack.task_id);
+      if (existingTask) {
+        const goalChanged = existingTask.goal !== pack.task_goal || existingTask.goal_revision !== pack.goal_revision;
+        if (goalChanged) {
+          if (
+            pack.goal_revision > existingTask.goal_revision ||
+            (pack.goal_revision === existingTask.goal_revision && existingTask.goal !== pack.task_goal)
+          ) {
+            store.updateTaskGoal(pack.task_id, pack.task_goal, pack.goal_revision, 'assay-cli');
+          }
+        } else {
+          const latest = store.getLatestPack(pack.pack_id);
+          const packChanged = !latest || latest.revision !== pack.revision || latest.digest !== pack.digest;
+          if (packChanged) store.reactivateTaskForNewPack(pack.task_id, 'assay-cli');
+        }
+      }
+    } catch {
+      // the smoke run reports any remaining task state conflict
+    } finally {
+      store.close();
+    }
   }
   if (compiled && pack.unverifiable?.some((item) => item.id === 'u-test-discovery')) {
     process.stdout.write('onboard: pack      warning: no test files found; the template Pack cannot produce a meaningful PASS yet\n');
@@ -250,28 +276,39 @@ export async function commandOnboard(cwd: string, parsed: ParsedArgs): Promise<n
   if (pack.status !== 'frozen' && pack.status !== 'qualified') {
     throw new UsageError('Pack is not frozen after onboarding');
   }
-  const hookFlags: Record<string, string | undefined> = {
-    'task-id': pack.task_id,
-    pack: packPath,
-    workspace: workspaceRelative,
-  };
-  if (cliPath) hookFlags['cli-path'] = cliPath;
-  const hookExit = await commandHookInstall(projectRoot, commandArgs([], hookFlags, ['write']));
-  if (hookExit !== 0) return hookExit;
+  if (hostIds.includes('claude-code')) {
+    const hookFlags: Record<string, string | undefined> = {
+      'task-id': pack.task_id,
+      pack: packPath,
+      workspace: workspaceRelative,
+    };
+    if (cliPath) hookFlags['cli-path'] = cliPath;
+    const hookExit = await commandHookInstall(projectRoot, commandArgs([], hookFlags, ['write']));
+    if (hookExit !== 0) return hookExit;
+  }
 
   const relativeConfig = path.relative(projectRoot, config.path) || 'assay.config.json';
   const relativePack = path.relative(projectRoot, packPath) || 'pack.yaml';
   process.stdout.write('\nonboard: done\n');
   process.stdout.write(`  config:  ${relativeConfig}\n`);
   process.stdout.write(`  pack:    ${relativePack} (${pack.pack_id}@${pack.revision}, ${pack.digest})\n`);
-  process.stdout.write('  adapter: .assay/claude-code.json\n');
-  process.stdout.write('  hooks:   .claude/settings.json (audit mode; restart Claude Code to load them)\n');
+  if (hostIds.includes('claude-code')) {
+    process.stdout.write('  adapter: .assay/claude-code.json\n');
+    process.stdout.write('  hooks:   .claude/settings.json (audit mode; restart Claude Code to load them)\n');
+  }
+  const primaryHost = hostIds[0] ?? 'claude-code';
   process.stdout.write('\nNext:\n');
-  process.stdout.write('  1. Restart Claude Code in this project so the hooks load.\n');
+  if (hostIds.length === 1 && hostIds[0] === 'claude-code') {
+    process.stdout.write('  1. Restart Claude Code in this project so the hooks load.\n');
+  } else {
+    const names = hostIds.map((id) => findHostSetupSpec(id)?.displayName ?? id).join(', ');
+    process.stdout.write(`  1. Restart ${names} so the new skill and MCP entries load.\n`);
+  }
   process.stdout.write('  2. See what is set up: assay status\n');
-  process.stdout.write('  3. Check the host:   assay doctor --host claude-code\n');
+  process.stdout.write(`  3. Check the host:   assay doctor --host ${primaryHost}\n`);
   process.stdout.write('  4. Open the manual:  assay manual\n');
   process.stdout.write('  5. Keep the task goal in step with the Pack; use --force to rebuild after changing goals.\n');
+  process.stdout.write('\nGate mode: audit — results are recorded, not enforced; enforce requires a qualified Pack.\n');
 
   if (hostIds.length > 0) {
     const skill = await writeSkillForHosts({ projectRoot, hostIds, global: false });

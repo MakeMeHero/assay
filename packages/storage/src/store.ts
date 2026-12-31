@@ -932,10 +932,28 @@ export class Store {
     this.db
       .prepare('UPDATE tasks SET goal = ?, goal_revision = ?, state = ? WHERE id = ?')
       .run(goal, goalRevision, 'ACTIVE', taskId);
+    // A new goal starts a fresh remediation cycle; carrying old rounds/tokens
+    // forward would immediately exhaust the budget on the first failure.
+    this.db.prepare('DELETE FROM remediation_state WHERE task_id = ?').run(taskId);
     this.audit(actor, 'TASK_GOAL_UPDATED', taskId, {
       from_revision: task.goal_revision,
       to_revision: goalRevision,
     });
+    return this.getTask(taskId) as Task;
+  }
+
+  /** Reopen a closed task when a new frozen Pack revision targets the same goal. */
+  reactivateTaskForNewPack(taskId: string, actor: string): Task {
+    const task = this.getTask(taskId);
+    if (!task) throw new StorageError('TASK_NOT_FOUND', `Unknown task: ${taskId}`);
+    const closed =
+      task.state === 'VERIFIED_CLOSED' ||
+      task.state === 'UNVERIFIED_CLOSED' ||
+      task.state === 'HUMAN_OVERRIDDEN';
+    if (!closed) return task;
+    this.db.prepare('UPDATE tasks SET state = ? WHERE id = ?').run('ACTIVE', taskId);
+    this.db.prepare('DELETE FROM remediation_state WHERE task_id = ?').run(taskId);
+    this.audit(actor, 'TASK_REOPENED_FOR_NEW_PACK', taskId, { previous_state: task.state });
     return this.getTask(taskId) as Task;
   }
 
@@ -1301,11 +1319,7 @@ export class Store {
       );
   }
 
-  getVerdict(runId: string): Verdict | null {
-    const row = this.db.prepare('SELECT * FROM verdicts WHERE run_id = ?').get(runId) as
-      | VerdictRow
-      | undefined;
-    if (!row) return null;
+  private verdictFromRow(row: VerdictRow): Verdict {
     return {
       spec_version: row.spec_version as Verdict['spec_version'],
       run_id: row.run_id,
@@ -1319,6 +1333,19 @@ export class Store {
       evidence_scope: JSON.parse(row.evidence_scope_json) as Verdict['evidence_scope'],
       created_at: row.created_at,
     };
+  }
+
+  getVerdict(runId: string): Verdict | null {
+    const row = this.db.prepare('SELECT * FROM verdicts WHERE run_id = ?').get(runId) as
+      | VerdictRow
+      | undefined;
+    return row ? this.verdictFromRow(row) : null;
+  }
+
+  /** All verdicts keyed by run id, for batch views (workbench) that avoid N+1 queries. */
+  listVerdicts(): Map<string, Verdict> {
+    const rows = this.db.prepare('SELECT * FROM verdicts').all() as VerdictRow[];
+    return new Map(rows.map((row) => [row.run_id, this.verdictFromRow(row)]));
   }
 
   addOverride(runId: string, human: string, reason: string): void {
@@ -2027,6 +2054,18 @@ export class Store {
     return row ? parseCompletionRequest(row) : null;
   }
 
+  /** Completion requests keyed by run id (latest row wins), for batch workbench reads. */
+  listCompletionRequestsByRun(): Map<string, CompletionRequestRecord> {
+    const rows = this.db
+      .prepare('SELECT * FROM completion_requests WHERE run_id IS NOT NULL ORDER BY created_at, id')
+      .all() as CompletionRequestRow[];
+    const linked = new Map<string, CompletionRequestRecord>();
+    for (const row of rows) {
+      if (row.run_id) linked.set(row.run_id, parseCompletionRequest(row));
+    }
+    return linked;
+  }
+
   findCompletionRequest(input: {
     task_id: string;
     goal_revision: number;
@@ -2093,13 +2132,15 @@ export class Store {
       );
     }
     const latest = records.at(-1) as CompletionRequestRecord;
+    // Review the latest attempt only; earlier attempts with the same external
+    // request id keep their own historical review state.
     this.db
       .prepare(
         `UPDATE completion_requests
          SET review_result = ?, reviewer = ?, reviewed_at = ?, review_notes = ?
-         WHERE completion_request_id = ?`,
+         WHERE id = ?`,
       )
-      .run(input.result, input.reviewer, this.now(), input.notes ?? null, input.completion_request_id);
+      .run(input.result, input.reviewer, this.now(), input.notes ?? null, latest.id);
     this.audit(input.reviewer, 'GATE_SHADOW_REVIEWED', input.completion_request_id, {
       result: input.result,
       task_id: latest.task_id,

@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { codexHooksFile } from '@assay/adapter-codex';
 import { cursorHooksFile } from '@assay/adapter-cursor';
 import { qoderCnHooksFile } from '@assay/adapter-qoder-cn';
 import { workbuddySettingsFile } from '@assay/adapter-workbuddy';
 import { UsageError, type ParsedArgs } from './args.js';
+import { findConfigPath } from './config.js';
+import { commandHookInstall } from './commands-gate.js';
 import { protocolEnvelope } from './protocol.js';
 import {
   assayMcpEntry,
@@ -19,6 +22,7 @@ import {
   mcpTomlSnippet,
   migrateLegacyDeepSeekHarnessGlobalSkill,
   parseHostSelection,
+  readAdapterWorkspace,
   verifyMcpServerEntry,
   writeSkillForHosts,
 } from './hosts.js';
@@ -55,19 +59,17 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
   const actions: HostSetupAction[] = [];
   const errors: HostSetupError[] = [];
   const fail = (host: string | null, kind: string, message: string): number => {
-    if (json) {
-      errors.push({ host, kind, message });
-      return 3;
-    }
-    process.stderr.write(`${message}\n`);
+    errors.push({ host, kind, message });
+    if (!json) process.stderr.write(`${message}\n`);
     return 3;
   };
   const emit = (code: number, dryRun: boolean): number => {
+    const effectiveCode = errors.length > 0 ? 3 : code;
     if (json) {
       process.stdout.write(
         `${JSON.stringify({
           ...protocolEnvelope(),
-          ok: code === 0 && errors.length === 0,
+          ok: effectiveCode === 0 && errors.length === 0,
           dry_run: dryRun,
           hosts: summaries,
           actions,
@@ -75,7 +77,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         })}\n`,
       );
     }
-    return code;
+    return effectiveCode;
   };
 
   for (const id of hostIds) {
@@ -123,6 +125,14 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
       summary.hook_config = hookFile;
       out(`adapter config: ${adapterConfig}\n`);
       out(`hook config:    ${hookFile}\n`);
+    }
+    if (spec.id === 'claude-code') {
+      const adapterConfig = path.join(cwd, '.assay', 'claude-code.json');
+      const hookConfig = path.join(cwd, '.claude', 'settings.json');
+      summary.adapter_config = adapterConfig;
+      summary.hook_config = hookConfig;
+      out(`adapter config: ${adapterConfig}\n`);
+      out(`hook config:    ${hookConfig}\n`);
     }
     if (spec.id === 'deepseek-harness') {
       const pluginDir = path.join(deepseekHarnessHome(), 'plugins', 'assay');
@@ -197,13 +207,15 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         const verify = verifyMcpServerEntry(assayMcpEntry(cwd, cliPath));
         if (!verify.ok) {
           actions.push({ host: id, kind: 'verify', target: 'mcp', status: 'failed', detail: verify.detail });
-          return emit(fail(id, 'verify', `verify:         ${id} MCP failed: ${verify.detail}`), false);
+          fail(id, 'verify', `verify:         ${id} MCP failed: ${verify.detail}`);
+          continue;
         }
         out(`verify:         ${id} mcp ok (${verify.tools.length} tools)\n`);
         actions.push({ host: id, kind: 'verify', target: 'mcp', status: 'ok', detail: `${verify.tools.length} tools` });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return emit(fail(id, 'mcp', `mcp:            ${message}`), false);
+        fail(id, 'mcp', `mcp:            ${message}`);
+        continue;
       }
     }
     if (id === 'hermes') {
@@ -211,6 +223,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         const result = await installHermesPlugin({
           projectRoot: cwd,
           packPath: findProjectPack(cwd),
+          workspace: readAdapterWorkspace(cwd) ?? '.',
           cliPath,
         });
         out(`hermes:         plugin ${result.pluginDir} (${result.changed ? 'updated' : 'unchanged'})\n`);
@@ -224,7 +237,8 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         actions.push({ host: id, kind: 'config', target: result.configFile, status: 'written' });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return emit(fail(id, 'hermes', `hermes:         ${message}`), false);
+        fail(id, 'hermes', `hermes:         ${message}`);
+        continue;
       }
     }
     if (id === 'deepseek-harness') {
@@ -232,6 +246,7 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         const result = await installDeepSeekHarnessPlugin({
           projectRoot: cwd,
           packPath: findProjectPack(cwd),
+          workspace: readAdapterWorkspace(cwd) ?? '.',
           cliPath,
         });
         out(`deepseek-harness: plugin ${result.pluginDir} (${result.changed ? 'updated' : 'unchanged'})\n`);
@@ -250,7 +265,69 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         actions.push({ host: id, kind: 'patch', target: result.patchFile, status: 'written' });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return emit(fail(id, 'deepseek-harness', `deepseek-harness: ${message}`), false);
+        fail(id, 'deepseek-harness', `deepseek-harness: ${message}`);
+        continue;
+      }
+    }
+    if (id === 'claude-code') {
+      // host setup must install the same Stop hook as `assay start`.
+      const configFile = findConfigPath(cwd);
+      const packFile = findProjectPack(cwd);
+      if (!configFile || !packFile) {
+        out('claude-code: hooks skipped (run "assay start" first: assay.config.json or a Pack is missing)\n');
+        actions.push({
+          host: id,
+          kind: 'hooks',
+          target: '.claude/settings.json',
+          status: 'skipped',
+          detail: 'assay.config.json or a Pack is missing',
+        });
+      } else {
+        let workspace = '.';
+        try {
+          const existing = JSON.parse(
+            readFileSync(path.join(cwd, '.assay', 'claude-code.json'), 'utf8'),
+          ) as { workspace?: unknown };
+          if (typeof existing.workspace === 'string' && existing.workspace.length > 0) {
+            workspace = existing.workspace;
+          }
+        } catch {
+          // no existing adapter config; default to the project root
+        }
+        const hookFlags = new Map<string, string>([
+          ['pack', packFile],
+          ['workspace', workspace],
+        ]);
+        if (cliPath) hookFlags.set('cli-path', cliPath);
+        try {
+          const hookExit = await commandHookInstall(cwd, {
+            positionals: [],
+            flags: hookFlags,
+            booleans: new Set(['write']),
+          });
+          if (hookExit !== 0) {
+            fail(id, 'hooks', 'claude-code: Stop hook install failed');
+            continue;
+          }
+          out('claude-code: adapter .assay/claude-code.json\n');
+          out('claude-code: hooks   .claude/settings.json (restart Claude Code to load them)\n');
+          actions.push({
+            host: id,
+            kind: 'adapter-config',
+            target: path.join(cwd, '.assay', 'claude-code.json'),
+            status: 'updated',
+          });
+          actions.push({
+            host: id,
+            kind: 'hooks',
+            target: path.join(cwd, '.claude', 'settings.json'),
+            status: 'updated',
+          });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          fail(id, 'hooks', `claude-code: ${message}`);
+          continue;
+        }
       }
     }
     if (isHookHostId(id)) {
@@ -289,7 +366,8 @@ export async function commandHostSetup(cwd: string, parsed: ParsedArgs): Promise
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return emit(fail(id, 'hook-host', `${id}: ${message}`), false);
+        fail(id, 'hook-host', `${id}: ${message}`);
+        continue;
       }
     }
   }

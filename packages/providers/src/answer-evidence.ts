@@ -167,9 +167,40 @@ const MAX_SCAN_FILES = 10000;
 const MAX_CITATION_INDEX_FILES = 20000;
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
+// Symbol-only scans only feed the judge snippets (they cannot fail the reference
+// check), so they get a smaller budget and skip documentation/config files.
+const MAX_SYMBOL_SCAN_FILES = 4000;
+const MAX_SYMBOL_SCAN_BYTES = 8 * 1024 * 1024;
+const SYMBOL_SCAN_EXTENSIONS = new Set([
+  'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'go', 'java', 'kt', 'rb', 'rs', 'cs', 'php', 'vue', 'svelte', 'html',
+  'sql', 'sh', 'ps1',
+]);
 const MAX_SYMBOLS = 12;
 const MAX_SNIPPETS = 24;
 const DEFAULT_MAX_EVIDENCE_CHARS = 12000;
+const EVIDENCE_CACHE_TTL_MS = 10_000;
+const EVIDENCE_CACHE_MAX = 8;
+
+interface AnswerEvidenceCache {
+  entries: Map<string, { at: number; promise: Promise<AnswerEvidenceResult> }>;
+}
+
+let activeEvidenceCache: AnswerEvidenceCache | null = null;
+
+/**
+ * Scope the in-process evidence cache to one verification step. The same answer
+ * is scanned by the reference check, the judge prompt and judge validation; they
+ * share one scan, while a later step (after a workspace edit) rescans fresh.
+ */
+export async function withAnswerEvidenceCache<T>(fn: () => Promise<T>): Promise<T> {
+  const previous = activeEvidenceCache;
+  activeEvidenceCache = { entries: new Map() };
+  try {
+    return await fn();
+  } finally {
+    activeEvidenceCache = previous;
+  }
+}
 
 interface RawSnippet {
   file: string;
@@ -669,7 +700,53 @@ function isScannable(relative: string): boolean {
   return SCAN_EXTENSIONS.has(path.extname(relative).slice(1).toLowerCase());
 }
 
+/**
+ * Collect workspace evidence for an answer. When called inside
+ * `withAnswerEvidenceCache`, identical answer/workspace/options requests within
+ * that step reuse a single workspace scan; nothing is cached across steps.
+ */
 export async function collectAnswerEvidence(
+  workspace: string,
+  answer: string,
+  options: CollectAnswerEvidenceOptions = {},
+): Promise<AnswerEvidenceResult> {
+  const includeSnippets = options.include_snippets ?? true;
+  const maxChars = options.max_evidence_chars ?? DEFAULT_MAX_EVIDENCE_CHARS;
+  const strictOutsideWorkspace = options.strict_outside_workspace === true;
+  const normalized = {
+    include_snippets: includeSnippets,
+    max_evidence_chars: maxChars,
+    strict_outside_workspace: strictOutsideWorkspace,
+  };
+  const cache = activeEvidenceCache;
+  if (!cache) {
+    return collectAnswerEvidenceUncached(workspace, answer, normalized);
+  }
+  const key = sha256({
+    workspace: path.resolve(workspace),
+    answer,
+    ...normalized,
+  });
+  const now = Date.now();
+  for (const [entryKey, entry] of cache.entries) {
+    if (now - entry.at > EVIDENCE_CACHE_TTL_MS) cache.entries.delete(entryKey);
+  }
+  const cached = cache.entries.get(key);
+  if (cached) return cached.promise;
+  const promise = collectAnswerEvidenceUncached(workspace, answer, normalized).catch((error: unknown) => {
+    cache.entries.delete(key);
+    throw error;
+  });
+  cache.entries.set(key, { at: now, promise });
+  while (cache.entries.size > EVIDENCE_CACHE_MAX) {
+    const oldest = cache.entries.keys().next().value;
+    if (oldest === undefined) break;
+    cache.entries.delete(oldest);
+  }
+  return promise;
+}
+
+async function collectAnswerEvidenceUncached(
   workspace: string,
   answer: string,
   options: CollectAnswerEvidenceOptions = {},
@@ -899,7 +976,10 @@ export async function collectAnswerEvidence(
     pattern: new RegExp(`\\b${symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`),
     matches: [] as Array<{ file: string; line: number; text: string }>,
   }));
-  const scansFiles = routeClaims.length > 0 || symbolMatchers.length > 0;
+  const scansRoutes = routeClaims.length > 0;
+  const scansFiles = scansRoutes || symbolMatchers.length > 0;
+  const maxScanFiles = scansRoutes ? MAX_SCAN_FILES : MAX_SYMBOL_SCAN_FILES;
+  const maxTotalBytes = scansRoutes ? MAX_TOTAL_BYTES : MAX_SYMBOL_SCAN_BYTES;
   const routeDefinitions: RouteDefinition[] = [];
   const routeMounts: RouteMount[] = [];
   const fileRoutes: FileRoute[] = [];
@@ -914,8 +994,9 @@ export async function collectAnswerEvidence(
     let scannable = 0;
     for (const relative of files) {
       if (!isScannable(relative)) continue;
+      if (!scansRoutes && !SYMBOL_SCAN_EXTENSIONS.has(path.extname(relative).slice(1).toLowerCase())) continue;
       scannable += 1;
-      if (scannable > MAX_SCAN_FILES) {
+      if (scannable > maxScanFiles) {
         scanTruncated = true;
         break;
       }
@@ -927,7 +1008,7 @@ export async function collectAnswerEvidence(
         continue;
       }
       if (!info.isFile() || info.size > MAX_FILE_BYTES) continue;
-      if (totalBytes + info.size > MAX_TOTAL_BYTES) {
+      if (totalBytes + info.size > maxTotalBytes) {
         scanTruncated = true;
         break;
       }
@@ -942,7 +1023,7 @@ export async function collectAnswerEvidence(
       if (buffer.subarray(0, 4096).includes(0)) continue;
       const text = buffer.toString('utf8');
       const lines = text.split(/\r?\n/);
-      const fileRoute = fileRouteFromPath(relative);
+      const fileRoute = scansRoutes ? fileRouteFromPath(relative) : null;
       if (fileRoute) {
         fileRoutes.push({
           segments: fileRoute,
@@ -956,7 +1037,7 @@ export async function collectAnswerEvidence(
         const line = lines[index] ?? '';
         if (!codeLine[index]) continue;
         // Route literals need a slash inside a quote; template literals may keep the slash after `${...}`.
-        if (line.includes('/') && /["'`]/.test(line)) {
+        if (scansRoutes && line.includes('/') && /["'`]/.test(line)) {
           let methods: Set<string> | null = null;
           // The path a router is mounted at is a prefix, not a route of its own.
           const mountLiterals = new Set<string>();
@@ -1015,6 +1096,9 @@ export async function collectAnswerEvidence(
           }
         }
       }
+      // Symbol-only scans only need a couple of occurrences per symbol; stop as
+      // soon as every symbol has enough evidence instead of walking the repo.
+      if (!scansRoutes && symbolMatchers.every((matcher) => matcher.matches.length >= 2)) break;
     }
   }
 

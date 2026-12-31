@@ -847,6 +847,37 @@ test('answer verification timeout and SKIPPED JSON fail open without steering', 
   }
 });
 
+test('answer verification timeout is retried on the next turn instead of being negative-cached', async () => {
+  resetAnswerGateSkipCache();
+  try {
+    const config = makeConfig({ answer_verify: true, project_root: '/project-retry-timeout' });
+    const cli = fakeCli('failed');
+    let answerCalls = 0;
+    const runner = async (
+      cfg: DshConfig,
+      args: string[],
+      inputText?: string,
+    ): Promise<AssayProcessResult> => {
+      if (args[0] === 'answer' && args[1] === 'verify') {
+        answerCalls += 1;
+        return { code: null, stdout: '', stderr: '', error: 'timeout after 60000ms' };
+      }
+      return cli.runner(cfg, args, inputText);
+    };
+    const runtime = makeRuntime(runner, config);
+    const agentState = fakeAgent({ events: sessionEvents({ mutating: false }) });
+    const first = await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+    assert.equal(first.action, 'allow');
+    assert.equal(first.answer?.status, 'SKIPPED');
+    assert.equal(first.answer?.code, 'CLI_TIMEOUT');
+    const second = await handleTurnStopping({ agent: agentState.agent, turn: 1 }, runtime);
+    assert.equal(second.answer?.code, 'CLI_TIMEOUT');
+    assert.equal(answerCalls, 2, 'a transient timeout must not be cached for the whole session');
+  } finally {
+    resetAnswerGateSkipCache();
+  }
+});
+
 test('gate faults fail open as unverified and never steer', async () => {
   const result = await executeTurn({ scenario: 'fault' });
   assert.equal(result.outcome.fault, true);

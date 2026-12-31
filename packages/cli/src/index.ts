@@ -101,8 +101,8 @@ Usage:
   assay pack lint <pack.yaml> [--workspace <dir>]
   assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]
   assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]
-  assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]
-  assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|deepseek-harness|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
+  assay pack run [--pack <pack.yaml>] [--workspace <dir>] [--mode audit|enforce]
+  assay gate run [--pack <pack.yaml>] [--workspace <dir>] [--mode audit|enforce] [--host claude-code|hermes|deepseek-harness|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]
   assay answer verify [--workspace <dir>] [--json] [--check] [--optional]   (reads JSON {question,answer,context?,judgment?} from stdin; --check prints READY|SKIPPED without writing, --optional exits 0 with SKIPPED when Assay is unavailable)
   assay gate show <completion_request_id>
   assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]
@@ -112,7 +112,7 @@ Usage:
   assay workbench record [--file <turn.json>]   (reads stdin when --file is omitted)
   assay workbench query [--range today|7d|30d|all] [--status PASS|FAILED|UNKNOWN] [--project <name|path>] [--search <text>] [--limit <n>] [--now <iso>] [--json]
   assay host setup --host auto|all|<id[,id]> [--write] [--global] [--force] [--cli-path <path>]
-  assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]
+  assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write] [--all-events]
   assay hook install --git [--pre-commit] [--force] [--cli-path <path>]
   assay hook claude
   assay hook <qoder-cn|workbuddy|cursor|codex> [event]
@@ -169,7 +169,7 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay pack lint <pack.yaml> [--workspace <dir>]\n');
     process.stdout.write('       assay pack compile --task-id <id> --goal <text> --workspace <dir> [--goal-revision N] [--draft <file>] [--forbid-lockfile-changes] [--out <file>]\n');
     process.stdout.write('       assay pack qualify --manifest <file> [--out <report.json>] [--out-qualified <file>] [--qualified-by <name>] [--register]\n');
-    process.stdout.write('       assay pack run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce]\n');
+    process.stdout.write('       assay pack run [--pack <pack.yaml>] [--workspace <dir>] [--mode audit|enforce]   (defaults come from the project adapter config)\n');
     process.stdout.write('       assay pack diff <rev_a> <rev_b> [--pack-id <id>] [--json]\n');
   } else if (topic === 'scenario') {
     process.stdout.write('Usage: assay scenario export --run <run_id> --out <dir> [--mode evidence|environment] [--workspace <dir>] [--sample-origin real|synthetic|injected]\n');
@@ -206,7 +206,7 @@ function printHelpFor(topic: string): void {
     process.stdout.write('       assay shadow review <entry_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay shadow report [--out <report.json>]\n');
   } else if (topic === 'gate') {
-    process.stdout.write('Usage: assay gate run --pack <pack.yaml> --workspace <dir> [--mode audit|enforce] [--host claude-code|hermes|deepseek-harness|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]\n');
+    process.stdout.write('Usage: assay gate run [--pack <pack.yaml>] [--workspace <dir>] [--mode audit|enforce] [--host claude-code|hermes|deepseek-harness|cli|mcp-only] [--completion-request-id <id>] [--repo <id>] [--json]   (defaults come from the project adapter config)\n');
     process.stdout.write('       assay gate show <completion_request_id>\n');
     process.stdout.write('       assay gate review <completion_request_id> --result correct|incorrect|unknown --reviewer <name> [--notes <text>]\n');
     process.stdout.write('       assay gate report [--out <report.json>]\n');
@@ -218,7 +218,7 @@ function printHelpFor(topic: string): void {
     process.stdout.write('Usage: assay workbench record [--file <turn.json>]   (reads JSON turn record from stdin when --file is omitted)\n');
     process.stdout.write('       assay workbench query [--range today|7d|30d|all] [--status PASS|FAILED|UNKNOWN] [--project <name|path>] [--search <text>] [--limit <n>] [--now <iso>] [--json]\n');
   } else if (topic === 'hook') {
-    process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write]\n');
+    process.stdout.write('Usage: assay hook install --pack <pack.yaml> [--task-id <id>] [--workspace <dir>] [--mode audit|enforce] [--repo <id>] [--write] [--all-events]   (--all-events also registers prompt/tool/session audit hooks; default is Stop only)\n');
     process.stdout.write('       assay hook install --git [--pre-commit] [--force] [--cli-path <path>]\n');
     process.stdout.write('       assay hook claude   (reads a Claude Code hook event from stdin)\n');
     process.stdout.write('       assay hook qoder-cn (reads a Qoder CN hook event from stdin)\n');
@@ -632,7 +632,7 @@ export async function main(argv: string[], cwd: string = process.cwd()): Promise
     }
     if (subcommand === 'install') {
       const parsed = parseOptions(argv.slice(2), {
-        boolean: ['help', 'write', 'acknowledge-enforce', 'git', 'pre-commit', 'force'],
+        boolean: ['help', 'write', 'acknowledge-enforce', 'git', 'pre-commit', 'force', 'all-events'],
         allowed: ['task-id', 'goal', 'pack', 'workspace', 'mode', 'repo', 'cli-path', 'max-rounds', 'max-elapsed-ms', 'max-tokens'],
       });
       if (parsed.booleans.has('help')) {

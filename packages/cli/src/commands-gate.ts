@@ -24,7 +24,7 @@ import { canonicalPath, ConfigError, findConfigPath, loadConfig, type ResolvedCo
 import { onePositional, requireFlag, UsageError, type ParsedArgs } from './args.js';
 import { resolveWorkspace } from './support.js';
 import { verdictExit } from './commands-manage.js';
-import { cliQuotedCommand, findProjectPack, installGitHook, resolveCliInvocation } from './hosts.js';
+import { cliQuotedCommand, findProjectPack, installGitHook, readAdapterWorkspace, resolveCliInvocation } from './hosts.js';
 import { nextActionsOf, protocolEnvelope } from './protocol.js';
 
 function numberFlag(parsed: ParsedArgs, name: string): number | undefined {
@@ -95,9 +95,13 @@ function printFeedback(feedback: {
 }
 
 export async function commandGateRun(cwd: string, parsed: ParsedArgs): Promise<number> {
-  const packArgument = requireFlag(parsed, 'pack');
-  const workspaceArgument = requireFlag(parsed, 'workspace');
+  const packArgument = parsed.flags.get('pack');
   const config = loadConfig(cwd);
+  const packPath = packArgument ? path.resolve(cwd, packArgument) : findProjectPack(config.directory);
+  if (!packPath) {
+    throw new UsageError('no Pack found in this project; pass --pack <pack.yaml> or run "assay start" first');
+  }
+  const workspaceArgument = parsed.flags.get('workspace') ?? readAdapterWorkspace(config.directory) ?? '.';
   const workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
   const mode = (parsed.flags.get('mode') ?? 'audit') as 'audit' | 'enforce';
   if (mode !== 'audit' && mode !== 'enforce') {
@@ -118,7 +122,7 @@ export async function commandGateRun(cwd: string, parsed: ParsedArgs): Promise<n
       workspaceRoots: config.workspaceRoots,
       ...(config.judge ? { judge: config.judge } : {}),
     },
-    packPath: path.resolve(cwd, packArgument),
+    packPath,
     workspace,
     mode,
     ...(completionRequestId ? { completionRequestId } : {}),
@@ -520,12 +524,21 @@ export async function commandHookInstall(cwd: string, parsed: ParsedArgs): Promi
   if (pack.status !== 'frozen' && pack.status !== 'qualified') {
     process.stderr.write('warning: the Pack is not frozen/qualified; Stop verification will fail until it is approved\n');
   }
+  // The Stop hook must outlive the slowest Pack check, otherwise a slow test
+  // suite gets killed by the host before verification can return a verdict.
+  const slowestCheckSeconds = Math.max(0, ...pack.checks.map((check) => check.timeout_seconds));
+  const stopTimeoutSeconds = Math.min(900, Math.max(120, slowestCheckSeconds + 60));
+  const allEvents = parsed.booleans.has('all-events');
+  const hookOptions = { allEvents, stopTimeoutSeconds };
   if (parsed.booleans.has('write')) {
-    const settingsFile = writeHookSettingsCommand(projectRoot, hookCli);
+    const settingsFile = writeHookSettingsCommand(projectRoot, hookCli, hookOptions);
     process.stdout.write(`hook settings: ${settingsFile}\n`);
+    process.stdout.write(
+      `hook events:   ${allEvents ? 'Stop + prompt/tool/session audit events' : 'Stop only'} (timeout ${stopTimeoutSeconds}s)\n`,
+    );
   } else {
     process.stdout.write('Claude Code hook settings snippet (merge into .claude/settings.json, or rerun with --write):\n');
-    process.stdout.write(`${JSON.stringify(hookSettingsSnippetForCommand(hookCli), null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify(hookSettingsSnippetForCommand(hookCli, hookOptions), null, 2)}\n`);
   }
   const sample = readFileSync(configFile, 'utf8').trim();
   process.stdout.write(`config document:\n${sample}\n`);

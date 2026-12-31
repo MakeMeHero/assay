@@ -9,6 +9,7 @@ import {
   type RunMode,
   type VerificationPack,
   type Verdict,
+  type WorkspaceFingerprint,
 } from '@assay/core';
 import { createDefaultProviders } from '@assay/providers';
 import {
@@ -16,7 +17,9 @@ import {
   Verifier,
   computePackEnvironmentDigest,
   computeWorkspaceFingerprint,
+  createFingerprintDigestCache,
   packFingerprintScope,
+  type FingerprintDigestCache,
 } from '@assay/runtime';
 import { loadPackFile } from '@assay/schemas';
 import {
@@ -104,18 +107,20 @@ async function resolvePreFingerprint(
   pack: ReturnType<typeof loadPackFile>,
   workspace: string,
   roots: string[],
-): Promise<string | null> {
+): Promise<{ fingerprint: WorkspaceFingerprint; cache: FingerprintDigestCache } | null> {
   const scope = packFingerprintScope(pack);
   if (!scope) return null;
   try {
+    const cache = createFingerprintDigestCache();
     const fingerprint = await computeWorkspaceFingerprint({
       workspace,
       allowedRoots: roots,
       include: scope.include,
       exclude: scope.exclude,
       environmentDigest: computePackEnvironmentDigest(pack),
+      digestCache: cache,
     });
-    return fingerprint.file_count === 0 ? null : fingerprint.fingerprint;
+    return fingerprint.file_count === 0 ? null : { fingerprint, cache };
   } catch {
     return null;
   }
@@ -243,8 +248,11 @@ export async function runGateWithPack(
     store.ensureContractForPack(pack);
     store.registerPack(pack, input.actor ?? 'assay-gate');
 
-    const workspaceFingerprint = await resolvePreFingerprint(pack, input.workspace, input.config.workspaceRoots);
-    const preKey = gateIdempotencyKey({
+    // The pre-run fingerprint doubles as the verifier's initial fingerprint so a
+    // single gate call hashes the workspace one fewer time.
+    const preFingerprint = await resolvePreFingerprint(pack, input.workspace, input.config.workspaceRoots);
+    const workspaceFingerprint = preFingerprint?.fingerprint.fingerprint ?? null;
+    const stableKey = gateIdempotencyKey({
       task_id: task.task_id,
       goal_revision: pack.goal_revision,
       pack_id: pack.pack_id,
@@ -255,7 +263,14 @@ export async function runGateWithPack(
       requested_mode: input.mode,
       host: input.host,
     });
-    const existing = store.getCompletionRequestByIdempotencyKey(preKey);
+    // Without a workspace fingerprint the same request id cannot prove the
+    // workspace is unchanged. Never reuse a recorded decision across unknown
+    // state; use a one-off key for this run instead.
+    const preKey = workspaceFingerprint === null
+      ? sha256({ version: 1, idempotency: stableKey, nonce: newId('once') })
+      : stableKey;
+    const existing =
+      workspaceFingerprint === null ? undefined : store.getCompletionRequestByIdempotencyKey(preKey);
     if (existing && existing.run_id && existing.decision) {
       const verdict = store.getVerdict(existing.run_id);
       if (verdict) {
@@ -287,6 +302,9 @@ export async function runGateWithPack(
       runId,
       evidenceStore,
       providers: input.providers ?? createDefaultProviders(),
+      ...(preFingerprint
+        ? { initialFingerprint: preFingerprint.fingerprint, initialFingerprintCache: preFingerprint.cache }
+        : {}),
       now,
       ...(input.answer ? { answer: input.answer } : {}),
       ...(input.config.judge ? { judge: input.config.judge } : {}),
@@ -389,7 +407,12 @@ export async function runGateWithPack(
       budget,
       usage,
     };
-    const { decision, error } = decideSafe(request);
+    const decided = decideSafe(request);
+    const decision =
+      workspaceFingerprint === null && decided.error === null
+        ? { ...decided.decision, idempotency_key: preKey }
+        : decided.decision;
+    const error = decided.error;
     if (error) {
       store.audit(input.actor ?? 'assay-gate', 'GATE_INTERNAL_ERROR', runId, { message: error });
     }

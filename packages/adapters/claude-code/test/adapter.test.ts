@@ -1,12 +1,12 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createAssayEvent, eventIdFor, eventPayloadDigest, sha256 } from '@assay/core';
 import { Store } from '@assay/storage';
 import type { GateDecision, GateRunInput, GateRunResult } from '@assay/gate';
-import { handleClaudeHook, type AdapterRuntime } from '../src/index.js';
+import { handleClaudeHook, hookSettingsSnippetForCommand, writeHookSettingsCommand, type AdapterRuntime } from '../src/index.js';
 
 function countEvents(rt: AdapterRuntime, sessionId: string, kind: string): number {
   return rt.store.listProtocolEvents(sessionId).filter((event) => event.kind === kind).length;
@@ -533,6 +533,68 @@ test('read-only answer lane FAILED blocks in enforce mode, while multi-part tran
   } finally {
     rt.store.close();
   }
+});
+
+test('Stop hook settings replace stale Assay entries while preserving foreign hooks', (t) => {
+  const dir = tempDir(t);
+  const settingsFile = path.join(dir, '.claude', 'settings.json');
+  mkdirSync(path.dirname(settingsFile), { recursive: true });
+  writeFileSync(
+    settingsFile,
+    JSON.stringify(
+      {
+        permissions: { allow: ['Read'] },
+        hooks: {
+          Stop: [
+            { hooks: [{ type: 'command', command: 'node impeccable.js', timeout: 30 }] },
+            { hooks: [{ type: 'command', command: 'node "C:/old/assay.js" hook claude', timeout: 120 }] },
+          ],
+          UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'node "C:/old/assay.js" hook claude', timeout: 15 }] }],
+          PostToolUse: [
+            {
+              hooks: [
+                { type: 'command', command: 'node "C:/old/assay.js" hook claude', timeout: 15 },
+                { type: 'command', command: 'node lint.js', timeout: 15 },
+              ],
+            },
+          ],
+        },
+      },
+      null,
+      2,
+    ),
+    'utf8',
+  );
+  writeHookSettingsCommand(dir, 'node "D:/new/assay.js" hook claude', { stopTimeoutSeconds: 360 });
+  const written = JSON.parse(readFileSync(settingsFile, 'utf8')) as {
+    permissions: Record<string, unknown>;
+    hooks: Record<string, Array<{ hooks: Array<{ command: string; timeout: number }> }>>;
+  };
+  assert.deepEqual(written.permissions, { allow: ['Read'] });
+  const stopCommands = written.hooks.Stop?.flatMap((entry) => entry.hooks.map((hook) => hook.command)) ?? [];
+  assert.deepEqual(stopCommands, ['node impeccable.js', 'node "D:/new/assay.js" hook claude']);
+  assert.equal(written.hooks.Stop?.[1]?.hooks[0]?.timeout, 360);
+  // Stale audit hooks are pruned when switching back to Stop-only.
+  assert.equal(written.hooks.UserPromptSubmit, undefined);
+  const postCommands = written.hooks.PostToolUse?.flatMap((entry) => entry.hooks.map((hook) => hook.command)) ?? [];
+  assert.deepEqual(postCommands, ['node lint.js']);
+
+  // Re-running is idempotent and does not duplicate the Assay hook.
+  writeHookSettingsCommand(dir, 'node "D:/new/assay.js" hook claude', { stopTimeoutSeconds: 360 });
+  const again = JSON.parse(readFileSync(settingsFile, 'utf8')) as typeof written;
+  assert.deepEqual(again, written);
+
+  // Opting into audit events registers all five events with the Stop timeout kept.
+  writeHookSettingsCommand(dir, 'node "D:/new/assay.js" hook claude', { allEvents: true, stopTimeoutSeconds: 360 });
+  const all = JSON.parse(readFileSync(settingsFile, 'utf8')) as typeof written;
+  for (const event of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd']) {
+    const commands = all.hooks[event]?.flatMap((entry) => entry.hooks.map((hook) => hook.command)) ?? [];
+    assert.ok(commands.includes('node "D:/new/assay.js" hook claude'), `missing ${event}`);
+  }
+  const snippet = hookSettingsSnippetForCommand('node cli.js hook claude') as {
+    hooks: Record<string, unknown>;
+  };
+  assert.deepEqual(Object.keys(snippet.hooks), ['Stop']);
 });
 
 test('enforce mode blocks TASK_NOT_RUNNABLE state conflicts instead of failing open to allow', async (t) => {

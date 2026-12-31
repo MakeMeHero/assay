@@ -772,15 +772,22 @@ export async function verifyAnswerWithBridge(
     status: 'skipped',
     code: error.code,
     reason: error.message,
-    cachedSkip: error.code !== 'PROTOCOL_INCOMPATIBLE',
+    // A timeout or transient CLI failure must not disable answer verification
+    // for the rest of the session; only deterministic skips are cachable.
+    cachedSkip: false,
   });
   const first = await runAssayJson(cli, args, { ...runOptions, inputText: JSON.stringify(basePayload) });
   if (!first.ok) return skippedFromError(first.error ?? { code: 'CLI_UNAVAILABLE', message: 'answer verify failed' });
   let payload = first.payload!;
+  const deterministicSkip = (code: string): boolean =>
+    code === 'CONFIG_NOT_FOUND' ||
+    code === 'INVALID_CONFIG' ||
+    code === 'WORKSPACE_INVALID' ||
+    code === 'WORKSPACE_OUTSIDE_ROOTS';
   if (typeof payload.status === 'string' && payload.status.toUpperCase() === 'SKIPPED') {
     const code = typeof payload.code === 'string' && payload.code.length > 0 ? payload.code : 'SKIPPED';
     const reason = typeof payload.reason === 'string' && payload.reason.length > 0 ? payload.reason : code;
-    return { status: 'skipped', code, reason, cachedSkip: true };
+    return { status: 'skipped', code, reason, cachedSkip: deterministicSkip(code) };
   }
   if (payload.status === 'JUDGE_REQUIRED') {
     let provider: AnswerJudgeProvider | null | undefined = judge;
@@ -815,7 +822,7 @@ export async function verifyAnswerWithBridge(
       if (typeof payload.status === 'string' && payload.status.toUpperCase() === 'SKIPPED') {
         const code = typeof payload.code === 'string' && payload.code.length > 0 ? payload.code : 'SKIPPED';
         const reason = typeof payload.reason === 'string' && payload.reason.length > 0 ? payload.reason : code;
-        return { status: 'skipped', code, reason, cachedSkip: true };
+        return { status: 'skipped', code, reason, cachedSkip: deterministicSkip(code) };
       }
     }
   }

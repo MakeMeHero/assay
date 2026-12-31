@@ -19,9 +19,11 @@ import {
 import { aggregate, type CheckOutcome } from './aggregate.js';
 import { EvidenceStore } from './evidence-store.js';
 import {
+  createFingerprintDigestCache,
   computePackEnvironmentDigest,
   computeWorkspaceFingerprint,
   packFingerprintScope,
+  type FingerprintDigestCache,
 } from './fingerprint.js';
 
 export class ProviderPermissionError extends Error {
@@ -69,6 +71,10 @@ export interface VerifierOptions {
   judge?: JudgeConfig;
   hostJudgment?: AnswerJudgment;
   hostJudgmentIssued?: boolean;
+  /** Fingerprint computed by the caller before the run (e.g. for the gate idempotency key). */
+  initialFingerprint?: WorkspaceFingerprint;
+  /** Per-file digest cache that produced initialFingerprint, reused for the final fingerprint. */
+  initialFingerprintCache?: FingerprintDigestCache;
 }
 
 export interface VerificationOutcome {
@@ -117,25 +123,35 @@ export class Verifier {
     const { pack, providers } = this.options;
     const fingerprintScope = packFingerprintScope(pack);
     const fingerprintEvaluated = fingerprintScope !== null;
+    const fingerprintCache = this.options.initialFingerprintCache ?? createFingerprintDigestCache();
     let initialFingerprint: WorkspaceFingerprint | null = null;
     let fingerprintError: string | null = null;
 
     if (fingerprintScope) {
-      try {
-        initialFingerprint = await computeWorkspaceFingerprint({
-          workspace: this.options.workspace,
-          allowedRoots: this.options.allowedRoots,
-          include: fingerprintScope.include,
-          exclude: fingerprintScope.exclude,
-          environmentDigest: computePackEnvironmentDigest(pack),
-          signal: this.options.signal,
-        });
+      if (this.options.initialFingerprint) {
+        initialFingerprint = this.options.initialFingerprint;
         if (initialFingerprint.file_count === 0) {
           initialFingerprint = null;
           fingerprintError = 'EMPTY_FINGERPRINT_SCOPE: fingerprint.include matched no files';
         }
-      } catch (error) {
-        fingerprintError = errorMessage(error);
+      } else {
+        try {
+          initialFingerprint = await computeWorkspaceFingerprint({
+            workspace: this.options.workspace,
+            allowedRoots: this.options.allowedRoots,
+            include: fingerprintScope.include,
+            exclude: fingerprintScope.exclude,
+            environmentDigest: computePackEnvironmentDigest(pack),
+            signal: this.options.signal,
+            digestCache: fingerprintCache,
+          });
+          if (initialFingerprint.file_count === 0) {
+            initialFingerprint = null;
+            fingerprintError = 'EMPTY_FINGERPRINT_SCOPE: fingerprint.include matched no files';
+          }
+        } catch (error) {
+          fingerprintError = errorMessage(error);
+        }
       }
     }
 
@@ -168,6 +184,7 @@ export class Verifier {
             exclude: fingerprintScope.exclude,
             environmentDigest: computePackEnvironmentDigest(pack),
             signal: this.options.signal,
+            digestCache: fingerprintCache,
           });
           if (fingerprint.file_count === 0) {
             fingerprint = null;

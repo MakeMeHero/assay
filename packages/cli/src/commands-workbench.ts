@@ -43,15 +43,28 @@ function integerOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
-function isoDateOf(value: string): string {
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? new Date(parsed).toISOString().slice(0, 10) : value.slice(0, 10);
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
-function addUtcDays(date: string, delta: number): string {
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  parsed.setUTCDate(parsed.getUTCDate() + delta);
-  return parsed.toISOString().slice(0, 10);
+// Workbench ranges follow the user's local calendar day: a run at 00:30 local
+// belongs to today, not to yesterday (which UTC grouping would report in UTC+8).
+function isoDateOf(value: string): string {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? formatLocalDate(new Date(parsed)) : value.slice(0, 10);
+}
+
+function addLocalDays(date: string, delta: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return formatLocalDate(new Date(year ?? 1970, (month ?? 1) - 1, (day ?? 1) + delta));
+}
+
+function localDayStartIso(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1).toISOString();
 }
 
 function parseRange(raw: string | undefined): WorkbenchRange {
@@ -316,12 +329,14 @@ function legacyRecordsForRuns(
     }
   }
   const protocolIndex = buildProtocolSessionIndex(store);
+  const verdictsByRun = store.listVerdicts();
+  const completionsByRun = store.listCompletionRequestsByRun();
   const records: WorkbenchTaskRecord[] = [];
   for (const run of runs) {
     if (ledgerRunIds.has(run.id)) continue;
-    const verdict = store.getVerdict(run.id);
+    const verdict = verdictsByRun.get(run.id);
     if (!verdict) continue;
-    const completion = store.getCompletionRequestForRun(run.id);
+    const completion = completionsByRun.get(run.id) ?? null;
     if (
       completion &&
       (ledgerCompletionIds.has(`${completion.host}:${completion.completion_request_id}`) ||
@@ -514,7 +529,7 @@ function summarizeOverview(
         bucket[STATUS_KEYS[verdict]] += 1;
       }
       daily.push(bucket);
-      cursor = addUtcDays(cursor, 1);
+      cursor = addLocalDays(cursor, 1);
       guard += 1;
     }
   }
@@ -544,22 +559,22 @@ function summarizeOverview(
 export function buildWorkbenchResult(store: Store, options: BuildWorkbenchOptions): WorkbenchQueryResult {
   const projectRoot = path.resolve(options.projectRoot);
   const now = parseNow(options.now);
-  const today = now.slice(0, 10);
+  const today = formatLocalDate(new Date(now));
   let fromIso: string | null = null;
   let dailyStart: string | null = null;
   let dailyEnd: string | null = null;
   if (options.range === 'today') {
     dailyStart = today;
     dailyEnd = today;
-    fromIso = `${today}T00:00:00.000Z`;
+    fromIso = localDayStartIso(today);
   } else if (options.range === '7d') {
-    dailyStart = addUtcDays(today, -6);
+    dailyStart = addLocalDays(today, -6);
     dailyEnd = today;
-    fromIso = `${dailyStart}T00:00:00.000Z`;
+    fromIso = localDayStartIso(dailyStart);
   } else if (options.range === '30d') {
-    dailyStart = addUtcDays(today, -29);
+    dailyStart = addLocalDays(today, -29);
     dailyEnd = today;
-    fromIso = `${dailyStart}T00:00:00.000Z`;
+    fromIso = localDayStartIso(dailyStart);
   }
 
   const runs = store.listRuns();

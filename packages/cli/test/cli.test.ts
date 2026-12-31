@@ -593,16 +593,23 @@ test('CLI onboard installs a frozen Pack and hooks in one command', async (t) =>
   assert.equal(adapter.workspace, '.');
 
   const settingsText = await readFile(path.join(project, '.claude', 'settings.json'), 'utf8');
-  assert.equal((settingsText.match(/ hook claude/g) ?? []).length, 5);
+  // Default install registers only the Stop hook; audit events stay opt-in (--all-events).
+  assert.equal((settingsText.match(/ hook claude/g) ?? []).length, 1);
   const settings = JSON.parse(settingsText) as {
-    hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>>;
+    hooks: Record<string, Array<{ hooks: Array<{ command: string; timeout: number }> }>>;
   };
-  for (const event of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd']) {
+  assert.ok(
+    settings.hooks.Stop?.some((entry) => entry.hooks.some((hook) => hook.command.includes('hook claude'))),
+    'missing Stop hook',
+  );
+  for (const event of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'SessionEnd']) {
     assert.ok(
-      settings.hooks[event]?.some((entry) => entry.hooks.some((hook) => hook.command.includes('hook claude'))),
-      `missing hook for ${event}`,
+      !settings.hooks[event]?.some((entry) => entry.hooks.some((hook) => hook.command.includes('hook claude'))),
+      `unexpected default hook for ${event}`,
     );
   }
+  // Stop timeout must outlive the slowest check in the Pack (120s template + 60s buffer).
+  assert.ok((settings.hooks.Stop?.[0]?.hooks[0]?.timeout ?? 0) >= 180, 'Stop hook timeout is not aligned with the Pack');
 
   const second = run(project, ['onboard', '--goal', '测试通过', '--skip-run']);
   assert.equal(second.status, 0, `${second.stdout}${second.stderr}`);
@@ -659,6 +666,15 @@ test('CLI start is zero-flag onboarding, status summarizes, and manual resolves'
   assert.match(status.stdout, /hooks:\s+ok \(audit\)/);
   assert.match(status.stdout, /last:\s+PASS/);
   assert.match(status.stdout, /assay report show run_/);
+
+  // --pack/--workspace are optional: defaults come from the project adapter config.
+  const defaultRun = run(project, ['pack', 'run']);
+  assert.equal(defaultRun.status, 0, `${defaultRun.stdout}${defaultRun.stderr}`);
+  assert.match(defaultRun.stdout, /verdict: PASS/);
+  const defaultGate = run(project, ['gate', 'run', '--json']);
+  assert.equal(defaultGate.status, 0, `${defaultGate.stdout}${defaultGate.stderr}`);
+  const gateJson = JSON.parse(defaultGate.stdout.trim().split(/\r?\n/).at(-1) as string) as { verdict: string };
+  assert.equal(gateJson.verdict, 'PASS');
 
   const home = run(project, []);
   assert.equal(home.status, 0, home.stderr);
@@ -1161,4 +1177,156 @@ test('assay init and start handle short-style alias paths with legacy in-workspa
   const preflight = run(alias, ['answer', 'verify', '--check', '--json']);
   assert.equal(preflight.status, 0, `${preflight.stdout}${preflight.stderr}`);
   assert.equal(JSON.parse(preflight.stdout.trim().split(/\r?\n/).at(-1) as string).workspace, realProject);
+});
+
+test('doctor --judge treats the default host judge as a valid configuration', async (t) => {
+  if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-doctor-judge-'));
+  const project = path.join(root, 'project');
+  await mkdir(project, { recursive: true });
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  await writeFile(
+    path.join(project, 'assay.config.json'),
+    `${JSON.stringify(
+      {
+        spec_version: '0.1.0',
+        database: '.assay/assay.db',
+        evidence_dir: '../evidence',
+        workspace_roots: ['.'],
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  const text = run(project, ['doctor', '--judge']);
+  assert.equal(text.status, 0, `${text.stdout}${text.stderr}`);
+  assert.match(text.stdout, /host judge/);
+  const json = run(project, ['doctor', '--judge', '--json']);
+  assert.equal(json.status, 0, `${json.stdout}${json.stderr}`);
+  const parsed = JSON.parse(json.stdout.trim().split(/\r?\n/).at(-1) as string) as {
+    ok: boolean;
+    configured: boolean;
+    mode: string;
+    exit_code: number;
+  };
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.configured, false);
+  assert.equal(parsed.mode, 'host_judge');
+  assert.equal(parsed.exit_code, 0);
+});
+
+test('hook install --all-events opts into audit events and default install restores Stop-only', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-hook-events-'));
+  const project = path.join(root, 'project');
+  await mkdir(path.join(project, 'test'), { recursive: true });
+  await writeFile(path.join(project, 'package.json'), '{"name":"hook-events","type":"module"}\n', 'utf8');
+  await writeFile(
+    path.join(project, 'test', 'ok.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+    'utf8',
+  );
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const onboard = run(project, ['onboard', '--goal', '测试通过', '--approved-by', 'Test']);
+  assert.equal(onboard.status, 0, `${onboard.stdout}${onboard.stderr}`);
+
+  const allEvents = run(project, ['hook', 'install', '--pack', 'pack.yaml', '--workspace', '.', '--mode', 'audit', '--write', '--all-events']);
+  assert.equal(allEvents.status, 0, `${allEvents.stdout}${allEvents.stderr}`);
+  assert.match(allEvents.stdout, /hook events:\s+Stop \+ prompt\/tool\/session audit events/);
+  const allSettings = JSON.parse(await readFile(path.join(project, '.claude', 'settings.json'), 'utf8')) as {
+    hooks: Record<string, Array<{ hooks: Array<{ command: string; timeout: number }> }>>;
+  };
+  for (const event of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd']) {
+    assert.ok(
+      allSettings.hooks[event]?.some((entry) => entry.hooks.some((hook) => hook.command.includes('hook claude'))),
+      `missing hook for ${event}`,
+    );
+  }
+
+  const stopOnly = run(project, ['hook', 'install', '--pack', 'pack.yaml', '--workspace', '.', '--mode', 'audit', '--write']);
+  assert.equal(stopOnly.status, 0, `${stopOnly.stdout}${stopOnly.stderr}`);
+  const stopSettings = JSON.parse(await readFile(path.join(project, '.claude', 'settings.json'), 'utf8')) as {
+    hooks: Record<string, Array<{ hooks: Array<{ command: string; timeout: number }> }>>;
+  };
+  for (const event of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'SessionEnd']) {
+    assert.ok(
+      !stopSettings.hooks[event]?.some((entry) => entry.hooks.some((hook) => hook.command.includes('hook claude'))),
+      `unexpected hook for ${event}`,
+    );
+  }
+});
+
+test('onboard --pack syncs task goal and reopens a closed task for a new Pack revision', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-cli-pack-sync-'));
+  const project = path.join(root, 'project');
+  await mkdir(path.join(project, 'test'), { recursive: true });
+  await writeFile(path.join(project, 'package.json'), '{"name":"pack-sync","type":"module"}\n', 'utf8');
+  await writeFile(
+    path.join(project, 'test', 'ok.test.js'),
+    "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('ok', () => assert.equal(1, 1));\n",
+    'utf8',
+  );
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const started = run(project, ['start', '--host', 'claude-code', '--yes', '--approved-by', 'Test']);
+  assert.equal(started.status, 0, `${started.stdout}${started.stderr}`);
+
+  const original = parseYaml(await readFile(path.join(project, 'pack.yaml'), 'utf8')) as Record<string, unknown>;
+  const taskId = original.task_id as string;
+  withStore(project, (store) => {
+    store.db.prepare("UPDATE tasks SET state = 'VERIFIED_CLOSED' WHERE id = ?").run(taskId);
+  });
+  assert.equal(withStore(project, (store) => store.getTask(taskId)?.state), 'VERIFIED_CLOSED');
+
+  const draft = (source: Record<string, unknown>): Record<string, unknown> => ({
+    ...source,
+    status: 'draft',
+    digest: null,
+    approved_by: null,
+    approved_at: null,
+  });
+  const r2 = {
+    ...draft(original),
+    revision: 2,
+    contract_id: `${taskId}-contract-r2`,
+  };
+  await writeFile(path.join(project, 'pack-r2.yaml'), stringify(r2, { lineWidth: 0 }), 'utf8');
+  const reopened = run(project, ['onboard', '--pack', 'pack-r2.yaml', '--skip-run']);
+  assert.equal(reopened.status, 0, `${reopened.stdout}${reopened.stderr}`);
+  assert.equal(withStore(project, (store) => store.getTask(taskId)?.state), 'ACTIVE');
+  assert.ok(
+    withStore(project, (store) =>
+      store.db.prepare("SELECT 1 AS found FROM audit_log WHERE action = 'TASK_REOPENED_FOR_NEW_PACK'").get(),
+    ),
+    'missing TASK_REOPENED_FOR_NEW_PACK audit entry',
+  );
+
+  withStore(project, (store) => {
+    store.db
+      .prepare(
+        "INSERT OR REPLACE INTO remediation_state(task_id, rounds_used, last_failure_signature, repeated_signature_count, elapsed_ms, tokens, updated_at) VALUES (?, 2, 'sig', 1, 500, 100, '2026-12-31T00:00:00Z')",
+      )
+      .run(taskId);
+  });
+  const frozenR2 = parseYaml(await readFile(path.join(project, 'pack-r2.yaml'), 'utf8')) as Record<string, unknown>;
+  const r3 = {
+    ...draft(frozenR2),
+    revision: 3,
+    goal_revision: (original.goal_revision as number) + 1,
+    task_goal: '新的任务目标：测试全部通过',
+    contract_id: `${taskId}-contract-r3`,
+  };
+  await writeFile(path.join(project, 'pack-r3.yaml'), stringify(r3, { lineWidth: 0 }), 'utf8');
+  const goalChanged = run(project, ['onboard', '--pack', 'pack-r3.yaml', '--skip-run']);
+  assert.equal(goalChanged.status, 0, `${goalChanged.stdout}${goalChanged.stderr}`);
+  const task = withStore(project, (store) => store.getTask(taskId));
+  assert.equal(task?.goal, '新的任务目标：测试全部通过');
+  assert.equal(task?.goal_revision, (original.goal_revision as number) + 1);
+  assert.equal(task?.state, 'ACTIVE');
+  assert.equal(withStore(project, (store) => store.getRemediationState(taskId)), null);
 });

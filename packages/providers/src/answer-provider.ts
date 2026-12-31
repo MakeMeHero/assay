@@ -27,9 +27,10 @@ export async function evaluateAnswerReferences(
   answerPayload: AnswerVerificationPayload,
   options: { strict_outside_workspace?: boolean } = {},
 ): Promise<AnswerReferencesEvaluation> {
+  // Request the same evidence shape the judge prompt uses so the in-process
+  // cache is shared between the reference check and the semantic check.
   const result = await collectAnswerEvidence(workspace, answerPayload.answer, {
-    include_snippets: false,
-    max_evidence_chars: 0,
+    include_snippets: true,
     strict_outside_workspace: options.strict_outside_workspace === true,
   });
   const violations = [

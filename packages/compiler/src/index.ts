@@ -104,24 +104,49 @@ function readWorkspacePatterns(workspace: string): string[] {
   }
 }
 
-const PROJECT_TEST_DIRS = ['test', 'tests', '__tests__', 'spec', 'src'];
+// Directories never searched for project tests (maintainer acceptance is handled separately).
+const PROJECT_TEST_SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.assay',
+  'dist',
+  'coverage',
+  '.next',
+  'tmp',
+  '.tmp',
+  'maintainer-tests',
+  '.turbo',
+  '.cache',
+]);
+
+function walkTestFiles(root: string, relative = ''): string[] {
+  const absolute = relative.length === 0 ? root : path.join(root, relative);
+  let entries;
+  try {
+    entries = readdirSync(absolute, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const found: string[] = [];
+  for (const entry of entries) {
+    const child = relative.length === 0 ? entry.name : `${relative}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (!PROJECT_TEST_SKIP_DIRS.has(entry.name)) found.push(...walkTestFiles(root, child));
+    } else if (entry.isFile() && TEST_FILE.test(entry.name)) {
+      found.push(child);
+    }
+  }
+  return found;
+}
 
 function projectTestFiles(workspace: string): { files: string[]; packageDirs: string[] } {
-  const found = new Set<string>();
+  // Tests may live in any directory (not only test/src): walk the whole workspace
+  // so app/foo.test.ts and nested packages are discovered as well.
+  const found = new Set(walkTestFiles(workspace));
   const packageDirs = new Set<string>();
-  for (const dir of PROJECT_TEST_DIRS) {
-    for (const file of listFiles(workspace, dir, TEST_FILE)) found.add(file);
-  }
-  // Root-level *.test.* / *.spec.* files are common in small projects and must not be skipped.
-  for (const entry of readdirSync(workspace, { withFileTypes: true })) {
-    if (entry.isFile() && TEST_FILE.test(entry.name)) found.add(entry.name);
-  }
   for (const pattern of readWorkspacePatterns(workspace)) {
     for (const packageDir of expandWorkspacePattern(workspace, pattern)) {
       packageDirs.add(packageDir);
-      for (const dir of PROJECT_TEST_DIRS) {
-        for (const file of listFiles(workspace, `${packageDir}/${dir}`, TEST_FILE)) found.add(file);
-      }
     }
   }
   return { files: [...found].sort(), packageDirs: [...packageDirs].sort() };
@@ -267,7 +292,8 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   if (!existsSync(packageJson)) {
     issues.push({
       path: '/workspace/package.json',
-      message: 'Node 模板要求工作区根目录存在 package.json',
+      message:
+        '工作区根目录缺少 package.json：模板编译目前只支持 Node.js 测试项目。非 Node 项目请手写 pack.yaml（规范见 Assay 仓库 doc/P7_Pack规范_v1.0.md 或运行 assay manual）后运行 assay onboard --pack pack.yaml',
       keyword: 'compilerTemplate',
     });
     return {
@@ -363,6 +389,81 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   }
 
   const runnerEnvironment: Record<string, string> = runner?.kind === 'vitest' ? { CI: '1' } : {};
+  const dynamicRunnerProfile = (
+    activeRunner: TestRunner,
+    ts: boolean,
+    e2eSpecs: string[],
+    baselineFiles: string[],
+  ): TestProfile => {
+    const timeout = ts ? 240 : 90;
+    const minTests = baselineFiles.length > 0 ? baselineFiles.length : 1;
+    const escapeFile = (file: string): string => file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', '[\\\\/]');
+    const alwaysExcludedDirs = ['node_modules', '.assay', 'maintainer-tests', 'dist', 'coverage', '.next', 'tmp', '.tmp'];
+    if (activeRunner.kind === 'jest') {
+      // Jest discovers tests itself; ignore only excluded dirs and known browser specs so
+      // tests added after freezing still execute.
+      const ignorePattern = [
+        `[\\\\/](?:${alwaysExcludedDirs.map((dir) => dir.replace('.', '\\.')).join('|')})[\\\\/]`,
+        ...e2eSpecs.map((file) => `[\\\\/]${escapeFile(file)}$`),
+      ].join('|');
+      return {
+        command: 'node',
+        args: [
+          activeRunner.entry,
+          '--ci',
+          '--json',
+          `--outputFile=${JSON_REPORT_PATH}`,
+          '--testPathIgnorePatterns',
+          ignorePattern,
+        ],
+        env: {},
+        timeout_seconds: timeout,
+        allow_network: false,
+        min_tests: minTests,
+        report: { format: 'json', path: JSON_REPORT_PATH, required: true },
+      };
+    }
+    if (activeRunner.kind === 'vitest') {
+      const excludes = [
+        ...alwaysExcludedDirs.map((dir) => `${dir}/**`),
+        ...e2eSpecs,
+      ];
+      return {
+        command: 'node',
+        args: [
+          activeRunner.entry,
+          'run',
+          '--reporter=json',
+          `--outputFile=${JSON_REPORT_PATH}`,
+          ...excludes.map((pattern) => `--exclude=${pattern}`),
+        ],
+        env: runnerEnvironment,
+        timeout_seconds: timeout,
+        allow_network: false,
+        min_tests: minTests,
+        report: { format: 'json', path: JSON_REPORT_PATH, required: true },
+      };
+    }
+    const ignores = [...alwaysExcludedDirs.map((dir) => `${dir}/**`), ...e2eSpecs];
+    return {
+      command: 'node',
+      args: [
+        activeRunner.entry,
+        '--exit',
+        '--reporter',
+        'json',
+        '--reporter-option',
+        `output=${JSON_REPORT_PATH}`,
+        ...ignores.flatMap((pattern) => ['--ignore', pattern]),
+        '**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}',
+      ],
+      env: {},
+      timeout_seconds: timeout,
+      allow_network: false,
+      min_tests: minTests,
+      report: { format: 'json', path: JSON_REPORT_PATH, required: true },
+    };
+  };
   const projectTestArgs = (files: string[]): string[] => {
     const e2eDirs = new Set(excludedE2eSpecs.map((file) => path.posix.dirname(file)));
     return [...new Set(files.map((file) => {
@@ -377,7 +478,9 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
     }))].sort();
   };
   const makeTestProfile = (files: string[], ts: boolean, dynamic = false): TestProfile =>
-    runner
+    runner && dynamic
+      ? dynamicRunnerProfile(runner, ts, excludedE2eSpecs, files)
+      : runner
       ? {
           command: 'node',
           args: [
@@ -506,8 +609,19 @@ export function compilePackTemplate(input: CompileInput): CompileResult {
   }
 
   const rootTestFiles = dynamicProjectTests.filter((file) => !file.includes('/'));
+  // Tests discovered outside the standard directories (for example app/*.test.ts)
+  // must still be part of the workspace fingerprint scope.
+  const discoveredTestDirs = [
+    ...new Set(
+      dynamicProjectTests
+        .map((file) => path.posix.dirname(file))
+        .filter((dir) => dir !== '.')
+        .map((dir) => dir.split('/')[0] as string),
+    ),
+  ].map((dir) => `${dir}/**`);
   const include = [
     ...firstExisting(workspace, ['src', 'test', 'tests', '__tests__', 'spec', 'maintainer-tests']).map((dir) => `${dir}/**`),
+    ...discoveredTestDirs,
     ...rootTestFiles,
     ...projectTestsResult.packageDirs.map((dir) => `${dir}/**`),
     'package.json',

@@ -341,7 +341,7 @@ Claude Code / Codex / Cursor / Qoder CN / WorkBuddy / Hermes / DeepSeek Harness
 | `assay report show` | 📄 四段式报告 |
 | `assay mcp serve` | 🔌 启动 MCP 服务（8 个 Agent 工具） |
 
-**模式**：默认 `audit`，只记录不阻断；`enforce` 只对 `qualified` Pack 开放，且需要显式签核。
+**模式**：默认 `audit`，只记录不阻断；`enforce` 只对 `qualified` Pack 开放，且需要显式签核。`assay start` 生成的模板 Pack 状态为 `frozen`，因此默认接入的 Stop Hook 只记录、不阻断；需要强制门禁时先通过 `assay pack qualify` 取得 `enforce_eligible` Pack。`assay status` 会显示当前是否处于阻断模式。
 
 > SQLite 使用 Node 内置 `node:sqlite`（Node `>=22.16.0`），无需编译或下载任何原生模块。
 

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { lstat, readdir, readlink, realpath } from 'node:fs/promises';
+import { lstat, readdir, readFile, readlink, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import type { VerificationPack, WorkspaceFingerprint } from '@assay/core';
 
@@ -95,7 +95,35 @@ export interface FingerprintOptions {
   exclude?: string[];
   environmentDigest: string;
   signal?: AbortSignal;
+  /**
+   * Per-file digest cache for repeated fingerprints of the same workspace inside
+   * one verification (initial + final). Cached digests are reused only when
+   * size, mtime, ctime, inode and device all still match, so any real write or
+   * replacement re-reads the file; restored mtimes still change ctime.
+   */
+  digestCache?: FingerprintDigestCache;
+  /** Parallel file hashing workers; defaults to 16. Results stay deterministic. */
+  concurrency?: number;
 }
+
+export interface CachedFileDigest {
+  size: number;
+  mtimeMs: number;
+  ctimeMs: number;
+  ino: number;
+  dev: number;
+  digest: string;
+}
+
+export type FingerprintDigestCache = Map<string, CachedFileDigest>;
+
+export function createFingerprintDigestCache(): FingerprintDigestCache {
+  return new Map();
+}
+
+const FINGERPRINT_HASH_CONCURRENCY = 16;
+// Small files are faster to read fully in memory; large files stay streamed.
+const READ_FILE_HASH_THRESHOLD_BYTES = 1024 * 1024;
 
 interface Entry {
   relative: string;
@@ -259,23 +287,33 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
   };
 
   const hashFile = async (absolute: string, relative: string, before: Awaited<ReturnType<typeof lstat>>): Promise<string> => {
+    if (options.signal?.aborted) {
+      throw new FingerprintError('ABORTED', 'fingerprint computation was cancelled');
+    }
     const hash = createHash('sha256');
-    const stream = createReadStream(absolute);
-    try {
-      for await (const chunk of stream) {
-        if (options.signal?.aborted) {
-          throw new FingerprintError('ABORTED', 'fingerprint computation was cancelled');
-        }
-        hash.update(chunk as Buffer);
+    if (before.size <= READ_FILE_HASH_THRESHOLD_BYTES) {
+      hash.update(await readFile(absolute));
+      if (options.signal?.aborted) {
+        throw new FingerprintError('ABORTED', 'fingerprint computation was cancelled');
       }
-    } finally {
-      stream.destroy();
+    } else {
+      const stream = createReadStream(absolute);
+      try {
+        for await (const chunk of stream) {
+          if (options.signal?.aborted) {
+            throw new FingerprintError('ABORTED', 'fingerprint computation was cancelled');
+          }
+          hash.update(chunk as Buffer);
+        }
+      } finally {
+        stream.destroy();
+      }
     }
     const after = await lstat(absolute).catch(() => null);
     if (!after || !after.isFile()) {
       throw new FingerprintError('FILE_CHANGED_DURING_READ', `file disappeared or changed type while hashing: ${relative}`);
     }
-    if (after.size !== before.size || after.mtimeMs !== before.mtimeMs) {
+    if (after.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs) {
       throw new FingerprintError('FILE_CHANGED_DURING_READ', `file changed while hashing: ${relative}`);
     }
     return `sha256:${hash.digest('hex')}`;
@@ -285,6 +323,16 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
     BUILTIN_IGNORED_DIR_NAMES.has(name) ||
     BUILTIN_IGNORED_FILE_NAMES(name) ||
     (relativeDir === '' && BUILTIN_ROOT_IGNORED_DIR_NAMES.has(name));
+
+  interface FileTask {
+    absolute: string;
+    relative: string;
+  }
+  interface FileTaskResult {
+    entry: Entry | null;
+    gap: string | null;
+  }
+  const fileTasks: FileTask[] = [];
 
   const walk = async (directory: string, relativeDir: string): Promise<void> => {
     if (options.signal?.aborted) {
@@ -320,16 +368,7 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
       }
       if (!shouldInclude(relative) || isExcluded(relative)) continue;
       if (dirent.isFile()) {
-        const before = await lstat(absolute);
-        if (!before.isFile()) {
-          coverageGaps.add(`NON_REGULAR_FILE_SKIPPED:${relative}`);
-          continue;
-        }
-        addEntry(relative, {
-          relative,
-          type: 'file',
-          digest: await hashFile(absolute, relative, before),
-        });
+        fileTasks.push({ absolute, relative });
         continue;
       }
       coverageGaps.add(`NON_REGULAR_FILE_SKIPPED:${relative}`);
@@ -337,6 +376,83 @@ export async function computeWorkspaceFingerprint(options: FingerprintOptions): 
   };
 
   await walk(workspace, '');
+
+  const cache = options.digestCache;
+  const processFile = async (task: FileTask): Promise<FileTaskResult> => {
+    const before = await lstat(task.absolute);
+    if (!before.isFile()) {
+      return { entry: null, gap: `NON_REGULAR_FILE_SKIPPED:${task.relative}` };
+    }
+    const meta = {
+      size: before.size,
+      mtimeMs: before.mtimeMs,
+      ctimeMs: before.ctimeMs,
+      ino: before.ino,
+      dev: before.dev,
+    };
+    const cached = cache?.get(task.relative);
+    let digest: string | null = null;
+    if (
+      cached &&
+      cached.size === meta.size &&
+      cached.mtimeMs === meta.mtimeMs &&
+      cached.ctimeMs === meta.ctimeMs &&
+      cached.ino === meta.ino &&
+      cached.dev === meta.dev
+    ) {
+      // Metadata still matches the cached digest: re-check it is unchanged while
+      // we look, then skip reading the file content a second time.
+      const check = await lstat(task.absolute).catch(() => null);
+      if (!check || !check.isFile()) {
+        throw new FingerprintError('FILE_CHANGED_DURING_READ', `file disappeared or changed type while hashing: ${task.relative}`);
+      }
+      if (
+        check.size === meta.size &&
+        check.mtimeMs === meta.mtimeMs &&
+        check.ctimeMs === meta.ctimeMs &&
+        check.ino === meta.ino &&
+        check.dev === meta.dev
+      ) {
+        digest = cached.digest;
+      }
+    }
+    if (digest === null) {
+      digest = await hashFile(task.absolute, task.relative, before);
+    }
+    cache?.set(task.relative, { ...meta, digest });
+    return {
+      entry: { relative: task.relative, type: 'file', digest },
+      gap: null,
+    };
+  };
+
+  // Hash files in parallel up to a bounded worker count; results are assembled
+  // in walk order so the fingerprint is identical to a sequential computation.
+  const concurrency = Math.max(
+    1,
+    Math.min(options.concurrency ?? FINGERPRINT_HASH_CONCURRENCY, fileTasks.length || 1),
+  );
+  const taskResults = new Array<FileTaskResult>(fileTasks.length);
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (true) {
+      if (options.signal?.aborted) {
+        throw new FingerprintError('ABORTED', 'fingerprint computation was cancelled');
+      }
+      const index = cursor;
+      cursor += 1;
+      if (index >= fileTasks.length) return;
+      const task = fileTasks[index];
+      if (!task) return;
+      taskResults[index] = await processFile(task);
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  for (const result of taskResults) {
+    if (!result) continue;
+    if (result.gap) coverageGaps.add(result.gap);
+    if (result.entry) addEntry(result.entry.relative, result.entry);
+  }
 
   entries.sort((left, right) => utf8Compare(left.relative, right.relative));
   if (entries.length === 0) coverageGaps.add('NO_FILES_MATCHED');

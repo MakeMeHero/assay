@@ -52,22 +52,38 @@ export function hookCommand(cliPath: string): string {
   return `node "${cliPath.replaceAll('"', '\\"')}" hook claude`;
 }
 
-export function hookSettingsSnippetForCommand(cliCommand: string): Record<string, unknown> {
-  const entry = [{ hooks: [{ type: 'command', command: cliCommand, timeout: 120 }] }];
-  const fastEntry = [{ hooks: [{ type: 'command', command: cliCommand, timeout: 15 }] }];
-  return {
-    hooks: {
-      UserPromptSubmit: fastEntry,
-      PostToolUse: fastEntry,
-      PostToolUseFailure: fastEntry,
-      Stop: entry,
-      SessionEnd: fastEntry,
-    },
-  };
+export interface HookSettingsOptions {
+  /** Also register lifecycle audit events (prompt/tool/session); default is Stop only. */
+  allEvents?: boolean;
+  stopTimeoutSeconds?: number;
 }
 
-export function hookSettingsSnippet(cliPath: string): Record<string, unknown> {
-  return hookSettingsSnippetForCommand(hookCommand(cliPath));
+const DEFAULT_STOP_TIMEOUT_SECONDS = 120;
+const AUDIT_EVENT_TIMEOUT_SECONDS = 15;
+const ASSAY_HOOK_COMMAND = /(?:^|\s)hook\s+claude(?:\s|$)/;
+
+export function hookSettingsSnippetForCommand(
+  cliCommand: string,
+  options: HookSettingsOptions = {},
+): Record<string, unknown> {
+  const stopTimeout = Math.max(
+    AUDIT_EVENT_TIMEOUT_SECONDS,
+    Math.trunc(options.stopTimeoutSeconds ?? DEFAULT_STOP_TIMEOUT_SECONDS),
+  );
+  const entry = [{ hooks: [{ type: 'command', command: cliCommand, timeout: stopTimeout }] }];
+  const fastEntry = [{ hooks: [{ type: 'command', command: cliCommand, timeout: AUDIT_EVENT_TIMEOUT_SECONDS }] }];
+  const hooks: Record<string, unknown> = { Stop: entry };
+  if (options.allEvents) {
+    hooks.UserPromptSubmit = fastEntry;
+    hooks.PostToolUse = fastEntry;
+    hooks.PostToolUseFailure = fastEntry;
+    hooks.SessionEnd = fastEntry;
+  }
+  return { hooks };
+}
+
+export function hookSettingsSnippet(cliPath: string, options: HookSettingsOptions = {}): Record<string, unknown> {
+  return hookSettingsSnippetForCommand(hookCommand(cliPath), options);
 }
 
 interface HookSettings {
@@ -88,11 +104,53 @@ function containsHook(entries: unknown, command: string): boolean {
   return false;
 }
 
+function isAssayHookCommand(command: unknown): boolean {
+  return typeof command === 'string' && ASSAY_HOOK_COMMAND.test(command);
+}
+
+/**
+ * Remove Assay hook commands (including stale ones pointing at an older CLI
+ * path) from a hook event list, keeping every foreign hook untouched.
+ */
+function pruneAssayHooks(entries: unknown): { entries: unknown[]; removed: boolean } {
+  if (!Array.isArray(entries)) return { entries: [], removed: false };
+  let removed = false;
+  const kept: unknown[] = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') {
+      kept.push(entry);
+      continue;
+    }
+    const hooks = (entry as { hooks?: unknown }).hooks;
+    if (!Array.isArray(hooks)) {
+      kept.push(entry);
+      continue;
+    }
+    const remaining = hooks.filter((hook) => {
+      const isAssay = hook && typeof hook === 'object' && isAssayHookCommand((hook as { command?: unknown }).command);
+      if (isAssay) removed = true;
+      return !isAssay;
+    });
+    if (remaining.length === hooks.length) {
+      kept.push(entry);
+    } else if (remaining.length > 0) {
+      kept.push({ ...(entry as Record<string, unknown>), hooks: remaining });
+    }
+  }
+  return { entries: kept, removed };
+}
+
 /**
  * Merge Assay hook entries into the project-level .claude/settings.json without
- * removing or rewriting existing hooks. User-level settings are never touched.
+ * removing or rewriting foreign hooks. User-level settings are never touched.
+ * Existing Assay entries (for example from an older CLI path) are replaced so
+ * hooks never accumulate or run twice.
  */
-export function writeHookSettingsCommand(projectRoot: string, cliCommand: string): string {
+export function writeHookSettingsCommand(
+  projectRoot: string,
+  cliCommand: string,
+  options: HookSettingsOptions = {},
+): string {
   const file = path.join(projectRoot, ADAPTER_SETTINGS_RELATIVE_PATH);
   let document: HookSettings = {};
   if (existsSync(file)) {
@@ -103,18 +161,28 @@ export function writeHookSettingsCommand(projectRoot: string, cliCommand: string
       throw new AdapterConfigError(`cannot parse ${file}: ${(error as Error).message}`);
     }
   }
-  const snippet = hookSettingsSnippetForCommand(cliCommand) as {
+  const snippet = hookSettingsSnippetForCommand(cliCommand, options) as {
     hooks: Record<string, Array<{ hooks: Array<{ type: string; command: string; timeout: number }> }>>;
   };
   if (document.hooks !== undefined && (typeof document.hooks !== 'object' || Array.isArray(document.hooks))) {
     throw new AdapterConfigError(`${file}: hooks must be an object`);
   }
   const hooks = (document.hooks ??= {});
+  // Drop every existing Assay entry first, on all events, so switching back to
+  // Stop-only also removes audit hooks installed by older versions.
+  for (const event of Object.keys(hooks)) {
+    const current = hooks[event];
+    const pruned = pruneAssayHooks(current);
+    if (!pruned.removed) continue;
+    if (pruned.entries.length === 0 && !(event in snippet.hooks)) {
+      delete hooks[event];
+    } else {
+      hooks[event] = pruned.entries as NonNullable<HookSettings['hooks']>[string];
+    }
+  }
   for (const [event, entries] of Object.entries(snippet.hooks)) {
-    const command = entries[0]?.hooks[0]?.command;
-    if (!command) continue;
-    const existing = hooks[event] ?? [];
-    if (!containsHook(existing, command)) existing.push(...entries);
+    const existing = Array.isArray(hooks[event]) ? hooks[event] : [];
+    if (!containsHook(existing, entries[0]?.hooks[0]?.command ?? '')) existing.push(...entries);
     hooks[event] = existing;
   }
   mkdirSync(path.dirname(file), { recursive: true });
@@ -122,6 +190,6 @@ export function writeHookSettingsCommand(projectRoot: string, cliCommand: string
   return file;
 }
 
-export function writeHookSettings(projectRoot: string, cliPath: string): string {
-  return writeHookSettingsCommand(projectRoot, hookCommand(cliPath));
+export function writeHookSettings(projectRoot: string, cliPath: string, options: HookSettingsOptions = {}): string {
+  return writeHookSettingsCommand(projectRoot, hookCommand(cliPath), options);
 }

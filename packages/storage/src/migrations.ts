@@ -545,4 +545,14 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_answer_judge_requests_answer ON answer_judge_requests(answer_digest, question_digest);
     `,
   },
+  {
+    version: 10,
+    sql: `
+      -- Workbench aggregates runs by started_at and resolves verdicts/completion
+      -- requests per run; these indexes remove full-table scans and N+1 lookups.
+      CREATE INDEX IF NOT EXISTS idx_runs_started_at ON runs(started_at, id);
+      CREATE INDEX IF NOT EXISTS idx_completion_requests_run ON completion_requests(run_id);
+      CREATE INDEX IF NOT EXISTS idx_completion_requests_external ON completion_requests(completion_request_id);
+    `,
+  },
 ];

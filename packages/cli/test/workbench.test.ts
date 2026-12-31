@@ -355,6 +355,45 @@ test('workbench record validates input, is idempotent and updates in place', asy
   assert.match(unknownSubcommand.stderr, /unknown workbench subcommand/);
 });
 
+test('workbench ranges and daily buckets follow the local calendar day', async (t) => {
+  const { project } = await setupProject(t);
+  const now = new Date(2026, 11, 20, 12, 0, 0);
+  const earlyToday = new Date(2026, 11, 20, 0, 30, 0).toISOString();
+  const lateYesterday = new Date(2026, 11, 19, 23, 30, 0).toISOString();
+  for (const [occurred_at, question] of [
+    [earlyToday, 'early local run'],
+    [lateYesterday, 'late local run'],
+  ] as const) {
+    const recorded = await recordViaCli(project, {
+      host: 'deepseek-harness',
+      question,
+      kind: 'pack',
+      verdict: 'PASS',
+      session_id: 'sess-local-day',
+      turn: 1,
+      attempt: 0,
+      occurred_at,
+    });
+    assert.equal(recorded.status, 'recorded');
+  }
+  const today = parseJson<WorkbenchResult>(
+    run(project, ['workbench', 'query', '--json', '--range', 'today', '--now', now.toISOString()]),
+  );
+  assert.equal(today.overview.total, 1, 'local 00:30 belongs to today');
+  assert.equal(today.overview.daily.length, 1);
+  assert.equal(today.overview.daily[0]?.date, '2026-12-20');
+  assert.equal(today.records[0]?.question, 'early local run');
+
+  const week = parseJson<WorkbenchResult>(
+    run(project, ['workbench', 'query', '--json', '--range', '7d', '--now', now.toISOString()]),
+  );
+  assert.equal(week.overview.total, 2);
+  assert.equal(week.overview.daily.at(-1)?.date, '2026-12-20');
+  assert.equal(week.overview.daily.at(-1)?.total, 1);
+  assert.equal(week.overview.daily.at(-2)?.date, '2026-12-19');
+  assert.equal(week.overview.daily.at(-2)?.total, 1);
+});
+
 test('workbench query merges ledger and legacy runs, aggregates metrics and applies filters', async (t) => {
   const { root, project } = await setupProject(t);
   const otherProject = path.join(root, 'other-project');

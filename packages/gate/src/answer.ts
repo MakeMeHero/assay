@@ -19,6 +19,7 @@ import {
   detectAnswerClaimDomains,
   evaluateAnswerReferences,
   summarizeClaimDomains,
+  withAnswerEvidenceCache,
 } from '@assay/providers';
 import { validatePackDocument } from '@assay/schemas';
 import { Store } from '@assay/storage';
@@ -520,6 +521,10 @@ async function prepareJudgeRequired(input: {
 }
 
 export async function runAnswerGate(input: AnswerGateInput): Promise<AnswerVerifyResult> {
+  return withAnswerEvidenceCache(() => runAnswerGateUncached(input));
+}
+
+async function runAnswerGateUncached(input: AnswerGateInput): Promise<AnswerVerifyResult> {
   const question = input.question.trim();
   const answer = input.answer.trim();
   if (question.length === 0) throw new Error('answer verification requires a non-empty question');

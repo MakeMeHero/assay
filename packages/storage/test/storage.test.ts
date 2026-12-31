@@ -240,7 +240,7 @@ test('fingerprint records are stored per evidence and listed for the run', () =>
     const migration = store.db
       .prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')
       .get() as { version: number };
-    assert.equal(migration.version, 9);
+    assert.equal(migration.version, 10);
   } finally {
     store.close();
   }
@@ -404,6 +404,36 @@ test('P2 remediation state and host events persist with dedupe', () => {
   }
 });
 
+test('goal revision clears remediation state and a new Pack revision can reopen a closed task', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    store.ensureTaskForPack(pack, [root], 'tester');
+    store.saveRemediationState({
+      task_id: pack.task_id,
+      rounds_used: 2,
+      last_failure_signature: 'sha256:failure-2',
+      repeated_signature_count: 1,
+      elapsed_ms: 5000,
+      tokens: 900,
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    const updated = store.updateTaskGoal(pack.task_id, 'new goal', pack.goal_revision + 1, 'tester');
+    assert.equal(updated.goal, 'new goal');
+    assert.equal(updated.state, 'ACTIVE');
+    assert.equal(store.getRemediationState(pack.task_id), null);
+
+    store.transitionTask(pack.task_id, 'COMPLETION_REQUESTED');
+    store.transitionTask(pack.task_id, 'VERIFYING');
+    store.transitionTask(pack.task_id, 'VERIFIED_CLOSED');
+    const reopened = store.reactivateTaskForNewPack(pack.task_id, 'tester');
+    assert.equal(reopened.state, 'ACTIVE');
+    assert.ok(store.listAudit().some((entry) => entry.action === 'TASK_REOPENED_FOR_NEW_PACK'));
+  } finally {
+    store.close();
+  }
+});
+
 test('P2 claims are always SELF_REPORTED and human override closes NEEDS_REVIEW', () => {
   const store = new Store(':memory:');
   try {
@@ -478,6 +508,64 @@ test('P2 gate shadow review records the human conclusion without touching the ve
     assert.equal(store.getVerdict(runId), null);
     assert.ok(store.listAudit().some((entry) => entry.action === 'GATE_SHADOW_REVIEWED'));
     assert.equal(store.listCompletionRequestsForShadow().length, 1);
+  } finally {
+    store.close();
+  }
+});
+
+test('shadow review updates only the latest external request and batch lookups map by run', () => {
+  const store = new Store(':memory:');
+  try {
+    const pack = fixturePack();
+    const runId = seed(store, pack);
+    store.saveVerdict(sampleVerdict(runId));
+    const base = {
+      task_id: pack.task_id,
+      goal_revision: pack.goal_revision,
+      pack_id: pack.pack_id,
+      pack_revision: pack.revision,
+      pack_digest: pack.digest as string,
+      completion_request_id: 'crq-review-latest',
+      mode: 'audit' as const,
+      host: 'claude-code',
+      repo_id: 'repo-a',
+      workspace_fingerprint: null,
+      evidence_scope_digest: null,
+      run_id: runId,
+      verdict: 'FAILED' as const,
+      action: 'allow' as const,
+      enforced: false,
+      remediation_round: 0,
+      failure_signature: null,
+      decision: null,
+    };
+    store.insertCompletionRequest({
+      ...base,
+      id: 'gcr_latest_1',
+      idempotency_key: 'sha256:latest-1',
+      created_at: '2026-01-01T00:00:00Z',
+    });
+    store.insertCompletionRequest({
+      ...base,
+      id: 'gcr_latest_2',
+      idempotency_key: 'sha256:latest-2',
+      created_at: '2026-01-02T00:00:00Z',
+    });
+    const reviewed = store.reviewCompletionRequest({
+      completion_request_id: 'crq-review-latest',
+      result: 'incorrect',
+      reviewer: 'human reviewer',
+      notes: 'latest only',
+    });
+    assert.equal(reviewed.id, 'gcr_latest_2');
+    assert.equal(reviewed.review_result, 'incorrect');
+    const records = store.listCompletionRequestsByExternalId('crq-review-latest');
+    assert.equal(records.length, 2);
+    assert.equal(records[0]?.review_result, 'pending');
+    assert.equal(records[1]?.review_result, 'incorrect');
+    assert.equal(store.getCompletionRequest('gcr_latest_1')?.review_result, 'pending');
+    assert.equal(store.listCompletionRequestsByRun().get(runId)?.id, 'gcr_latest_2');
+    assert.equal(store.listVerdicts().get(runId)?.verdict, 'UNKNOWN');
   } finally {
     store.close();
   }

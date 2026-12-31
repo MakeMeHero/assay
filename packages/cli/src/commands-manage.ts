@@ -21,7 +21,9 @@ import {
   findProjectPack,
   hermesHomePath,
   hookHostAdapterConfigPath,
+  hostHookState,
   isHookHostId,
+  readAdapterWorkspace,
 } from './hosts.js';
 import { codexHooksFile } from '@assay/adapter-codex';
 import { cursorHooksFile } from '@assay/adapter-cursor';
@@ -37,7 +39,7 @@ export function verdictExit(verdict: VerdictState): number {
 export async function commandInit(cwd: string): Promise<number> {
   const config = writeDefaultConfig(cwd);
   process.stdout.write(`Initialized Assay project.\n${describeConfig(config)}\n`);
-  process.stdout.write('\nNext:\n  assay start                          # compile, freeze, smoke-run and install the Claude Code hook\n  assay status\n  assay manual\n');
+  process.stdout.write('\nNext:\n  assay start                          # compile, freeze, smoke-run and install host hooks, skill and MCP\n  assay status\n  assay manual\n');
   return 0;
 }
 
@@ -153,21 +155,24 @@ export async function commandJudgeDoctor(cwd: string, json = false): Promise<num
   }
   const judge = config.judge;
   if (!judge) {
+    // No judge block is the default, valid setup: answer verification uses the
+    // host's same-model fresh-conversation judge. This is informational, not an error.
     out(
-      'Assay doctor --judge\n  judge: not configured (answer verification uses the same-model fresh-conversation host judge; add a "judge" block to assay.config.json for server-side isolated judging)\n',
+      'Assay doctor --judge\n  judge: not configured — using the same-model fresh-conversation host judge (valid default); add a "judge" block to assay.config.json for server-side isolated judging\n',
     );
     if (json) {
       process.stdout.write(
         `${JSON.stringify({
           ...protocolEnvelope(),
           cli_version: cliPackageVersion(),
-          ok: false,
+          ok: true,
           configured: false,
-          exit_code: 3,
+          mode: 'host_judge',
+          exit_code: 0,
         })}\n`,
       );
     }
-    return 3;
+    return 0;
   }
   const key = resolveJudgeApiKey(judge);
   const probe = await probeJudge(judge);
@@ -324,12 +329,7 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
     });
   }
   if (hostId === 'claude-code') {
-    let claudeHooks = false;
-    try {
-      claudeHooks = readFileSync(path.join(projectRoot, '.claude', 'settings.json'), 'utf8').includes('hook claude');
-    } catch {
-      // missing settings
-    }
+    const claudeHooks = hostHookState('claude-code', projectRoot).configured;
     checks.push({
       label: 'claude_hooks',
       ok: claudeHooks,
@@ -469,17 +469,6 @@ function hostReadinessChecks(cwd: string, hostId: string): ReadinessCheck[] {
   return checks;
 }
 
-async function claudeProjectHookConfigured(projectRoot: string): Promise<boolean> {
-  if (!existsSync(path.join(projectRoot, '.assay', 'claude-code.json'))) return false;
-  const settings = path.join(projectRoot, '.claude', 'settings.json');
-  if (!existsSync(settings)) return false;
-  try {
-    return readFileSync(settings, 'utf8').includes('hook claude');
-  } catch {
-    return false;
-  }
-}
-
 /**
  * `assay doctor --host <name>` prints the capability matrix measured on this
  * machine. Unverified hosts keep 待核实 in the capability cells and are never
@@ -499,7 +488,12 @@ async function commandHostDoctor(cwd: string, hostName: string, json = false): P
     range && probe.version && probe.version !== 'builtin'
       ? isHostVersionSupported(probe.version, range)
       : null;
-  const projectHook = entry.host === 'claude-code' ? await claudeProjectHookConfigured(cwd) : null;
+  const hookCapableHost =
+    entry.host === 'claude-code' ||
+    isHookHostId(entry.host) ||
+    entry.host === 'hermes' ||
+    entry.host === 'deepseek-harness';
+  const projectHook = hookCapableHost ? hostHookState(entry.host, cwd).configured : null;
   const surfaces: Array<{ id: string; installed: boolean; version: string | null; error: string | null }> = [];
   const probeError = probe.error
     ? String(probe.error).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200)
@@ -563,25 +557,29 @@ async function commandHostDoctor(cwd: string, hostName: string, json = false): P
   );
   out(`\n  note:         ${entry.note}\n`);
 
+  // An unreleased host is an informational status: once the host itself is
+  // installed and within its declared range, local use is not a tool error.
+  // Only missing/incompatible hosts (or an unknown version with a range) fail.
   let resultCode = 'ok';
   let resultMessage = 'ok';
   let exitCode = 0;
-  if (entry.status !== 'released') {
-    resultCode = 'unreleased';
-    resultMessage = '未发布：能力未实机核实，不进入发布承诺';
-    exitCode = 3;
-  } else if (!probe.installed) {
+  const unreleasedNote = entry.status !== 'released' ? '（未发布：能力未实机核实）' : '';
+  if (!probe.installed) {
     resultCode = 'host-not-installed';
-    resultMessage = '不可用：宿主未安装';
+    resultMessage = `不可用：宿主未安装${unreleasedNote}`;
     exitCode = 3;
   } else if (range && probe.version === null) {
     resultCode = 'version-unknown';
-    resultMessage = '版本未知：无法确认宿主在声明范围内，不视为已核实';
+    resultMessage = `版本未知：无法确认宿主在声明范围内，不视为已核实${unreleasedNote}`;
     exitCode = 3;
   } else if (withinRange === false) {
     resultCode = 'version-refused';
     resultMessage = `拒绝加载：版本 ${probe.version ?? '<unknown>'} 超出声明范围，请升级 Assay 适配器或宿主`;
     exitCode = 3;
+  } else if (entry.status !== 'released') {
+    resultCode = 'unreleased';
+    resultMessage = '未发布：宿主已安装，但能力未实机核实，不进入发布承诺（信息提示，不影响本地使用）';
+    exitCode = 0;
   }
   out(`  result:       ${resultMessage}\n`);
   if (json) {
@@ -789,10 +787,13 @@ export async function commandPackCompile(cwd: string, parsed: ParsedArgs): Promi
 }
 
 export async function commandPackRun(cwd: string, parsed: ParsedArgs): Promise<number> {
-  const packArgument = requireFlag(parsed, 'pack');
-  const workspaceArgument = requireFlag(parsed, 'workspace');
-  const packPath = path.resolve(cwd, packArgument);
+  const packArgument = parsed.flags.get('pack');
   const config = loadConfig(cwd);
+  const packPath = packArgument ? path.resolve(cwd, packArgument) : findProjectPack(config.directory);
+  if (!packPath) {
+    throw new UsageError('no Pack found in this project; pass --pack <pack.yaml> or run "assay start" first');
+  }
+  const workspaceArgument = parsed.flags.get('workspace') ?? readAdapterWorkspace(config.directory) ?? '.';
   const workspace = await resolveWorkspace(workspaceArgument, cwd, config.workspaceRoots);
   const store = new Store(config.database);
 

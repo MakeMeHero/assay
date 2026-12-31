@@ -932,7 +932,7 @@ export async function installDeepSeekHarnessPlugin(options: {
     repo_id: options.repoId ?? 'default',
     timeout_seconds: 120,
     answer_verify: true,
-    answer_verify_timeout_seconds: 20,
+    answer_verify_timeout_seconds: 60,
   };
   if (invocation.command === 'node') {
     config.node = 'node';
@@ -984,16 +984,121 @@ export async function installDeepSeekHarnessPlugin(options: {
   };
 }
 
+export const HOST_ADAPTER_FILES: ReadonlyArray<{ host: string; file: string }> = [
+  { host: 'claude-code', file: 'claude-code.json' },
+  { host: 'hermes', file: 'hermes.json' },
+  { host: 'deepseek-harness', file: 'deepseek-harness.json' },
+  { host: 'qoder-cn', file: 'qoder-cn.json' },
+  { host: 'cursor', file: 'cursor.json' },
+  { host: 'codex', file: 'codex.json' },
+  { host: 'workbuddy', file: 'workbuddy.json' },
+];
+
+export interface HostAdapterObservation {
+  host: string;
+  pack: string | null;
+  mode: string | null;
+  workspace: string | null;
+  hookConfigured: boolean;
+  hookFile: string | null;
+}
+
+function fileContainsText(file: string, needle: string): boolean {
+  try {
+    return readFileSync(file, 'utf8').includes(needle);
+  } catch {
+    return false;
+  }
+}
+
+/** Shared host hook detection used by `assay status` and `assay doctor --host`. */
+export function hostHookState(host: string, projectRoot: string): { configured: boolean; file: string | null } {
+  const home = os.homedir();
+  if (host === 'claude-code') {
+    const file = path.join(projectRoot, '.claude', 'settings.json');
+    return { configured: fileContainsText(file, 'hook claude'), file };
+  }
+  if (host === 'qoder-cn') {
+    const candidates = [
+      path.join(projectRoot, '.qoder', 'settings.json'),
+      path.join(home, '.qoder-cn', 'settings.json'),
+    ];
+    const found = candidates.find((file) => fileContainsText(file, 'hook qoder-cn')) ?? null;
+    return { configured: found !== null, file: found ?? candidates[0] ?? null };
+  }
+  if (host === 'cursor') {
+    const candidates = [
+      path.join(projectRoot, '.cursor', 'hooks.json'),
+      path.join(home, '.cursor', 'hooks.json'),
+    ];
+    const found = candidates.find((file) => fileContainsText(file, 'hook cursor stop')) ?? null;
+    return { configured: found !== null, file: found ?? candidates[0] ?? null };
+  }
+  if (host === 'codex') {
+    const file = path.join(home, '.codex', 'hooks.json');
+    return { configured: fileContainsText(file, 'hook codex Stop'), file };
+  }
+  if (host === 'workbuddy') {
+    const file = path.join(home, '.workbuddy', 'settings.json');
+    return { configured: fileContainsText(file, 'hook workbuddy'), file };
+  }
+  if (host === 'hermes') {
+    const file = path.join(hermesHomePath(), 'plugins', 'assay', 'plugin.yaml');
+    return { configured: existsSync(file), file };
+  }
+  if (host === 'deepseek-harness') {
+    const file = path.join(projectRoot, '.assay', 'deepseek-harness.patch.yml');
+    return { configured: fileContainsText(file, 'assay-deepseek-harness'), file };
+  }
+  return { configured: false, file: null };
+}
+
+export function readHostAdapterObservations(projectRoot: string): HostAdapterObservation[] {
+  const adapters: HostAdapterObservation[] = [];
+  for (const spec of HOST_ADAPTER_FILES) {
+    const file = path.join(projectRoot, '.assay', spec.file);
+    if (!existsSync(file)) continue;
+    let info: { pack: string | null; mode: string | null; workspace: string | null } = {
+      pack: null,
+      mode: null,
+      workspace: null,
+    };
+    try {
+      const document = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      info = {
+        pack: typeof document.pack === 'string' ? document.pack : null,
+        mode: typeof document.mode === 'string' ? document.mode : null,
+        workspace: typeof document.workspace === 'string' ? document.workspace : null,
+      };
+    } catch {
+      // An unreadable adapter is still reported so the user can repair it.
+    }
+    const hook = hostHookState(spec.host, projectRoot);
+    adapters.push({ host: spec.host, ...info, hookConfigured: hook.configured, hookFile: hook.file });
+  }
+  return adapters;
+}
+
+/** Workspace configured by any installed host adapter, relative to the project root. */
+export function readAdapterWorkspace(projectRoot: string): string | null {
+  for (const adapter of readHostAdapterObservations(projectRoot)) {
+    if (adapter.workspace && adapter.workspace.trim().length > 0) return adapter.workspace;
+  }
+  return null;
+}
+
 export function findProjectPack(projectRoot: string, preferred?: string | null): string | null {
   const candidates: string[] = [];
   if (preferred) candidates.push(preferred);
-  try {
-    const adapter = JSON.parse(readFileSync(path.join(projectRoot, '.assay', 'claude-code.json'), 'utf8')) as {
-      pack?: unknown;
-    };
-    if (typeof adapter.pack === 'string' && adapter.pack.length > 0) candidates.push(adapter.pack);
-  } catch {
-    // no adapter config
+  for (const spec of HOST_ADAPTER_FILES) {
+    try {
+      const adapter = JSON.parse(readFileSync(path.join(projectRoot, '.assay', spec.file), 'utf8')) as {
+        pack?: unknown;
+      };
+      if (typeof adapter.pack === 'string' && adapter.pack.length > 0) candidates.push(adapter.pack);
+    } catch {
+      // no adapter config
+    }
   }
   candidates.push('pack.yaml', 'pack.yml');
   for (const candidate of candidates) {

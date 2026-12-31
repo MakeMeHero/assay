@@ -8,6 +8,7 @@ import {
   FingerprintError,
   computePackEnvironmentDigest,
   computeWorkspaceFingerprint,
+  createFingerprintDigestCache,
   packFingerprintScope,
 } from '../src/index.js';
 
@@ -96,6 +97,24 @@ test('same-size content change with restored mtime still changes the fingerprint
   await utimes(file, before.atime, before.mtime);
   const second = await computeWorkspaceFingerprint(options(root, target));
   assert.notEqual(second.fingerprint, first.fingerprint);
+});
+
+test('digest cache reuses unchanged files but still detects same-size edits with restored mtime', async (t) => {
+  const { root, workspace: target } = await workspace(t);
+  await mkdir(path.join(target, 'src'), { recursive: true });
+  const file = path.join(target, 'src', 'a.js');
+  await writeFile(file, 'aaaa');
+  const cache = createFingerprintDigestCache();
+  const first = await computeWorkspaceFingerprint({ ...options(root, target), digestCache: cache });
+  assert.equal(cache.size, 1);
+  const again = await computeWorkspaceFingerprint({ ...options(root, target), digestCache: cache });
+  assert.equal(again.fingerprint, first.fingerprint);
+
+  const before = await stat(file);
+  await writeFile(file, 'bbbb');
+  await utimes(file, before.atime, before.mtime);
+  const changed = await computeWorkspaceFingerprint({ ...options(root, target), digestCache: cache });
+  assert.notEqual(changed.fingerprint, first.fingerprint);
 });
 
 test('built-in ignores and configured excludes do not contribute to the fingerprint', async (t) => {

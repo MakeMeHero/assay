@@ -18,11 +18,15 @@ test('migration 8 creates the turn_verifications ledger table', () => {
     const migration = store.db
       .prepare('SELECT MAX(version) AS version FROM schema_migrations')
       .get() as { version: number };
-    assert.equal(migration.version, 9);
+    assert.equal(migration.version, 10);
     const table = store.db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'turn_verifications'")
       .get() as { name: string } | undefined;
     assert.equal(table?.name, 'turn_verifications');
+    const runIndexes = store.db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'runs'")
+      .all() as Array<{ name: string }>;
+    assert.ok(runIndexes.map((row) => row.name).includes('idx_runs_started_at'));
     const indexes = store.db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'turn_verifications'")
       .all() as Array<{ name: string }>;

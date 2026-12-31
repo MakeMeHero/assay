@@ -245,6 +245,69 @@ test('the project test runner decides how suites are executed', async (t) => {
   assert.ok(profile.args.includes('--json'));
   assert.equal(profile.report.format, 'json');
   assert.ok(!profile.args.includes('--test'));
+  // Dynamic discovery: no frozen file list, excluded dirs/specs handled via ignore patterns.
+  assert.ok(profile.args.some((arg) => arg.startsWith('--testPathIgnorePatterns') || arg.includes('maintainer-tests')));
+  assert.ok(!profile.args.includes('src/sum.test.js'), 'jest profile must rediscover tests instead of freezing files');
+});
+
+test('project tests are discovered in arbitrary directories and included in the fingerprint', async (t) => {
+  const root = await workspace(t);
+  await writeBase(root);
+  await mkdir(path.join(root, 'app'), { recursive: true });
+  await writeFile(path.join(root, 'app', 'page.test.js'), "import test from 'node:test';\n", 'utf8');
+  const result = compilePackTemplate({
+    task_id: 'arbitrary-dir',
+    goal: '任意目录下的测试都要被发现',
+    goal_revision: 1,
+    workspace: root,
+  });
+  assert.ok(result.pack);
+  assert.ok(result.coverage.test_files.includes('app/page.test.js'));
+  const profile = result.pack.providers.test?.profiles['project-tests'];
+  assert.ok(profile?.args.includes('app/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}'));
+  assert.ok(result.pack.fingerprint?.include.includes('app/**'));
+});
+
+test('vitest and mocha profiles discover tests dynamically with exclusions', async (t) => {
+  for (const runner of ['vitest', 'mocha'] as const) {
+    const root = await workspace(t);
+    await writeBase(root);
+    await mkdir(path.join(root, 'maintainer-tests'), { recursive: true });
+    await mkdir(path.join(root, 'src'), { recursive: true });
+    await writeFile(
+      path.join(root, 'package.json'),
+      JSON.stringify({ name: `${runner}-app`, devDependencies: { [runner]: '^1.0.0' } }),
+      'utf8',
+    );
+    const entry = runner === 'vitest' ? 'node_modules/vitest/vitest.mjs' : 'node_modules/mocha/bin/mocha.js';
+    await mkdir(path.join(root, path.dirname(entry)), { recursive: true });
+    await writeFile(path.join(root, entry), '// runner\n', 'utf8');
+    await writeFile(path.join(root, 'src', 'unit.test.ts'), 'test\n', 'utf8');
+    await writeFile(path.join(root, 'maintainer-tests', 'acceptance.test.js'), 'test\n', 'utf8');
+    await writeFile(path.join(root, 'src', 'browser.e2e.spec.ts'), "import { test } from '@playwright/test';\n", 'utf8');
+    const result = compilePackTemplate({
+      task_id: `${runner}-dynamic`,
+      goal: '动态发现项目测试',
+      goal_revision: 1,
+      workspace: root,
+    });
+    assert.ok(result.pack, `${runner}: ${result.issues.map((issue) => issue.message).join('; ')}`);
+    const profile = result.pack.providers.test?.profiles['project-tests'];
+    assert.ok(profile);
+    assert.ok(profile.args[0] === path.join(root, entry));
+    assert.ok(!profile.args.includes('src/unit.test.ts'), `${runner} must not freeze the file list`);
+    if (runner === 'vitest') {
+      assert.ok(profile.args.some((arg) => arg.startsWith('--exclude=') && arg.includes('maintainer-tests')));
+      assert.ok(profile.args.some((arg) => arg.startsWith('--exclude=') && arg.includes('node_modules')));
+    } else {
+      const ignoreIndex = profile.args.indexOf('--ignore');
+      assert.ok(ignoreIndex >= 0);
+      assert.ok(profile.args.includes('maintainer-tests/**'));
+      assert.ok(profile.args.includes('dist/**'));
+      assert.ok(profile.args.includes('coverage/**'));
+      assert.ok(profile.args.some((arg) => arg.includes('**/*.{test,spec}')));
+    }
+  }
 });
 
 test('browser specs are reported as unverifiable instead of being run under node --test', async (t) => {
