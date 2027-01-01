@@ -421,6 +421,107 @@ test('answer footer summarizes long points into complete sentences without ellip
   }
 });
 
+test('answer footer summarizes text that opens with file paths instead of a placeholder', () => {
+  const footer = buildAnswerFooter({
+    verdict: 'UNKNOWN',
+    question:
+      'D:\\Study\\Assay   D:\\Study\\dsh-assay  我这个项目是否是一个完整的项目，可以帮助用户去校验AI输出的是否符合用户问题的标准',
+    answer:
+      'D:\\Study\\Assay\\packages\\gate\\src\\answer.ts 定义了回复验证的两项必过检查，其中引用检查是确定性的，语义检查依赖评审。',
+    checks: [],
+    missing: [],
+  });
+  assert.match(footer, /\| 判定依据 \| 1\. 问题：我这个项目是否是一个完整的项目。 \|/);
+  assert.match(
+    footer,
+    /\|  \| 2\. 回复：定义了回复验证的两项必过检查，其中引用检查是确定性的，语义检查依赖评审。 \|/,
+  );
+  assert.doesNotMatch(footer, /已概括用户本轮问题|已概括本轮回复内容|…|\.\.\./);
+});
+
+test('answer gate binds explicit acceptance criteria into the judge request and the evidence digest', async (t) => {
+  const project = await answerSetup(t, false);
+  const baseInput = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '用户列表是什么接口',
+    answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+    store: project.store,
+    now: () => '2026-12-15T00:00:00.000Z',
+  };
+  const plain = await runAnswerGate(baseInput);
+  const withCriteria = await runAnswerGate({
+    ...baseInput,
+    criteria: [' 必须说明分页默认值 ', '', '必须说明分页默认值'],
+  });
+  if (plain.status !== 'JUDGE_REQUIRED' || withCriteria.status !== 'JUDGE_REQUIRED') {
+    throw new Error('expected JUDGE_REQUIRED');
+  }
+  assert.match(withCriteria.judge_request.user_prompt, /\[Acceptance criteria\][^\n]*\n1\. 必须说明分页默认值$/m);
+  assert.match(withCriteria.judge_request.system_prompt, /Acceptance criteria: the user listed explicit points/);
+  assert.doesNotMatch(plain.judge_request.user_prompt, /\[Acceptance criteria\]/);
+  assert.notEqual(withCriteria.judge_request.evidence_digest, plain.judge_request.evidence_digest);
+  assert.notEqual(withCriteria.completion_request_id, plain.completion_request_id);
+
+  // A judgment issued for the criteria-less request must not close the criteria-bound one.
+  const mixed = await runAnswerGate({
+    ...baseInput,
+    criteria: ['必须说明分页默认值'],
+    judgment: { result: 'PASS', reason: 'x', evidence_refs: ['E1'], evidence_digest: plain.judge_request.evidence_digest },
+  });
+  if (mixed.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(mixed.verdict.verdict, 'UNKNOWN');
+  assert.match(mixed.footer_markdown, /4\. 语义：无法确认：工作区证据已变化或未绑定。/);
+
+  const closed = await runAnswerGate({
+    ...baseInput,
+    criteria: ['必须说明分页默认值'],
+    judgment: {
+      result: 'FAIL',
+      reason: '验收点 1 未满足：没有说明分页默认值',
+      evidence_refs: [],
+      evidence_digest: withCriteria.judge_request.evidence_digest,
+    },
+  });
+  if (closed.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(closed.verdict.verdict, 'FAILED');
+  assert.match(closed.footer_markdown, /\|  \| 4\. 语义：未通过，验收点 1 未满足：没有说明分页默认值。 \|/);
+});
+
+test('answer gate tells the host when a reply cites nothing, so PASS is structurally impossible', async (t) => {
+  const project = await answerSetup(t, false);
+  const baseInput = {
+    config: project.config,
+    workspace: project.workspace,
+    question: '默认端口是多少',
+    answer: '限流是保护服务免受过多请求的常见手段。',
+    store: project.store,
+    now: () => '2026-12-15T00:00:00.000Z',
+  };
+  const pending = await runAnswerGate(baseInput);
+  if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
+  assert.deepEqual(pending.judge_request.allowed_refs, []);
+  assert.match(pending.next, /No workspace evidence snippets were collected from this reply, so the judge cannot return PASS/);
+
+  // A judge that returns PASS anyway is downgraded, and the footer names the real cause instead of blaming the judge.
+  const overruled = await runAnswerGate({
+    ...baseInput,
+    judgment: { result: 'PASS', reason: 'looks fine', evidence_refs: [], evidence_digest: pending.judge_request.evidence_digest },
+  });
+  if (overruled.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(overruled.verdict.verdict, 'UNKNOWN');
+  assert.match(overruled.footer_markdown, /\|  \| 4\. 语义：无法确认：回复未引用可核对的工作区内容。 \|/);
+
+  // The same evidence-free reply can still be judged FAILED for not addressing the question, so the judge call is not wasted.
+  const unaddressed = await runAnswerGate({
+    ...baseInput,
+    judgment: { result: 'FAIL', reason: '未回答：默认端口是多少', evidence_refs: [], evidence_digest: pending.judge_request.evidence_digest },
+  });
+  if (unaddressed.status !== 'FINAL') throw new Error('expected FINAL');
+  assert.equal(unaddressed.verdict.verdict, 'FAILED');
+  assert.match(unaddressed.footer_markdown, /\|  \| 4\. 语义：未通过，未回答：默认端口是多少。 \|/);
+});
+
 test('answer gate fails when cited lines or routes are absent from the workspace', async (t) => {
   const project = await answerSetup(t, true);
   const previous = process.env.ASSAY_TEST_JUDGE_KEY;
@@ -463,7 +564,7 @@ test('answer gate returns JUDGE_REQUIRED without a judge and completes with a fr
   const pending = await runAnswerGate(baseInput);
   if (pending.status !== 'JUDGE_REQUIRED') throw new Error('expected JUDGE_REQUIRED');
   assert.ok(pending.completion_request_id.startsWith('crq_'));
-  assert.equal(pending.judge_request.prompt_version, 'answer-judge-v2');
+  assert.equal(pending.judge_request.prompt_version, 'answer-judge-v3');
   assert.deepEqual(pending.judge_request.allowed_refs, ['E1']);
   assert.match(pending.judge_request.system_prompt, /independent reply reviewer/);
   assert.match(pending.judge_request.user_prompt, /用户列表是什么接口/);

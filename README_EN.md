@@ -234,10 +234,12 @@ npx -y @makemehero008/assay start --host claude-code --goal "what counts as done
 
 One command runs `init → compile Pack → lint → freeze → smoke run` and writes Claude Code's skill, MCP config and hooks (plus the pre-push hook in a Git repository).
 
+> 📁 `.claude/settings.json` is generated per machine with local CLI paths and is not tracked; after cloning, run the command above to generate your own.
+
 **2. Restart Claude Code to activate**
 
 - The Stop hook verifies automatically when Claude claims completion: `PASS` releases; under `enforce`, `FAILED` returns only the missing conditions for the same session to fix; `UNKNOWN` goes to a human (default `audit` records without blocking).
-- The skill asks the agent to call `assay_answer_verify` before every reply to check that the reply satisfies the question (read-only Q&A included). **No API key is required by default**: a two-step flow asks the same model in a fresh isolated conversation to judge, then submits `judgment` to get the verdict, and the final reply ends with the fixed 2-column verification table (one row per basis point; the only verification table in the reply). Optionally configure a server-side `judge` in `assay.config.json` (API key in `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`) for isolated/independent model judging.
+- The skill asks the agent to call `assay_answer_verify` before every reply to check that the reply satisfies the question (read-only Q&A included). **No API key is required by default**: a two-step flow asks the same model in a fresh isolated conversation to judge, then submits `judgment` to get the verdict, and the final reply ends with the fixed 2-column verification table (one row per basis point; the only verification table in the reply). Optionally configure a server-side `judge` in `assay.config.json` (API key in `ASSAY_JUDGE_API_KEY` or `~/.assay/judge.secret.json`) for isolated/independent model judging. The judge first checks that the reply addresses every part of the question (unaddressed part → `FAILED`), then whether its claims are backed by workspace evidence; requirements the user explicitly stated for the reply can be passed as optional `criteria` (per request, or as standing `answer_criteria` in `assay.config.json`) and are checked point by point, with unmet points reported as "验收点 N 未满足" in the footer. `PASS` is only issued for replies that cite workspace files or routes: a reply that cites nothing checkable can get at most `FAILED` (part of the question or a criterion unaddressed) or `UNKNOWN`, and the footer then says the reply cites no checkable workspace content.
 
 **3. Check status and run a manual verification**
 
@@ -316,6 +318,7 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | To learn about | Read |
 |---|---|
 | 📖 Illustrated onboarding and FAQ | [HTML manual](符验使用手册.html) |
+| 🗒️ What changed in each release | [Changelog](CHANGELOG.md) (Chinese) |
 | 🧭 Product overview and stage status | [Product vision](符验产品形态.html) |
 | 🗺️ Roadmap, terminology and stage-exit rules | [Staged implementation baseline](doc/README.md) |
 | 📐 Pack specification 1.0.0-rc.1 | [P7 Pack specification](doc/P7_Pack规范_v1.0.md) |

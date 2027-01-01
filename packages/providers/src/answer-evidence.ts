@@ -47,6 +47,31 @@ export interface AnswerEvidenceResult {
   snippets_truncated: boolean;
 }
 
+export const ANSWER_CRITERIA_LIMITS = { maxItems: 20, maxChars: 300 } as const;
+
+/**
+ * Normalizes user-supplied acceptance points: trims, drops blanks, de-duplicates
+ * while preserving order. Returns undefined when nothing usable remains.
+ */
+export function normalizeAnswerCriteria(raw: unknown): string[] | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!Array.isArray(raw)) throw new TypeError('criteria must be an array of non-empty strings');
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') throw new TypeError('criteria must be an array of non-empty strings');
+    const text = item.trim();
+    if (text.length === 0) continue;
+    if (text.length > ANSWER_CRITERIA_LIMITS.maxChars) {
+      throw new TypeError(`each criterion must be at most ${ANSWER_CRITERIA_LIMITS.maxChars} characters`);
+    }
+    if (!out.includes(text)) out.push(text);
+  }
+  if (out.length > ANSWER_CRITERIA_LIMITS.maxItems) {
+    throw new TypeError(`criteria must contain at most ${ANSWER_CRITERIA_LIMITS.maxItems} items`);
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 export function answerEvidenceDigest(
   payload: AnswerVerificationPayload,
   evidence: AnswerEvidenceResult,
@@ -57,6 +82,7 @@ export function answerEvidenceDigest(
     question: payload.question,
     answer: payload.answer,
     context: payload.context ?? null,
+    ...(payload.criteria && payload.criteria.length > 0 ? { criteria: payload.criteria } : {}),
     evidence,
   });
 }

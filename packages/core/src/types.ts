@@ -59,6 +59,8 @@ export interface AnswerVerificationPayload {
   question: string;
   answer: string;
   context?: string;
+  /** Explicit acceptance points (in the user's words) the reply must satisfy in addition to answering the question. */
+  criteria?: string[];
 }
 
 export interface AnswerJudgment {

@@ -721,6 +721,8 @@ export interface AnswerVerifyRequest {
   question: string;
   answer: string;
   completionRequestId: string;
+  /** Explicit acceptance points the reply must satisfy; relayed unchanged on both protocol steps. */
+  criteria?: string[];
 }
 
 export interface AnswerJudgeProvider {
@@ -759,6 +761,7 @@ export async function verifyAnswerWithBridge(
     question: request.question,
     answer: request.answer,
     completion_request_id: request.completionRequestId,
+    ...(request.criteria && request.criteria.length > 0 ? { criteria: request.criteria } : {}),
   };
   const args = [
     'answer',

@@ -315,6 +315,73 @@ test('parseJudgeOutput and runJudgeRoundTrip validate JSON judgments and retry o
   );
 });
 
+test('verifyAnswerWithBridge relays explicit criteria unchanged on both protocol steps', async (t: TestContext) => {
+  const dir = tempDir(t, 'assay-runtime-criteria-');
+  const callsFile = path.join(dir, 'calls.jsonl');
+  const cli = writeFakeCli(
+    dir,
+    `${READ_STDIN}
+import { appendFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+const parsedInput = input.trim().length > 0 ? JSON.parse(input) : {};
+appendFileSync(${JSON.stringify(callsFile)}, JSON.stringify({ args, input: parsedInput }) + '\\n');
+if (args[0] === 'answer') {
+  if (parsedInput.judgment) {
+    process.stdout.write(JSON.stringify({
+      protocol_version: '1.0',
+      status: 'FINAL',
+      verdict: 'PASS',
+      run_id: 'run_answer_criteria',
+      decision: { verdict: 'PASS', feedback: { summary: 'ok', missing_conditions: [] } },
+    }) + '\\n');
+    process.exit(0);
+  }
+  process.stdout.write(JSON.stringify({
+    protocol_version: '1.0',
+    status: 'JUDGE_REQUIRED',
+    verdict: 'UNKNOWN',
+    run_id: 'run_answer_pending',
+    judge_request: {
+      prompt_version: 'answer-judge-v3',
+      system_prompt: 'review system',
+      user_prompt: 'review user',
+      evidence_digest: 'sha256:test',
+      allowed_refs: ['E1'],
+    },
+  }) + '\\n');
+  process.exit(2);
+}
+`,
+  );
+  const judge = { model: 'deepseek/deepseek-chat', callModel: async () => JSON.stringify({ result: 'PASS', reason: 'ok', evidence_refs: ['E1'] }) };
+  const criteria = ['必须给出结论', '不超过三点'];
+  const result = await verifyAnswerWithBridge({
+    cli,
+    request: { question: 'q', answer: 'a', completionRequestId: 'crq_criteria', criteria },
+    cwd: dir,
+    resolveJudge: () => judge,
+  });
+  assert.equal(result.status, 'final');
+  const relayed = (): Array<{ input: Record<string, unknown> }> =>
+    readFileSync(callsFile, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { input: Record<string, unknown> });
+  const withCriteria = relayed();
+  assert.equal(withCriteria.length, 2);
+  assert.deepEqual(withCriteria[0]?.input.criteria, criteria);
+  assert.deepEqual(withCriteria[1]?.input.criteria, criteria);
+  assert.ok(withCriteria[1]?.input.judgment);
+
+  const plain = await verifyAnswerWithBridge({
+    cli,
+    request: { question: 'q', answer: 'a', completionRequestId: 'crq_plain' },
+    cwd: dir,
+  });
+  assert.equal(plain.status, 'judge_required');
+  assert.equal('criteria' in relayed().at(-1)!.input, false);
+});
+
 test('verifyAnswerWithBridge relays the JUDGE_REQUIRED round-trip and fails closed on errors', async (t: TestContext) => {
   const dir = tempDir(t, 'assay-runtime-answer-');
   const callsFile = path.join(dir, 'calls.jsonl');

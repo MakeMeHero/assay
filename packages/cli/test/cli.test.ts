@@ -937,6 +937,73 @@ test('assay answer verify records read-only Q&A verdicts and requires a fresh-co
   assert.match(doctor.stdout, /key:\s+missing/);
 });
 
+test('assay answer verify accepts explicit criteria, merges standing config criteria and rejects invalid ones', async (t) => {
+  if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
+  const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-criteria-cli-'));
+  const project = path.join(root, 'project');
+  const home = path.join(root, 'home');
+  await mkdir(path.join(project, 'src'), { recursive: true });
+  await mkdir(home, { recursive: true });
+  t.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  await writeFile(path.join(project, 'src/users.ts'), "export const listUsersRoute = '/api/users';\n", 'utf8');
+  const writeConfig = (extra: Record<string, unknown>): Promise<void> =>
+    writeFile(
+      path.join(project, 'assay.config.json'),
+      `${JSON.stringify(
+        { spec_version: '0.1.0', database: '.assay/assay.db', evidence_dir: '../evidence', workspace_roots: ['.'], ...extra },
+        null,
+        2,
+      )}\n`,
+      'utf8',
+    );
+  await writeConfig({ answer_criteria: ['必须引用具体文件'] });
+  const invoke = (args: string[], input?: string): CliResult => {
+    const env = { ...process.env, HOME: home, USERPROFILE: home, ASSAY_CONFIG: '' };
+    delete env.ASSAY_JUDGE_API_KEY;
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: project,
+      encoding: 'utf8',
+      timeout: 120000,
+      input,
+      env,
+    });
+    return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+  };
+  const lastJson = (stdout: string): { status: string; judge_request?: { user_prompt: string } } =>
+    JSON.parse(stdout.trim().split(/\r?\n/).at(-1) as string) as ReturnType<typeof lastJson>;
+
+  // Standing config criteria come first, request criteria after them; blanks drop and duplicates collapse.
+  const pending = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({
+      question: '用户列表是什么接口',
+      answer: '接口是 GET /api/users，见 `src/users.ts:1`。',
+      criteria: [' 必须说明分页默认值 ', '必须引用具体文件'],
+    }),
+  );
+  assert.equal(pending.status, 2, `${pending.stdout}${pending.stderr}`);
+  const pendingJson = lastJson(pending.stdout);
+  assert.equal(pendingJson.status, 'JUDGE_REQUIRED');
+  assert.match(
+    pendingJson.judge_request?.user_prompt ?? '',
+    /\[Acceptance criteria\][^\n]*\n1\. 必须引用具体文件\n2\. 必须说明分页默认值\n/,
+  );
+
+  const invalid = invoke(
+    ['answer', 'verify', '--json'],
+    JSON.stringify({ question: 'q', answer: 'a', criteria: '必须引用具体文件' }),
+  );
+  assert.equal(invalid.status, 3, `${invalid.stdout}${invalid.stderr}`);
+  assert.match(`${invalid.stdout}${invalid.stderr}`, /"criteria" must be an array|criteria/);
+
+  await writeConfig({ answer_criteria: '必须引用具体文件' });
+  const brokenConfig = invoke(['answer', 'verify', '--json'], JSON.stringify({ question: 'q', answer: 'a' }));
+  assert.equal(brokenConfig.status, 3, `${brokenConfig.stdout}${brokenConfig.stderr}`);
+  assert.match(`${brokenConfig.stdout}${brokenConfig.stderr}`, /config\.answer_criteria/);
+});
+
 test('assay answer verify --check/--optional fails open outside an Assay project without writing', async (t) => {
   if (!existsSync(cli)) throw new Error(`CLI build missing: ${cli}; run npm run build first`);
   const root = await mkdtemp(path.join(os.tmpdir(), 'assay-answer-preflight-'));

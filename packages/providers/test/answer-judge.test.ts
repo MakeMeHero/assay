@@ -10,6 +10,7 @@ import {
   answerEvidenceDigest,
   buildJudgeMessages,
   collectAnswerEvidence,
+  normalizeAnswerCriteria,
   parseJudgeOutput,
   validateHostJudgment,
 } from '../src/index.js';
@@ -38,14 +39,66 @@ function makePack(): VerificationPack {
   };
 }
 
-test('judge prompt v2 allows UNKNOWN when evidence cannot observe the claims', () => {
-  assert.equal(DEFAULT_PROMPT_VERSION, 'answer-judge-v2');
+test('judge prompt v3 fails answers that leave part of the question unaddressed', () => {
+  assert.equal(DEFAULT_PROMPT_VERSION, 'answer-judge-v3');
   const messages = buildJudgeMessages({ question: 'q', answer: 'a' }, [], DEFAULT_PROMPT_VERSION);
   const system = messages[0]?.content ?? '';
   assert.match(system, /"result":"PASS"\|"FAIL"\|"UNKNOWN"/);
+  assert.match(system, /Step 1, responsiveness/);
+  assert.match(system, /answers only part of a compound question/);
+  assert.match(system, /return FAIL and start reason with a short "not answered" label/);
+  assert.match(system, /reaches the requested conclusion in a roundabout way is still responsive/);
+  assert.match(system, /FAIL when the answer is not responsive/);
   assert.match(system, /Do NOT return FAIL merely because evidence is insufficient/);
   assert.match(system, /UNKNOWN when the supplied evidence cannot observe/);
+  assert.match(system, new RegExp(`Rubric version: ${DEFAULT_PROMPT_VERSION.replaceAll('-', '\\-')}$`));
   assert.match(messages[1]?.content ?? '', /\(no workspace evidence snippets were collected\)/);
+});
+
+const EMPTY_EVIDENCE = {
+  snippets: [], citations: [], route_claims: [], symbols: [], missing_files: [], out_of_range_lines: [],
+  missing_routes: [], unverified_routes: [], proposed_paths: [], outside_workspace_files: [],
+  files_scanned: 0, scan_truncated: false, snippets_truncated: false,
+};
+
+test('normalizeAnswerCriteria trims, drops blanks and duplicates, and rejects invalid input', () => {
+  assert.equal(normalizeAnswerCriteria(undefined), undefined);
+  assert.deepEqual(normalizeAnswerCriteria(['  a ', '', 'a', 'b']), ['a', 'b']);
+  assert.equal(normalizeAnswerCriteria(['', '   ']), undefined);
+  assert.throws(() => normalizeAnswerCriteria('a'), /array of non-empty strings/);
+  assert.throws(() => normalizeAnswerCriteria(['a', 1]), /array of non-empty strings/);
+  assert.throws(() => normalizeAnswerCriteria(['x'.repeat(301)]), /at most 300 characters/);
+  assert.throws(
+    () => normalizeAnswerCriteria(Array.from({ length: 21 }, (_, i) => `c${i}`)),
+    /at most 20 items/,
+  );
+});
+
+test('judge prompt lists explicit acceptance criteria and binds them into the evidence digest', () => {
+  const plain = answerEvidenceDigest({ question: 'q', answer: 'a' }, EMPTY_EVIDENCE, DEFAULT_PROMPT_VERSION);
+  assert.equal(
+    answerEvidenceDigest({ question: 'q', answer: 'a', criteria: [] }, EMPTY_EVIDENCE, DEFAULT_PROMPT_VERSION),
+    plain,
+  );
+  assert.notEqual(
+    answerEvidenceDigest({ question: 'q', answer: 'a', criteria: ['必须给出结论'] }, EMPTY_EVIDENCE, DEFAULT_PROMPT_VERSION),
+    plain,
+  );
+
+  const messages = buildJudgeMessages(
+    { question: 'q', answer: 'a', criteria: ['必须给出结论', '不超过三点'] },
+    [],
+    DEFAULT_PROMPT_VERSION,
+  );
+  assert.match(messages[0]?.content ?? '', /Acceptance criteria: the user listed explicit points/);
+  assert.match(messages[0]?.content ?? '', /验收点 N 未满足/);
+  assert.match(
+    messages[1]?.content ?? '',
+    /\[Acceptance criteria\] \(every point must be satisfied by the candidate answer\)\n1\. 必须给出结论\n2\. 不超过三点\n\n\[Workspace evidence snippets\]/,
+  );
+  const without = buildJudgeMessages({ question: 'q', answer: 'a' }, [], DEFAULT_PROMPT_VERSION);
+  assert.doesNotMatch(without[0]?.content ?? '', /Acceptance criteria/);
+  assert.doesNotMatch(without[1]?.content ?? '', /Acceptance criteria/);
 });
 
 test('judge prompt adds a claim coverage section only when claims exist', () => {
@@ -87,6 +140,11 @@ test('parseJudgeOutput keeps PASS strict and FAIL ref-free', () => {
   assert.equal(pass.verdict?.result, 'PASS');
   const passNoRefs = parseJudgeOutput('{"result":"PASS","reason":"ok","evidence_refs":[]}', new Set(['E1']));
   assert.equal(passNoRefs.error, 'JUDGE_PASS_WITHOUT_EVIDENCE');
+  // No evidence collected at all: the cause is the reply, not the judge, whichever refs it names.
+  assert.equal(
+    parseJudgeOutput('{"result":"PASS","reason":"ok","evidence_refs":[]}', new Set()).error,
+    'JUDGE_PASS_WITHOUT_EVIDENCE: no workspace evidence snippets were provided',
+  );
   const fail = parseJudgeOutput(
     '{"result":"FAIL","reason":"E1 contradicts the answer","evidence_refs":["E1"]}',
     new Set(['E1']),

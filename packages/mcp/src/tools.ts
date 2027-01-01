@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/pro
 import path from 'node:path';
 import { computePackDigest, type AnswerJudgment } from '@assay/core';
 import { compilePackTemplate, compilePackWithDraft, type ModelDraft } from '@assay/compiler';
-import { isInside } from '@assay/providers';
+import { isInside, normalizeAnswerCriteria } from '@assay/providers';
 import { buildReportV1, renderReportV1 } from '@assay/runtime';
 import type { Store } from '@assay/storage';
 import type {
@@ -153,6 +153,13 @@ export const MCP_TOOLS: McpToolDefinition[] = [
             'Optional minimal prior context (for example the previous user question) only when this question cannot be understood alone. Never pass the full conversation history or internal reasoning.',
         },
         completion_request_id: { type: 'string' },
+        criteria: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: 20,
+          description:
+            'Optional explicit acceptance points the reply must satisfy, in the user\'s words (requirements the user stated for this reply or standing project rules). Every point must be met for PASS; pass the same list again with the judgment. Do not invent points the user did not ask for.',
+        },
         judgment: {
           type: 'object',
           description:
@@ -531,6 +538,12 @@ async function toolAnswerVerify(args: Record<string, unknown>, context: McpConte
   );
   const priorContext = optionalString(args, 'context');
   const completionRequestId = optionalString(args, 'completion_request_id');
+  let criteria: string[] | undefined;
+  try {
+    criteria = normalizeAnswerCriteria(args.criteria);
+  } catch (error) {
+    throw new McpToolError('INVALID_PARAMS', `criteria: ${(error as Error).message}`);
+  }
   const judgment = optionalJudgment(args);
   const runner = context.answerGateRunner ?? runAnswerGate;
   const result = await runner({
@@ -540,6 +553,7 @@ async function toolAnswerVerify(args: Record<string, unknown>, context: McpConte
     answer,
     ...(priorContext ? { context: priorContext } : {}),
     ...(completionRequestId ? { completionRequestId } : {}),
+    ...(criteria ? { criteria } : {}),
     ...(judgment ? { judgment } : {}),
     ...(context.store ? { store: context.store } : {}),
   });

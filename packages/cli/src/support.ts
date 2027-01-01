@@ -42,5 +42,8 @@ export function describeConfig(config: ResolvedConfig): string {
     `  database:     ${config.database}`,
     `  evidence_dir: ${config.evidenceDir}`,
     `  roots:        ${config.workspaceRoots.join(', ')}`,
+    ...(config.answerCriteria
+      ? [`  criteria:     ${config.answerCriteria.length} standing acceptance point(s) for answer verify`]
+      : []),
   ].join('\n');
 }

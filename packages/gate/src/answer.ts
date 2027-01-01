@@ -18,6 +18,7 @@ import {
   collectAnswerEvidence,
   detectAnswerClaimDomains,
   evaluateAnswerReferences,
+  normalizeAnswerCriteria,
   summarizeClaimDomains,
   withAnswerEvidenceCache,
 } from '@assay/providers';
@@ -136,6 +137,8 @@ export interface AnswerGateInput {
   workspace: string;
   question: string;
   answer: string;
+  /** Explicit acceptance points the reply must satisfy; bound into the evidence digest and shown to the judge. */
+  criteria?: string[];
   context?: string;
   completionRequestId?: string;
   judgment?: AnswerJudgment;
@@ -226,25 +229,51 @@ function pickCompletePrefix(parts: string[], budget: number): string {
   return stripPointEdges(selected.join(''));
 }
 
+const LEADING_ARTIFACT_PATTERN =
+  /^(?:[A-Za-z]:[\\/]|[A-Za-z][A-Za-z0-9+.-]*:\/\/|[\\/]|(?:[\w.@~-]+[\\/])+|@[\w.-]+$)/;
+
+/**
+ * Drops leading path / URL / @mention tokens so a question that opens with a
+ * file location can still be summarized by its first complete clause.
+ */
+function stripLeadingArtifacts(value: string): string {
+  let current = value.trim();
+  for (let guard = 0; guard < 8 && current.length > 0; guard += 1) {
+    const token = current.split(/\s+/)[0] ?? '';
+    if (!LEADING_ARTIFACT_PATTERN.test(token)) break;
+    current = current.slice(token.length).trimStart();
+  }
+  return current;
+}
+
+function pickCompletePoint(cleaned: string, label: string, budget: number, maxChars: number): string | undefined {
+  if (cleaned.length <= budget) {
+    const full = `${label}${cleaned}。`;
+    if (full.length >= POINT_MIN_CHARS) return full;
+  }
+  for (const separators of ['。！？；', '，、：']) {
+    const parts = splitCompleteSegments(cleaned, separators);
+    if (parts.length <= 1) continue;
+    const picked = pickCompletePrefix(parts, budget);
+    if (!picked) continue;
+    const candidate = `${label}${picked}。`;
+    if (candidate.length >= POINT_MIN_CHARS && candidate.length <= maxChars) return candidate;
+  }
+  return undefined;
+}
+
 function completePoint(prefix: string, body: string, maxChars: number, fallbackBody: string): string {
   const label = `${prefix}：`;
   const budget = maxChars - label.length - 1;
   const fallback = `${label}${stripPointEdges(fallbackBody)}。`;
   if (budget <= 0) return fallback.slice(0, maxChars);
   const cleaned = stripPointEdges(normalizeSummaryText(body));
-  if (cleaned) {
-    if (cleaned.length <= budget) {
-      const full = `${label}${cleaned}。`;
-      if (full.length >= POINT_MIN_CHARS) return full;
-    }
-    for (const separators of ['。！？；', '，、：']) {
-      const parts = splitCompleteSegments(cleaned, separators);
-      if (parts.length <= 1) continue;
-      const picked = pickCompletePrefix(parts, budget);
-      if (!picked) continue;
-      const candidate = `${label}${picked}。`;
-      if (candidate.length >= POINT_MIN_CHARS && candidate.length <= maxChars) return candidate;
-    }
+  const candidates = [cleaned, stripLeadingArtifacts(cleaned)].filter(
+    (item, index, all) => item.length > 0 && all.indexOf(item) === index,
+  );
+  for (const candidate of candidates) {
+    const point = pickCompletePoint(candidate, label, budget, maxChars);
+    if (point) return point;
   }
   return fallback;
 }
@@ -325,7 +354,12 @@ function describeSemanticPoint(actual: Result, reason: string): string {
     const code = separator >= 0 ? detail.slice(0, separator).trim() : detail;
     const remainder = separator >= 0 ? detail.slice(separator + 1).trim() : '';
     if (code === 'JUDGE_INVALID_EVIDENCE_REFS') return `无法确认：证据标签不存在（${remainder}）`;
-    if (code === 'JUDGE_PASS_WITHOUT_EVIDENCE') return '无法确认：评审称通过但缺证据引用';
+    if (code === 'JUDGE_PASS_WITHOUT_EVIDENCE') {
+      // Distinguish "the reply cited nothing" (PASS is structurally impossible) from "the judge skipped the refs it had".
+      return /no workspace evidence snippets/i.test(remainder)
+        ? '无法确认：回复未引用可核对的工作区内容'
+        : '无法确认：评审称通过但缺证据引用';
+    }
     if (code === 'JUDGE_INVALID_RESULT') return '无法确认：评审结果非法';
     return `无法确认：${JUDGE_ERROR_POINTS[code] ?? '评审输出无法使用'}`;
   }
@@ -516,7 +550,14 @@ async function prepareJudgeRequired(input: {
       output_format: `{"result":"PASS"|"FAIL"|"UNKNOWN","reason":"<concise justification>","evidence_refs":["E1"],"evidence_digest":"${evidenceDigest}"}`,
       references: input.references,
     },
-    next: 'Open a FRESH isolated conversation with the same model and pass only system_prompt and user_prompt; parse its JSON judgment including the exact evidence_digest, then call assay_answer_verify again with the same question/answer plus judgment. The judge may return UNKNOWN when the supplied evidence cannot cover the answer claims; submit it unchanged instead of forcing PASS/FAIL.',
+    next: [
+      'Open a FRESH isolated conversation with the same model and pass only system_prompt and user_prompt; parse its JSON judgment including the exact evidence_digest, then call assay_answer_verify again with the same question/answer plus judgment.',
+      'The judge may return UNKNOWN when the supplied evidence cannot cover the answer claims; submit it unchanged instead of forcing PASS/FAIL.',
+      // A reply that cites nothing yields no evidence, so PASS is impossible; say so instead of letting the host expect it.
+      ...(evidence.snippets.length === 0
+        ? ['No workspace evidence snippets were collected from this reply, so the judge cannot return PASS; it may still return FAIL when part of the question or a listed criterion is unaddressed, otherwise UNKNOWN.']
+        : []),
+    ].join(' '),
   };
 }
 
@@ -530,10 +571,12 @@ async function runAnswerGateUncached(input: AnswerGateInput): Promise<AnswerVeri
   if (question.length === 0) throw new Error('answer verification requires a non-empty question');
   if (answer.length === 0) throw new Error('answer verification requires a non-empty answer');
   const context = input.context?.trim();
+  const criteria = normalizeAnswerCriteria(input.criteria);
   const payload: AnswerVerificationPayload = {
     question,
     answer: input.answer,
     ...(context ? { context } : {}),
+    ...(criteria ? { criteria } : {}),
   };
   const judgeConfigured = Boolean(input.config.judge);
   const judgment = input.judgment ? normalizeJudgment(input.judgment) : undefined;

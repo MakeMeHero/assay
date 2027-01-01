@@ -204,6 +204,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
     context?: string;
     workspace: string;
     completionRequestId?: string;
+    criteria?: string[];
     judgment?: { result: string; reason: string; evidence_refs: string[]; evidence_digest?: string };
   }> = [];
   const runner: NonNullable<McpContext['answerGateRunner']> = async (input) => {
@@ -213,6 +214,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
       ...(input.context ? { context: input.context } : {}),
       workspace: input.workspace,
       ...(input.completionRequestId ? { completionRequestId: input.completionRequestId } : {}),
+      ...(input.criteria ? { criteria: input.criteria } : {}),
       ...(input.judgment ? { judgment: input.judgment } : {}),
     });
     return {
@@ -235,6 +237,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
       answer: '用户列表接口是 GET /api/users，参数是 page、size。',
       context: '上一轮在问用户模块',
       completion_request_id: 'crq-answer',
+      criteria: [' 必须说明分页默认值 ', '必须说明分页默认值'],
     },
     { ...ctx, answerGateRunner: runner },
   );
@@ -243,6 +246,7 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
   assert.equal(calls[0]?.question, '用户列表是什么接口，参数是什么');
   assert.match(calls[0]?.answer ?? '', /GET \/api\/users/);
   assert.equal(calls[0]?.context, '上一轮在问用户模块');
+  assert.deepEqual(calls[0]?.criteria, ['必须说明分页默认值']);
   assert.equal(calls[0]?.workspace, await realpath(ctx.cwd));
   assert.equal(calls[0]?.completionRequestId, 'crq-answer');
   assert.equal(calls[0]?.judgment, undefined);
@@ -309,6 +313,14 @@ test('assay_answer_verify verifies draft replies every turn, including read-only
   assert.equal(badJudgment.isError, true);
   const badJudgmentPayload = JSON.parse(badJudgment.content[0]?.text ?? '{}') as { error?: string };
   assert.equal(badJudgmentPayload.error, 'INVALID_PARAMS');
+
+  const badCriteria = await callMcpTool(
+    'assay_answer_verify',
+    { question: 'q', answer: 'a', criteria: '必须给出结论' },
+    { ...ctx, answerGateRunner: runner },
+  );
+  assert.equal(badCriteria.isError, true);
+  assert.equal((JSON.parse(badCriteria.content[0]?.text ?? '{}') as { error?: string }).error, 'INVALID_PARAMS');
   assert.equal(calls.length, 3);
 });
 

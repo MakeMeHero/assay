@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { JudgeConfig } from '@assay/core';
+import { normalizeAnswerCriteria } from '@assay/providers';
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -16,6 +17,8 @@ export interface ResolvedConfig {
   evidenceDir: string;
   workspaceRoots: string[];
   judge?: JudgeConfig;
+  /** Standing acceptance points merged into every `answer verify` run of this project (request criteria come after them). */
+  answerCriteria?: string[];
 }
 
 interface ConfigDocument {
@@ -24,6 +27,7 @@ interface ConfigDocument {
   evidence_dir: string;
   workspace_roots: string[];
   judge?: unknown;
+  answer_criteria?: unknown;
 }
 
 export function parseJudgeConfig(raw: unknown): JudgeConfig | undefined {
@@ -152,6 +156,14 @@ export function loadConfig(start: string): ResolvedConfig {
   }
   const directory = canonicalPath(path.dirname(configPath));
   const judge = parseJudgeConfig(document.judge);
+  let answerCriteria: string[] | undefined;
+  if (document.answer_criteria !== undefined) {
+    try {
+      answerCriteria = normalizeAnswerCriteria(document.answer_criteria);
+    } catch (error) {
+      throw new ConfigError(`config.answer_criteria: ${(error as Error).message}`);
+    }
+  }
   return {
     path: path.resolve(configPath),
     directory,
@@ -159,6 +171,7 @@ export function loadConfig(start: string): ResolvedConfig {
     evidenceDir: canonicalPath(path.resolve(directory, document.evidence_dir)),
     workspaceRoots: document.workspace_roots.map((root) => canonicalPath(path.resolve(directory, root))),
     ...(judge ? { judge } : {}),
+    ...(answerCriteria ? { answerCriteria } : {}),
   };
 }
 

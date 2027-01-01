@@ -236,10 +236,12 @@ npx -y @makemehero008/assay start --host claude-code --goal "什么算完成，�
 
 一条命令完成 `init → 编译 Pack → lint → 冻结 → 试跑`，并写入 Claude Code 的 skill、MCP 配置与 Hook（Git 仓库中同时安装 pre-push 钩子）。
 
+> 📁 `.claude/settings.json` 是 `assay start` 按本机路径生成的配置，不纳入版本库；克隆仓库后各自运行上面的命令生成即可。
+
 **2. 重启 Claude Code 生效**
 
 - Stop Hook 在 Claude 声明完成时自动验收：`PASS` 放行，`FAILED` 只反馈缺失条件并在同会话继续修复，`UNKNOWN` 交回给人（默认 `audit` 只记录，不阻断）。
-- skill 要求每轮回复前调用 `assay_answer_verify` 验证回复是否满足本轮问题（含只读问答）：**默认无需任何 API Key**——两阶段协议先用同模型新开一次无本轮对话历史的对话评审，再提交 `judgment` 得到 verdict，并在最终回复末尾原样粘贴固定 2 列的验证表格（判定依据逐点分行，最终回复中只保留这一张验证表格）；可选在 `assay.config.json` 配置 `judge`（API Key 放 `ASSAY_JUDGE_API_KEY` 或 `~/.assay/judge.secret.json`）改用服务端隔离/独立模型评审。
+- skill 要求每轮回复前调用 `assay_answer_verify` 验证回复是否满足本轮问题（含只读问答）：**默认无需任何 API Key**——两阶段协议先用同模型新开一次无本轮对话历史的对话评审，再提交 `judgment` 得到 verdict，并在最终回复末尾原样粘贴固定 2 列的验证表格（判定依据逐点分行，最终回复中只保留这一张验证表格）；可选在 `assay.config.json` 配置 `judge`（API Key 放 `ASSAY_JUDGE_API_KEY` 或 `~/.assay/judge.secret.json`）改用服务端隔离/独立模型评审。评审先看回复是否回答了问题的每个部分（没回答 → `FAILED`），再看结论是否有工作区证据支撑；用户对回复明确提出的要求可以用可选的 `criteria` 传入（请求级，或写在 `assay.config.json` 的 `answer_criteria` 里作为项目长期验收点），评审逐点核对，未满足的点会以“验收点 N 未满足”出现在页脚里。`PASS` 只发给引用了工作区文件或接口的回复：不引用任何可核对内容的回复最多得到 `FAILED`（没回答问题或验收点未满足）或 `UNKNOWN`，页脚会写明“回复未引用可核对的工作区内容”。
 
 **3. 查看状态与手动验证**
 
@@ -367,6 +369,7 @@ npm run verify:platform  # build + tests + P0–P7 DoD + demo
 | 想了解 | 看这里 |
 |---|---|
 | 📖 图文上手与常见问题 | [HTML 使用手册](符验使用手册.html) |
+| 🗒️ 各版本改了什么 | [更新日志](CHANGELOG.md) |
 | 🧭 产品全貌与阶段状态 | [产品形态](符验产品形态.html) |
 | 🗺️ 路线图、术语与阶段出口规则 | [分阶段实施基线](doc/README.md) |
 | 📐 Pack 规范 1.0.0-rc.1 | [P7 Pack 规范](doc/P7_Pack规范_v1.0.md) |

@@ -5,7 +5,7 @@ import { parse as parseYaml, stringify } from 'yaml';
 import { computePackDigest, isHostVersionSupported, type RunMode, type TaskState, type VerdictState } from '@assay/core';
 import { findHostCatalogEntry, HOST_CATALOG, probeHost } from '@assay/adapter-contract';
 import { compilePackTemplate, compilePackWithDraft, type CompileResult } from '@assay/compiler';
-import { CORE_PROVIDER_NAMES, createDefaultProviders, probeJudge, resolveJudgeApiKey } from '@assay/providers';
+import { CORE_PROVIDER_NAMES, DEFAULT_PROMPT_VERSION, createDefaultProviders, probeJudge, resolveJudgeApiKey } from '@assay/providers';
 import { EvidenceStore, Verifier } from '@assay/runtime';
 import { loadPackFile, PackIntegrityError, type SchemaIssue } from '@assay/schemas';
 import { StorageError, Store } from '@assay/storage';
@@ -181,7 +181,7 @@ export async function commandJudgeDoctor(cwd: string, json = false): Promise<num
   out(`  base_url:     ${judge.base_url}\n`);
   out(`  model:        ${judge.model}\n`);
   out(`  independence: ${judge.independence ?? 'same_model_isolated'}\n`);
-  out(`  prompt:       ${judge.prompt_version ?? 'answer-judge-v2'}\n`);
+  out(`  prompt:       ${judge.prompt_version ?? DEFAULT_PROMPT_VERSION}\n`);
   out(
     `  key:          ${key.key ? `ok (source=${key.source}; env=${key.env_name}; file=${key.file})` : `missing (set ${key.env_name} or create ${key.file})`}\n`,
   );
@@ -197,7 +197,7 @@ export async function commandJudgeDoctor(cwd: string, json = false): Promise<num
         base_url: judge.base_url,
         model: judge.model,
         independence: judge.independence ?? 'same_model_isolated',
-        prompt_version: judge.prompt_version ?? 'answer-judge-v2',
+        prompt_version: judge.prompt_version ?? DEFAULT_PROMPT_VERSION,
         key: {
           present: key.key,
           source: key.source,

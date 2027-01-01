@@ -1,4 +1,5 @@
 import type { AnswerJudgment, JudgeConfig } from '@assay/core';
+import { normalizeAnswerCriteria } from '@assay/providers';
 import { randomUUID } from 'node:crypto';
 import { ConfigError, loadConfig, parseJudgeConfig } from './config.js';
 import { UsageError, type ParsedArgs } from './args.js';
@@ -21,12 +22,21 @@ interface AnswerJudgeOverride {
 interface AnswerInputDocument {
   question: string;
   answer: string;
+  criteria?: string[];
   context?: string;
   workspace?: string;
   completion_request_id?: string;
   judgment?: AnswerJudgment;
   judge?: AnswerJudgeOverride;
 }
+
+const parseCriteria = (raw: unknown): string[] | undefined => {
+  try {
+    return normalizeAnswerCriteria(raw);
+  } catch (error) {
+    throw new UsageError(`answer verify field "criteria": ${(error as Error).message}`);
+  }
+};
 
 function parseJudgeOverride(raw: unknown): AnswerJudgeOverride | undefined {
   if (raw === undefined) return undefined;
@@ -113,6 +123,7 @@ function parseAnswerInput(raw: string): AnswerInputDocument {
   const context = optional('context');
   const workspace = optional('workspace');
   const completionRequestId = optional('completion_request_id');
+  const criteria = parseCriteria(record.criteria);
   const judgment = parseJudgment(record.judgment);
   const judge = parseJudgeOverride(record.judge);
   return {
@@ -121,6 +132,7 @@ function parseAnswerInput(raw: string): AnswerInputDocument {
     ...(context ? { context } : {}),
     ...(workspace ? { workspace } : {}),
     ...(completionRequestId ? { completion_request_id: completionRequestId } : {}),
+    ...(criteria ? { criteria } : {}),
     ...(judgment ? { judgment } : {}),
     ...(judge ? { judge } : {}),
   };
@@ -244,6 +256,8 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
     throw error;
   }
   let judge = input.judge?.judge ?? config.judge;
+  // Standing project criteria first, then the ones supplied with this request; duplicates drop, order stays.
+  const criteria = normalizeAnswerCriteria([...(config.answerCriteria ?? []), ...(input.criteria ?? [])]);
   let transientEnvName: string | undefined;
   if (input.judge?.apiKey !== undefined) {
     transientEnvName = `ASSAY_JUDGE_API_KEY_${randomUUID().replaceAll('-', '').toUpperCase()}`;
@@ -263,6 +277,7 @@ export async function commandAnswerVerify(cwd: string, parsed: ParsedArgs): Prom
       question: input.question,
       answer: input.answer,
       ...(input.context ? { context: input.context } : {}),
+      ...(criteria ? { criteria } : {}),
       ...(input.completion_request_id ? { completionRequestId: input.completion_request_id } : {}),
       ...(input.judgment ? { judgment: input.judgment } : {}),
       actor: 'assay-cli',
